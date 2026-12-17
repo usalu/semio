@@ -131,13 +131,24 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
                     return Ok(None);
                 }
             }
+            let frontier=(self.stores.store.generation_now(),self.stores.store.content_revision_now());
+            let leased=if A::uses_render_work(body_key){
+                if self.ingest.poll_snapshot_read.as_ref().is_some_and(|held|!held.holds(frontier.0,frontier.1)){drop(self.ingest.poll_snapshot_read.take());}
+                let Some(grant)=semio_plugin_decl_views::MountedSnapshotReadPreparation::grant(self.mounted_policy.preparation,cx)else{return Ok(None)};
+                if !A::mounted_job_prepare_snapshot_read(render_operation,snapshot.as_ref(),&self.stores.window_config_store,Some(view_state),grant).record(grant,cx)?{None}
+                else if let Some(held)=self.ingest.poll_snapshot_read.take(){Some(held.into_read())}
+                else{
+                    if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,0,cx)?{return Ok(None)}
+                    Some(self.stores.store.snapshot_read().map_err(|error|error.into_fault())?)
+                }
+            }else{None};
             let doc = ArtifactView::with_render_context(
                 source.as_ref(),
                 history.as_ref(),
                 ChildContentView::clone(time_travel.render_children_or(tool_runs, &child_composition.child_content_root)),
                 render_operation,
                 &parent_document_id,
-                None,
+                leased,
             )
             .await
             .with_committed_render_snapshot(std::sync::Arc::ptr_eq(source, snapshot))
@@ -149,7 +160,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             let cfg = ConfigView { snapshot: tool_machines.config_overlay_or(config).as_ref(), window: window_config.as_ref().map(|authority| self.stores.window_config_store.preview_or(&authority.snapshot)) };
             let transient = self.stores.transient_store.current_root();
             let transient = TransientView { snapshot: transient.as_ref(), window: window_transient.as_ref().map(|authority| &authority.snapshot) };
-            if A::uses_render_work(body_key){
+            let rendered=if A::uses_render_work(body_key){
                 loop{
                 let spent=cx.original_work_units_spent();
                 let identity=self.pending.pending_render_tree_identity.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"retained render query has no original identity"))?;
@@ -163,7 +174,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
                 }
             }else{
                 A::render_with_peers(&self.tools.instance_operation_owner, body_key, &doc, &cfg, view_state, &transient, &interaction, &PresencePeersView::new(self.stores.presence_store.peers_root().as_ref()),cx).await?
-            }
+            };
+            self.ingest.poll_snapshot_read=doc.take_snapshot_read().ok().map(|read|store::os_store::snapshot_read::FrontierRead::new(frontier.0,frontier.1,read));
+            rendered
         }) else{return Ok(None)};
         self.pending.retain_pending_render_tree(node);
         X::after_app_render(&mut self.extension_ctx(), body_key, view_state)?;

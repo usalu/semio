@@ -2,7 +2,7 @@
 //!
 //! @see ../🦀️.rs the readers, ../../🧬️schema/🔣️.json the facts and the policy
 
-use super::{collect_observed, ids, merge, policy, section_lines, Base, Event};
+use super::{collect_live, ids, merge, policy, section_lines, Base, Event};
 use crate::status::clock;
 use semio_framework_repo_dashboard_fleet::{StatusFailure, StatusView};
 use semio_framework_io_ordered_json::Json;
@@ -38,6 +38,7 @@ pub struct Model {
     refreshing: BTreeSet<String>,
     at_ms: u64,
     workspace: String,
+    slots: context::ReaderSlots,
 }
 
 impl Model {
@@ -55,12 +56,20 @@ impl Model {
     /// 📥️ Takes one report of a running collection; a reader stopped by cancellation is neither good nor failed.
     pub fn apply(&mut self, event: Event<'_>, cancelled: bool) {
         match event {
-            Event::Partial(id, facts) => { self.partial.insert(id.to_owned(), facts.clone()); }
+            Event::Cancelled(id) => {
+                self.refreshing.remove(id);
+                self.partial.remove(id);
+            }
+            Event::Partial(id, facts) if !cancelled => { self.partial.insert(id.to_owned(), facts.clone()); }
+            Event::Partial(..) => {}
             Event::Done(id, result) => {
                 self.refreshing.remove(id);
+                if cancelled {
+                    self.partial.remove(id);
+                    return;
+                }
                 match result {
                     Ok(facts) => { self.good.insert(id.to_owned(), facts.clone()); self.partial.remove(id); self.errors.remove(id); }
-                    Err(_) if cancelled => { self.partial.remove(id); }
                     Err(error) => { self.errors.insert(id.to_owned(), error.chars().take(200).collect()); }
                 }
             }
@@ -71,7 +80,8 @@ impl Model {
     pub fn refresh(&mut self, base: &Base, only: Option<&[&str]>, timeout: Duration, changed: &mut dyn FnMut(&Model)) {
         self.begin(base, only);
         changed(self);
-        collect_observed(base, only, false, timeout, &mut |event| { self.apply(event, base.cancelled.load(Ordering::Relaxed)); changed(self); });
+        let slots = self.slots.clone();
+        collect_live(base, only, timeout, &slots, &mut |event| { self.apply(event, base.cancelled.load(Ordering::Acquire)); changed(self); });
         self.refreshing.clear();
         changed(self);
     }

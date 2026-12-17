@@ -2,12 +2,14 @@
 import{afterAll,beforeAll,expect,test}from"bun:test";
 import{fileURLToPath}from"node:url";
 import{spawnSync}from"node:child_process";
-import{mkdirSync,mkdtempSync,realpathSync,rmSync,statSync}from"node:fs";
+import{mkdirSync,mkdtempSync,realpathSync,rmSync,statSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{nativeImageInformationV1}from"../../📥️information/🟦️.ts";
 import{NativeImageInventoryExhaustedErrorV1}from"../../📥️information/🟦️.ts";
 import{NativeImageAttachDeadlineErrorV1}from"../../🚪️attach-admission/🟦️.ts";
+import retryCases from"./retry.json"with{type:"json"};
+import{nativeImageIsAsifV1}from"../../🩺️storagekit/🟦️.ts";
 import{attachNativeImageV1,detachDeadOwnerNativeImageV1,removeNativeImageSiblingVolumesV1}from"../🟦️.ts";
 const tool=(program:string,args:string[])=>spawnSync(program,args,{encoding:"utf8"});
 const plist=(image:string,entities:string)=>`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array><dict><key>image-path</key><string>${image}</string><key>system-entities</key><array>${entities}</array></dict></array></dict></plist>`;
@@ -163,7 +165,7 @@ test("a wedged StorageKit daemon attaches a UDRW image through hdiutil at once a
  const calls:string[]=[],run=async(program:string,args:readonly string[])=>{calls.push(program+" "+args.join(" "));return"ok";};
  expect(await attachNativeImageV1(run,"/i/m","/i/fixed.dmg",quick([],true,"wedged"))).toBe("ok");
  expect(calls).toEqual(["/usr/bin/hdiutil attach -nobrowse -owners on -mountpoint /i/m /i/fixed.dmg"]);
- const refusal=await attachNativeImageV1(run,"/i/m","/i/overlay.asif",quick([],true,"wedged")).then(()=>undefined,error=>error as Error);
+ const asif=join(root,"existing-wedged.dmg");writeFileSync(asif,"shdw");const refusal=await attachNativeImageV1(run,"/i/m",asif,quick([],true,"wedged")).then(()=>undefined,error=>error as Error);
  expect(String(refusal?.message)).toContain("sudo killall storagekitd");
  expect(calls).toHaveLength(1);
 });
@@ -204,3 +206,7 @@ test("every successful attach ensures the declared markers at the mount root, on
  await expect(attachNativeImageV1(refused,"/i/n",image,ports)).rejects.toThrow("Failed to mount the volume");
  expect(marked).toEqual(["/i/m"]);
 });
+
+test("timeout retries use the real backing format rather than the fixed image filename",async()=>{const oracleRun=spawnSync("python3",["-I",join(import.meta.dir,"retry.py")],{input:JSON.stringify(retryCases),encoding:"utf8"});expect(oracleRun.status,oracleRun.stderr).toBe(0);const oracle=JSON.parse(oracleRun.stdout),deadline=new NativeImageAttachDeadlineErrorV1(90000);for(const row of retryCases){const directory=join(root,row.id),image=join(directory,"fixed.dmg"),calls:string[]=[];mkdirSync(directory);writeFileSync(image,row.header);const run=async(program:string,args:readonly string[])=>{calls.push(program+" "+args.join(" "));if(program==="/usr/sbin/diskutil"&&args[0]==="image"||program==="/usr/bin/hdiutil"&&args[0]==="attach")throw deadline;if(program==="/usr/bin/hdiutil"&&args[0]==="info")return plist(image,entity("/dev/disk4"));if(program==="/usr/bin/hdiutil"&&args[0]==="detach")return"";throw Error("unexpected command");};expect(nativeImageIsAsifV1(image),row.id).toBe(row.expected==="diskutil");await expect(attachNativeImageV1(run,join(directory,"m"),image,quick())).rejects.toThrow("attach-timeout");const actual=calls.filter(call=>call.startsWith("/usr/sbin/diskutil image attach")||call.startsWith("/usr/bin/hdiutil attach"));expect(actual.length,row.id).toBe(4);expect(actual.slice(1).every(call=>call.startsWith(row.expected==="diskutil"?"/usr/sbin/diskutil image attach":"/usr/bin/hdiutil attach")),row.id).toBe(true);expect(oracle[row.id],row.id).toBe(row.expected);}});
+
+test("a wedged StorageKit refuses the ASIF fixed backing before hdiutil",async()=>{const image=join(root,"wedged-fixed.dmg"),calls:string[]=[];writeFileSync(image,"shdw");const run=async(program:string,args:readonly string[])=>{calls.push(program+" "+args.join(" "));return"";};await expect(attachNativeImageV1(run,join(root,"wedged-m"),image,quick([],true,"wedged"))).rejects.toThrow();expect(calls).toEqual([]);});

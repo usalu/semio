@@ -113,9 +113,10 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
    else await withRepositoryCacheStoreV1(workspace,"dependencies",invocation,cutControl,(_dependencies,dependencyPhase)=>withOwnedPlaygroundSourceOverlayV1(invocation,cut,dependencyPhase,serve));
    requirePreparedComponentCutV1(proof,invocation,cutControl);
   };
-  if(retainedOverlay&&request.variant==="bim"&&request.renderer==="react"&&request.profile==="prototype"&&verifyRetainedEmitter&&selectedEmitterPin&&boot.size===1&&boot.has("bim")&&selected.size===1&&selected.has("bim")){
-   const rows=runtimeCatalogBuildInventoryV1().plugins.filter(row=>row.pluginId==="bim"),row=rows[0];
-   if(rows.length!==1||!row?.directoryName)throw Error("Exact BIM boot component declaration required");
+  const reusablePlugin=request.variant==="bim"&&verifyRetainedEmitter?"bim":["bitmap","grid2d","wfc2d","grid3d","wfc3d"].includes(request.variant)?"wfc":undefined;
+  if(retainedOverlay&&reusablePlugin&&request.renderer==="react"&&request.profile==="prototype"&&selectedEmitterPin&&boot.size===1&&boot.has(reusablePlugin)&&selected.size===1&&selected.has(reusablePlugin)){
+   const rows=runtimeCatalogBuildInventoryV1().plugins.filter(row=>row.pluginId===reusablePlugin),row=rows[0];
+   if(rows.length!==1||!row?.directoryName)throw Error(`Exact ${reusablePlugin} boot component declaration required`);
    const reused=await withReusablePreparedBrowserCompletionV1(workspace,invocation,cutControl,proof,{pluginId:row.pluginId,cratePath:row.cratePath,directoryName:row.directoryName},selectedEmitterPin,async(_group,recheck)=>{
     await advanceScriptInvocation(invocation,"playground:retained-browser-completion","running");
     await activateAndServe(recheck);

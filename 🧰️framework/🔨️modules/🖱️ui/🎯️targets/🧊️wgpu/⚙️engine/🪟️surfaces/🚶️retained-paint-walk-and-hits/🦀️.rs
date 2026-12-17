@@ -353,6 +353,7 @@ pub struct RetainedPaintFrame {
     pub overlay_index: usize,
     pub node_paint: RetainedNodePaintCursor,
     pub scene_node: Option<(NodeId, f32, f32)>,
+    pub scene_prepared: bool,
     pub scene_paint: ScenePaintCursor,
     pub tooltip: Option<RetainedTooltipPaint>,
     pub interaction_epoch: u64,

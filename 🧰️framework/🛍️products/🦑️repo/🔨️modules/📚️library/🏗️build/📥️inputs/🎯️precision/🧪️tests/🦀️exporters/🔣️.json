@@ -3,16 +3,6 @@
  "description": "The Cargo exporters whose keys the input precision rules bound: each reads its named crates with their test targets (the exporter is a test by location) and the library closure of their path dependencies, nothing of the TypeScript, CSS and other-product trees.",
  "cases": [
   {
-   "rule": "actor-typegen",
-   "project": "@semio-tech/framework-actor-rs",
-   "target": "typegen",
-   "directories": [
-    "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust"
-   ],
-   "exporter": "🧰️framework/🔨️modules/🎭️actor/🧪️tests/🧬️typegen/🦀️.rs",
-   "output": "🧰️framework/🔨️modules/🎭️actor/🤖️generated/🎭️actor"
-  },
-  {
    "rule": "framework-generate",
    "project": "@semio-tech/framework-rs",
    "target": "generate",

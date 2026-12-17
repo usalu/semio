@@ -1,0 +1,5 @@
+# Retained playground cut closure
+
+Explicit retained playground cuts now use the existing exact-digest borrowing path rather than comparing their root names to the changing live checkout. Before materializing the overlay, the verified retained root must contain every declared checkout closure root. The snapshot still undergoes digest and strict-link verification, and the overlay and component preparation retain their existing identity, selected manifest, Cargo input and observation checks. Unnamed fresh captures keep their original full-root comparison.
+
+The observed 65dc542029ee receipt lists all 18 declared closure entries, and all are present at the retained root. A neutral closure corpus passed six assertions against SQLite, including missing and empty required coverage. A focused test of the actual retained scope passed four assertions: a missing root refuses before overlay, revokes the cut and releases the hold. These checks do not constitute a real Layout boot; no heavy build ran.

@@ -1,0 +1,507 @@
+[
+  {
+    "id": "exact-unmounted",
+    "input": {
+      "image": "/ticket/fixed.dmg",
+      "device": "/dev/disk4",
+      "name": "semio-asif-aaaaaaaaaaaaaaaaaaaaaaaa",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk4",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s1",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s2",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5s1",
+              "mount": null
+            }
+          ]
+        }
+      ],
+      "container": "/dev/disk5",
+      "store": "/dev/disk4s2",
+      "volume": "/dev/disk5s1",
+      "physicalStores": [
+        "/dev/disk4s2"
+      ],
+      "volumes": [
+        "/dev/disk5s1"
+      ]
+    },
+    "expected": true
+  },
+  {
+    "id": "foreign-store",
+    "input": {
+      "image": "/ticket/fixed.dmg",
+      "device": "/dev/disk4",
+      "name": "semio-asif-aaaaaaaaaaaaaaaaaaaaaaaa",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk4",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s1",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s2",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5s1",
+              "mount": null
+            }
+          ]
+        }
+      ],
+      "container": "/dev/disk5",
+      "store": "/dev/disk4s2",
+      "volume": "/dev/disk5s1",
+      "physicalStores": [
+        "/dev/disk6s2"
+      ],
+      "volumes": [
+        "/dev/disk5s1"
+      ]
+    },
+    "expected": false
+  },
+  {
+    "id": "second-store",
+    "input": {
+      "image": "/ticket/fixed.dmg",
+      "device": "/dev/disk4",
+      "name": "semio-asif-aaaaaaaaaaaaaaaaaaaaaaaa",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk4",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s1",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s2",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5s1",
+              "mount": null
+            }
+          ]
+        }
+      ],
+      "container": "/dev/disk5",
+      "store": "/dev/disk4s2",
+      "volume": "/dev/disk5s1",
+      "physicalStores": [
+        "/dev/disk4s2",
+        "/dev/disk6s2"
+      ],
+      "volumes": [
+        "/dev/disk5s1"
+      ]
+    },
+    "expected": false
+  },
+  {
+    "id": "changed-file",
+    "input": {
+      "image": "/ticket/fixed.dmg",
+      "device": "/dev/disk4",
+      "name": "semio-asif-aaaaaaaaaaaaaaaaaaaaaaaa",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "8",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk4",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s1",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s2",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5s1",
+              "mount": null
+            }
+          ]
+        }
+      ],
+      "container": "/dev/disk5",
+      "store": "/dev/disk4s2",
+      "volume": "/dev/disk5s1",
+      "physicalStores": [
+        "/dev/disk4s2"
+      ],
+      "volumes": [
+        "/dev/disk5s1"
+      ]
+    },
+    "expected": false
+  },
+  {
+    "id": "unexpected-volume-mount",
+    "input": {
+      "image": "/ticket/fixed.dmg",
+      "device": "/dev/disk4",
+      "name": "semio-asif-aaaaaaaaaaaaaaaaaaaaaaaa",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk4",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s1",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s2",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5s1",
+              "mount": "/Volumes/other"
+            }
+          ]
+        }
+      ],
+      "container": "/dev/disk5",
+      "store": "/dev/disk4s2",
+      "volume": "/dev/disk5s1",
+      "physicalStores": [
+        "/dev/disk4s2"
+      ],
+      "volumes": [
+        "/dev/disk5s1"
+      ]
+    },
+    "expected": false
+  },
+  {
+    "id": "unexpected-store-mount",
+    "input": {
+      "image": "/ticket/fixed.dmg",
+      "device": "/dev/disk4",
+      "name": "semio-asif-aaaaaaaaaaaaaaaaaaaaaaaa",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk4",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s1",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s2",
+              "mount": "/Volumes/other"
+            },
+            {
+              "device": "/dev/disk5",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5s1",
+              "mount": null
+            }
+          ]
+        }
+      ],
+      "container": "/dev/disk5",
+      "store": "/dev/disk4s2",
+      "volume": "/dev/disk5s1",
+      "physicalStores": [
+        "/dev/disk4s2"
+      ],
+      "volumes": [
+        "/dev/disk5s1"
+      ]
+    },
+    "expected": false
+  },
+  {
+    "id": "competing-container",
+    "input": {
+      "image": "/ticket/fixed.dmg",
+      "device": "/dev/disk4",
+      "name": "semio-asif-aaaaaaaaaaaaaaaaaaaaaaaa",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk4",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s1",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s2",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5s1",
+              "mount": null
+            }
+          ]
+        },
+        {
+          "image": "/foreign",
+          "entities": [
+            {
+              "device": "/dev/disk5",
+              "mount": null
+            }
+          ]
+        }
+      ],
+      "container": "/dev/disk5",
+      "store": "/dev/disk4s2",
+      "volume": "/dev/disk5s1",
+      "physicalStores": [
+        "/dev/disk4s2"
+      ],
+      "volumes": [
+        "/dev/disk5s1"
+      ]
+    },
+    "expected": false
+  },
+  {
+    "id": "extra-whole",
+    "input": {
+      "image": "/ticket/fixed.dmg",
+      "device": "/dev/disk4",
+      "name": "semio-asif-aaaaaaaaaaaaaaaaaaaaaaaa",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk4",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s1",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s2",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5s1",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk8",
+              "mount": null
+            }
+          ]
+        }
+      ],
+      "container": "/dev/disk5",
+      "store": "/dev/disk4s2",
+      "volume": "/dev/disk5s1",
+      "physicalStores": [
+        "/dev/disk4s2"
+      ],
+      "volumes": [
+        "/dev/disk5s1"
+      ]
+    },
+    "expected": false
+  },
+  {
+    "id": "missing-volume",
+    "input": {
+      "image": "/ticket/fixed.dmg",
+      "device": "/dev/disk4",
+      "name": "semio-asif-aaaaaaaaaaaaaaaaaaaaaaaa",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk4",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s1",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk4s2",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk5",
+              "mount": null
+            }
+          ]
+        }
+      ],
+      "container": "/dev/disk5",
+      "store": "/dev/disk4s2",
+      "volume": "/dev/disk5s1",
+      "physicalStores": [
+        "/dev/disk4s2"
+      ],
+      "volumes": [
+        "/dev/disk5s1"
+      ]
+    },
+    "expected": false
+  }
+]

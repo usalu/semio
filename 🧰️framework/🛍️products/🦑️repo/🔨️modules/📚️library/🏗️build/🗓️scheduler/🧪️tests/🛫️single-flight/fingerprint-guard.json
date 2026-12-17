@@ -1,0 +1,72 @@
+[
+  {
+    "id": "granted",
+    "fault": "none",
+    "read": 1,
+    "release": 1,
+    "outcome": "ok"
+  },
+  {
+    "id": "gate disabled",
+    "fault": "disabled",
+    "read": 0,
+    "release": 0,
+    "outcome": "unfunded"
+  },
+  {
+    "id": "admission refused",
+    "fault": "refused",
+    "read": 0,
+    "release": 0,
+    "outcome": "error"
+  },
+  {
+    "id": "underfunded",
+    "fault": "short",
+    "read": 0,
+    "release": 1,
+    "outcome": "error"
+  },
+  {
+    "id": "read error",
+    "fault": "read-error",
+    "read": 1,
+    "release": 1,
+    "outcome": "error"
+  },
+  {
+    "id": "cancelled before",
+    "fault": "cancel-before",
+    "read": 0,
+    "release": 0,
+    "outcome": "error"
+  },
+  {
+    "id": "cancelled during",
+    "fault": "cancel-during",
+    "read": 1,
+    "release": 1,
+    "outcome": "error"
+  },
+  {
+    "id": "stale parent uses own grant",
+    "fault": "stale-parent",
+    "read": 1,
+    "release": 1,
+    "outcome": "ok"
+  },
+  {
+    "id": "top-level command uses own grant",
+    "fault": "no-parent",
+    "read": 1,
+    "release": 1,
+    "outcome": "ok"
+  },
+  {
+    "id": "resource control cancelled",
+    "fault": "control-cancel",
+    "read": 1,
+    "release": 1,
+    "outcome": "error"
+  }
+]

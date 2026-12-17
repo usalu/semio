@@ -15,6 +15,7 @@ import { Server } from "node:http";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { withNativeRendererBinaryV1 } from "../🏗️compiler/🦀️native/📜️script.ts";
 import { nativeRuntimeDirectory, withNativeRuntimeV1 } from "./📦️modules/🟦️.ts";
+import type { NativeRuntimeManifestV1 } from "./📦️modules/📋️contract/🟦️.ts";
 
 const registryPath = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry";
 export function nativeRunnerEnvironment(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
@@ -23,11 +24,13 @@ export function nativeRunnerEnvironment(source: NodeJS.ProcessEnv): NodeJS.Proce
     return !["S_USER", "VITE_S_USER", "S_HUB_URL"].includes(normalized) && !/TOKEN|SESSION|CREDENTIAL|BEARER|CAPABILITY|AUTHORIZATION|COOKIE/.test(normalized);
   }).concat([["SEMIO_DIRECT_CHILD_BENIGN", "preserved"]]));
 }
-export async function runNativeBinary(executable:string,args:readonly string[],environment:NodeJS.ProcessEnv,cwd:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl):Promise<void>{
- requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);const capturedArgs=Object.freeze([...args]),capturedEnvironment=Object.freeze({...environment});const execute=async(binary:string,control:ResourceLeaseControl)=>{requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlRefinementV1(phaseControl,control);const budget=compilerAdmissionBudgetV1(control);await runOwnedCommand(binary,[...capturedArgs],cwd,"native:execution",budget,{env:nativeRunnerEnvironment(capturedEnvironment),signal:control.signal,onProgress:async()=>{checkResourceLeaseControl(control);await control.publish({resource:"native:execution",mode:"shared",elapsedMs:0});checkResourceLeaseControl(control);await control.yieldContinuation();checkResourceLeaseControl(control);}});checkResourceLeaseControl(control);};
- if(isAbsolute(executable))return withRepositoryExecutablePinV1({workspace:readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot,invocation,phaseControl,source:executable},execute);return execute(executable,phaseControl);
+/** 🪢️ Lends the pinned native command to an owner that retains its own protected child authority. */
+export type NativeOwnedLaunchV1=(binary:string,args:readonly string[],environment:NodeJS.ProcessEnv,cwd:string,control:ResourceLeaseControl,mountedPlugins:readonly string[])=>Promise<void>;
+export async function runNativeBinary(executable:string,args:readonly string[],environment:NodeJS.ProcessEnv,cwd:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,launch?:NativeOwnedLaunchV1,mountedPlugins:readonly string[]=[]):Promise<void>{
+ requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);const capturedArgs=Object.freeze([...args]),capturedEnvironment=Object.freeze({...environment});const execute=async(binary:string,control:ResourceLeaseControl)=>{requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlRefinementV1(phaseControl,control);if(launch)await launch(binary,capturedArgs,nativeRunnerEnvironment(capturedEnvironment),cwd,control,mountedPlugins);else{const budget=compilerAdmissionBudgetV1(control);await runOwnedCommand(binary,[...capturedArgs],cwd,"native:execution",budget,{env:nativeRunnerEnvironment(capturedEnvironment),signal:control.signal,onProgress:async()=>{checkResourceLeaseControl(control);await control.publish({resource:"native:execution",mode:"shared",elapsedMs:0});checkResourceLeaseControl(control);await control.yieldContinuation();checkResourceLeaseControl(control);}});}checkResourceLeaseControl(control);};
+ if(isAbsolute(executable))return withRepositoryExecutablePinV1({workspace:readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot,invocation,phaseControl,source:executable},execute);if(launch)throw Error("Protected Native launch requires an absolute pinned executable");return execute(executable,phaseControl);
 }
-export async function runNativeSession(executable: string, args: readonly string[], environment: NodeJS.ProcessEnv, cwd:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,startAssets?: () => Server): Promise<void> {
+export async function runNativeSession(executable: string, args: readonly string[], environment: NodeJS.ProcessEnv, cwd:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,startAssets?: () => Server,launch?:NativeOwnedLaunchV1,mountedPlugins:readonly string[]=[]): Promise<void> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);const signal=phaseControl.signal;
   const server=startAssets?.();let failed=false;
   try {
@@ -35,41 +38,61 @@ export async function runNativeSession(executable: string, args: readonly string
     const address = server?.address();
     if (server && (!address || typeof address === "string")) throw new Error("Native asset server needs a TCP address");
     const env = { ...environment, ...(address && typeof address !== "string" ? { SEMIO_ASSET_BASE_URL: `http://127.0.0.1:${address.port}` } : {}) };
-    await runNativeBinary(executable,args,env,cwd,invocation,phaseControl);
+    await runNativeBinary(executable,args,env,cwd,invocation,phaseControl,launch,mountedPlugins);
   }catch(error){failed=true;throw error;}finally{
     const failures:unknown[]=[];if(server){try{server.closeAllConnections();}catch(error){failures.push(error);}try{await new Promise<void>((accept,refuse)=>server.close(error=>error?refuse(error):accept()));}catch(error){failures.push(error);}}if(!failed&&failures.length)throw failures[0];
   }
 }
-const BOOT_AXIS_FLAGS = ["--app", "--role", "--mode", "--example", "--brand", "--hub", "--user", "--data-dir"] as const;
-function selection(args: string[], smoke = false): { variant: string; profile: "prototype" | "release"; axes: string[] } {
+const DRAW_RASTER_PROOF_FLAG = "--draw-authored-raster";
+
+/** 🖼️ Delegates the exact verified Draw runtime digest for an explicitly requested native proof. */
+export function nativeDrawRosterProofPin(requested: boolean, variant: string, profile: "prototype" | "release", runtime: NativeRuntimeManifestV1): string | undefined {
+  if (!requested) return undefined;
+  if (variant !== "draw" || runtime.variant !== variant || runtime.profile !== profile) throw Error("Native raster proof requires the held Draw runtime for this profile");
+  const draw = runtime.modules.filter(row => row.pluginId === "draw");
+  if (draw.length !== 1 || !/^[0-9a-f]{64}$/.test(draw[0]!.wasmSha256)) throw Error("Native raster proof requires one exact Draw component digest");
+  return draw[0]!.wasmSha256;
+}
+
+const BOOT_AXIS_FLAGS = ["--app", "--role", "--mode", "--example", "--brand", "--hub", "--user", "--data-dir", "--document-selection-json"] as const;
+function selection(args: string[]): { variant: string; profile: "prototype" | "release"; axes: string[]; smoke: boolean; drawRasterProof: boolean } {
   const [variant, profile, ...rest] = args;
   if(!variant||variant.length>64||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(variant)||!(profile==="prototype"||profile==="release"))throw new Error("Exact Native variant and mode required");
   const axes: string[] = [];
+  let smoke = false;
+  let drawRasterProof = false;
   for (let index = 0; index < rest.length; index++) {
     const flag = rest[index]!;
-    if (smoke && flag === "--smoke") continue;
-    if (!(BOOT_AXIS_FLAGS as readonly string[]).includes(flag) || rest[index + 1] === undefined) throw new Error(`Native runtime accepts a variant, profile, optional --smoke and ${BOOT_AXIS_FLAGS.join("/")} value pairs`);
+    if (flag === "--smoke") { smoke = true; continue; }
+    if (flag === DRAW_RASTER_PROOF_FLAG) {
+      if (drawRasterProof || variant !== "draw") throw Error("Native Draw raster proof requires one explicit Draw selection");
+      drawRasterProof = true;
+      continue;
+    }
+    if (!(BOOT_AXIS_FLAGS as readonly string[]).includes(flag) || rest[index + 1] === undefined) throw new Error(`Native runtime accepts a variant, profile, optional --smoke or ${DRAW_RASTER_PROOF_FLAG} and ${BOOT_AXIS_FLAGS.join("/")} value pairs`);
     axes.push(flag, rest[++index]!);
   }
-  return { variant, profile: profile as "prototype" | "release", axes };
+  return { variant, profile, axes, smoke, drawRasterProof };
 }
 
 /** 🏃️ Runs the `RunScript` command under the caller's roots and invocation. */
-export async function runRunScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, args: string[]): Promise<void> {
-  const {variant,profile,axes}=selection(args,true),repo=context.repoRoot;if(profile!==readNativeCallerAuthorityV1(context.invocation.capabilities).original.buildMode)throw new Error("Native run must match actual Original mode");
+export async function runRunScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, args: string[],ownedLaunch?:NativeOwnedLaunchV1): Promise<void> {
+  const {variant,profile,axes,smoke,drawRasterProof}=selection(args),repo=context.repoRoot;if(profile!==readNativeCallerAuthorityV1(context.invocation.capabilities).original.buildMode)throw new Error("Native run must match actual Original mode");
   await withPlaygroundSessionV1(repo,context.invocation,variant,async(_session,projection,control)=>{
-  return withNativeRuntimeV1(repo,context.invocation,variant,control,async(runtime,_manifest,runtimeControl)=>{
+  return withNativeRuntimeV1(repo,context.invocation,variant,control,async(runtime,manifest,runtimeControl)=>{
   const catalog=projection.playgrounds;
   const row = catalog.find((entry: { variant: string }) => entry.variant === variant);
   if (!row) throw new Error(`Unknown native playground: ${variant}`);
   const phase = createRequestedIssuedResourceControlV1(runtimeControl,0,context.invocation.control.signal);
-  const command = ["--plugin",variant,...axes,...(row.app ? ["--app",row.app] : []),...(row.brand ? ["--brand",row.brand] : []),...(args.includes("--smoke") ? ["--smoke"] : [])];
+  const overrides = new Set(axes.filter((_, index) => index % 2 === 0));
+  const command = ["--plugin",variant,...axes,...(row.app && !overrides.has("--app") ? ["--app",row.app] : []),...(row.brand && !overrides.has("--brand") ? ["--brand",row.brand] : []),...(smoke ? ["--smoke"] : [])];
   const declaration = selectNativeLaunchDeclarationV1(readNativeLaunchDeclarationV1(nativeLaunchDeclaration),row.nativeLaunchPolicy,path=>readFileSync(join(repo,path),"utf8"));
-  const environment = nativeLaunchEnvironmentV1(context.invocation,{...process.env,SEMIO_PLUGIN:variant,SEMIO_RENDERER:"wgpu",SEMIO_BUILD_MODE:profile,SEMIO_PLUGIN_MODULES:runtime,SEMIO_RUNTIME_ASSETS:repo},declaration,Date.now());
+  const rasterPin = nativeDrawRosterProofPin(drawRasterProof,variant,profile,manifest);
+  const environment = nativeLaunchEnvironmentV1(context.invocation,{...process.env,SEMIO_PLUGIN:variant,SEMIO_RENDERER:"wgpu",SEMIO_BUILD_MODE:profile,SEMIO_PLUGIN_MODULES:runtime,SEMIO_RUNTIME_ASSETS:repo,...(rasterPin === undefined ? {} : { SEMIO_DRAW_AUTHORED_RASTER_SHA256: rasterPin })},declaration,Date.now());
   const assetDeclarations = row.assets.map(({ app: _app, ...declaration }) => declaration);
   const assets = assetDeclarations.length ? () => createAssetHttpServerV1(repo,0,assetDeclarations,PLAYGROUND_ASSET_PROVIDERS_V1) : undefined;
   const launch = (binary: string, control: ResourceLeaseControl) =>
-    runNativeSession(binary,command,environment,repo,context.invocation,control,assets);
+    runNativeSession(binary,command,environment,repo,context.invocation,control,assets,ownedLaunch,Object.freeze(manifest.modules.map(row=>row.pluginId))); 
   const binary = playgroundNativeHostArtifactV1(repo,row.nativeHost,profile);
   if(binary){
     if(!existsSync(binary))throw Error("Missing native host artifact: "+binary);

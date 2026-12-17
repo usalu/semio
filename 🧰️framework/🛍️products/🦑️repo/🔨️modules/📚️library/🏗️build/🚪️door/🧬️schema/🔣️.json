@@ -4,7 +4,7 @@
   "description": "Which commands the front door serves without loading the build implementation, which subcommand sets are closed, and the EN/DE texts of its refusals. Commands, subcommands, options and help come from the neutral operations catalogue.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "passthrough", "aliases", "fullTargetPrefixes", "environment", "light", "closedSubcommands", "refusedExitCode", "quiet", "liveness", "texts"],
+  "required": ["version", "passthrough", "aliases", "fullTargetPrefixes", "environment", "light", "closedSubcommands", "localNativeQueries", "refusedExitCode", "quiet", "liveness", "texts"],
   "properties": {
     "version": { "const": 1 },
     "passthrough": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/Word" } },
@@ -18,6 +18,20 @@
     },
     "light": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/Light" } },
     "closedSubcommands": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/Word" } },
+    "localNativeQueries": {
+      "description": "Catalogued native queries whose handler can serve entirely from the local machine before mesh enrolment.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operation", "subcommand"],
+        "properties": {
+          "operation": { "$ref": "#/definitions/Word" },
+          "subcommand": { "$ref": "#/definitions/Word" }
+        }
+      }
+    },
     "refusedExitCode": { "type": "integer", "minimum": 2, "maximum": 63 },
     "quiet": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/Quiet" } },
     "liveness": {

@@ -146,3 +146,18 @@ it("does not extend the retirement deadline with late progress", async () => {
     await vi.advanceTimersByTimeAsync(10000); await rejected; expect(port.isCurrent()).toBe(false);
   } finally { vi.useRealTimers(); }
 });
+
+it("does not consume an opening reply for progress", async () => {
+  const worker = new WorkerFixture(), port = workerCanvasOriginalPort(worker as never, scope, () => true), signal = new AbortController().signal;
+  let settled = false; const first = port.open(selector, signal).then(value => { settled = true; return value; }); await turn();
+  worker.progress(worker.sent[0], 1, 3); await turn(); expect(settled).toBe(false);
+  worker.answer(worker.sent[0], "opened"); const opened = await first; expect(opened.length).toBe(3); opened.cancel();
+});
+
+it("retires an aborted queued open without disturbing the current owner", async () => {
+  const worker = new WorkerFixture(), port = workerCanvasOriginalPort(worker as never, scope, () => true), signal = new AbortController().signal;
+  const first = port.open(selector, signal); await turn(); worker.answer(worker.sent[0], "opened"); const opened = await first;
+  const queued = new AbortController(), second = port.open(selector, queued.signal), rejected = expect(second).rejects.toThrow("cancelled"); queued.abort(); await rejected;
+  expect(worker.sent.map(row => row.kind)).toEqual(["canvas-original-open"]); opened.cancel(); worker.answer(worker.sent[0], "closed");
+  expect(port.isCurrent()).toBe(true);
+});

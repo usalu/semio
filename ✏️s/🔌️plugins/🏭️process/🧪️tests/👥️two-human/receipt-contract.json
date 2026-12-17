@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "kind": "3d.process",
+  "locales": [
+    {
+      "id": "en",
+      "browser": "en-US"
+    },
+    {
+      "id": "de",
+      "browser": "de-DE"
+    }
+  ],
+  "journeys": [
+    {
+      "id": "edit",
+      "required": [
+        "A creates + opens",
+        "B opens via Space index",
+        "presence 2/2",
+        "A edits → B sees",
+        "B edits → A sees",
+        "A undoes own (B's stays)",
+        "B undoes own (both back to the start)",
+        "B redoes own (both see it again)",
+        "reload converges",
+        "every window accepts interaction",
+        "Process Add Step state converges"
+      ]
+    },
+    {
+      "id": "cross-undo",
+      "required": [
+        "A creates + opens",
+        "B opens via Space index",
+        "presence 2/2",
+        "every window accepts interaction",
+        "A edits → B sees",
+        "B edits → A sees",
+        "A's undo under B's later edit keeps B's edit",
+        "A's redo restores A's edit under B's",
+        "B's undo withdraws only B's edit",
+        "B's redo restores only B's edit",
+        "B's next undo leaves A's edit alone",
+        "the hub refuses another actor's crafted undo of A's edit, and nothing changes"
+      ]
+    },
+    {
+      "id": "concurrent",
+      "required": [
+        "A creates + opens",
+        "B opens via Space index",
+        "presence 2/2",
+        "every window accepts interaction",
+        "Both share a split baseline",
+        "Both author at once",
+        "Concurrent edits converge",
+        "Hub commits both edits"
+      ]
+    },
+    {
+      "id": "reconnect",
+      "required": [
+        "A creates + opens",
+        "B opens via Space index",
+        "presence 2/2",
+        "every window accepts interaction",
+        "A responsive during outage",
+        "B edits while A disconnected",
+        "same artifact catches up",
+        "A edits after reconnect",
+        "Process Add Step reconnects"
+      ]
+    }
+  ],
+  "concurrentWindowMs": 3000
+}

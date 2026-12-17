@@ -2,6 +2,10 @@
 
 use super::*;
 
+#[path = "📸️evaluation-read/🦀️.rs"]
+mod evaluation_read;
+pub use evaluation_read::NormEvaluationRead;
+
 //#region 🔖️Views
 /// 📄️ Reads the document out of a `ArtifactView` — spelled once so every app's `render`/`handle` reads
 /// it the same way.
@@ -129,6 +133,18 @@ pub trait NormRetainedEditor: semio_plugin::ArtifactEditor<Config = NoConfig, Co
     }
 
     fn dispatch_retained(command: &Self::Command, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>) -> NormRetainedCommandResult<Self::Mutation>;
+
+    /// 🧮️ Lets a family reserve the evaluation route for its funded native work.
+    fn build_selected_evaluation_job(
+        _request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<semio_plugin::EditorApp<Self>>>,
+        _output: &mut Option<semio_plugin::ErasedToolJob>,
+        _cx: &mut semio_plugin::__job::StepContext<'_>,
+    ) -> Result<Option<bool>, semio_plugin::__job::OriginalTurnFailure>
+    where
+        Self: Sized,
+    {
+        Ok(None)
+    }
 }
 
 /// 🎯️ Declares the Results owner selected by the same resolver used for publication.
@@ -138,6 +154,11 @@ pub fn norm_window_config_target<'a, A: NormRetainedEditor>(verb: &str, view: Op
     semio_s_plugin_norm_results_config::target::<A::ResultsWindowConfigOwner>(view).map(Some)
 }
 
+/// 🛑️ Resolves cancellation to the same owner used to paint the originating window.
+pub fn cancel_evaluation_request(verb: &str, window_id: Option<&str>) -> Option<semio_s_plugin_norm_compliance::LiveRequest> {
+    (verb == "cancelEvaluation").then(|| window_id.map_or_else(crate::instance_request, |id| semio_s_plugin_norm_compliance::LiveRequest::painting(Some(id))))
+}
+
 /// 🎯️ Routes ordinary and retained commands through the same exact Results-window address.
 pub fn dispatch_norm_command<A: NormRetainedEditor>(
     command: &A::Command,
@@ -145,6 +166,10 @@ pub fn dispatch_norm_command<A: NormRetainedEditor>(
     cfg: &ConfigView<'_, NoConfig>,
     view: Option<&semio_plugin::ViewModel>,
 ) -> NormRetainedCommandResult<A::Mutation> {
+    if let Some(request) = cancel_evaluation_request(A::command_id(command), view.and_then(|view| view.window_id.as_deref())) {
+        A::Family::cancel_live(request.owner());
+        return Ok(Emit::default());
+    }
     let Some(mutation) = A::selected_check_window_mutation(command) else {
         return A::dispatch_retained(command, doc, cfg);
     };
@@ -250,6 +275,11 @@ where
     Some(store::cold_mutation_apply_preparation_factory::<A::Snapshot, A::Mutation>())
 }
 
+/// 🔐️ Commands with evaluation side effects require the Store's exact committed source before reduction.
+pub fn norm_requires_current_snapshot(tool_id: &str) -> bool {
+    matches!(tool_id, "cancelEvaluation" | "evaluateUnits")
+}
+
 /// 🧵️ `ArtifactEditor::build_tool_job` for every norm editor.
 pub fn build_norm_tool_job<A: NormRetainedEditor>(request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<semio_plugin::EditorApp<A>>>, output: &mut Option<semio_plugin::ErasedToolJob>, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
     let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "norm-command-retained-producer-request-absent"))?;
@@ -260,6 +290,14 @@ pub fn build_norm_tool_job<A: NormRetainedEditor>(request: &mut Option<semio_plu
     if tool_id != original.tool_id {
         return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "norm-command-tool-mismatch").into());
     }
-    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, A::command_id, NORM_RETAINED_RAW_BYTES, 1, true, |request| -> Box<dyn semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp<A>>> { Box::new(semio_plugin::retained_command::BoundedArtifactCommandWork::new(tool_id, norm_retained_reduce::<A>, norm_bounded_extent::<A>)) })
+    if tool_id == "evaluateUnits" {
+        if let Some(admitted) = A::build_selected_evaluation_job(request, output, cx)? {
+            return Ok(admitted);
+        }
+    }
+    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, A::command_id, NORM_RETAINED_RAW_BYTES, 1, true, |_| -> Box<dyn semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp<A>>> {
+        let work = semio_plugin::retained_command::BoundedArtifactCommandWork::new(tool_id, norm_retained_reduce::<A>, norm_bounded_extent::<A>);
+        Box::new(if norm_requires_current_snapshot(tool_id) { work.requiring_current_snapshot() } else { work })
+    })
 }
 //#endregion 🔌️EditorOverrides

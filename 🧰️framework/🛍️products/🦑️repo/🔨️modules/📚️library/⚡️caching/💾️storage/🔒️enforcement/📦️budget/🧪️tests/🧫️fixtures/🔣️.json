@@ -103,13 +103,7 @@
       "directory": ".cache/b/n",
       "capacityBytes": 1610612736,
       "maximumArtifactBytes": 536870912,
-      "maximumLogicalBytes": 1609564160,
-      "hostSharePercent": 3,
-      "needBytes": {
-        "darwin": 705691648,
-        "linux": 705691648,
-        "win32": 705691648
-      }
+      "maximumLogicalBytes": 1609564160
     },
     "childPhysicalBytes": 67108864,
     "childMetadataBytes": 131072,

@@ -1,0 +1,5 @@
+# Retained Component Factory Gap
+
+The live retained component module no longer exports `withPreparedRetainedComponentClaimV1`. Three production consumers still statically import it: Hub retained preflight, Hub bootstrap publication retained-component, and OS run components handoff. Both Hub consumers call it for selected plugins; changing to a lazy import alone would defer the error until the path runs.
+
+Both held `ddb5623e9f50` and `c12174b71443` retain the authored implementation. In ddb, lines 57–70 hold a source-cut preparation overlay, perform repository Cargo preparation and the prepared native batch, then prepare, seal and borrow the claim with its issued control. The live module keeps the lower-level claim APIs but removed this factory and the supporting imports. The lower-level `withRetainedComponentClaimV1` has a different signature and requires an already sealed claim; it is not a direct replacement. Current dependencies and custody must be checked before using the held implementation as a reference. No build or product edit was performed.

@@ -1,5 +1,6 @@
 {
   "images": [
+    { "name": "d", "mounted": true, "retain": false },
     { "name": "l", "mounted": false, "retain": true },
     { "name": "p", "mounted": true, "retain": true },
     { "name": "stray", "mounted": true, "retain": false }

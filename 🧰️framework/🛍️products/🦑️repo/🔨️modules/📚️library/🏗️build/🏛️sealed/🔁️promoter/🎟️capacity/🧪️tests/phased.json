@@ -1,0 +1,8 @@
+[
+ {"mode":"check-only","phased":true,"dues":0,"outcome":"upgraded","events":["reserve:256/5120","work:0","release","ended"],"fails":false},
+ {"mode":"due","phased":true,"dues":1,"outcome":"upgraded","events":["reserve:256/5120","declare:5120","upgrade","work:1","release","ended"],"fails":false},
+ {"mode":"due-concurrent","phased":true,"dues":3,"outcome":"upgraded","events":["reserve:256/5120","declare:5120","upgrade","work:3","release","ended"],"fails":false},
+ {"mode":"due-not-grown","phased":true,"dues":1,"outcome":"absent","events":["reserve:256/5120","declare:5120","upgrade","release","ended"],"fails":true},
+ {"mode":"explicit","phased":false,"dues":1,"outcome":"upgraded","events":["reserve:-/5120","work:1","release","ended"],"fails":false},
+ {"mode":"check-as-large-as-publication","phased":true,"check":5120,"dues":1,"outcome":"upgraded","events":["reserve:-/5120","work:1","release","ended"],"fails":false}
+]

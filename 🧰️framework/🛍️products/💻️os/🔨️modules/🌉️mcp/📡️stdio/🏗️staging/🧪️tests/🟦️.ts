@@ -64,6 +64,35 @@ for (const row of fixture.cases) test(`native staging actual ports retain argv, 
   expect(progress.filter(line => line.startsWith("[semio-os-mcp] staging via repo run")).length).toBe(2);
 });
 
+test("native staging holds the child through close and drains its final output after an error", async () => {
+  const rows = JSON.parse(readFileSync(new URL("./🧫️fixtures/child-settlement.json", import.meta.url), "utf8"));
+  expect(new Ajv({strict:false}).validate(schema.definitions.ChildSettlement, rows)).toBe(true);
+  const db = new Database(":memory:");
+  try {
+    for (const row of rows) {
+      const child = Object.assign(new EventEmitter(), {stdout: new PassThrough(), stderr: new PassThrough()});
+      const run = new Function("startToolV1", "createInterface", "process", "CARGO_BUILD_OWNER_PID_ENV", code + ";return runMcpRepoChildV1;")(
+        () => child, createInterface, {env: {}, pid: 99}, CARGO_BUILD_OWNER_PID_ENV);
+      const progress: string[] = [];
+      let completed = false;
+      const settled = run("root", ["run", "fixture"], (line: string) => progress.push(line)).then((status: number) => {
+        completed = true;
+        return status;
+      });
+      if (row.error !== null) child.emit("error", new Error(row.error));
+      await Promise.resolve();
+      expect(completed, row.name).toBe(false);
+      child.stdout.end("last progress\n");
+      child.stderr.end();
+      child.emit("close", row.closeStatus);
+      const oracle = db.query("SELECT CASE WHEN ?1 IS NOT NULL THEN -1 ELSE coalesce(?2, -1) END status").get(row.error, row.closeStatus);
+      expect(oracle, row.name).toEqual({status: row.status});
+      expect(await settled, row.name).toBe(row.status);
+      expect(progress.at(-1), row.name).toBe("last progress");
+    }
+  } finally { db.close(); }
+});
+
 test("catalog launch names its producer and consumes only native server arguments", () => {
  const row=JSON.parse(readFileSync(new URL("./🧫️fixtures/catalog.json",import.meta.url),"utf8"));
  expect(new Ajv({strict:false}).validate(schema.definitions.CatalogLaunch,row)).toBe(true);

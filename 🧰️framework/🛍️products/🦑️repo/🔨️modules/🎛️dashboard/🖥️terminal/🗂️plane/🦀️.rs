@@ -16,8 +16,8 @@ use semio_ui_tui_engine::Tui;
 use semio_ui_tui_terminal::backend::Waker;
 use std::collections::BTreeSet;
 use semio_framework_filesystem_folder_watch as folder_watch;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, Sender, TryRecvError};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -88,18 +88,22 @@ impl<T: Send + 'static> Slot<T> {
 }
 
 /// 👀️ One folder watch per source an open window shows, each told apart by the domain it feeds; dropping a watch unsubscribes it.
-pub struct Watches { running: [Option<folder_watch::Watch>; 3], sender: Sender<Domain>, changes: Receiver<Domain> }
+pub struct Watches { running: [Option<folder_watch::Watch>; 3], changes: Arc<AtomicU8> }
 
 impl Watches {
-    fn new() -> Self { let (sender, changes) = std::sync::mpsc::channel(); Self { running: [None, None, None], sender, changes } }
+    fn new() -> Self { Self { running: [None, None, None], changes: Arc::new(AtomicU8::new(0)) } }
 
     fn sync(&mut self, wanted: u8, root: &std::path::Path, waker: &Option<Waker>) {
         for domain in Domain::ALL {
             let slot = &mut self.running[domain as usize];
             if wanted & domain.bit() == 0 { *slot = None; continue; }
             if slot.is_some() { continue; }
-            let (sender, waker) = (self.sender.clone(), waker.clone());
-            *slot = Some(read::watch(domain, root, move || { if sender.send(domain).is_ok() { if let Some(waker) = &waker { waker.wake(); } } }));
+            let (changes, waker) = (Arc::downgrade(&self.changes), waker.clone());
+            *slot = Some(read::watch(domain, root, move || {
+                if changes.upgrade().is_some_and(|pending| pending.fetch_or(domain.bit(), Ordering::Release) == 0) {
+                    if let Some(waker) = &waker { waker.wake(); }
+                }
+            }));
         }
     }
 }
@@ -159,9 +163,9 @@ impl Dashboard {
 
     /// 📥️ Takes what the readers finished and which sources the watch saw change; true when a window must repaint.
     pub fn poll_plane(&mut self, tui: &mut Tui) -> bool {
-        let mut changed = false;
-        let changes: Vec<Domain> = self.plane.watches.changes.try_iter().collect();
-        for domain in changes { self.plane.mark(domain); changed = true; }
+        let changes = self.plane.watches.changes.swap(0, Ordering::AcqRel);
+        let mut changed = changes != 0;
+        for domain in Domain::ALL { if changes & domain.bit() != 0 { self.plane.mark(domain); } }
         changed |= self.plane.work.poll() | self.plane.claims.poll() | self.plane.agents.poll();
         if changed { self.plane.revision = self.plane.revision.wrapping_add(1); self.sync_plane(); self.refresh_panes(tui); }
         changed

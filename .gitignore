@@ -692,3 +692,6 @@ compile_commands.json
 /units/
 # Leftover purity test checkouts inside a ticket (nested empty git repositories).
 /.🧬semio/🦑️repo/🎫️tickets/**/🧪️purity-*/
+
+# 🚧️ Fleet blocker logs: the per-origin append lock is machine-local
+.🧬semio/🦑️repo/🚧️blockers/*.lock

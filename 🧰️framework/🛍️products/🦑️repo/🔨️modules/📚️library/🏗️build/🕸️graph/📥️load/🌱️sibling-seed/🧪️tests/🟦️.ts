@@ -1,19 +1,32 @@
 /** 🌱️ Contract: a read without a usable memo of its own is seeded with the owner facts of the newest admission memos of other selections of the same format (newest wins a shared owner, never its own scope, never a foreign format, never an oversized memo, never a forgotten row), equal to an independent CPython model over the memo files.
  * @see ../🟦️.ts */
 import {afterAll,expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {packAdmissionMemoV1,writeAdmissionMemoV1} from "../../🧠️admission-memo/🟦️.ts";
-import {seedFromSiblingMemosV1} from "../🟦️.ts";
+import {eagerSiblingSeedV1,seedFromSiblingMemosV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import budgetFixture from "./🔣️budget.json" with {type:"json"};
 import {graphSnapshotPolicyV1} from "../../../📏️policy/🟦️.ts";
 
 const format="f".repeat(64),other="e".repeat(64),sid=(letter:string)=>letter.repeat(64);
 const base=mkdtempSync(join(tmpdir(),"sibling-seed-"));
 afterAll(()=>rmSync(base,{recursive:true,force:true}));
 const row=(path:string)=>({kind:"file",path,fact:{version:1}});
+test("the managed budget chooses eager or lazy seeding as in SQLite",()=>{
+ const oracle=new Database(":memory:");
+ try{
+  const query=oracle.prepare("SELECT CASE WHEN ? IS NULL OR ? >= ? THEN 1 ELSE 0 END AS eager");
+  for(const item of budgetFixture.cases){
+   const expected=(query.get(item.megabytes,item.megabytes,schema.$defs.Limits.const.minimumEagerMegabytes) as {eager:number}).eager===1;
+   expect(expected).toBe(item.eager);
+   expect(eagerSiblingSeedV1(item.megabytes??Infinity)).toBe(expected);
+  }
+ }finally{oracle.close();}
+});
 const memo=async(directory:string,scope:string,memoFormat:string,owners:string[],at:number)=>{
  const rows=owners.map(name=>row("/w/"+name+"/project.json"));
  const value=packAdmissionMemoV1({format:memoFormat,scope,admission:{owners:owners,files:rows.map(each=>each.path),targets:{},inputs:{},catalogProviders:[]},observations:rows,owners:owners.map((name,index)=>({suffix:name+"\0[[],[]]",facts:{from:scope[0],name},rows:[rows[index]!]}))});

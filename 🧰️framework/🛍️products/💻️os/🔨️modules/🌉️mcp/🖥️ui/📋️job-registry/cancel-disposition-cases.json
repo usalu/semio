@@ -1,0 +1,20 @@
+[
+  {
+    "phase": "pending-worker",
+    "status": "PENDING",
+    "hook": true,
+    "localWaitInterrupted": null
+  },
+  {
+    "phase": "running-worker",
+    "status": "RUNNING",
+    "hook": true,
+    "localWaitInterrupted": null
+  },
+  {
+    "phase": "parked",
+    "status": "CANCELLED",
+    "hook": false,
+    "localWaitInterrupted": false
+  }
+]

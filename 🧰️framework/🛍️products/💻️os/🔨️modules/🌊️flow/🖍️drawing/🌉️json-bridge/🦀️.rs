@@ -9,6 +9,51 @@ fn drawing_kernel() -> &'static Mutex<DrawingStore> {
     &DRAWING_KERNEL
 }
 
+/// 🔎️ Quotes the next bounded store read without waiting for its mutex.
+pub fn drawing_pack_quote(read: &DrawingPackRead, body: usize) -> Result<Option<(semio_framework_value::RetirementDemand, u64)>, semio_framework_value::ValueError> {
+    match drawing_kernel().try_lock() {
+        Ok(store) => read.next_demand(&store, body).map(Some),
+        Err(std::sync::TryLockError::WouldBlock) => Ok(None),
+        Err(std::sync::TryLockError::Poisoned(_)) => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "drawing store lock poisoned")),
+    }
+}
+
+/// 🧷️ Advances the bounded store read without waiting for its mutex.
+pub fn drawing_pack_step(read: &mut DrawingPackRead, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<semio_framework_value::RetainedWorkOutcome<DrawingReadStep>>, semio_framework_value::ValueError> {
+    match drawing_kernel().try_lock() {
+        Ok(store) => Ok(Some(read.step(&store, effect))),
+        Err(std::sync::TryLockError::WouldBlock) => Ok(None),
+        Err(std::sync::TryLockError::Poisoned(_)) => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "drawing store lock poisoned")),
+    }
+}
+
+/// 🔎️ Quotes the original text source read without blocking the kernel.
+pub fn drawing_text_quote(read: &DrawingTextRead, body: usize) -> Result<Option<(semio_framework_value::RetirementDemand, u64)>, semio_framework_value::ValueError> {
+    match drawing_kernel().try_lock() {
+        Ok(store) => read.next_demand(&store, body).map(Some),
+        Err(std::sync::TryLockError::WouldBlock) => Ok(None),
+        Err(std::sync::TryLockError::Poisoned(_)) => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "drawing store lock poisoned")),
+    }
+}
+
+/// 🧷️ Advances the original text source read without blocking the kernel.
+pub fn drawing_text_step(read: &mut DrawingTextRead, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<semio_framework_value::RetainedWorkOutcome<DrawingReadStep>>, semio_framework_value::ValueError> {
+    match drawing_kernel().try_lock() {
+        Ok(store) => Ok(Some(read.step(&store, effect))),
+        Err(std::sync::TryLockError::WouldBlock) => Ok(None),
+        Err(std::sync::TryLockError::Poisoned(_)) => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "drawing store lock poisoned")),
+    }
+}
+
+/// 🎟️ Hands back the original text lease after checking the same kernel epoch.
+pub fn drawing_text_take(read: &mut DrawingTextRead, output: &mut Option<DrawingTextSource>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<semio_framework_value::RetainedWorkOutcome<Option<semio_framework_value::RetainedCloneProgress>>>, semio_framework_value::ValueError> {
+    match drawing_kernel().try_lock() {
+        Ok(store) => Ok(Some(read.take_source(&store, output, effect))),
+        Err(std::sync::TryLockError::WouldBlock) => Ok(None),
+        Err(std::sync::TryLockError::Poisoned(_)) => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "drawing store lock poisoned")),
+    }
+}
+
 /// 🖊️ Runs `f` against the process-wide 2D drawing kernel.
 pub fn with_drawing_kernel<T>(f: impl FnOnce(&mut DrawingStore) -> Result<T, EvalError>) -> Result<T, EvalError> {
     let mut guard = drawing_kernel().lock().map_err(|_| EvalError::InvalidInput("draw kernel lock poisoned".into()))?;
@@ -108,6 +153,14 @@ pub fn dispose_drawing(handle: &str) {
 }
 
 
+
+/// 🖍️ Lowers a serialized drawing node through the kernel’s canonical primitive paths.
+pub fn drawing_node_segments_json(node_json: &str) -> String {
+    match serde_json::from_str::<DrawingNode>(node_json) {
+        Ok(node) => serde_json::to_string(&DrawingStore::node_to_segments(&node).iter().map(PathSegmentJson::from).collect::<Vec<_>>()).unwrap_or_else(json_error),
+        Err(error) => json_error(error),
+    }
+}
 
 /// 🔀️ Boolean-combines two path segment arrays.
 pub fn boolean_segments_json(a_json: &str, b_json: &str, operation: &str) -> String {

@@ -150,15 +150,19 @@ mod composite_child_ladder {
 
         /// 🪜️ Advances the ladder one funded rung per call and answers the qualified preparation once the original authority is issued.
         pub fn advance(&mut self, source: &mut Option<SnapshotRead<TestSnapshot>>, children: &ChildContentView, operation: &AppOperationContext, target: CompositeEditTarget<'_>, cx: &mut StepContext<'_>) -> Result<Option<ChildEmitPreparation>, OriginalTurnFailure> {
+            self.advance_prebuilt(source, children, operation, target, &mut None, cx)
+        }
+
+        pub fn advance_prebuilt(&mut self, source: &mut Option<SnapshotRead<TestSnapshot>>, children: &ChildContentView, operation: &AppOperationContext, target: CompositeEditTarget<'_>, prebuilt: &mut Option<ChildEmitPreparation>, cx: &mut StepContext<'_>) -> Result<Option<ChildEmitPreparation>, OriginalTurnFailure> {
             for _ in 0..64 {
                 let before = (cx.fuel_remaining(), cx.retained_progress());
-                if let Some(preparation) = self.rung(source, children, operation, target, cx)? { return Ok(Some(preparation)); }
+                if let Some(preparation) = self.rung(source, children, operation, target, prebuilt, cx)? { return Ok(Some(preparation)); }
                 if cx.should_yield() || cx.is_cancelled() || before == (cx.fuel_remaining(), cx.retained_progress()) { break; }
             }
             Ok(None)
         }
 
-        fn rung(&mut self, source: &mut Option<SnapshotRead<TestSnapshot>>, children: &ChildContentView, operation: &AppOperationContext, target: CompositeEditTarget<'_>, cx: &mut StepContext<'_>) -> Result<Option<ChildEmitPreparation>, OriginalTurnFailure> {
+        fn rung(&mut self, source: &mut Option<SnapshotRead<TestSnapshot>>, children: &ChildContentView, operation: &AppOperationContext, target: CompositeEditTarget<'_>, prebuilt: &mut Option<ChildEmitPreparation>, cx: &mut StepContext<'_>) -> Result<Option<ChildEmitPreparation>, OriginalTurnFailure> {
             if cx.should_yield() || cx.is_cancelled() { return Ok(None); }
             if !self.receive(target.value, cx)? { return Ok(None); }
             let owners = self.owners.original_mut().ok_or_else(invalid)?;
@@ -209,6 +213,16 @@ mod composite_child_ladder {
                 return Ok(owners.preparation.take());
             }
             if owners.authority.is_some() {
+                if let Some(built) = prebuilt.as_mut() {
+                    if !built.matches_source::<TestMutation>(target.slot, target.child_id, usize::MAX) { return Err(invalid().into()); }
+                    let demand = ChildEmitPreparation::qualify_prebuilt_demand();
+                    if !cx.retained_work_can_enter(demand) { return Ok(None); }
+                    if owners.authority.as_ref().and_then(OriginalChildEditorCommandAuthority::stamp).is_none_or(|stamp| stamp.capability_identity() != &CHILD_EDIT.identity as *const _ as usize) { return Err(invalid().into()); }
+                    let progress = built.qualify_prebuilt::<TestMutation>(&mut owners.authority, cx.retained_grant())?.ok_or_else(invalid)?;
+                    cx.consume_retained(progress)?;
+                    cx.consume_fuel(1);
+                    return Ok(prebuilt.take());
+                }
                 if owners.mutation.is_none() {
                     let demand = quote(size_of::<TestMutation>(), 0);
                     if !cx.retained_work_can_enter(demand) { return Ok(None); }
@@ -375,4 +389,4 @@ mod composite_child_ladder {
         }
     }
 }
-use composite_child_ladder::{CompositeEditLadder, CompositeEditTarget};
+pub use composite_child_ladder::{CompositeEditLadder, CompositeEditTarget};

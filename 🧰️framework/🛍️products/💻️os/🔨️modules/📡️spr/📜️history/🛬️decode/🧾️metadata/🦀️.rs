@@ -1,6 +1,6 @@
 //! 🧾️ Original OpMeta fields receive native owners one paid piece at a time under unchanged complete policy.
 use semio_framework_value::RetainedAllocationEffect;
-use semio_framework_value_native_owned::native_decoding::NativeDecodeCloseControl;
+use semio_framework_value_native_decoding::NativeDecodeCloseControl;
 use super::OriginalHistoryEdits;
 use super::{HistoryEdit,HistoryOpMeta,HistoryMessage,RetainedHistoryIdDecode,RetainedHistoryMessageDecode,RetainedHistoryMessagePartial,RetainedHistoryRecords,RetainedHistoryRecordsStep,RetainedHistoryOriginJsonDecode,RetainedHistoryOriginJsonStep,RetainedHistoryOriginProjection,RetainedHistoryOriginPartial};
 use protocol::{codec::{RetainedWireByteSource,OriginalWireSourceIdentity},dictionary::RetainedSourceDictionary,MutationOrigin,TransactionRef};

@@ -1,0 +1,50 @@
+[
+  {
+    "name": "verified tasks",
+    "kind": "tasks",
+    "selectedReader": true,
+    "authority": true,
+    "validated": true,
+    "reuse": true
+  },
+  {
+    "name": "verified closure",
+    "kind": "closure",
+    "selectedReader": true,
+    "authority": true,
+    "validated": true,
+    "reuse": true
+  },
+  {
+    "name": "closure lacks source authority",
+    "kind": "closure",
+    "selectedReader": true,
+    "authority": false,
+    "validated": true,
+    "reuse": false
+  },
+  {
+    "name": "closure fails authority checks",
+    "kind": "closure",
+    "selectedReader": true,
+    "authority": true,
+    "validated": false,
+    "reuse": false
+  },
+  {
+    "name": "generation reader",
+    "kind": "closure",
+    "selectedReader": false,
+    "authority": true,
+    "validated": true,
+    "reuse": false
+  },
+  {
+    "name": "owner selection",
+    "kind": "owners",
+    "selectedReader": true,
+    "authority": true,
+    "validated": true,
+    "reuse": false
+  }
+]

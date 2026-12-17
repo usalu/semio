@@ -5,7 +5,7 @@ import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {carriedPathsOfV1,carryPathsBackV1,carryPathsOutV1,carryStashV1} from "../🟦️.ts";
+import {carriedPathsOfV1,carryClearWhileImageLivesV1,carryPathsBackV1,carryPathsOutV1,carryStashV1} from "../🟦️.ts";
 
 let base="";
 beforeAll(()=>{base=mkdtempSync(join(tmpdir(),"carry-"));});
@@ -54,4 +54,16 @@ test("an image without carried paths leaves no stash and a retirement without a 
  expect(carryPathsOutV1(directory,root,carriedPathsOfV1("rust"))).toEqual([]);
  expect(existsSync(carryStashV1(directory))).toBe(false);
  expect(carryPathsBackV1(directory,root,carriedPathsOfV1("rust"))).toEqual([]);
+});
+
+test("an unfinished carry beside a living image is cleared, beside a retired image it is kept for the opener",()=>{
+ const directory=join(base,"b/u"),root=join(directory,"m");
+ fill(root,imageFiles);writeFileSync(join(directory,"fixed.dmg"),"image");
+ expect(carryPathsOutV1(directory,root,carriedPathsOfV1("rust")).length).toBe(3);
+ expect(carryClearWhileImageLivesV1(directory)).toBe(true);
+ expect(existsSync(carryStashV1(directory))).toBe(false);
+ expect(carryClearWhileImageLivesV1(directory),"nothing left to clear").toBe(false);
+ carryPathsOutV1(directory,root,carriedPathsOfV1("rust"));rmSync(join(directory,"fixed.dmg"));
+ expect(carryClearWhileImageLivesV1(directory)).toBe(false);
+ expect(existsSync(carryStashV1(directory))).toBe(true);
 });

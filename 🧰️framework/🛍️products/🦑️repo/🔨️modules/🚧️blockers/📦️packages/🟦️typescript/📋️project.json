@@ -1,0 +1,34 @@
+{
+  "name": "@semio-tech/repo-blockers-ts",
+  "$schema": "../../../../📚️library/🏗️build/🧬️schema/📋️project/🔣️.json",
+  "projectType": "library",
+  "namedInputs": {
+    "reads": [
+      "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/{🧬️schema,🔮️oracles,🧪️tests,📐️model,🔑️fingerprint,🏷️origin,🛡️replay,📈️projection,🪞️wire,🗄️store,⌨️command}/**/*",
+      "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/🟦️.ts"
+    ],
+    "testEnv": [
+      { "env": "SEMIO_TEST_LEVEL" },
+      { "env": "SEMIO_TEST_BUDGET_MS" },
+      { "env": "SEMIO_BUILD_BUDGET_MS" },
+      { "env": "SEMIO_BLOCKERS_NATIVE_REPO" }
+    ]
+  },
+  "targets": {
+    "test": {
+      "executor": "repo:script",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "testEnv",
+        "reads"
+      ],
+      "outputs": [],
+      "options": {
+        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/📦️packages/🟦️typescript",
+        "command": "repo test-file ../../🧪️tests/🔬️unit/🟦️.test.ts"
+      }
+    }
+  }
+}

@@ -59,7 +59,7 @@ impl<T,const N:usize>PagedList<T,N>{
    };
    self.allocated.checked_add(bytes).filter(|bytes|*bytes<=isize::MAX as usize).ok_or_else(||exhausted("fixed list allocation counter exceeds addressable ownership"))?;
    work+=1;
-   Ok(Some(PagedListReservationSelection{demand:RetirementDemand{capacity_bytes:bytes,depth:root_height.max(target_height)+3,..Default::default()},kind,limit,root_height,target_height,execution_work,binding:self.reservation_binding()}))
+   Ok(Some(PagedListReservationSelection{demand:RetirementDemand{copy_bytes:match kind{PagedListReservationKind::Metadata=>size_of::<Vec<Page<T>>>()+size_of::<Page<T>>()+size_of::<usize>(),PagedListReservationKind::Payload=>size_of::<Vec<T>>()+3*size_of::<usize>()},capacity_bytes:bytes,depth:root_height.max(target_height)+3,..Default::default()},kind,limit,root_height,target_height,execution_work,binding:self.reservation_binding()}))
   })();RetainedWorkOutcome{result,work}
  }
 }
@@ -88,7 +88,7 @@ impl<T,const N:usize>PagedList<T,N>{
    self.allocated=self.allocated.checked_add(bytes).expect("each original layout fits signed addressable ownership");self.reservation_epoch=next_epoch;work+=1;
    if self.allocated>isize::MAX as usize{return Err(refused(work,bytes,PagedListRefusalKind::OwnershipLimit,"fixed list actual allocation exceeds addressable ownership; owner retained"))}
    if bytes>grant.maximum_capacity_bytes{return Err(refused(work,bytes,PagedListRefusalKind::InvariantViolated,"fixed list metadata allocation exceeded admission; owner retained"))}
-   return Ok(PagedListProgress{work,progressed:true,allocated_bytes:bytes,..Default::default()})
+   return Ok(PagedListProgress{work,progressed:true,allocated_bytes:bytes,placed_bytes:selected.demand.copy_bytes,..Default::default()})
   }
   let mut link=&mut self.root;
   for height in (0..=selected.root_height).rev(){
@@ -103,7 +103,7 @@ impl<T,const N:usize>PagedList<T,N>{
     self.allocated=self.allocated.checked_add(bytes).expect("each original layout fits signed addressable ownership");self.reservation_epoch=next_epoch;work+=1;
     if self.allocated>isize::MAX as usize{return Err(refused(work,bytes,PagedListRefusalKind::OwnershipLimit,"fixed list actual allocation exceeds addressable ownership; owner retained"))}
     if bytes>grant.maximum_capacity_bytes{return Err(refused(work,bytes,PagedListRefusalKind::InvariantViolated,"fixed list metadata allocation exceeded admission; owner retained"))}
-    return Ok(PagedListProgress{work,progressed:true,allocated_bytes:bytes,..Default::default()})
+    return Ok(PagedListProgress{work,progressed:true,allocated_bytes:bytes,placed_bytes:selected.demand.copy_bytes,..Default::default()})
    }
    work+=1;
    match &mut link[0]{
@@ -119,7 +119,7 @@ impl<T,const N:usize>PagedList<T,N>{
      *slots=count;self.capacity+=count;work+=2;
      if self.allocated>isize::MAX as usize{return Err(refused(work,bytes,PagedListRefusalKind::OwnershipLimit,"fixed list actual allocation exceeds addressable ownership; owner retained"))}
      if bytes>grant.maximum_capacity_bytes{return Err(refused(work,bytes,PagedListRefusalKind::InvariantViolated,"fixed list payload allocation exceeded admission; owner retained"))}
-     return Ok(PagedListProgress{work,progressed:true,allocated_bytes:bytes,..Default::default()})
+     return Ok(PagedListProgress{work,progressed:true,allocated_bytes:bytes,placed_bytes:selected.demand.copy_bytes,..Default::default()})
     }
    }
   }

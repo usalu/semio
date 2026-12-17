@@ -90,13 +90,12 @@ func (p *ClaudeCodeAgentClientProvider) ResolveNativeEvent(nativeEvent string, t
 
 // ▫️FormatHookOutput holds the data fields for a FormatHookOutput record.
 func (p *ClaudeCodeAgentClientProvider) FormatHookOutput(hookEventName string, result HookResult) string {
-	out, _ := json.Marshal(result)
-	return string(out)
+	return formatClaudeCompatibleHookOutput(hookEventName, result)
 }
 
 // ◾NativeEventFromHookEvent holds the data fields for a NativeEventFromHookEvent record.
 func (p *ClaudeCodeAgentClientProvider) NativeEventFromHookEvent(event HookEvent, parentInfo string) string {
-	return ""
+	return claudeCompatibleEventFromHookEvent(event)
 }
 
 // ◼DroidAgentClientProvider holds the data fields for a droid agent-client provider record.
@@ -112,13 +111,12 @@ func (p *DroidAgentClientProvider) ResolveNativeEvent(nativeEvent string, toolKi
 
 // 🟡️FormatHookOutput holds the data fields for a FormatHookOutput record.
 func (p *DroidAgentClientProvider) FormatHookOutput(hookEventName string, result HookResult) string {
-	out, _ := json.Marshal(result)
-	return string(out)
+	return formatClaudeCompatibleHookOutput(hookEventName, result)
 }
 
 // 🟢️NativeEventFromHookEvent holds the data fields for a NativeEventFromHookEvent record.
 func (p *DroidAgentClientProvider) NativeEventFromHookEvent(event HookEvent, parentInfo string) string {
-	return ""
+	return claudeCompatibleEventFromHookEvent(event)
 }
 
 // ⚪️CodexAgentClientProvider holds the data fields for a codex agent-client provider record.
@@ -134,13 +132,12 @@ func (p *CodexAgentClientProvider) ResolveNativeEvent(nativeEvent string, toolKi
 
 // 🩷️FormatHookOutput holds the data fields for a FormatHookOutput record.
 func (p *CodexAgentClientProvider) FormatHookOutput(hookEventName string, result HookResult) string {
-	out, _ := json.Marshal(result)
-	return string(out)
+	return formatClaudeCompatibleHookOutput(hookEventName, result)
 }
 
 // 💜️NativeEventFromHookEvent holds the data fields for a NativeEventFromHookEvent record.
 func (p *CodexAgentClientProvider) NativeEventFromHookEvent(event HookEvent, parentInfo string) string {
-	return ""
+	return claudeCompatibleEventFromHookEvent(event)
 }
 
 // 💛️AntigravityAgentClientProvider holds the data fields for an antigravity agent-client provider record.
@@ -156,13 +153,12 @@ func (p *AntigravityAgentClientProvider) ResolveNativeEvent(nativeEvent string, 
 
 // 🖤️FormatHookOutput holds the data fields for a FormatHookOutput record.
 func (p *AntigravityAgentClientProvider) FormatHookOutput(hookEventName string, result HookResult) string {
-	out, _ := json.Marshal(result)
-	return string(out)
+	return formatClaudeCompatibleHookOutput(hookEventName, result)
 }
 
 // 🤎️NativeEventFromHookEvent holds the data fields for a NativeEventFromHookEvent record.
 func (p *AntigravityAgentClientProvider) NativeEventFromHookEvent(event HookEvent, parentInfo string) string {
-	return ""
+	return claudeCompatibleEventFromHookEvent(event)
 }
 
 // 💝️KiroAgentClientProvider holds the data fields for a kiro agent-client provider record.

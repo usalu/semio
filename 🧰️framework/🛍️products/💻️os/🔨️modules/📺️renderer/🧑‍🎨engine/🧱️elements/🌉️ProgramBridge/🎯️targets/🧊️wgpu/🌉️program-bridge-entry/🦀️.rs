@@ -74,6 +74,14 @@ pub struct ProgramFixtureDocument {
 }
 
 impl ProgramBridgeEntry {
+    /// 🔐 Returns the digest of the immutable bytes consumed to create this live native instance.
+    pub fn verified_instance_component(&self, instance: u32) -> Option<[u8; 32]> {
+        #[cfg(not(target_arch = "wasm32"))]
+        { semio_renderer_wgpu_kernel_pool::verified_native_instance_component(instance) }
+        #[cfg(target_arch = "wasm32")]
+        { let _ = instance; None }
+    }
+
     #[cfg(target_arch = "wasm32")]
     pub fn from_js(plugin_id: String, handle: JsValue) -> Result<Self, String> {
         let manifest_fn = Reflect::get(&handle, &JsValue::from_str("manifest")).map_err(|_| "missing manifest")?;

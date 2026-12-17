@@ -127,7 +127,7 @@ export async function snapshotPruneV1(base:string,nowMs:number,limits:SnapshotPo
  return gone;
 }
 
-/** 💽️ Whether `base` occupies the constrained backing device: it lies on that device (`same`), or on a mounted image whose backing file lies on it (`hosted`: the overlay volume `~/.lv` and its file `~/.lv.asif`); nothing otherwise. An image above the unmap limit returns nothing to the host, so a `hosted` base gains only by reuse of freed blocks. */
+/** 💽️ Whether `base` occupies the constrained backing device: it lies on that device (`same`), or on a mounted image whose backing file lies on it (`hosted`, named by the caller); nothing otherwise. An image above the unmap limit returns nothing to the host, so a `hosted` base gains only by reuse of freed blocks. */
 export function snapshotBackingKindV1(base:string,backing:string,options:Readonly<{hosted?:readonly Readonly<{mount:string;backing:string}>[];device?:(path:string)=>number|undefined}>={}):"same"|"hosted"|undefined{
  const device=options.device??((path:string)=>statSync(path,{throwIfNoEntry:false})?.dev);
  if(options.device===undefined&&(!lstatSync(base,{throwIfNoEntry:false})?.isDirectory()||!statSync(backing,{throwIfNoEntry:false})?.isDirectory()))return undefined;
@@ -163,7 +163,7 @@ export async function snapshotPruneStagesV1(folder:string,nowMs:number,options:R
   const overlay=join(folder,row.name),writer=preparePersistentPhysicalLockV1(overlay+".lock");
   let retired=false;
   try{
-   if(!writer.tryLock())continue;
+   if(!writer.tryLock("exclusive"))continue;
    writer.verify();
    if(snapshotHasMountV1(overlay,(options.mountPoints??snapshotMountsV1)())||used(row.name)!==row.at)continue;
    if(options.progress)await options.progress(row.name);

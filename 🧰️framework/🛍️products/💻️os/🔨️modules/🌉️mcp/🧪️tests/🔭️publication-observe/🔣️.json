@@ -2,23 +2,271 @@
   "schema": "semio.os.mcp.publication-observe/1",
   "rule": "A launcher whose probe can watch observes the published executable for its whole lifetime. A complete publication (its marker names version 1 and lists only files that exist, the executable among them) whose fingerprint differs from the serving one is admitted, copied to a private snapshot and swapped in; an equal fingerprint swaps nothing; an incomplete publication swaps nothing until a later check finds it complete; a restart after a crash first re-copies the newest complete publication instead of reusing the launch snapshot. The swaps equal the number of distinct complete publication digests after the first, in order.",
   "journeys": [
-    {"name": "newer-publication-swaps", "steps": [{"publish": "v2"}, {"observe": true}], "served": ["v1", "v2"], "log": ["swapped"]},
-    {"name": "same-fingerprint-swaps-nothing", "steps": [{"observe": true}, {"observe": true}], "served": ["v1"], "log": []},
-    {"name": "incomplete-publication-swaps-nothing", "steps": [{"publishIncomplete": "v2"}, {"observe": true}], "served": ["v1"], "log": ["incomplete"]},
-    {"name": "incomplete-then-complete-swaps-once", "steps": [{"publishIncomplete": "v2"}, {"observe": true}, {"publish": "v2"}, {"observe": true}, {"observe": true}], "served": ["v1", "v2"], "log": ["incomplete", "swapped"]},
-    {"name": "two-newer-publications-swap-in-order", "steps": [{"publish": "v2"}, {"observe": true}, {"publish": "v3"}, {"observe": true}], "served": ["v1", "v2", "v3"], "log": ["swapped", "swapped"]},
-    {"name": "crash-restages-the-newest-complete-publication", "steps": [{"publish": "v2"}, {"crash": true}], "served": ["v1"], "restarted": ["v2"], "log": ["restaged"]},
-    {"name": "crash-keeps-the-snapshot-while-the-newest-is-incomplete", "steps": [{"publishIncomplete": "v2"}, {"crash": true}], "served": ["v1"], "restarted": ["v1"], "log": []},
-    {"name": "crash-without-a-newer-publication-reuses-the-snapshot", "steps": [{"crash": true}], "served": ["v1"], "restarted": ["v1"], "log": []},
-    {"name": "crash-after-a-swap-restarts-from-the-swapped-snapshot", "steps": [{"publish": "v2"}, {"observe": true}, {"crash": true}], "served": ["v1", "v2"], "restarted": ["v2"], "log": ["swapped"]}
+    {
+      "name": "newer-publication-swaps",
+      "steps": [
+        {
+          "publish": "v2"
+        },
+        {
+          "observe": true
+        }
+      ],
+      "served": [
+        "v1",
+        "v2"
+      ],
+      "log": [
+        "swapped"
+      ]
+    },
+    {
+      "name": "same-fingerprint-swaps-nothing",
+      "steps": [
+        {
+          "observe": true
+        },
+        {
+          "observe": true
+        }
+      ],
+      "served": [
+        "v1"
+      ],
+      "log": []
+    },
+    {
+      "name": "incomplete-publication-swaps-nothing",
+      "steps": [
+        {
+          "publishIncomplete": "v2"
+        },
+        {
+          "observe": true
+        }
+      ],
+      "served": [
+        "v1"
+      ],
+      "log": [
+        "incomplete"
+      ]
+    },
+    {
+      "name": "incomplete-then-complete-swaps-once",
+      "steps": [
+        {
+          "publishIncomplete": "v2"
+        },
+        {
+          "observe": true
+        },
+        {
+          "publish": "v2"
+        },
+        {
+          "observe": true
+        },
+        {
+          "observe": true
+        }
+      ],
+      "served": [
+        "v1",
+        "v2"
+      ],
+      "log": [
+        "incomplete",
+        "swapped"
+      ]
+    },
+    {
+      "name": "two-newer-publications-swap-in-order",
+      "steps": [
+        {
+          "publish": "v2"
+        },
+        {
+          "observe": true
+        },
+        {
+          "publish": "v3"
+        },
+        {
+          "observe": true
+        }
+      ],
+      "served": [
+        "v1",
+        "v2",
+        "v3"
+      ],
+      "log": [
+        "swapped",
+        "swapped"
+      ]
+    },
+    {
+      "name": "crash-restarts-verified-copy-then-readmits-new-publication",
+      "steps": [
+        {
+          "publish": "v2"
+        },
+        {
+          "crash": true
+        },
+        {
+          "wait": true
+        }
+      ],
+      "served": [
+        "v1",
+        "v2"
+      ],
+      "restarted": [
+        "v1"
+      ],
+      "log": [
+        "restaged"
+      ]
+    },
+    {
+      "name": "crash-keeps-the-snapshot-while-the-newest-is-incomplete",
+      "steps": [
+        {
+          "publishIncomplete": "v2"
+        },
+        {
+          "crash": true
+        }
+      ],
+      "served": [
+        "v1"
+      ],
+      "restarted": [
+        "v1"
+      ],
+      "log": []
+    },
+    {
+      "name": "crash-without-a-newer-publication-reuses-the-snapshot",
+      "steps": [
+        {
+          "crash": true
+        }
+      ],
+      "served": [
+        "v1"
+      ],
+      "restarted": [
+        "v1"
+      ],
+      "log": []
+    },
+    {
+      "name": "crash-after-a-swap-restarts-from-the-swapped-snapshot",
+      "steps": [
+        {
+          "publish": "v2"
+        },
+        {
+          "observe": true
+        },
+        {
+          "crash": true
+        }
+      ],
+      "served": [
+        "v1",
+        "v2"
+      ],
+      "restarted": [
+        "v2"
+      ],
+      "log": [
+        "swapped"
+      ]
+    }
   ],
   "complete": [
-    {"name": "complete", "marker": {"version": 1, "files": ["semio-os-mcp", "semio-os-mcp.sources.json"]}, "files": ["semio-os-mcp", "semio-os-mcp.sources.json"], "complete": true},
-    {"name": "no-marker", "marker": null, "files": ["semio-os-mcp"], "complete": false},
-    {"name": "listed-file-missing", "marker": {"version": 1, "files": ["semio-os-mcp", "semio-os-mcp.sources.json"]}, "files": ["semio-os-mcp"], "complete": false},
-    {"name": "executable-not-listed", "marker": {"version": 1, "files": ["semio-os-mcp.sources.json"]}, "files": ["semio-os-mcp", "semio-os-mcp.sources.json"], "complete": false},
-    {"name": "unknown-version", "marker": {"version": 2, "files": ["semio-os-mcp"]}, "files": ["semio-os-mcp"], "complete": false},
-    {"name": "files-not-a-list", "marker": {"version": 1, "files": "semio-os-mcp"}, "files": ["semio-os-mcp"], "complete": false}
+    {
+      "name": "complete",
+      "marker": {
+        "version": 1,
+        "files": [
+          "semio-os-mcp",
+          "semio-os-mcp.sources.json"
+        ]
+      },
+      "files": [
+        "semio-os-mcp",
+        "semio-os-mcp.sources.json"
+      ],
+      "complete": true
+    },
+    {
+      "name": "no-marker",
+      "marker": null,
+      "files": [
+        "semio-os-mcp"
+      ],
+      "complete": false
+    },
+    {
+      "name": "listed-file-missing",
+      "marker": {
+        "version": 1,
+        "files": [
+          "semio-os-mcp",
+          "semio-os-mcp.sources.json"
+        ]
+      },
+      "files": [
+        "semio-os-mcp"
+      ],
+      "complete": false
+    },
+    {
+      "name": "executable-not-listed",
+      "marker": {
+        "version": 1,
+        "files": [
+          "semio-os-mcp.sources.json"
+        ]
+      },
+      "files": [
+        "semio-os-mcp",
+        "semio-os-mcp.sources.json"
+      ],
+      "complete": false
+    },
+    {
+      "name": "unknown-version",
+      "marker": {
+        "version": 2,
+        "files": [
+          "semio-os-mcp"
+        ]
+      },
+      "files": [
+        "semio-os-mcp"
+      ],
+      "complete": false
+    },
+    {
+      "name": "files-not-a-list",
+      "marker": {
+        "version": 1,
+        "files": "semio-os-mcp"
+      },
+      "files": [
+        "semio-os-mcp"
+      ],
+      "complete": false
+    }
   ],
-  "observation": {"debounceMilliseconds": 20, "fallbackMilliseconds": 80}
+  "observation": {
+    "debounceMilliseconds": 20,
+    "fallbackMilliseconds": 80
+  }
 }

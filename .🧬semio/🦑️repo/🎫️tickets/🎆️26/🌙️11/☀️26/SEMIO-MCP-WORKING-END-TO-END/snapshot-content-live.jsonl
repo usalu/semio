@@ -1,0 +1,14 @@
+{"name":"context_resolve","arguments":{"locale":"en"},"expect":"ok"}
+{"name":"artifact_create","as":"created","arguments":{"artifactId":"snapshot-note-${run}","kind":"s.note.note@1/*#editor"},"expect":"ok"}
+{"name":"artifact_open","as":"opened","arguments":{"artifactId":"snapshot-note-${run}"},"expect":"ok"}
+{"name":"artifact_snapshot","as":"before","arguments":{"artifactId":"snapshot-note-${run}","contentStamp":"${opened.contentStamp}"},"expect":"ok"}
+{"name":"action_prepare","as":"prepared","arguments":{"capabilityId":"note.s.note.note@1/*#editor.cmd.setGridVisible","target":{"artifactRef":"snapshot-note-${run}","pluginId":"note","appId":"s.note.note@1/*#editor"},"input":{}},"expect":"ok"}
+{"name":"artifact_snapshot","arguments":{"artifactId":"snapshot-note-${run}","revision":"${prepared.expectedRevision}"},"expect":"INPUT_INVALID"}
+{"name":"artifact_snapshot","arguments":{"artifactId":"snapshot-note-${run}","contentStamp":"${prepared.expectedRevision}"},"expect":"INPUT_INVALID"}
+{"name":"action_invoke","arguments":{"preparedActionHandle":"${prepared.preparedHandle}","expectedRevision":"${before.contentStamp}"},"expect":"INPUT_INVALID"}
+{"name":"artifact_snapshot","as":"guardCheck","arguments":{"artifactId":"snapshot-note-${run}","contentStamp":"${before.contentStamp}"},"expect":"ok"}
+{"name":"action_invoke","as":"invoked","arguments":{"preparedActionHandle":"${prepared.preparedHandle}","expectedRevision":"${prepared.expectedRevision}"},"expect":"ok"}
+{"name":"artifact_snapshot","as":"after","arguments":{"artifactId":"snapshot-note-${run}"},"expect":"ok"}
+{"name":"artifact_snapshot","arguments":{"artifactId":"snapshot-note-${run}","contentStamp":"${before.contentStamp}"},"expect":"PRECONDITION_FAILED"}
+{"name":"artifact_snapshot","as":"afterMatch","arguments":{"artifactId":"snapshot-note-${run}","contentStamp":"${after.contentStamp}"},"expect":"ok"}
+{"name":"artifact_open","as":"afterOpen","arguments":{"artifactId":"snapshot-note-${run}"},"expect":"ok"}

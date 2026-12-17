@@ -78,6 +78,19 @@ impl HookEnvironment for SystemHookEnvironment {
         let root = if repo_root.is_empty() { self.repo_root.clone() } else { PathBuf::from(repo_root) };
         std::fs::read_to_string(root.join(".git").join("COMMIT_EDITMSG")).map(|body| body.trim().to_string()).unwrap_or_default()
     }
+
+    fn language(&self) -> String {
+        for variable in ["SEMIO_LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"] {
+            let value = std::env::var(variable).unwrap_or_default().to_lowercase();
+            if value.starts_with("de") {
+                return "de".to_string();
+            }
+            if value.starts_with("en") {
+                return "en".to_string();
+            }
+        }
+        String::new()
+    }
 }
 
 /// 🏃️ The resolver that answers through the repository's own test runner and codebase.

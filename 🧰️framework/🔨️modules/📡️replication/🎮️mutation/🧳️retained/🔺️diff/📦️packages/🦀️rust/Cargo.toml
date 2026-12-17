@@ -21,6 +21,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-mutation-diff = { path = "../../../../🔺️diff/📦️packages/🦀️rust" }
 semio-framework-replication-mutation = { path = "../../../../📦️packages/🦀️rust" }
 semio-framework-replication-mutation-messages = { path = "../../../../📨️messages/📦️packages/🦀️rust" }

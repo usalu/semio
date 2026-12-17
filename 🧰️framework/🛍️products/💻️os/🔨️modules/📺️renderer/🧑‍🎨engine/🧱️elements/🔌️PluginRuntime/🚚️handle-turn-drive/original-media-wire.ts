@@ -11,7 +11,7 @@ export type OriginalMediaRequest = Readonly<{
 
 export type OriginalMediaExchange = Readonly<{
   current(): boolean;
-  cross(frame: OriginalMediaFrame, bytes: Uint8Array | undefined, current: () => boolean): Promise<void>;
+  cross(frame: OriginalMediaFrame, bytes: Uint8Array | undefined, current: () => boolean, signal?: AbortSignal): Promise<void>;
 }>;
 
 export type OriginalMediaAckIdentity = Readonly<{
@@ -51,7 +51,7 @@ export function originalMediaRequest(value: unknown, instance: number): Original
   if (!loan || typeof kind !== "number" || !Number.isInteger(kind) || kind < 1 || kind > 255 ||
       typeof maximumFileBytes !== "number" || !Number.isInteger(maximumFileBytes) || maximumFileBytes < 1 ||
       maximumFileBytes > ACTOR_BYTE_PAGE_BYTES * SHARD_COMMAND_MAXIMUM_PAGES ||
-      !Number.isInteger(instance) || instance < 1 || instance > 0xffffffff || loan.instanceId !== instance ||
+      !Number.isInteger(instance) || instance < 0 || instance > 0xffffffff || loan.instanceId !== instance ||
       !exactHex(loan.operationId, 16) || !exactHex(loan.generation, 16) ||
       !boundedText(loan.documentId, 256) || !exactHex(loan.baseRevision, 64)) {
     throw new Error("original-media.invalid-issued-request");
@@ -100,18 +100,7 @@ export function originalMediaCrossing(
   } };
 }
 
-export function readOriginalMediaAck(status: unknown, expected: OriginalMediaAckIdentity):
-  "retry" | "pending" | "accepted" | "stale" | "refused" | undefined {
-  const variant = record(status);
-  if (variant?.tag !== "original-media-ack") return undefined;
-  const ack = record(variant.val);
-  if (!ack || !sameLoan(ack.loan, expected.loan) || ack.owner !== expected.owner || ack.seq !== expected.seq ||
-      ack.kind !== expected.kind || ack.phase !== expected.phase || (ack.pageIndex ?? undefined) !== expected.pageIndex ||
-      ack.extent !== expected.extent) throw new Error("original-media.foreign-ack");
-  const result = ack.result;
-  if (result === "retry" || result === "pending" || result === "accepted" || result === "stale" || result === "refused") return result;
-  throw new Error("original-media.invalid-ack");
-}
+export {readOriginalMediaAck} from "@semio-tech/framework/actor/shard-client/wire";
 
 export function rawPageBackpressure(status: unknown, page: ShardCommandIngressPage | undefined): boolean {
   const variant = record(status);

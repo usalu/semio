@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Proposed Source-Owned Command Milestone",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "instance",
+    "guestLifetime",
+    "sequence",
+    "operation",
+    "generation",
+    "ordinal",
+    "stage"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "instance": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "guestLifetime": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "description": "Canonical nonzero unsigned 64-bit decimal; reject values above 18446744073709551615."
+    },
+    "sequence": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$",
+      "description": "Canonical unsigned 64-bit decimal; reject values above 18446744073709551615."
+    },
+    "operation": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$",
+      "description": "Canonical unsigned 64-bit decimal; reject values above 18446744073709551615."
+    },
+    "generation": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$",
+      "description": "Canonical unsigned 64-bit decimal; reject values above 18446744073709551615."
+    },
+    "ordinal": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "description": "Canonical nonzero unsigned 64-bit decimal; reject values above 18446744073709551615."
+    },
+    "stage": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  }
+}

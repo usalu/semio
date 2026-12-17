@@ -13,7 +13,7 @@
         ],
         "instanceResource": "cache-gc-instance:",
         "waitMilliseconds": 600000,
-        "setupSelection": [],
+        "setupSelection": ["rustup", "rust", "wasm-pack", "wasm-bindgen", "trunk"],
         "boundedAreas": ["unit-cache", "cargo-store", "source-snapshots", "graph-inference", "graph-closures", "graph-derived-nodes", "graph-stat-index", "graph-lock-closures", "graph-generations"],
         "verifiedAreas": ["rust", "cargo-home"],
         "rustScopedTools": ["rustup", "rust", "wasm-pack", "wasm-bindgen", "trunk"],
@@ -40,6 +40,10 @@
           "ready": {
             "en": "Selected tools and Cargo home are intact after the collection",
             "de": "Ausgewählte Werkzeuge und Cargo-Home sind nach der Sammlung unversehrt"
+          },
+          "probeFailed": {
+            "en": "The selected tool verification failed; no missing pinned path was found, so no repair was started",
+            "de": "Die Prüfung der ausgewählten Werkzeuge ist fehlgeschlagen; kein gepinnter Pfad fehlt, daher wurde keine Reparatur gestartet"
           },
           "repairing": {
             "en": "The collection left selected tools or Cargo home incomplete ({missing}); repairing through `repo tools setup`",

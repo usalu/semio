@@ -1,5 +1,9 @@
 //! 🧩️ Canonical allocation-free child and link schema composition vocabulary.
 
+#[path = "🔎️edge-witness/🦀️.rs"]
+mod edge_witness;
+pub use edge_witness::{PostApplyEdgeQueryRef, PostApplyEdgeRef, PostApplySourceRef};
+
 /// 🎯️ Explicit serialization-kind or consumer-capability selection for an owned child slot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChildSlotSelection {

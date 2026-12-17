@@ -47,7 +47,8 @@
    "result": {
     "ok": {
      "manifest": "Draw/Cargo.toml",
-     "freshLane": false
+     "freshLane": false,
+     "facet": "browser"
     }
    }
   },
@@ -60,7 +61,8 @@
    "result": {
     "ok": {
      "manifest": "Draw/Cargo.toml",
-     "freshLane": true
+     "freshLane": true,
+     "facet": "browser"
     }
    }
   },
@@ -75,7 +77,8 @@
     "ok": {
      "manifest": "Draw/Cargo.toml",
      "publishedEmitter": "a:b:c",
-     "freshLane": false
+     "freshLane": false,
+     "facet": "browser"
     }
    }
   },
@@ -91,7 +94,8 @@
     "ok": {
      "manifest": "Draw/Cargo.toml",
      "publishedEmitter": "a:b:c",
-     "freshLane": true
+     "freshLane": true,
+     "facet": "browser"
     }
    }
   },
@@ -103,7 +107,7 @@
     "--fresh-lane"
    ],
    "result": {
-    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--fresh-lane]"
+    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--facet <model|browser>] [--fresh-lane]"
    }
   },
   {
@@ -114,7 +118,7 @@
     "--fresh-lane"
    ],
    "result": {
-    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--fresh-lane]"
+    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--facet <model|browser>] [--fresh-lane]"
    }
   },
   {
@@ -122,7 +126,7 @@
     "--fresh-lane"
    ],
    "result": {
-    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--fresh-lane]"
+    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--facet <model|browser>] [--fresh-lane]"
    }
   },
   {
@@ -137,7 +141,8 @@
     "ok": {
      "manifest": "x/Cargo.toml",
      "publishedEmitter": "a:b:c",
-     "freshLane": true
+     "freshLane": true,
+     "facet": "browser"
     }
    }
   },
@@ -146,13 +151,13 @@
     "--manifest"
    ],
    "result": {
-    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--fresh-lane]"
+    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--facet <model|browser>] [--fresh-lane]"
    }
   },
   {
    "args": [],
    "result": {
-    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--fresh-lane]"
+    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--facet <model|browser>] [--fresh-lane]"
    }
   },
   {
@@ -162,7 +167,7 @@
     "--fresh-lane"
    ],
    "result": {
-    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--fresh-lane]"
+    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--facet <model|browser>] [--fresh-lane]"
    }
   },
   {
@@ -172,7 +177,7 @@
     "extra"
    ],
    "result": {
-    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--fresh-lane]"
+    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--facet <model|browser>] [--fresh-lane]"
    }
   },
   {
@@ -185,7 +190,7 @@
     "--fresh-lane"
    ],
    "result": {
-    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--fresh-lane]"
+    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--facet <model|browser>] [--fresh-lane]"
    }
   },
   {
@@ -194,7 +199,46 @@
     "x"
    ],
    "result": {
-    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--fresh-lane]"
+    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--facet <model|browser>] [--fresh-lane]"
+   }
+  },
+  {
+   "args": [
+    "--manifest",
+    "Draw/Cargo.toml",
+    "--facet",
+    "model"
+   ],
+   "result": {
+    "ok": {
+     "manifest": "Draw/Cargo.toml",
+     "freshLane": false,
+     "facet": "model"
+    }
+   }
+  },
+  {
+   "args": [
+    "--manifest",
+    "Draw/Cargo.toml",
+    "--facet",
+    "invalid"
+   ],
+   "result": {
+    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--facet <model|browser>] [--fresh-lane]"
+   }
+  },
+  {
+   "args": [
+    "--manifest",
+    "Draw/Cargo.toml",
+    "--facet",
+    "model",
+    "--facet",
+    "model"
+   ],
+   "result": {
+    "error": "component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--facet <model|browser>] [--fresh-lane]"
    }
   }
  ],

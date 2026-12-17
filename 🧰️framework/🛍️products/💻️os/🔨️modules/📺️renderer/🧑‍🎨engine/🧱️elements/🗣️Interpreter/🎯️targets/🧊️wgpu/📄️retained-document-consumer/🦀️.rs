@@ -43,12 +43,18 @@ pub struct UiDocumentFrameCursor {
     stalled: u32,
     resource_probe: usize,
     resource_surface: Option<ui_contract::UiNodeId>,
+    authored_raster_roster: bool,
     release_resource_hold_after_paint: bool,
     /// ⏱️ Whether the last step advanced THIS document's own ladder ([`Self::last_step_was_own_work`]).
     own_work: bool,
 }
 
 impl UiDocumentFrameCursor {
+    /// 🛂️ Accepts roster membership only from the host's authenticated mounted-app route.
+    pub fn set_authored_raster_roster(&mut self, authored: bool) {
+        self.authored_raster_roster = authored;
+    }
+
     /// ⏱️ Whether the last step was this document's own work — false when it only ran the shared retirement lanes, only waited on
     /// the layout worker pool ([`ui_wgpu::wgpu::UiLayoutStep::Awaiting`]) or advanced another surface's layout. A host's
     /// non-convergence budget spends an opportunity only on own work, so a slow worker or a busy neighbour never faults a document
@@ -414,6 +420,7 @@ pub fn render_ui_document_step(
                     driver_drag,
                     document_generation,
                     window_generation: engine.surface_generation(window_id).unwrap_or(generation),
+                    authored_raster_roster: cursor.authored_raster_roster,
                     world3d_states: &mut *hosts.world3d_states,
                     world_resources: &mut *hosts.world_resources,
                 };
@@ -426,7 +433,7 @@ pub fn render_ui_document_step(
                 if demand.maximum_items > grant.maximum_items || demand.maximum_copy_bytes > grant.maximum_copy_bytes || demand.maximum_capacity_bytes > grant.maximum_capacity_bytes || demand.maximum_release_bytes > grant.maximum_release_bytes || demand.maximum_depth > grant.maximum_depth {
                     return false;
                 }
-                let (paint, receipt) = engine.frame_into_step(window_id, viewport, owner, ctx.atlas, ctx.icons, Some(&mut scene_host), ctx.draw, grant);
+                let (paint, receipt) = engine.frame_into_step_with_context(window_id, viewport, owner, ctx.atlas, ctx.icons, Some(&mut scene_host), ctx.draw, step);
                 if step.consume_retained(receipt).is_err() {
                     cursor.phase = UiDocumentFramePhase::Fault;
                     return false;

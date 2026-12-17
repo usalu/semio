@@ -1,8 +1,9 @@
-import {statSync} from "node:fs";
+import {lstatSync,statSync} from "node:fs";
 import {homedir} from "node:os";
 import {isAbsolute,join,resolve} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import native from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️json/🟦️.ts";
+import {nativeDirectoryProtocolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import budgetPolicy from "../🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import policy from "./🔣️policy.json" with {type:"json"};
@@ -160,7 +161,8 @@ export function cacheAreaHomeV1(workspace:string,id:string,ledger:CacheLedgerV1=
  const directory=cacheAreaDirectoryV1(workspace,ledger,area,partitions);if(directory===null)throw Error("Directory of the cache area required: "+id);
  if(process.platform==="darwin"&&area.partition!==undefined){
   const parent=join(workspace,partitions[area.partition]!.directory),mount=join(parent,mountDirectory),device=(path:string)=>{try{return statSync(path).dev;}catch{return undefined;}};
-  if(device(mount)===undefined||device(mount)===device(parent))throw Object.assign(refuseCachingV1("invalid","storage.the-partition-is-not-attached-so-the",{partition:String(area.partition),id:String(id)}),{name:"CacheAreaDetachedError"});
+  const anchored=(()=>{try{return lstatSync(join(parent,nativeDirectoryProtocolV1().anchor)).isFile();}catch{return false;}})();
+  if(device(mount)===undefined||!anchored&&device(mount)===device(parent))throw Object.assign(refuseCachingV1("invalid","storage.the-partition-is-not-attached-so-the",{partition:String(area.partition),id:String(id)}),{name:"CacheAreaDetachedError"});
  }
  return Object.freeze({directory,budgetBytes:cacheAreaBudgetBytesV1(ledger,area,partitions)});
 }

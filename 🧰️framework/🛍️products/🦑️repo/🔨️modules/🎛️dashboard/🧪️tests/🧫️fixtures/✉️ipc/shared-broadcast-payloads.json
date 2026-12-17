@@ -1,0 +1,8 @@
+[
+  {"case":"sixteen_views_one_mebibyte","views":16,"payloadKiB":1024,"firstWriteBytes":64,"privateReply":false,"dropSlow":false,"expected":[1,1,16,true]},
+  {"case":"all_connection_slots","views":64,"payloadKiB":256,"firstWriteBytes":128,"privateReply":false,"dropSlow":false,"expected":[1,1,64,true]},
+  {"case":"private_reply_on_slow_view","views":3,"payloadKiB":64,"firstWriteBytes":0,"privateReply":true,"dropSlow":false,"expected":[2,2,3,true]},
+  {"case":"owned_queue_for_single_view","views":1,"payloadKiB":16,"firstWriteBytes":1,"privateReply":true,"dropSlow":false,"expected":[2,2,1,true]},
+  {"case":"one_slow_view_disconnects","views":4,"payloadKiB":128,"firstWriteBytes":256,"privateReply":true,"dropSlow":true,"expected":[2,2,3,true]},
+  {"case":"shared_frame_spans_turn_budget","views":2,"payloadKiB":5120,"firstWriteBytes":1024,"privateReply":false,"dropSlow":false,"expected":[1,1,2,true]}
+]

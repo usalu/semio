@@ -17,6 +17,11 @@
     { "operation": "limits", "export": "runLimitsDoorCliV1", "call": "root-args-environment" }
   ],
   "closedSubcommands": ["stage", "tools", "show", "incremental", "concurrency", "dependencies", "cache", "remote-cache", "capacity", "leases", "fleet", "scheduler", "remote-execution"],
+  "localNativeQueries": [
+    { "operation": "capacity", "subcommand": "status" },
+    { "operation": "leases", "subcommand": "status" },
+    { "operation": "scheduler", "subcommand": "status" }
+  ],
   "refusedExitCode": 2,
   "quiet": [{ "command": "tools", "subcommand": "exec", "option": "--light" }],
   "liveness": {

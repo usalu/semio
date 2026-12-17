@@ -355,6 +355,70 @@ async fn canonical_pair_actor_keys_cache_and_mount_to_one_binding_and_evicts_by_
 }
 
 #[tokio::test]
+async fn elapsed_projection_fence_keeps_owned_output_for_paid_retirement() {
+    use semio_framework_job::{OriginalJobFixtureCaller, OriginalNativeRetirement, Generation, allocate_operation_id};
+    use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress};
+    use crate::pair_binding::PaidPairProjection;
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/projection-expiry.json")).unwrap();
+    let fixture = fixture();
+    let wire = decode_hex(fixture["valid"]["wireHex"].as_str().unwrap());
+    let etag = fixture["valid"]["etag"].as_str().unwrap().to_string();
+    let scope = DocumentScope::new(fixture["binding"]["spaceId"].as_str().unwrap(), fixture["binding"]["documentId"].as_str().unwrap());
+    let grant = RetainedCloneGrant { maximum_items: 65536, maximum_copy_bytes: 1048576, maximum_capacity_bytes: 1048576, maximum_release_bytes: 1048576, maximum_depth: 64 };
+    for row in rows.as_array().unwrap() {
+        let expiry = row["expiresMs"].as_i64().unwrap();
+        let start = row["startMs"].as_i64().unwrap();
+        let end = start + row["elapsedMs"].as_i64().unwrap();
+        let binding = ready_binding(expiry);
+        let mount = binding.mount_canonical_pair(&TestTransport::new(vec![response(wire.clone(), etag.clone())]), &scope, Some(9), None, &context(10_000), 1, 1).await.unwrap();
+        let mut caller = OriginalJobFixtureCaller::admit(allocate_operation_id(), Generation(1), grant, || Some(1000), 1500, 1000000);
+        let mut recipient = None;
+        caller.turn(grant, |cx| { recipient = PaidPairProjection::<Vec<u8>>::admit(cx)?; Ok(()) }).unwrap();
+        let mut recipient = recipient.expect("Source-owned projection recipient");
+        let reads = std::cell::Cell::new(0);
+        let cancel = caller.cancel().clone();
+        let mut actual = None;
+        caller.turn(grant, |cx| {
+            actual = Some(recipient.project_with_clock(&binding, &mount,
+                || { let n = reads.get(); reads.set(n+1); if n==0 { start } else { end } }, cx,
+                |_, _, pack, _, output, cx| {
+                    let bytes = pack.len();
+                    let demand = semio_framework_value::RetirementDemand { copy_bytes: bytes, capacity_bytes: bytes, depth: 1, ..Default::default() };
+                    if !cx.admit_work_step(demand).map_err(|_| CanonicalPairMountError::ResourceLimit)? { return Err(CanonicalPairMountError::ResourceLimit) }
+                    let funded = cx.with_original_source_effect(cx.retained_grant(), |_, effect| {
+                        if !effect.performed(1)? { return Ok::<_, semio_framework_value::ValueError>(None) }
+                        let mut value = Vec::new();
+                        value.try_reserve_exact(bytes).map_err(|_| semio_framework_value::ValueError::invariant("test recipient allocation failed"))?;
+                        value.extend_from_slice(pack);
+                        Ok(Some(value))
+                    }).map_err(|_| CanonicalPairMountError::ResourceLimit)?;
+                    let Some((result, work)) = funded else { return Err(CanonicalPairMountError::ResourceLimit) };
+                    cx.consume_fuel(u64::try_from(work).unwrap_or(u64::MAX));
+                    let Some(value) = result.map_err(|_| CanonicalPairMountError::ResourceLimit)? else { return Err(CanonicalPairMountError::ResourceLimit) };
+                    *output = Some(value);
+                    cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..Default::default() }).map_err(|_| CanonicalPairMountError::ResourceLimit)?;
+                    if row["callbackFails"].as_bool().unwrap_or(false) { return Err(CanonicalPairMountError::ResourceLimit) }
+                    if row["cancelDuring"].as_bool().unwrap_or(false) { cancel.cancel_now(); }
+                    Ok(())
+                }));
+            Ok(())
+        }).unwrap();
+        assert_eq!(actual.as_ref().unwrap().is_ok(), row["publish"].as_bool().unwrap(), "{}", row["name"]);
+        caller.turn(grant, |cx| {
+            assert_eq!(recipient.value(cx)?.is_some(), row["publish"].as_bool().unwrap());
+            Ok(())
+        }).unwrap();
+        if start < expiry { assert!(!recipient.terminal_is_empty(), "post-projection refusal must retain the actual recipient"); } else { assert!(recipient.terminal_is_empty()); }
+        for _ in 0..10000 {
+            if recipient.terminal_is_empty() { break; }
+            caller.turn(grant, |cx| recipient.close_on_source(cx)).unwrap();
+        }
+        assert!(recipient.terminal_is_empty());
+        caller.fund_closure(65536, 0); caller.retire(grant);
+    }
+}
+
+#[tokio::test]
 async fn authenticated_hub_checkpoint_resource_projects_exact_verified_pair_and_never_crosses_scope() {
     let contract = fixture();
     let resource_contract: serde_json::Value = serde_json::from_str(fixture_text!("../../../🏠️workspace/🧪️tests/🧫️fixtures/🔐️canonical-checkpoint-resource/🔣️.json")).unwrap();

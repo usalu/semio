@@ -70,6 +70,13 @@ impl HistoryFoldIndexMatch{
     pub fn value<'a,K:Ord,V>(&self,index:&'a HistoryFoldIndex<K,V>)->Result<&'a V,ValueError>{self.validate(index)?;index.slot_entry(self.slot).map(|(_,value)|value).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original matched row is no longer present"))}
     pub fn value_mut<'a,K:Ord,V>(&self,index:&'a mut HistoryFoldIndex<K,V>)->Result<&'a mut V,ValueError>{self.validate(index)?;index.slot_entry_mut(self.slot).map(|(_,value)|value).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original matched mutable row is no longer present"))}
 
+    /// 👁️ Quotes the matched node and page path for a bounded immutable value read.
+    pub fn value_demand<K:Ord,V>(&self,index:&HistoryFoldIndex<K,V>)->Result<semio_framework_value::RetirementDemand,ValueError>{
+        self.validate(index)?;
+        let copy_bytes=2*size_of::<FoldIndexNode<K,V>>()+size_of::<Self>();
+        Ok(semio_framework_value::RetirementDemand {copy_bytes,depth:index.next_slot_depth_demand(self.slot)?.max(1),..Default::default()})
+    }
+
     /// 🍂️ Quotes the exact original rank path and its bounded AVL rebalancing headers before extraction.
     pub fn remove_demand<K:Ord,V>(&self,index:&HistoryFoldIndex<K,V>)->Result<semio_framework_value::RetirementDemand,ValueError>{
         self.validate(index)?;

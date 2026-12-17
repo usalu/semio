@@ -1,0 +1,10 @@
+{
+  "contract": "semio.original-stock-scope-reentry/v1",
+  "held": [10, 2000, 100, 100, 600],
+  "first": [2, 100, 20, 2, 30],
+  "second": [3, 200, 0, 4, 50],
+  "expected": {
+    "redeemed": [5, 300, 20, 6, 80],
+    "remaining": [5, 1700, 80, 94, 520]
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "outline": 3,
+  "openings": [
+    3,
+    4
+  ],
+  "cases": [
+    {
+      "caps": [],
+      "outlineLabel": "Outline",
+      "openingLabel": "Opening",
+      "sideLabel": "Edge",
+      "expected": [
+        [
+          "0",
+          "Outline · Edge 1"
+        ],
+        [
+          "2",
+          "Outline · Edge 3"
+        ],
+        [
+          "3",
+          "Opening 1 · Edge 1"
+        ],
+        [
+          "5",
+          "Opening 1 · Edge 3"
+        ],
+        [
+          "6",
+          "Opening 2 · Edge 1"
+        ],
+        [
+          "9",
+          "Opening 2 · Edge 4"
+        ]
+      ],
+      "count": 10
+    },
+    {
+      "caps": [
+        "Startkappe",
+        "Endkappe"
+      ],
+      "outlineLabel": "Umriss",
+      "openingLabel": "Öffnung",
+      "sideLabel": "Fläche",
+      "expected": [
+        [
+          "0",
+          "Startkappe"
+        ],
+        [
+          "1",
+          "Endkappe"
+        ],
+        [
+          "2",
+          "Umriss · Fläche 1"
+        ],
+        [
+          "4",
+          "Umriss · Fläche 3"
+        ],
+        [
+          "5",
+          "Öffnung 1 · Fläche 1"
+        ],
+        [
+          "7",
+          "Öffnung 1 · Fläche 3"
+        ],
+        [
+          "8",
+          "Öffnung 2 · Fläche 1"
+        ],
+        [
+          "11",
+          "Öffnung 2 · Fläche 4"
+        ]
+      ],
+      "count": 12
+    }
+  ],
+  "ordinals": [
+    {
+      "value": 0,
+      "expected": 0
+    },
+    {
+      "value": 3,
+      "expected": 3
+    },
+    {
+      "value": 4294967295,
+      "expected": 4294967295
+    },
+    {
+      "value": 0.5,
+      "expected": null
+    },
+    {
+      "value": -1,
+      "expected": null
+    },
+    {
+      "value": 4294967296,
+      "expected": null
+    },
+    {
+      "value": "3",
+      "expected": null
+    },
+    {
+      "value": null,
+      "expected": null
+    }
+  ]
+}

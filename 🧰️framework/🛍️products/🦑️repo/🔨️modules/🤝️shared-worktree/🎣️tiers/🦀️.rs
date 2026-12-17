@@ -496,11 +496,11 @@ pub fn rejudge_verdict(head_hlc: &str, head_present: bool, waited_ms: u64, candi
     candidates.iter().filter(|(hlc, present)| *present && hlc.as_str() > head_hlc).map(|(hlc, _)| hlc).max().map_or(Rejudged::Lost, |hlc| Rejudged::Adopt(hlc.clone()))
 }
 
-/// 🔓️ The verdict on one put of an origin held by the publish gate (schema `ReleaseCase`): true to keep it held; unique, newer or unknown-based puts are released (twin of `heldReleaseVerdictV1`).
-pub fn held_stays_held(ring: &[String], head: Option<&str>, sha256: &str, base: Option<&str>) -> bool {
+/// 🔓️ The verdict on one put of an origin held by the publish gate (schema `ReleaseCase`): true to keep it held; a put on the head or on an own line of the origin that contains the head (`chain`) with content that is neither the head nor older is released (twin of `heldReleaseVerdictV1`).
+pub fn held_stays_held(ring: &[String], head: Option<&str>, sha256: &str, base: Option<&str>, chain: bool) -> bool {
     let Some(head) = head else { return false };
     let limit = ring.iter().position(|item| item == head).unwrap_or(ring.len());
-    !(base == Some(head) && sha256 != head && !ring.iter().position(|item| item == sha256).is_some_and(|at| at < limit))
+    !((base == Some(head) || chain && base.is_some()) && sha256 != head && !ring.iter().position(|item| item == sha256).is_some_and(|at| at < limit))
 }
 
 /// 🧭️ The marker file of a receive-only restart, relative to the worktree (schema `RebaselinePolicy`).
@@ -583,9 +583,9 @@ pub fn retired_put_verdict(retirement: Option<(&str, bool)>, hlc: &str, path_had
 pub fn retirement_policy(key: &str) -> u64 { serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).unwrap()["definitions"]["RetirementPolicy"]["const"][key].as_u64().unwrap() }
 
 /// 🛂️ The verdict on one put or delete of an origin against a lifted retirement with a probation (schema `ProbationPutCase`): `retirement` is the record's hlc, whether it is in force and the end of the probation in milliseconds; refused (`probation`) while the probation lasts when the event is later than the record, the path has a head put (`head`, its sha256) and the event is neither identical to it (`sha256`, none for a delete) nor its fast-forward (`base` is the head, or `base_held`: the base is the content of a held proven fast-forward put, `held_fast_forward`); admitted otherwise. Twin of `probationPutVerdictV1`.
-pub fn probation_put_verdict(retirement: Option<(&str, bool, Option<u64>)>, now: u64, hlc: &str, head: Option<&str>, sha256: Option<&str>, base: Option<&str>, base_held: bool) -> PublishGate {
+pub fn probation_put_verdict(retirement: Option<(&str, bool, Option<u64>)>, now: u64, hlc: &str, head: Option<&str>, sha256: Option<&str>, base: Option<&str>, base_held: bool, guarded: bool) -> PublishGate {
     match (retirement, head) {
-        (Some((since, false, Some(until))), Some(head)) if now < until && hlc > since && sha256 != Some(head) && base != Some(head) && !base_held => PublishGate { admit: false, reason: "probation" },
+        (Some((since, false, Some(until))), Some(head)) if now < until && hlc > since && sha256 != Some(head) && base != Some(head) && !base_held && !(guarded && base.is_some()) => PublishGate { admit: false, reason: "probation" },
         _ => PublishGate { admit: true, reason: "ok" },
     }
 }
@@ -633,10 +633,10 @@ pub fn lift_verdict(attestation: Option<&LiftEvidence>, head: &LiftHead, now: u6
 }
 
 /// ♻️ The verdict of the retirement watch on one record (schema `RetirementWatchCase`): `Ok(())` to lift, else the first reason to keep. Twin of `retirementWatchVerdictV1`.
-pub fn retirement_watch(retired: bool, auto_lift: bool, record_ms: u64, attestation: Option<&LiftEvidence>, head: &LiftHead, now: u64) -> Result<(), &'static str> {
+pub fn retirement_watch(retired: bool, auto_lift: bool, breach: bool, record_ms: u64, attestation: Option<&LiftEvidence>, head: &LiftHead, now: u64) -> Result<(), &'static str> {
     if !retired { return Err("not-retired"); }
-    if !auto_lift { return Err("no-auto-lift"); }
-    if now.saturating_sub(record_ms) < retirement_policy("minimumRetiredMilliseconds") { return Err("cooldown"); }
+    if !auto_lift && !breach { return Err("no-auto-lift"); }
+    if now.saturating_sub(record_ms) < retirement_policy(if auto_lift { "minimumRetiredMilliseconds" } else { "struckMinimumRetiredMilliseconds" }) { return Err("cooldown"); }
     lift_verdict(attestation, head, now)
 }
 

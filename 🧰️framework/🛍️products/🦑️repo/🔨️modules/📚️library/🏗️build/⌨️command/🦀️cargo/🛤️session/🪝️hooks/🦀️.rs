@@ -1,6 +1,6 @@
 //! 🪝️ Runs the hooks of the lane lifecycle around the native Cargo child: generated sources, lock check, host guard, lane retention, capacity verdict and the retries of a full disk.
 
-use super::{place, store_of, Placed};
+use super::{place, Placed};
 use semio_framework_repo_cargo_capture::CapacityObserver;
 use semio_framework_repo_cargo_generated_sources as generated;
 use semio_framework_repo_cargo_out_of_space as space;
@@ -30,6 +30,7 @@ pub(in super::super) fn install_incremental(subcommand: Option<&str>) {
 /// 🧾️ What the hooks need to know about one launch.
 pub(in super::super) struct Context<'a> {
     pub root: &'a Path,
+    pub source: &'a Path,
     pub cwd: &'a Path,
     pub words: &'a [String],
     pub fresh: bool,
@@ -136,10 +137,10 @@ pub(in super::super) fn snapshot_root(root: &Path, cwd: &Path, receipt: Option<&
     (genuine && beside && snapshot.is_absolute() && snapshot.is_dir() && cwd.starts_with(&snapshot)).then_some(snapshot)
 }
 
-fn source_of(context: &Context<'_>) -> PathBuf {
+pub(in super::super) fn source_of(root: &Path, cwd: &Path, words: &[String]) -> PathBuf {
     let receipt = std::env::var(SNAPSHOT_RECEIPT).ok();
-    snapshot_root(context.root, context.cwd, receipt.as_deref())
-        .unwrap_or_else(|| source_root(context.root, &manifest_of(context.words, context.cwd), std::env::var(semio_framework_repo_cargo_request::land_overlay_variable()).ok().as_deref()))
+    snapshot_root(root, cwd, receipt.as_deref())
+        .unwrap_or_else(|| source_root(root, &manifest_of(words, cwd), std::env::var(semio_framework_repo_cargo_request::land_overlay_variable()).ok().as_deref()))
 }
 
 fn cargo_tool(context: &Context<'_>) -> Option<std::process::Command> { crate::repo_cli::tools::prepare_owned_cargo(context.root, context.cwd) }
@@ -153,7 +154,7 @@ fn refusal(en: &str, de: &str, context: &Context<'_>) -> i32 {
 fn generated_sources(context: &Context<'_>, store: &Path) -> Result<(), i32> {
     let Ok(executable) = std::env::current_exe() else { return Ok(()) };
     let manifest = manifest_of(context.words, context.cwd);
-    let source = source_of(context);
+    let source = context.source.to_path_buf();
     let environment: Vec<(String, String)> = std::env::vars().collect();
     let failed = |failure: generated::Failure| refusal(&failure.en, &failure.de, context);
     let contracts = generated::read_contracts(&source).map_err(|error| refusal(&error, &error, context))?;
@@ -191,7 +192,7 @@ fn ensure_mutable_lock(context: &Context<'_>, store: &Path, barred: bool) -> Res
     let directory = store.join("u").join("lock");
     let leases = directory.join("leases");
     let _ = std::fs::create_dir_all(&leases);
-    let request = lock::Request { workspace_root: &source_of(context), manifest: &manifest, receipt_directory: Some(&directory), offline: barred, force: false, immutable: false };
+    let request = lock::Request { workspace_root: context.source, manifest: &manifest, receipt_directory: Some(&directory), offline: barred, force: false, refresh: false };
     let sink = |line: &str| eprintln!("{line}");
     let port = lock::ProcessPort { program: &program, prefix: &[], cwd: context.cwd, environment: &environment, lease_directory: &leases, cancelled: context.stop, sink: &sink };
     let refused = |refused: lock::Refused| refusal(&refused.en, &refused.de, context);
@@ -214,7 +215,7 @@ pub(in super::super) fn ensure_registry(context: &Context<'_>, store: &Path) -> 
     let sink = |line: &str| eprintln!("{line}");
     let port = lock::ProcessPort { program: &program, prefix: &[], cwd: context.cwd, environment: &environment, lease_directory: &leases, cancelled: context.stop, sink: &sink };
     let refused = |refused: lock::Refused| refusal(&refused.en, &refused.de, context);
-    let home = environment.iter().find(|(name, _)| name == "CARGO_HOME").map(|(_, home)| PathBuf::from(home)).or_else(|| std::env::var_os("CARGO_HOME").map(PathBuf::from)).unwrap_or_else(|| super::cargo_home(context.root));
+    let home = environment.iter().find(|(name, _)| name == "CARGO_HOME").map(|(_, home)| PathBuf::from(home)).or_else(|| std::env::var_os("CARGO_HOME").map(PathBuf::from)).unwrap_or_else(|| super::cargo_home(store));
     match lock::ensure_registry(&lock::Registry { manifest: &manifest, home: &home, offline: barred }, &port) {
         Ok(_) => Ok(()),
         Err(lock::Failure::Cancelled) => Err(130),
@@ -368,17 +369,16 @@ fn attempt(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option
 }
 
 /// 🪝️ Runs the whole Cargo launch with its hooks and answers the exit status: `invocation` starts the registered Cargo child and answers its status.
-pub(in super::super) fn drive(context: &Context<'_>, invocation: &(dyn Fn() -> Option<i32> + Sync)) -> i32 {
-    let store = store_of(context.root);
+pub(in super::super) fn drive(context: &Context<'_>, store: &Path, invocation: &(dyn Fn() -> Option<i32> + Sync)) -> i32 {
     if context.compile {
         install_incremental(context.words.first().map(String::as_str));
-        if let Err(code) = generated_sources(context, &store) { return code; }
-        if let Err(code) = host_guard(context, &store) { return code; }
+        if let Err(code) = generated_sources(context, store) { return code; }
+        if let Err(code) = host_guard(context, store) { return code; }
     }
     let (round_state, origin, mut began, mut started_before, mut round) = (Round::default(), std::time::Instant::now(), 0u64, 0u32, 0u32);
     loop {
         round_state.tempfail.store(false, std::sync::atomic::Ordering::Relaxed);
-        let code = attempt(context, &store, invocation, &round_state).code;
+        let code = attempt(context, store, invocation, &round_state).code;
         if code == 0 || (context.stop)() || !round_state.tempfail.load(std::sync::atomic::Ordering::Relaxed) { return code; }
         let (now, started) = (origin.elapsed().as_millis() as u64, round_state.started.load(std::sync::atomic::Ordering::Relaxed));
         began = retry_budget_start(began, now, started_before, started);

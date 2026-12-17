@@ -139,6 +139,46 @@ pub(super) fn schema_inputs() -> Vec<NamedType> {
                 ("noManagement", ty("Boolean")),
             ],
         ),
+        input("BlockerSuggestionInput", vec![("summary", nn(ty("String"))), ("kind", nn(ty("BlockerSuggestionKind"))), ("scope", nn(ty("BlockerSuggestionScope")))]),
+        input(
+            "BlockerReportInput",
+            vec![
+                ("summary", nn(ty("String"))),
+                ("detail", ty("String")),
+                ("category", nn(ty("BlockerCategory"))),
+                ("severity", nn(ty("BlockerSeverity"))),
+                ("area", ty("String")),
+                ("suggestion", nn(ty("BlockerSuggestionInput"))),
+                ("evidence", lst(nn(ty("String")))),
+                ("ticket", ty("String")),
+                ("goal", ty("String")),
+                ("agent", ty("String")),
+                ("client", ty("String")),
+                ("llm", ty("String")),
+            ],
+        ),
+        input(
+            "BlockerConfirmInput",
+            vec![("id", nn(ty("String"))), ("note", ty("String")), ("ticket", ty("String")), ("agent", ty("String")), ("client", ty("String")), ("llm", ty("String"))],
+        ),
+        input(
+            "BlockerTriageInput",
+            vec![
+                ("id", nn(ty("String"))),
+                ("decision", nn(ty("BlockerDecision"))),
+                ("priority", ty("BlockerPriority")),
+                ("duplicateOf", ty("String")),
+                ("ticket", ty("String")),
+                ("note", ty("String")),
+                ("agent", ty("String")),
+                ("client", ty("String")),
+                ("llm", ty("String")),
+            ],
+        ),
+        input(
+            "BlockerResolveInput",
+            vec![("id", nn(ty("String"))), ("resolution", nn(ty("String"))), ("ticket", ty("String")), ("agent", ty("String")), ("client", ty("String")), ("llm", ty("String"))],
+        ),
         input(
             "ContributorAddInput",
             vec![
@@ -199,6 +239,13 @@ pub(super) fn schema_query() -> Vec<NamedType> {
                     .arg("month", nn(ty("Int")))
                     .arg("day", nn(ty("Int")))
                     .arg("slug", nn(ty("String"))),
+                Field::resolved("blockers", nn_list(ty("Blocker")), "query.blockers")
+                    .arg("status", ty("BlockerStatus"))
+                    .arg("category", ty("BlockerCategory"))
+                    .arg("origin", ty("String"))
+                    .arg("limit", ty("Int")),
+                Field::resolved("blocker", ty("Blocker"), "query.blocker").arg("id", nn(ty("String"))),
+                Field::resolved("blockerWarnings", nn_list(ty("BlockerWarning")), "query.blockerWarnings"),
                 Field::resolved("policy", ty("Policy"), "query.policy").arg("id", nn(ty("String"))),
                 Field::resolved("statute", ty("Statute"), "query.statute").arg("id", nn(ty("String"))),
                 Field::resolved("analyze", nn(ty("AnalyzeResult")), "query.analyze").arg("scope", ty("String")),
@@ -227,6 +274,10 @@ pub(super) fn schema_mutation() -> Vec<NamedType> {
             Field::resolved("ticketClose", ty("Ticket"), "mutation.ticketClose").arg("input", nn(ty("TicketCloseInput"))),
             Field::resolved("ticketReopen", ty("Ticket"), "mutation.ticketReopen").arg("input", nn(ty("TicketReopenInput"))),
             Field::resolved("ticketChange", ty("Ticket"), "mutation.ticketChange").arg("input", nn(ty("TicketChangeInput"))),
+            Field::resolved("blockerReport", nn(ty("BlockerReport")), "mutation.blockerReport").arg("input", nn(ty("BlockerReportInput"))),
+            Field::resolved("blockerConfirm", nn(ty("Blocker")), "mutation.blockerConfirm").arg("input", nn(ty("BlockerConfirmInput"))),
+            Field::resolved("blockerTriage", nn(ty("Blocker")), "mutation.blockerTriage").arg("input", nn(ty("BlockerTriageInput"))),
+            Field::resolved("blockerResolve", nn(ty("Blocker")), "mutation.blockerResolve").arg("input", nn(ty("BlockerResolveInput"))),
             Field::resolved("contributorAdd", ty("Contributor"), "mutation.contributorAdd").arg("input", nn(ty("ContributorAddInput"))),
             Field::resolved("contributorRemove", nn(ty("Boolean")), "mutation.contributorRemove").arg("github", nn(ty("String"))),
             Field::resolved("folderCreate", ty("Folder"), "mutation.folderCreate").arg("path", nn(ty("String"))),

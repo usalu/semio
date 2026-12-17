@@ -1,0 +1,5 @@
+# MCP Owner Lifecycle Research
+
+`📜️script.ts` admits `root:dev mcp stdio` with `withRootCommandCapacityV1`, but its callback accepts only the environment and pending grant. The wrapper also supplies an owner service port with `serve` and `rebuild`; the root callback discards it. The gate admits the service as `interactive-service`, retains its reservation, and exposes fair in-place rebuild. The idle sampler may reclaim a low-use grant, but does not establish a protocol barrier before future work.
+
+`serveWarmMcpGateway` has a protocol-ready hook. Its dispatcher also tracks simultaneous requests, cancellation, retiring servers, refresh and staging. A safe owner lifecycle needs a port threaded from the wrapper through the command router and launch, accounting for all work and waiting for fair reacquisition before forwarding while cancellation and control frames remain responsive. Startup needs its grant until staging and child initialization are protected. A protocol-ready hook alone cannot establish those conditions. No source or live grants were changed.

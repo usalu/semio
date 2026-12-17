@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.test/revision-identity-proposal/v1",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/snapshotContent"
+    },
+    {
+      "$ref": "#/$defs/actionGuard"
+    }
+  ],
+  "$defs": {
+    "snapshotContent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "artifactId",
+        "contentSha256"
+      ],
+      "properties": {
+        "kind": {
+          "const": "snapshot-content/v1"
+        },
+        "artifactId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contentSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "actionGuard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "artifactId",
+        "ownerEpoch",
+        "frontier",
+        "members"
+      ],
+      "properties": {
+        "kind": {
+          "const": "action-guard/v1"
+        },
+        "artifactId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ownerEpoch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "frontier": {
+          "type": "string",
+          "minLength": 1
+        },
+        "members": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

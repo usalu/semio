@@ -1,0 +1,7 @@
+# BIM Deferred Command Live Verification
+
+The gateway linked at 07:39 CET in 12 minutes 20 seconds. The real prepared BIM component passed artifact creation, reopening, validation, snapshot and discovery. Preparation of Analyse Model took 212.93 seconds and returned zero document operations and no untrusted preview content. Invocation crossed its existing 60-second command wall and returned a typed budget error.
+
+A separate process reopened the earlier persisted BIM artifact and reproduced the boundary. The request-correlation probe recorded real loading progress for preparation. The command emitted its invocation start and no intermediate semantic progress notification. Preparation succeeded in 209.45 seconds. The native trace recorded 121 pending turns for the same invocation sequence, with cumulative committed execution fuel increasing from 4,312,247,487 to 5,074,238,325 before the 62.61-second refusal. The increase shows that the guest kept consuming execution resources. The trace did not identify completed analysis nodes.
+
+The [bounded host policy](bim-interactive-command-budget.md) awaits a fresh native build and replay. Success requires a genuine command result, preserved document revision for this read-only action, cancellation at the active command, and refusal at the bounded ceiling when the guest does not settle. The live HTTP cancellation separately passed against this gateway between two authenticated requests with no stack-size environment override.

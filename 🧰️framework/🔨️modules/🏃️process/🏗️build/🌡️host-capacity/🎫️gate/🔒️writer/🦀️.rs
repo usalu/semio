@@ -76,7 +76,7 @@ impl Writer {
                 "The capacity ledger lock names no valid owner and stayed that way past its grace; remove the lock directory when no repo process runs",
                 "Die Sperre des Kapazitätsregisters nennt keinen gültigen Besitzer und blieb über die Schonfrist so; das Sperrverzeichnis entfernen, wenn kein repo-Prozess läuft")) };
         }
-        if pid.is_some_and(semio_framework_process_identity::process_is_absent) && lock.try_take()? {
+        if pid.is_some_and(semio_framework_process_identity::process_is_absent) && lock.try_take(super::physical::PhysicalLockMode::Exclusive)? {
             match lock.verify() {
                 Err(error) if super::physical::PhysicalLock::is_replaced(&error) => return Ok(()),
                 verified => verified?,

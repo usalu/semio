@@ -1,0 +1,11 @@
+[
+  {"id":"exact","phase":"committed","owner":"repository:darwin-rust-substrate","sameRequest":true,"allocation":true,"parent":true,"charge":true,"allocatedWithin":true,"accepted":true},
+  {"id":"reserved","phase":"reserved","owner":"repository:darwin-rust-substrate","sameRequest":true,"allocation":true,"parent":true,"charge":true,"allocatedWithin":true,"accepted":false},
+  {"id":"retiring","phase":"retiring","owner":"repository:darwin-rust-substrate","sameRequest":true,"allocation":true,"parent":true,"charge":true,"allocatedWithin":true,"accepted":false},
+  {"id":"foreign-owner","phase":"committed","owner":"foreign","sameRequest":true,"allocation":true,"parent":true,"charge":true,"allocatedWithin":true,"accepted":false},
+  {"id":"copied-request","phase":"committed","owner":"repository:darwin-rust-substrate","sameRequest":false,"allocation":true,"parent":true,"charge":true,"allocatedWithin":true,"accepted":false},
+  {"id":"foreign-allocation","phase":"committed","owner":"repository:darwin-rust-substrate","sameRequest":true,"allocation":false,"parent":true,"charge":true,"allocatedWithin":true,"accepted":false},
+  {"id":"foreign-parent","phase":"committed","owner":"repository:darwin-rust-substrate","sameRequest":true,"allocation":true,"parent":false,"charge":true,"allocatedWithin":true,"accepted":false},
+  {"id":"different-charge","phase":"committed","owner":"repository:darwin-rust-substrate","sameRequest":true,"allocation":true,"parent":true,"charge":false,"allocatedWithin":true,"accepted":false},
+  {"id":"overallocated","phase":"committed","owner":"repository:darwin-rust-substrate","sameRequest":true,"allocation":true,"parent":true,"charge":true,"allocatedWithin":false,"accepted":false}
+]

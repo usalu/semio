@@ -34,6 +34,7 @@ semio-framework-value-factory = { path = "../../../../../🌱️value/♻️reti
 
 [dev-dependencies]
 serde = { workspace = true }
+semio-framework-value = { path = "../../../../../🌱️value/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-value-shared-issuance = { path = "../../../../../🌱️value/♻️retirement/🔗️arc-custody/🔒️sealed/📦️packages/🦀️rust" }
 semio-framework-trace = { workspace = true }
 semio-framework-trace-memory-testing = { path = "../../../../../⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }

@@ -5,7 +5,7 @@ import {refuseProcessV1} from "../../../../../../../🔨️modules/🏃️proces
 import {readLimitsFileV1} from "../📁️inventory/🟦️.ts";
 import {limitsTextV1} from "../📖️texts/🟦️.ts";
 import caching from "../../../⚡️caching/🔣️policy.json" with {type:"json"};
-import {readRustSourceClosureV1,rustEmbeddedCeilingV1,rustSourceCountsV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🟦️.ts";
+import {readRustSourceClosureV1,rustSourceCountsV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🟦️.ts";
 import {cargoSourceBoundaryExcessV1,cargoSourceBoundaryPressureV1,cargoSourceBoundaryWarningV1,effectiveCargoSourceBoundaryV1,type CargoSourceBoundaryPolicyV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts";
 
 /** 🧱️ One compilation entry of a crate with the absolute path of its root file: its library, a binary, its build script, the library built as its own test harness (`lib-test`, cfg `test`), an integration test, an example or a bench (all compiled with cfg `test` or as binaries of the host). */
@@ -108,7 +108,7 @@ export async function limitsMeasureCrateV1(root:string,crate:LimitsCrateV1,ports
   for(const axis of ["files","bytes"] as const){
    const value=counts[axis];
    if(value<=physical[axis].value)continue;
-   const largest=axis==="bytes"?inputs.filter(input=>input.kind!=="embedded").map(input=>({path:posix(relative(root,resolve(root,input.path))),bytes:input.bytes}))
+   const largest=axis==="bytes"?inputs.map(input=>({path:posix(relative(root,resolve(root,input.path))),bytes:input.bytes}))
     .sort((a,b)=>b.bytes-a.bytes||(a.path<b.path?-1:1)).slice(0,rules.largestFiles).map(file=>`${file.path} (${file.bytes})`).join(", "):undefined;
    physical[axis]={value,entry:unit,set:set.name,...largest===undefined?{}:{largest}};
   }
@@ -121,22 +121,20 @@ export async function limitsMeasureCrateV1(root:string,crate:LimitsCrateV1,ports
 /** 🚦️ Compares the largest measured count on every axis with the package boundary. */
 export const limitsExcessV1=(crate:LimitsCrateV1,closure:LimitsClosureV1):readonly ("files"|"bytes"|"lines")[]=>cargoSourceBoundaryExcessV1(crate.boundary,{files:closure.physical.files.value,bytes:closure.physical.bytes.value,lines:closure.lines});
 
-/** 🧮️ Every axis on which a measured crate is over: authored files, bytes or active lines over its boundary, embedded data over the closure ceiling. */
-export const limitsOverV1=(crate:LimitsCrateV1,closure:LimitsClosureV1):readonly ("files"|"bytes"|"lines"|"embedded")[]=>[...limitsExcessV1(crate,closure),...closure.embedded.files>rustEmbeddedCeilingV1.files||closure.embedded.bytes>rustEmbeddedCeilingV1.bytes?["embedded" as const]:[]];
+export const limitsOverV1=limitsExcessV1;
 
-/** 🧱️ The refusal the compiler admission would raise for one measured crate, in the admission's own keys so the early check and the install flight say the same thing: authored files or bytes over the boundary, active lines over it, or embedded data over the closure ceiling. Undefined when the crate fits. */
+/** 🧱️ The refusal the compiler admission would raise for one measured crate, in the admission's own keys so the early check and the install flight say the same thing: files, bytes or active lines over the configured boundary. Undefined when the crate fits. */
 export function limitsRefusalV1(crate:LimitsCrateV1,closure:LimitsClosureV1):Error|undefined{
  const excess=limitsExcessV1(crate,closure),{files,bytes}=closure.physical;
  if(excess.includes("files")||excess.includes("bytes"))return refuseProcessV1("breach","source.boundary-exceeded",{crate:crate.name,files:files.value,maxFiles:crate.boundary.maxSourceFiles,bytes:bytes.value,maxBytes:crate.boundary.maxSourceBytes});
  if(excess.includes("lines"))return refuseProcessV1("breach","source.active-lines-exceeded",{crate:crate.name,lines:closure.lines,maxLines:crate.boundary.maxActiveLines});
- if(closure.embedded.files>rustEmbeddedCeilingV1.files||closure.embedded.bytes>rustEmbeddedCeilingV1.bytes)return refuseProcessV1("breach","source.embedded-exceeded",{crate:crate.name,files:closure.embedded.files,maxFiles:rustEmbeddedCeilingV1.files,bytes:closure.embedded.bytes,maxBytes:rustEmbeddedCeilingV1.bytes});
  return undefined;
 }
 
 /** 📣️ The line the native `repo cargo` verb prints for a crate over its boundary, English and German one after the other, `reported` under the report enforcement and `refused` under refuse: the one text of both twins. */
 export function limitsBoundaryLineV1(crate:LimitsCrateV1,closure:LimitsClosureV1,verb:string,kinds:readonly string[],key:"boundary.reported"|"boundary.refused"="boundary.reported"):string{
  const values={crate:crate.name,verb,over:limitsOverV1(crate,closure).join(", "),kinds:kinds.join(", "),files:closure.physical.files.value,maxFiles:crate.boundary.maxSourceFiles,bytes:closure.physical.bytes.value,maxBytes:crate.boundary.maxSourceBytes,lines:closure.lines,maxLines:crate.boundary.maxActiveLines,
-  embeddedFiles:closure.embedded.files,maxEmbeddedFiles:rustEmbeddedCeilingV1.files,embeddedBytes:closure.embedded.bytes,maxEmbeddedBytes:rustEmbeddedCeilingV1.bytes};
+  embeddedFiles:closure.embedded.files,embeddedBytes:closure.embedded.bytes};
  return `${limitsTextV1("en",key,values)} / ${limitsTextV1("de",key,values)}`;
 }
 

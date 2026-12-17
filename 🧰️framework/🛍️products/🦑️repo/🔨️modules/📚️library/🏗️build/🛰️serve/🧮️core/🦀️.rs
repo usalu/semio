@@ -65,26 +65,38 @@ impl Phase {
 #[serde(rename_all = "camelCase")]
 pub(super) struct Record {
     version: u8,
-    pub(super) name: String,
-    pub(super) phase: Phase,
+    name: String,
+    phase: Phase,
     argv: Vec<String>,
-    pub(super) started_at_ms: u64,
-    pub(super) supervisor_pid: Option<i64>,
-    pub(super) child_pid: Option<i64>,
-    pub(super) log_file: Option<String>,
-    pub(super) url: Option<String>,
-    pub(super) first_failure: Option<String>,
-    pub(super) failure: Option<String>,
+    started_at_ms: u64,
+    supervisor_pid: Option<i64>,
+    child_pid: Option<i64>,
+    log_file: Option<String>,
+    url: Option<String>,
+    first_failure: Option<String>,
+    failure: Option<String>,
     heartbeat_at_ms: Option<u64>,
     ready_at_ms: Option<u64>,
     ended_at_ms: Option<u64>,
-    pub(super) exit_code: Option<i64>,
+    exit_code: Option<i64>,
     stop_requested: bool,
     #[serde(skip_serializing_if="Option::is_none")]
-    pub(super) log_bytes: Option<u64>,
+    log_bytes: Option<u64>,
 }
 
 impl Record {
+    pub(super) fn name(&self) -> &str { &self.name }
+    pub(super) fn phase(&self) -> Phase { self.phase }
+    pub(super) fn started_at_ms(&self) -> u64 { self.started_at_ms }
+    pub(super) fn supervisor_pid(&self) -> Option<i64> { self.supervisor_pid }
+    pub(super) fn child_pid(&self) -> Option<i64> { self.child_pid }
+    pub(super) fn log_file(&self) -> Option<&str> { self.log_file.as_deref() }
+    pub(super) fn url(&self) -> Option<&str> { self.url.as_deref() }
+    pub(super) fn first_failure(&self) -> Option<&str> { self.first_failure.as_deref() }
+    pub(super) fn failure(&self) -> Option<&str> { self.failure.as_deref() }
+    pub(super) fn exit_code(&self) -> Option<i64> { self.exit_code }
+    pub(super) fn log_bytes(&self) -> Option<u64> { self.log_bytes }
+
     fn capture_failure(&mut self, line: Option<&str>) {
         if self.first_failure.is_none() {
             self.first_failure = line.filter(|line| !line.is_empty()).map(str::to_owned);

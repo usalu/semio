@@ -9,7 +9,6 @@ import { BundleScript, ScriptRouter } from "../../../🏃️process/📦️packa
 import { runScriptMain } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { renderMetabolismArtifacts } from "../../🌱️metabolism/🏗️builder/📽️projection/🟦️.ts";
 import { assetOutputManifest, checkAssetArtifacts, publishAssetArtifacts, writeAssetArtifacts } from "../../🏗️builder/📦️publication/🟦️.ts";
-import { generateLogoAnimation } from "../../🪧️logos/🏗️builder/🎞️animation/🟦️.ts";
 import { runGenerateCatalogScript, runExportLogoScript, runPreviewGeneratedScript } from "../../🧪️tests/🔬️typescript-package-commands/🟦️.ts";
 import { isMainModuleV1 } from "../../../⚙️runtime/🏁️main/🟦️.ts";
 
@@ -60,7 +59,8 @@ class GenerateMetabolismScript extends BundleScript {
 }
 
 class GenerateLogoScript extends BundleScript {
-  run(): void {
+  async run(): Promise<void> {
+    const { generateLogoAnimation } = await import("../../🪧️logos/🏗️builder/🎞️animation/🟦️.ts");
     generateLogoAnimation();
   }
 }

@@ -1,0 +1,8 @@
+{"name":"context_resolve","arguments":{"locale":"en"},"expect":"ok"}
+{"name":"artifact_create","arguments":{"artifactId":"e2e-bim-mut-${run}","kind":"s.bim.model"},"expect":"ok"}
+{"name":"artifact_open","arguments":{"artifactId":"e2e-bim-mut-${run}"},"expect":"ok"}
+{"name":"artifact_snapshot","as":"before","arguments":{"artifactId":"e2e-bim-mut-${run}"},"expect":"ok"}
+{"name":"capabilities_describe","arguments":{"capabilityId":"bim.s.bim.model@1/*#editor.cmd.createEntity"},"expect":"ok"}
+{"name":"action_prepare","as":"prepared","arguments":{"capabilityId":"bim.s.bim.model@1/*#editor.cmd.createEntity","target":{"artifactRef":"e2e-bim-mut-${run}","pluginId":"bim","appId":"s.bim.model@1/*#editor"},"input":{"kind":"workset","name":"MCP verification ${run}"},"context":{"locale":"en","terminology":"native"}},"expect":"ok"}
+{"name":"action_invoke","arguments":{"preparedActionHandle":"${prepared.preparedHandle}"},"expect":"ok"}
+{"name":"artifact_snapshot","arguments":{"artifactId":"e2e-bim-mut-${run}"},"expect":"ok"}

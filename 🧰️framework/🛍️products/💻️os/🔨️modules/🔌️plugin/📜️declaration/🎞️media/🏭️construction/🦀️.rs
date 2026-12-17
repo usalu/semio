@@ -26,6 +26,3 @@ impl ArtifactOutputChunks {
   Ok((owner,RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Self>()+table,retained_capacity_bytes:capacity_bytes,..Default::default()}))
  }
 }
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;

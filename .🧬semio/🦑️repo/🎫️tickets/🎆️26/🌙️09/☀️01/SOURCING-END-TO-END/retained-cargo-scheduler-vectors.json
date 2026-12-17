@@ -1,0 +1,20 @@
+[
+  {
+    "name": "product scheduler with stale declaration",
+    "selection": "product",
+    "requested": "product",
+    "expected": "refused"
+  },
+  {
+    "name": "independent declared scheduler",
+    "selection": "scheduler",
+    "requested": "product",
+    "expected": "scheduler"
+  },
+  {
+    "name": "scope never aliases a different product root",
+    "selection": "scheduler",
+    "requested": "scheduler",
+    "expected": "absent"
+  }
+]

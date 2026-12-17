@@ -1,0 +1,59 @@
+{
+  "_comment": "🚧️ The blocker script the recording context runs in order; every step states the members its payload must carry. Report twice confirms the first blocker instead of creating a second, list ranks by severity weight times confirmations, triage and resolve move the status.",
+  "steps": [
+    {
+      "id": "report-blocking",
+      "source": "mutation Report($input: BlockerReportInput!) { blockerReport(input: $input) { confirmedExisting blocker { id status severity category summary confirmations suggestion { kind scope } } similar { id } } }",
+      "variables": { "input": { "summary": "cargo check is refused by a stale binary", "category": "TOOLING", "severity": "BLOCKING", "area": "repo", "agent": "g1-m07", "suggestion": { "summary": "Self-heal the native binary", "kind": "FEATURE", "scope": "FLEET" }, "evidence": ["repo cargo -- check"] } },
+      "expect": { "blockerReport": { "confirmedExisting": false, "blocker": { "id": "recording-1", "status": "OPEN", "severity": "BLOCKING", "category": "TOOLING", "confirmations": 0, "suggestion": { "kind": "FEATURE", "scope": "FLEET" } }, "similar": [] } }
+    },
+    {
+      "id": "report-the-same-again",
+      "source": "mutation Report($input: BlockerReportInput!) { blockerReport(input: $input) { confirmedExisting blocker { id confirmations } } }",
+      "variables": { "input": { "summary": "cargo check is refused by a stale binary", "category": "TOOLING", "severity": "BLOCKING", "area": "repo", "agent": "g1-m08", "suggestion": { "summary": "Self-heal the native binary", "kind": "FEATURE", "scope": "FLEET" } } },
+      "expect": { "blockerReport": { "confirmedExisting": true, "blocker": { "id": "recording-1", "confirmations": 1 } } }
+    },
+    {
+      "id": "report-friction",
+      "source": "mutation Report($input: BlockerReportInput!) { blockerReport(input: $input) { confirmedExisting blocker { id severity } } }",
+      "variables": { "input": { "summary": "help text lacks an example", "category": "DOCUMENTATION", "severity": "FRICTION", "agent": "g1-m07", "suggestion": { "summary": "Add examples to the help", "kind": "DOCUMENTATION", "scope": "LOCAL" } } },
+      "expect": { "blockerReport": { "confirmedExisting": false, "blocker": { "id": "recording-2", "severity": "FRICTION" } } }
+    },
+    {
+      "id": "list-ranked",
+      "source": "query { blockers { id status score confirmations } }",
+      "variables": {},
+      "expect": { "blockers": [ { "id": "recording-1", "status": "OPEN", "score": 18.0, "confirmations": 1 }, { "id": "recording-2", "status": "OPEN", "score": 1.0, "confirmations": 0 } ] }
+    },
+    {
+      "id": "list-filtered-by-category",
+      "source": "query { blockers(category: DOCUMENTATION, limit: 5) { id } }",
+      "variables": {},
+      "expect": { "blockers": [ { "id": "recording-2" } ] }
+    },
+    {
+      "id": "triage-accept",
+      "source": "mutation Triage($input: BlockerTriageInput!) { blockerTriage(input: $input) { id status decision priority triageTicket } }",
+      "variables": { "input": { "id": "recording-1", "decision": "ACCEPTED", "priority": "P1", "ticket": "26/12/17/SELF-HEALING-BINARY", "agent": "coordinator" } },
+      "expect": { "blockerTriage": { "id": "recording-1", "status": "ACCEPTED", "decision": "ACCEPTED", "priority": "P1", "triageTicket": "26/12/17/SELF-HEALING-BINARY" } }
+    },
+    {
+      "id": "resolve",
+      "source": "mutation Resolve($input: BlockerResolveInput!) { blockerResolve(input: $input) { id status resolution } }",
+      "variables": { "input": { "id": "recording-1", "resolution": "binary self-heals", "agent": "g1-m07" } },
+      "expect": { "blockerResolve": { "id": "recording-1", "status": "RESOLVED", "resolution": "binary self-heals" } }
+    },
+    {
+      "id": "show-resolved",
+      "source": "query { blocker(id: \"recording-1\") { id status } resolved: blockers(status: RESOLVED) { id } missing: blocker(id: \"nope\") { id } }",
+      "variables": {},
+      "expect": { "blocker": { "id": "recording-1", "status": "RESOLVED" }, "resolved": [ { "id": "recording-1" } ], "missing": null }
+    },
+    {
+      "id": "schema-row-members",
+      "source": "query { blockers(status: RESOLVED) { firstAt lastAt score } blockerWarnings { key message } }",
+      "variables": {},
+      "expect": { "blockers": [ { "firstAt": 1800000000000, "lastAt": 1800000000000, "score": 18.0 } ], "blockerWarnings": [] }
+    }
+  ]
+}

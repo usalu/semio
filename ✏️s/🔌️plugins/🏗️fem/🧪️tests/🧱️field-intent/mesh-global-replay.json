@@ -1,0 +1,127 @@
+{
+  "base": {
+    "mesh": {
+      "minSize": 0.1,
+      "maxSize": 2,
+      "size": 0.5,
+      "singularities": {
+        "radius": 1,
+        "mode": "detect"
+      },
+      "adaptive": {
+        "enabled": true,
+        "targetError": 5
+      }
+    },
+    "modalCount": 3
+  },
+  "localSizes": {
+    "2": [
+      {
+        "id": "local",
+        "target": {
+          "kind": "point",
+          "at": [
+            1.25,
+            2.5
+          ]
+        },
+        "size": 0.2
+      }
+    ],
+    "3": [
+      {
+        "id": "local",
+        "target": {
+          "kind": "point",
+          "at": [
+            1.25,
+            2.5,
+            3.75
+          ]
+        },
+        "size": 0.2
+      }
+    ]
+  },
+  "first": {
+    "mutation": "changeMeshSettings",
+    "patch": {
+      "minSize": 0.4,
+      "clearSize": true,
+      "singularities": {
+        "clearRadius": true
+      },
+      "adaptive": {
+        "enabled": false
+      }
+    }
+  },
+  "concurrent": {
+    "mutation": "changeMeshSettings",
+    "patch": {
+      "maxSize": 0.8,
+      "singularities": {
+        "mode": "refine"
+      },
+      "adaptive": {
+        "targetError": 2
+      }
+    }
+  },
+  "refusedOnLive": {
+    "mutation": "changeMeshSettings",
+    "patch": {
+      "minSize": 1
+    }
+  },
+  "invalidClear": {
+    "mutation": "changeMeshSettings",
+    "patch": {
+      "size": 0.3,
+      "clearSize": true
+    }
+  },
+  "expected": {
+    "minSize": 0.4,
+    "maxSize": 0.8,
+    "singularities": {
+      "mode": "refine"
+    },
+    "adaptive": {
+      "enabled": false,
+      "targetError": 2
+    }
+  },
+  "afterUndo": {
+    "minSize": 0.1,
+    "maxSize": 0.8,
+    "size": 0.5,
+    "singularities": {
+      "mode": "refine",
+      "radius": 1
+    },
+    "adaptive": {
+      "enabled": true,
+      "targetError": 2
+    }
+  },
+  "addFromDefaults": {
+    "mutation": "changeMeshSettings",
+    "patch": {
+      "size": 0.75,
+      "singularities": {
+        "radius": 0.25
+      }
+    }
+  },
+  "undoToDefaults": {
+    "mutation": "changeMeshSettings",
+    "patch": {
+      "clearSize": true,
+      "singularities": {
+        "clearRadius": true
+      }
+    }
+  }
+}

@@ -885,9 +885,14 @@
     "channel-version-descriptors-check": {
       "executor": "repo:script",
       "inputs": [
-        "default",
-        "^default",
+        "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔖️channel-version/🏃️execution/🟦️.ts",
+        "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔖️channel-version/🟦️.ts",
         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔖️channel-version/📌️pin/🔣️.json",
+        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json",
+        "{workspaceRoot}/**/📦️packages/**/Cargo.toml",
+        "{workspaceRoot}/**/📦️packages/**/package.json",
+        "{workspaceRoot}/**/📦️packages/**/📋️project.json",
+        "{workspaceRoot}/**/📦️packages/**/pyproject.toml",
         "{workspaceRoot}/**/🧩️component/🔣️.json"
       ],
       "outputs": [],

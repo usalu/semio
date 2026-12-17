@@ -1,0 +1,7 @@
+{
+  "mutation": "changeMeshSettings",
+  "patch": {
+    "growthRate": 1.6,
+    "clearSize": false
+  }
+}

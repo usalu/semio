@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
 const fixture = JSON.parse(readFileSync(new URL("./📐️tessellation-request.json", import.meta.url), "utf8"));
-const source = readFileSync(new URL("../../🧊️preview-geometry/🦀️.rs", import.meta.url), "utf8");
+const source = readFileSync(new URL("../../🧊️preview-geometry/🧵️session/🦀️.rs", import.meta.url), "utf8");
 
 describe("tessellation request contract", () => {
   it("emits exactly the neutral request members", () => {

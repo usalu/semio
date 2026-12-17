@@ -1,0 +1,5 @@
+# Nested Compiler Owner Import
+
+The sole consumer imported `withPersistentNativeNestedDirectoryV1`, absent in both the current tree and HEAD. The existing persistent child owner admits a host-level sibling or a separately charged authored State child, not this compiler nested path. No authentic nested compiler birth or existing-child borrower was found; substituting another owner would invent custody.
+
+The compiler partition module now loads independently and resolves the exact nested capability only at its operation boundary. When absent, both create and existing nested requests fail with `SEMIO_NATIVE_NESTED_OWNER_UNAVAILABLE` before parent image, lease or child effects. The independent existing-mounted image reader and other sibling-funded paths are unchanged. The real partition module import and focused absent-owner test passed; the existing controlled parent/child sequencing test passed. The wider partition suite has three independent existing failures: the current placement schema lacks `darwin.parentOverheadUnits` and the inactive receipt resolver disagrees with its fixture. No host mount or heavy build ran.

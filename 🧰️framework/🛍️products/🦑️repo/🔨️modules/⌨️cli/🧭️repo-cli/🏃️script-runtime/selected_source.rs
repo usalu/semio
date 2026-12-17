@@ -249,8 +249,7 @@ fn prepare<'a>(root: &Path, plan: &'a Plan, cancelled: &(dyn Fn() -> bool + Sync
     if cancelled() { return Err(HeadError::Cancelled); }
     let selection = Selection::from_plan(plan)?;
     let registry = RegistryAuthority::capture(root, cancelled).map_err(registry_error)?;
-    let declared = registry.declared_registry(cancelled).map_err(registry_error)?;
-    let workspace = Workspace::new(root).map_err(|_| interrupt(cancelled))?;
+    let (declared, workspace) = registry.declared_registry(cancelled).map_err(registry_error)?;
     let (taxonomy, contracts) = generator_contracts(&workspace, cancelled)?;
     let mut sources: BTreeMap<String, Vec<Source>> = BTreeMap::new();
     let mut owners: BTreeMap<String, seal::Owner> = BTreeMap::new();

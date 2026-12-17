@@ -1,0 +1,7 @@
+import {test,expect} from "bun:test";
+import {Database} from "bun:sqlite";
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import ts from "typescript";
+import rows from "./source-cut.json" with {type:"json"};
+test("product compiler workspace binds retained digest and physical root",async()=>{const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("product.ts",source,ts.ScriptTarget.Latest,true),node=tree.statements.find(x=>ts.isFunctionDeclaration(x)&&x.name?.text==="compilerProductKeyV1");if(!node)throw Error("Actual product key required");const code=ts.transpileModule(node.getText(tree),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replaceAll("export ",""),ports={checkResourceLeaseControl:()=>{},validateJsonSchemaSubset:()=>[],schema:{},createHash,setImmediate:async()=>{}},run=new Function(...Object.keys(ports),code+";return compilerProductKeyV1;")(...Object.values(ports));using db=new Database(":memory:");for(const row of rows){const base={version:1,root:"/work",manifest:"/work/Cargo.toml",mode:"prototype",command:"build",producer:"descriptor-emitter",arguments:[],toolchain:"0".repeat(64)},a=await run({...base,sourceCutDigest:row.a.repeat(64),sourceRoot:row.rootA},{}),b=await run({...base,sourceCutDigest:row.b.repeat(64),sourceRoot:row.rootB},{}),oracle=db.query("select (?1=?2 and ?3=?4) as equal").get(row.a,row.b,row.rootA,row.rootB) as {equal:number};expect(a===b).toBe(row.equal);expect(Boolean(oracle.equal)).toBe(row.equal);}});

@@ -118,7 +118,7 @@ pub fn refresh_input_text_layout(tree: &mut UiTree, id: NodeId, theme: &Theme, a
     let editing = node.state.edit.is_some();
     let text = match node.state.edit.as_ref() {
         Some(edit) => edit.text.as_str(),
-        None if node.flags.contains(NodeFlags::HOVERED) || input.input_kind == "longText" => input.value.as_str(),
+        None if node.flags.contains(NodeFlags::HOVERED) || input.input_kind == "longText" => input.presentation.as_deref().unwrap_or(input.value.as_str()),
         None => return,
     };
     if text.len() > EDIT_LAYOUT_MAX_BYTES {

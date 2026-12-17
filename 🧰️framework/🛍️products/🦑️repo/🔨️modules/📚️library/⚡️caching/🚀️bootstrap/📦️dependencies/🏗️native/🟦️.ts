@@ -8,12 +8,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { type NativeCallerPhaseV1 } from "../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import { OwnedCommandFailure } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
-import { Script, createIssuedResourceControlV1, requireIssuedResourceControlInvocationV1, scriptInvocationEnvironment, type ScriptInvocation, findWorkspaceRoot } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { Script, createIssuedResourceControlV1, requireIssuedResourceControlInvocationV1, scriptInvocationEnvironment, type ScriptInvocation } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { discoverCargoWorkspaces } from "../../../../🗂️workspaces/🦀️cargo/🟦️.ts";
 import { cargoSyncManifestsV1 } from "../../../../🗂️workspaces/🦀️cargo/🔒️sync/🟦️.ts";
 import { withRepositoryCargoPreparationV1 } from "../../../📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
-import { getWorkspaceRoot } from "../../../../🗂️workspaces/🟦️.ts";
 import { repoToolCacheEnv } from "../../../../🏃️process/🌿️environment/🟦️.ts";
 import { requireWasmBindgenLocksV1, wasmBindgenVersion, wasmBindgenCargoCommandV1, wasmBindgenCommandMatchesV1 } from "../../../🦀️cargo/🕸️wasm-bindgen/🟦️.ts";
 import { selectPackageManagerV1 } from "../🔌️managers/📚️catalog/🟦️.ts";
@@ -118,13 +117,13 @@ export class NativeDependenciesScript extends Script {
  async runWithControl(args:string[],control:ResourceLeaseControl):Promise<void>{
   if(args.length!==1||!nativeSchema.$defs.NativeDependencyKind.enum.some(value=>value===args[0]))throw refuseCachingV1("failed","bootstrap.native-dependency-synchronization-requires-one-environme");
   requireIssuedResourceControlInvocationV1(control,this.invocation);
-  try{await withRepositoryCargoPreparationV1(findWorkspaceRoot(getWorkspaceRoot()),getWorkspaceRoot(),this.invocation,control,scriptInvocationEnvironment(this.invocation,process.env),async(environment,phase,_store,_control,install)=>{
+  try{await withRepositoryCargoPreparationV1(this.repoRoot,this.repoRoot,this.invocation,control,scriptInvocationEnvironment(this.invocation,process.env),async(environment,phase,_store,_control,install)=>{
    const kind=args[0]!,installsCargoTools=kind==="wasm"||kind==="trunk"||kind==="browser-wasm";
    const runner:DependencyToolRunner=installsCargoTools?(...request)=>{
     if(request[0]==="cargo"&&request[1][0]==="install")return install(()=>runNativeDependencyToolV1(...request));
     return runNativeDependencyToolV1(...request);
    }:runNativeDependencyToolV1;
-   return prepareDependencies(kind,getWorkspaceRoot(),this.invocation,parseCargoPreparationStorageV1(JSON.parse(environment.SEMIO_CARGO_PREPARATION_STORAGE!)),phase,runner,{...environment});
+   return prepareDependencies(kind,this.repoRoot,this.invocation,parseCargoPreparationStorageV1(JSON.parse(environment.SEMIO_CARGO_PREPARATION_STORAGE!)),phase,runner,{...environment});
   });}
   catch(error){control.signal.throwIfAborted();throw error;}
  }

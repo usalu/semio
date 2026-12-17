@@ -1,0 +1,7 @@
+# Generated Dependency Cache Enum
+
+The shared overlay schema declares `.vite` and `.vite-temp` as the complete generated dependency cache enum. Land overlay dependency binding and the dev-cut bounded-path and pinned-binding scans now use that same enum instead of the removed `.const`. This prevents either generated directory from being linked or validated as an ordinary package while preserving similarly named non-cache entries.
+
+The duplicate existing Vite test was consolidated, its neutral fixture now includes both cache names and close nonmatches, and the real binding test checks root and nested paths, stale cache links, a retained `.vite-temp-other` external link, and pinned package ownership. The focused Bun test passed 16 assertions, including independent SQLite membership and AJV fixture validation. `repo limits` passed the two changed source files. No native build or mount was started.
+
+While extending the fixture, a separate existing edge appeared: `requirePinnedWorkspaceBindingsV1` recognizes `node_modules` only as the first workspace-relative segment, so an ordinary physical directory under a nested `node_modules` is treated as a workspace package. That branch was not changed in this cache-enum repair. The current live repo build tool also reports missing `💾️storage/🧹️cleanup/🎛️command/🔭️probe.ts` and falls back to its stored generation; the focused test imported the edited files directly.

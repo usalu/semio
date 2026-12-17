@@ -32,7 +32,7 @@ impl<T: Send + Sync + 'static> SnapshotRead<T> {
             state.slots[next].write(SnapshotReadLeaseSlot { generation, owner: erased });
             lease.registry.lease_generations[next].store(generation, std::sync::atomic::Ordering::Release);
             state.occupied[next / 64] |= 1 << (next % 64);
-            *output = Some(Self { owner: Some(Arc::clone(owner)), lease: Some(SnapshotReadLease { registry: lease.registry.clone(), index: next as u16, generation }) });
+            *output = Some(Self { owner: Some(Arc::clone(owner)), lease: Some(SnapshotReadLease { registry: lease.registry.clone(), index: next as u16, generation }), capture: self.capture });
             Ok(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..empty })
         })();
         RetainedWorkOutcome { result, work: 1 }

@@ -16,6 +16,14 @@ id = "s-composition-laws"
 workspace = true
 
 [[test]]
+name = "generation2d-mounted-svg"
+path = "../../🧪️tests/🖼️generation2d-mounted-svg/🦀️.rs"
+
+[[test]]
+name = "generation2d-mounted-text"
+path = "../../🧪️tests/🔤️generation2d-mounted-text/🦀️.rs"
+
+[[test]]
 name = "generation2d-example-export"
 path = "../../🧪️tests/🖼️generation2d-example-export/🦀️.rs"
 
@@ -24,6 +32,7 @@ name = "sequence-runtime"
 path = "../../🧪️tests/🎬️sequence-runtime/🦀️.rs"
 
 [dev-dependencies]
+semio-s-artifact-procedural-2d-editor = { path = "../../../../🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust" }
 semio-framework-mesh-engine = { path = "../../../../../🧰️framework/🔨️modules/🏗️mesh-engine/📦️packages/🦀️rust" }
 semio-os-store-test-support = { path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-test-fixtures = { path = "../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }

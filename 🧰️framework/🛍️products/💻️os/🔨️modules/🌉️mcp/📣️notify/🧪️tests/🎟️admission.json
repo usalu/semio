@@ -1,0 +1,17 @@
+{"steps":[
+  {"op":"cancel","owner":"a","id":7,"result":false},
+  {"op":"admit","owner":"a","id":7,"lease":"first","result":true},
+  {"op":"admit","owner":"b","id":7,"lease":"other","result":true},
+  {"op":"admit","owner":"a","id":7,"lease":"duplicate","result":false},
+  {"op":"cancel","owner":"a","id":7,"result":true},
+  {"op":"cancelled","lease":"first","result":true},
+  {"op":"cancelled","lease":"other","result":false},
+  {"op":"drop","lease":"first"},
+  {"op":"cancel","owner":"a","id":7,"result":false},
+  {"op":"admit","owner":"a","id":7,"lease":"reused","result":true},
+  {"op":"cancelled","lease":"reused","result":false},
+  {"op":"close","owner":"a"},
+  {"op":"cancel","owner":"a","id":7,"result":false},
+  {"op":"admit","owner":"a","id":7,"lease":"closed","result":false},
+  {"op":"cancelled","lease":"other","result":false}
+]}

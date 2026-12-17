@@ -1,0 +1,1 @@
+{"version":1,"contents":"retained bootstrap fixture\n","cases":[{"id":"fresh","received":false,"retry":false},{"id":"fresh-retry","received":false,"retry":true},{"id":"received","received":true,"retry":false}]}

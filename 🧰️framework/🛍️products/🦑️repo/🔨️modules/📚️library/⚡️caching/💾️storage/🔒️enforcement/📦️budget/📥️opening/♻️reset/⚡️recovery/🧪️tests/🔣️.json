@@ -240,5 +240,24 @@
       "publication": "generic-macos-receipt-without-platform",
       "result": "refused"
     }
+  ],
+  "outcomes": [
+    {
+      "reset": "reset",
+      "events": [
+        "inspect",
+        "reset",
+        "open"
+      ],
+      "result": "opened"
+    },
+    {
+      "reset": "held",
+      "events": [
+        "inspect",
+        "reset"
+      ],
+      "result": "held"
+    }
   ]
 }

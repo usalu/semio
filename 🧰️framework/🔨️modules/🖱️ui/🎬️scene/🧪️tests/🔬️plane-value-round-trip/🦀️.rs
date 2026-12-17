@@ -11,7 +11,7 @@ fn canvas2d_scene_round_trips_with_and_without_snapshot() {
     let leased = Canvas2dScene { snapshot: Some(Canvas2dSnapshotLease { slot: 1, epoch: 2, revision: 3, generation: 4, page_count: 1, byte_count: 16 }), ..bare };
     assert_eq!(Canvas2dScene::from_value(leased.to_value()), Ok(leased.clone()));
 
-    let traced = Canvas2dScene { framing: Some(Canvas2dFraming { revision: 7,bounds: [-100.0,-50.0,300.0,150.0],padding: 40.0 }), tool_run_trace: Some("AAQB".into()), lanes: vec![SceneLaneRef { lane: "toolRunTrace".into(), bytes: 4, hash: scene_lane_hash("AAQB") }], ..leased };
+    let traced = Canvas2dScene { framing: Some(Canvas2dFraming { revision: 7,bounds: [-100.0,-50.0,300.0,150.0],padding: 40.0 }), tool_run_trace: Some("AAQB".into()), raster_sources_json: Some("[[\"asset\",\"source\"]]".into()), lanes: vec![SceneLaneRef { lane: "toolRunTrace".into(), bytes: 4, hash: scene_lane_hash("AAQB") }], ..leased };
     assert_eq!(Canvas2dScene::from_value(traced.to_value()), Ok(traced.clone()));
     assert_eq!(Canvas2dScene::decode_pack(&traced.encode_pack().expect("canvas-2d packs")).expect("canvas-2d unpacks"), traced);
 }

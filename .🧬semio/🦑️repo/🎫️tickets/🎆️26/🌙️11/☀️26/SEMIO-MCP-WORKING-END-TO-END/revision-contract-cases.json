@@ -1,0 +1,219 @@
+[
+  {
+    "id": "genesis-content",
+    "operation": "snapshot",
+    "requested": {
+      "kind": "snapshot-content/v1",
+      "artifactId": "doc",
+      "contentSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "observed": {
+      "kind": "snapshot-content/v1",
+      "artifactId": "doc",
+      "contentSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "accepted": true
+  },
+  {
+    "id": "transaction-coordinate-is-not-snapshot",
+    "operation": "snapshot",
+    "requested": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "f1",
+      "members": "m0"
+    },
+    "observed": {
+      "kind": "snapshot-content/v1",
+      "artifactId": "doc",
+      "contentSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "accepted": false
+  },
+  {
+    "id": "stored-edit-is-not-action",
+    "operation": "action",
+    "requested": {
+      "kind": "stored-history/v1",
+      "artifactId": "doc",
+      "editId": "edit-1",
+      "count": 1
+    },
+    "observed": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "f1",
+      "members": "m0"
+    },
+    "accepted": false
+  },
+  {
+    "id": "same-action-owner-and-frontier",
+    "operation": "action",
+    "requested": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "f1",
+      "members": "m0"
+    },
+    "observed": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "f1",
+      "members": "m0"
+    },
+    "accepted": true
+  },
+  {
+    "id": "wrong-artifact",
+    "operation": "snapshot",
+    "requested": {
+      "kind": "snapshot-content/v1",
+      "artifactId": "other",
+      "contentSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "observed": {
+      "kind": "snapshot-content/v1",
+      "artifactId": "doc",
+      "contentSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "accepted": false
+  },
+  {
+    "id": "undo-redo-aba",
+    "operation": "action",
+    "requested": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "f1",
+      "members": "m0"
+    },
+    "observed": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "f3",
+      "members": "m0"
+    },
+    "accepted": false
+  },
+  {
+    "id": "member-only-edit",
+    "operation": "action",
+    "requested": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "f1",
+      "members": "m0"
+    },
+    "observed": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "f1",
+      "members": "m1"
+    },
+    "accepted": false
+  },
+  {
+    "id": "owner-replaced",
+    "operation": "action",
+    "requested": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "f1",
+      "members": "m0"
+    },
+    "observed": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-b",
+      "frontier": "f1",
+      "members": "m0"
+    },
+    "accepted": false
+  },
+  {
+    "id": "restart-same-durable-frontier",
+    "operation": "action",
+    "requested": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "durable-owner",
+      "frontier": "f2",
+      "members": "m2"
+    },
+    "observed": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "durable-owner",
+      "frontier": "f2",
+      "members": "m2"
+    },
+    "accepted": true
+  },
+  {
+    "id": "concurrent-change",
+    "operation": "action",
+    "requested": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "f1",
+      "members": "m0"
+    },
+    "observed": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "f2",
+      "members": "m0"
+    },
+    "accepted": false
+  },
+  {
+    "id": "multi-edit-group-preserves-frontier",
+    "operation": "action",
+    "requested": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "group-g1",
+      "members": "m1"
+    },
+    "observed": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "group-g1",
+      "members": "m1"
+    },
+    "accepted": true
+  },
+  {
+    "id": "child-changed-with-parent-static",
+    "operation": "action",
+    "requested": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "group-g1",
+      "members": "child-edit-1"
+    },
+    "observed": {
+      "kind": "action-guard/v1",
+      "artifactId": "doc",
+      "ownerEpoch": "epoch-a",
+      "frontier": "group-g1",
+      "members": "child-edit-2"
+    },
+    "accepted": false
+  }
+]

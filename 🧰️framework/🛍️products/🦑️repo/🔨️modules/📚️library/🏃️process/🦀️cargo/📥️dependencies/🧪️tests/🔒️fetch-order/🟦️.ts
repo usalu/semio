@@ -161,3 +161,18 @@ test("the registry is ensured before an offline child and its network grant is t
   expect(trace,row.name).toEqual(["lock false",...row.ensured?["registry offline="+row.network]:[]]);
  }
 });
+
+test("registry receipt recheck refuses a lapsed, foreign, uncovered or unproved reader",async()=>{
+ const cases=(await import("./registry-recheck.json")).default,schema=(await import("./registry-recheck.schema.json")).default,db=new Database(":memory:");
+ expect(new Ajv().validate(schema,cases)).toBe(true);
+ try{for(const row of cases){
+  const control={},storage={recheck:async()=>{}},options={workspace:"/w",storage,home:"/home",control,requests:[{manifest:"/w/Cargo.toml",cwd:"/w",args:[]}]};
+  const scope={options,selections:new Set(["covered"]),live:row.live,accepting:true,pending:new Set(),failed:false,failure:undefined,proof:row.receipt==="none"?undefined:async()=>row.holds};
+  const own=loadProductFunctionsSyncV1(new URL("../../🟢️ready/💾️storage/🟦️.ts",import.meta.url),["registryReadOperationV1","recheckRepositoryCargoRegistryReadyV1"],{
+   registryReadersV1:{getStore:()=>scope},requireIssuedResourceControlRefinementV1:()=>{if(!row.authorized)throw Error("foreign");},registryRefusalV1:()=>!row.live?"ended":!row.covered?"uncovered":undefined,withIssuedResourceOperationV1:async(_control:unknown,run:()=>Promise<unknown>)=>run(),checkResourceLeaseControl:()=>{},cargoInputsMovedV1:()=>Error("changed")
+  }).recheckRepositoryCargoRegistryReadyV1 as (options:unknown)=>Promise<void>;
+  let accepted=true;try{await own(options);}catch{accepted=false;}
+  const oracle=db.query<{accept:number},[number,number,number,string,number]>("SELECT ?1 AND ?2 AND ?3 AND ?4 != 'none' AND ?5 AS accept").get(Number(row.live),Number(row.authorized),Number(row.covered),row.receipt,Number(row.holds))!;
+  expect(accepted).toBe(row.accept);expect(Number(accepted)).toBe(oracle.accept);
+ }}finally{db.close();}
+});

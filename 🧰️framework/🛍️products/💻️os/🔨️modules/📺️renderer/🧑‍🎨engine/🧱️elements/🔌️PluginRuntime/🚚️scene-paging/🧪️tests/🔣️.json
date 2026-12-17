@@ -19,6 +19,16 @@
       "id": "unmounted",
       "bodyKey": "unmounted-body",
       "surfaceKind": "canvas-2d"
+    },
+    {
+      "id": "drawing-composite",
+      "bodyKey": "drawing.play.composite",
+      "surfaceKind": "canvas-2d"
+    },
+    {
+      "id": "drawing-view-canvas",
+      "bodyKey": "drawing.view.canvas",
+      "surfaceKind": "canvas-2d"
     }
   ],
   "cases": [
@@ -72,6 +82,24 @@
       ],
       "expected": [
         "plan-body"
+      ]
+    },
+    {
+      "id": "draw-editor",
+      "mounted": [
+        "drawing-composite"
+      ],
+      "expected": [
+        "drawing.play.composite"
+      ]
+    },
+    {
+      "id": "draw-viewer",
+      "mounted": [
+        "drawing-view-canvas"
+      ],
+      "expected": [
+        "drawing.view.canvas"
       ]
     }
   ]

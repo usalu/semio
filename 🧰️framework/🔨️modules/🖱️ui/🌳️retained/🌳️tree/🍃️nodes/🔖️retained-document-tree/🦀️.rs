@@ -37,6 +37,7 @@ pub struct UiDocumentTree {
     pub layout_epoch: u64,
     pub node_count: usize,
     pub nodes: UiNodeTable,
+    source_stamp: Option<(usize, u64)>,
 }
 
 impl UiDocumentTree {
@@ -44,7 +45,30 @@ impl UiDocumentTree {
         if header.generation == 0 || header.node_count > UI_DOCUMENT_NODES {
             return Err(UiDocumentTreeFault::Generation);
         }
-        Ok(Self { generation: header.generation, surface: header.surface, revision: header.revision, root: header.root, layout_epoch: header.layout_epoch, node_count: header.node_count, nodes: UiNodeTable::default() })
+        Ok(Self { generation: header.generation, surface: header.surface, revision: header.revision, root: header.root, layout_epoch: header.layout_epoch, node_count: header.node_count, nodes: UiNodeTable::default(), source_stamp: None })
+    }
+
+    /// 🪪️ Binds an empty ingress to the actual live lease that supplied its header.
+    pub fn bind_source(&mut self, lease: &ui_contract::UiDocumentLease) -> bool {
+        if self.nodes.len() != 0 || self.source_stamp.is_some() { return false }
+        let Ok(header) = lease.header() else { return false };
+        if header.generation != self.generation || header.surface != self.surface || header.revision != self.revision ||
+            header.root != self.root || header.layout_epoch != self.layout_epoch || header.node_count != self.node_count { return false }
+        self.source_stamp = lease.slot_epoch();
+        self.source_stamp.is_some()
+    }
+
+    /// 👁️ Reports source lineage without retaining or claiming the original lease.
+    pub fn source_stamp(&self) -> Option<(usize, u64)> { self.source_stamp }
+
+    /// 🧷️ Requires a present exact slot and epoch, including against a synthetic source.
+    pub fn matches_source_stamp(&self, stamp: Option<(usize, u64)>) -> bool {
+        self.source_stamp.is_some() && self.source_stamp == stamp
+    }
+
+    /// 📄️ Clears lineage if an admitted page came from another original owner.
+    pub fn observe_page_source(&mut self, stamp: (usize, u64)) {
+        if self.source_stamp != Some(stamp) { self.source_stamp = None }
     }
 
     pub fn generation(&self) -> u64 {
@@ -75,7 +99,7 @@ impl UiDocumentTree {
     /// [`UiDocumentTree::credited_record_at`] one bounded unit at a time; this header alone owns no
     /// component, binding, or menu payload credits.
     pub fn credited_baseline(&self) -> Self {
-        Self { generation: self.generation, surface: self.surface.clone(), revision: self.revision, root: self.root, layout_epoch: self.layout_epoch, node_count: self.node_count, nodes: UiNodeTable::default() }
+        Self { generation: self.generation, surface: self.surface.clone(), revision: self.revision, root: self.root, layout_epoch: self.layout_epoch, node_count: self.node_count, nodes: UiNodeTable::default(), source_stamp: self.source_stamp }
     }
 
     /// 💳️ Copies one record through the contract's explicit credit-accounting seam. A record is
@@ -83,6 +107,14 @@ impl UiDocumentTree {
     /// each acquire their own bounded owner or the whole candidate copy is refused.
     pub fn credited_record_at(&self, index: usize) -> Result<UiNodeRecord, UiDocumentTreeFault> {
         self.nodes.get_index(index).ok_or(UiDocumentTreeFault::Count)?.credited_clone().ok_or(UiDocumentTreeFault::Credits)
+    }
+
+    /// 💳️ Copies one credited baseline record without inventing lineage from a different source.
+    pub fn try_copy_credited_record(&mut self, source: &Self, index: usize) -> Result<(), UiDocumentTreeFault> {
+        let record = source.credited_record_at(index)?;
+        self.nodes.try_insert(record).map_err(|_| UiDocumentTreeFault::NodeCapacity)?;
+        if self.source_stamp != source.source_stamp { self.source_stamp = None }
+        Ok(())
     }
 
     pub fn record(&self, id: UiNodeId) -> Option<&UiNodeRecord> {
@@ -95,7 +127,9 @@ impl UiDocumentTree {
 
     #[expect(clippy::result_large_err, reason = "Fixed-capacity node admission returns the exact rejected node or page without allocating on refusal.")]
     pub fn try_upsert_record(&mut self, record: UiNodeRecord) -> Result<Option<UiNodeRecord>, UiNodeRecord> {
-        self.nodes.try_insert(record)
+        let result = self.nodes.try_insert(record);
+        if result.is_ok() { self.source_stamp = None }
+        result
     }
 
     pub fn try_reparent(&mut self, child: UiNodeId, parent: UiNodeId) -> Result<(), UiDocumentTreeFault> {
@@ -117,6 +151,7 @@ impl UiDocumentTree {
         if ancestor.is_some() {
             return Err(UiDocumentTreeFault::Cycle);
         }
+        self.source_stamp = None;
         self.nodes.get_mut(&parent).ok_or(UiDocumentTreeFault::MissingChild)?.children.try_push(child).map_err(|_| UiDocumentTreeFault::NodeCapacity)?;
         if let Some(previous) = previous {
             let children = &mut self.nodes.get_mut(&previous).ok_or(UiDocumentTreeFault::MissingChild)?.children;
@@ -132,10 +167,13 @@ impl UiDocumentTree {
     }
 
     pub fn remove_record(&mut self, id: UiNodeId) -> Option<UiNodeRecord> {
-        self.nodes.remove(&id)
+        let result = self.nodes.remove(&id);
+        if result.is_some() { self.source_stamp = None }
+        result
     }
 
     pub fn close_step(&mut self) -> bool {
+        self.source_stamp = None;
         let next = self.nodes.keys().next().copied();
         if let Some(id) = next {
             drop(self.nodes.remove(&id));
@@ -170,3 +208,7 @@ impl UiDocumentTree {
 }
 //#endregion 🔖️RetainedDocument
 // #endregion tree
+
+#[cfg(test)]
+#[path = "🧪️tests/🔖️source-stamp/🦀️.rs"]
+mod source_stamp_tests;

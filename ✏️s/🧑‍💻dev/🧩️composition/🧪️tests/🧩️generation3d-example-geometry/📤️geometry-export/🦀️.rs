@@ -41,7 +41,7 @@ fn rectangle_extrude_volume_exports_obj_that_the_oracle_measures_as_the_analytic
     resolve_preview_geometry(&eval_json, &host.host_snapshot, &cfg.lod_mode, &mut session);
     let meshes = semio_s_artifact_procedural_3d_preview_eval::export_meshes_from_evaluation(&host.host_snapshot, &session, None).expect("the retained evaluation prepares its surfaces");
     let export = semio_s_artifact_procedural_3d_io::document_io::export_prepared_geometry(&meshes, "obj").expect("obj exports");
-    retire_eval_session(session);
+    session.retire_cold();
     retire_host(host);
     assert_eq!(export.encoding, None, "obj is a textual download");
     assert!(export.filename.ends_with(".obj"), "download filename {}", export.filename);

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "maximumWallMilliseconds": { "type": "integer", "minimum": 210000 },
+    "progressGraceMilliseconds": { "type": "integer", "minimum": 1, "maximum": 60000 }
+  },
+  "required": ["maximumWallMilliseconds", "progressGraceMilliseconds"],
+  "additionalProperties": false
+}

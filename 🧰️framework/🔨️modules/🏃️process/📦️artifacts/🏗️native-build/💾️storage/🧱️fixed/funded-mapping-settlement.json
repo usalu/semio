@@ -1,0 +1,27 @@
+[
+  {
+    "case": "settled charge releases original mapping",
+    "fault": "none",
+    "outcome": "closed"
+  },
+  {
+    "case": "before charge completion retains mapping",
+    "fault": "before",
+    "outcome": "retained"
+  },
+  {
+    "case": "uncertain journal retains mapping",
+    "fault": "journal",
+    "outcome": "retained"
+  },
+  {
+    "case": "foreign retired owner retains mapping",
+    "fault": "foreign",
+    "outcome": "retained"
+  },
+  {
+    "case": "ambiguous mapping release remains owned",
+    "fault": "release",
+    "outcome": "retained"
+  }
+]

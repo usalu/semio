@@ -240,6 +240,47 @@ pub fn publish_accessibility_visible_documents() {
     std::mem::swap(published, staging);
 }
 
+fn visible_presented_generation(visible: &[String], window_id: &str, accepted: impl FnOnce() -> Option<u64>) -> Option<u64> {
+    if !visible.iter().any(|id| id == window_id) { return None }
+    accepted().filter(|generation| *generation != 0)
+}
+
+/// 🎬️ Reads the accepted document generation only for a window in the published visible roster.
+pub fn presented_visible_document_generation(window_id: &str) -> Option<u64> {
+    let visible = ACCESSIBILITY_VISIBLE_WINDOWS.borrow();
+    visible_presented_generation(&visible.published, window_id, || UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        let token = engine.surface_token(window_id)?;
+        engine.presented_tree(window_id, token)?.document().map(|document| document.generation())
+    }))
+}
+
+/// 🧷️ Matches a live lease only against the accepted visible tree's original source owner.
+pub fn presented_visible_document_matches(window_id: &str, lease: &ui_contract::UiDocumentLease) -> bool {
+    if lease.header().is_err() { return false }
+    let visible = ACCESSIBILITY_VISIBLE_WINDOWS.borrow();
+    if !visible.published.iter().any(|id| id == window_id) { return false }
+    UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        let Some(token) = engine.surface_token(window_id) else { return false };
+        engine.presented_tree(window_id, token).and_then(|tree| tree.document())
+            .is_some_and(|document| document.matches_source_stamp(lease.slot_epoch()))
+    })
+}
+
+#[cfg(test)]
+mod presented_document_observation_tests {
+    use super::visible_presented_generation;
+    #[test]
+    fn only_a_visible_accepted_nonzero_generation_is_observed() {
+        let visible = vec!["active".to_string()];
+        assert_eq!(visible_presented_generation(&visible, "active", || Some(7)), Some(7));
+        assert_eq!(visible_presented_generation(&visible, "active", || None), None);
+        assert_eq!(visible_presented_generation(&visible, "active", || Some(0)), None);
+        assert_eq!(visible_presented_generation(&visible, "foreign", || panic!("hidden window was read")), None);
+    }
+}
+
 pub fn seal_presented_input_candidate(witness: u64) -> bool {
     let visible = ACCESSIBILITY_VISIBLE_WINDOWS.borrow().staging.clone();
     UI_ENGINE.with(|cell| cell.borrow_mut().seal_presented_input_candidate(witness, &visible))

@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/mutation/delete-mesh-size/schema.json",
+  "title": "DeleteMeshSize",
+  "x-semio-inverse-rows": {
+    "fixed": 1
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "deleteMeshSize"
+    },
+    "id": {
+      "type": "string"
+    }
+  }
+}

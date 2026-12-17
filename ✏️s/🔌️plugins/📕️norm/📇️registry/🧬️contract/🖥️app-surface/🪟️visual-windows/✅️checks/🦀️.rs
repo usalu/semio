@@ -110,6 +110,7 @@ pub struct ChecksViewState {
     pub selected: Option<usize>,
     pub pending: Option<ChecksPending>,
     pub owners: Vec<String>,
+    pub selected_revision: Option<u64>,
 }
 
 impl ChecksViewState {
@@ -439,6 +440,7 @@ enum ChecksSummaryRow {
     Verdict,
     Part(usize),
     Pending(ChecksPending),
+    SelectedEvaluation(u64),
     Cancel(&'static str),
     View { id: String, label: String, state: ChecksViewState, controller: &'static str },
 }
@@ -450,6 +452,9 @@ fn summary_rows(report: &CheckReport, state: &ChecksViewState, locale: Locale, s
         if let (Some(controller), true) = (spec.controller_id, spec.actions.cancel_evaluation) {
             rows.push(ChecksSummaryRow::Cancel(controller));
         }
+    }
+    if let Some(revision) = state.selected_revision {
+        rows.push(ChecksSummaryRow::SelectedEvaluation(revision));
     }
     if let (Some(controller), true) = (spec.controller_id, spec.actions.view_controls) {
         view_control_rows(&mut rows, state, locale, controller);
@@ -480,6 +485,11 @@ fn summary_row(report: &CheckReport, row: &ChecksSummaryRow, locale: Locale) -> 
             )
         }
         ChecksSummaryRow::Pending(pending) => tree_item_desc("norm-checks.summary.pending", norm_ui_label(chrome("Evaluating…", "Berechnung läuft…", locale))?, Some(format!("{} / {}", pending.completed, pending.total))),
+        ChecksSummaryRow::SelectedEvaluation(revision) => tree_item_desc(
+            format!("norm-checks.summary.selected-evaluation.{revision}"),
+            norm_ui_label(chrome("Selected check evaluated", "Ausgewählter Nachweis ausgewertet", locale))?,
+            None,
+        ),
         ChecksSummaryRow::Cancel(controller) => tree_item_with_action("norm-checks.summary.cancel", norm_ui_label(chrome("Cancel evaluation", "Berechnung abbrechen", locale))?, None, norm_action(controller, "cancelEvaluation", None)?),
         ChecksSummaryRow::View { id, label, state, controller } => {
             let args = action_args_map(vec![("view", ui_value_text(state.encode())?)])?;

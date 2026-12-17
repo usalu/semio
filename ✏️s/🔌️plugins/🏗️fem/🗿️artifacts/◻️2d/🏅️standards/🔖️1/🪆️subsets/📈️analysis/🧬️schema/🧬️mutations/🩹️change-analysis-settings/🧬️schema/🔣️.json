@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/analysis/mutation/change-analysis-settings/schema.json",
+  "title": "ChangeAnalysisSettings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "patch"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeAnalysisSettings"
+    },
+    "patch": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/fem/fem2d/diff.json#/$defs/Fem2dAnalysisPatch"
+    }
+  }
+}

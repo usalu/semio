@@ -29,6 +29,7 @@ declare module "../🧾️document-state/🟦️.ts" {
  * descriptor buffers plus any private module URL, and public callers only ever receive a frozen copy
  * of {@link DocumentExecutionTargetLeaseFieldsV1}. It is never posted, cloned or encoded. */
 export class DocumentExecutionTargetLease {
+  static readonly commitWitnessAppChannelVersion = 26;
   readonly [documentExecutionTargetLeaseBrand] = true;
   #fields: DocumentExecutionTargetLeaseFieldsV1;
   #hubOrigin: string;
@@ -38,6 +39,7 @@ export class DocumentExecutionTargetLease {
   #live = true;
   #retirement = new AbortController();
   #browserActorGrant: DocumentBrowserActorGrant | null = null;
+  #verifiedBrowserActorChild: DocumentBrowserActorChild | null = null;
   #browserActorOpen: DocumentBrowserActorOpen | null = null;
   #renderSurfaces: DocumentRenderSurfacesV1 | null = null;
 
@@ -173,6 +175,12 @@ export class DocumentExecutionTargetLease {
       if (source?.byteLength) source.fill(0);
       if (result !== undefined) for (const buffer of measureChildValue(result, BROWSER_ACTOR_CHILD_LIMITS.outputBytes).transfers) new Uint8Array(buffer).fill(0);
     }
+    this.#verifiedBrowserActorChild = child;
+  }
+
+  /** 🎟️ Checks the exact described child against the application-channel contract for commit witnesses. */
+  browserActorCommitWitnessNegotiated(child: DocumentBrowserActorChild): boolean {
+    return this.#live && this.#verifiedBrowserActorChild === child && Number(this.#fields.package.executionProtocol.appChannelVersion) === DocumentExecutionTargetLease.commitWitnessAppChannelVersion;
   }
 
   browserActorGrant(): DocumentBrowserActorGrant | null {
@@ -184,6 +192,7 @@ export class DocumentExecutionTargetLease {
     this.#live = false;
     this.#retirement.abort();
     this.#browserActorGrant = null;
+    this.#verifiedBrowserActorChild = null;
     this.#browserActorOpen = null;
     this.#component?.fill(0);
     this.#descriptor?.fill(0);

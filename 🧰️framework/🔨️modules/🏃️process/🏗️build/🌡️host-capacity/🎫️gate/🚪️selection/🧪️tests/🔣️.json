@@ -129,5 +129,45 @@
     "now": 100001,
     "warden": null,
     "hold": false
+  },
+  {
+    "name": "uncovered warning holds a native Cargo request",
+    "need": 2048, "operation": "cargo", "now": 100001, "pressure": "warn",
+    "warden": null, "hold": true
+  },
+  {
+    "name": "uncovered critical pressure holds a named build below the memory threshold",
+    "need": 128, "operation": "run", "now": 100001, "pressure": "critical",
+    "warden": null, "hold": true
+  },
+  {
+    "name": "uncovered warning leaves a small diagnostic available",
+    "need": 128, "operation": "status", "now": 100001, "pressure": "warn",
+    "warden": null, "hold": false
+  },
+  {
+    "name": "a calm host can bootstrap without an existing warden",
+    "need": 2048, "operation": "run", "now": 100001, "pressure": "normal",
+    "warden": null, "hold": false
+  },
+  {
+    "name": "an observe-only warden cannot protect a warned host",
+    "need": 2048, "operation": "run", "now": 100001, "pressure": "warn",
+    "warden": {"atMs": 100000, "hold": false, "mode": "observe"}, "hold": true
+  },
+  {
+    "name": "a stale enforcing state cannot protect a warned host",
+    "need": 2048, "operation": "run", "now": 140001, "pressure": "warn",
+    "warden": {"atMs": 100000, "hold": false, "mode": "enforce"}, "hold": true
+  },
+  {
+    "name": "a future enforcing state cannot protect a warned host",
+    "need": 2048, "operation": "run", "now": 100001, "pressure": "warn",
+    "warden": {"atMs": 100002, "hold": false, "mode": "enforce"}, "hold": true
+  },
+  {
+    "name": "a fresh enforcing warden supplies its ordinary decision",
+    "need": 2048, "operation": "run", "now": 100001, "pressure": "warn",
+    "warden": {"atMs": 100000, "hold": false, "mode": "enforce"}, "hold": false
   }
 ]

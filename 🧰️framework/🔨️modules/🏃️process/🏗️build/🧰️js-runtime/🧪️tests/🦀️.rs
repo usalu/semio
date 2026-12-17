@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn shared_lookup_cases() {
-    let root = std::env::current_dir().unwrap().join(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated/js-runtime").join(std::process::id().to_string());
+    let root = std::env::temp_dir().join("semio-js-runtime").join(std::process::id().to_string());
     for row in include_str!("cases.tsv").lines() {
         let fields: Vec<_> = row.split('\t').collect();
         let case = root.join(fields[0]);

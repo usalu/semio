@@ -24,3 +24,17 @@ export function selectNativeStorageBackendV1(selection:NativeStorageSelectionV1,
  const score=(row:NativeStorageBackendDeclarationV1)=>prefer.filter(name=>row.capabilities.includes(name)).length;
  return candidates.reduce((best,row)=>score(row)>score(best)?row:best);
 }
+
+/** ⚓️ Selects the unique observed owner under host and explicit selection constraints; retirement reuse retains its original owner. */
+export function selectAnchoredNativeStorageBackendV1(selection:NativeStorageSelectionV1,observed:readonly string[],reuse=false,backends:readonly NativeStorageBackendDeclarationV1[]=nativeStorageBackendsV1,backingAdapters:readonly NativeStorageBackendDeclarationV1[]=backends):NativeStorageBackendDeclarationV1{
+ const selected=selectNativeStorageBackendV1(selection,backends),anchors=[...new Set(observed)];
+ if(anchors.length>1){const rows=anchors.map(id=>backingAdapters.find(row=>row.id===id)).filter((row):row is NativeStorageBackendDeclarationV1=>row!==undefined&&row.platforms.includes(selection.platform!));
+  if(anchors.includes(selected.id)&&rows.some(row=>row.id===selected.id))return rows.find(row=>row.id===selected.id)!;
+  if(!rows.length)throw Error("Ambiguous Native storage backing");
+  return selectNativeStorageBackendV1({...selection,backend:undefined},rows);}
+ if(!anchors.length)return selected;
+ const owner=backingAdapters.find(row=>row.id===anchors[0]);
+ if(!owner||!owner.platforms.includes(selection.platform!))return refuse("unavailable",anchors[0]);
+ if(!reuse&&((selection.backend!==undefined&&selection.backend!==owner.id)||!(selection.require??[]).every(name=>owner.capabilities.includes(name))))throw Error("Native storage backing belongs to another backend: "+owner.id+" (selected "+selected.id+")");
+ return owner;
+}

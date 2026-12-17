@@ -40,7 +40,7 @@ fn every_row_equals_the_authored_expectation_and_the_independent_oracle() {
 #[test]
 fn the_declarations_follow_the_schema() {
     let declared = backends();
-    assert_eq!(declared.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), ["directory-partition"]);
-    assert_eq!(declared[0].backing_filename, "fixed.dir");
+    assert_eq!(declared.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), ["mounted-image", "directory-partition"]);
+    assert_eq!(declared[0].backing_filename, "fixed.dmg");
     assert_eq!(environment(), ["SEMIO_NATIVE_STORAGE_BACKEND", "SEMIO_NATIVE_STORAGE_REQUIRE", "SEMIO_NATIVE_STORAGE_PREFER"]);
 }

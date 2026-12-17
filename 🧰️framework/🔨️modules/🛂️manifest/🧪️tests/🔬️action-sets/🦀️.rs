@@ -29,7 +29,7 @@ async fn manifest(case: &Value) -> PluginManifest {
         apps.push(app(id, ids(own).iter().map(|id| row(id)).collect()).await);
     }
     let action_sets = case["actionSets"].as_array().expect("actionSets").iter().map(|set| ActionSet { id: set["id"].as_str().expect("id").into(), app_ids: ids(&set["appIds"]), actions: ids(&set["actions"]).iter().map(|id| row(id)).collect() }).collect();
-    PluginManifest { plugin_id: "fixture".into(), label: "fixture".into(), version: "1.0.0".into(), apps, examples: Vec::new(), capabilities: Vec::new(), topic_contributions: Vec::new(), commands: Vec::new(), artifact_kinds: Vec::new(), hosted_artifact_kinds: Vec::new(), action_sets, dependencies: Vec::new(), contributions: Vec::new() }
+    PluginManifest { plugin_id: "fixture".into(), label: "fixture".into(), version: "1.0.0".into(), apps, examples: Vec::new(), capabilities: Vec::new(), topic_contributions: Vec::new(), commands: Vec::new(), artifact_kinds: Vec::new(), hosted_artifact_kinds: Vec::new(), child_slots: Vec::new(), action_sets, dependencies: Vec::new(), contributions: Vec::new() }
 }
 
 #[semio_framework_async_macros::async_test]

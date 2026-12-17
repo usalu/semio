@@ -27,6 +27,9 @@ artifact-app-testing = ["semio-plugin-decl-views/artifact-app-testing"]
 
 [dependencies]
 semio-plugin-decl-projection = { path = "../../../👷️job/📸️projection/📦️packages/🦀️rust" }
+semio-plugin-decl-original-read = { path = "../../../👷️job/📖️original-read/📦️packages/🦀️rust" }
+semio-plugin-decl-tool-records = { path = "../../../👷️job/🧾️tool-records/📦️packages/🦀️rust" }
+semio-plugin-decl-viewer-actions = { path = "../../🛡️viewer-actions-and-transaction-outcomes/📦️packages/🦀️rust" }
 semio-plugin-original-job-ownership = { path = "../../../👷️job/🧱️ownership/📦️packages/🦀️rust" }
 semio-framework-job-payload = { path = "../../../../../../../../🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust" }
 semio-plugin-actor-host = { path = "../../../../🌐host/📦️packages/🦀️rust" }

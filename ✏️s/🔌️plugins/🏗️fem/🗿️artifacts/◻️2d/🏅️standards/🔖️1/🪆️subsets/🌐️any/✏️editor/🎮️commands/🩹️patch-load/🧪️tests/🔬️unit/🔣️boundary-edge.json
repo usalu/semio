@@ -1,0 +1,26 @@
+[
+  {
+    "edge": 1,
+    "valid": true
+  },
+  {
+    "edge": 3,
+    "valid": true
+  },
+  {
+    "edge": 4,
+    "valid": true
+  },
+  {
+    "edge": 7,
+    "valid": true
+  },
+  {
+    "edge": 8,
+    "valid": false
+  },
+  {
+    "edge": 19,
+    "valid": false
+  }
+]

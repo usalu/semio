@@ -229,6 +229,371 @@
     }
   },
   "$defs": {
+    "NativeFrameOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "work"
+          ],
+          "properties": {
+            "status": {
+              "const": "idle"
+            },
+            "work": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "work"
+          ],
+          "properties": {
+            "status": {
+              "const": "pending"
+            },
+            "work": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "work",
+            "retainedProgress"
+          ],
+          "properties": {
+            "status": {
+              "const": "settled"
+            },
+            "work": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "retainedProgress": {
+              "$ref": "#/$defs/RetainedProgress"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "work"
+          ],
+          "properties": {
+            "status": {
+              "const": "childPending"
+            },
+            "work": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "work"
+          ],
+          "properties": {
+            "status": {
+              "const": "unsupported"
+            },
+            "work": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "work",
+            "failure"
+          ],
+          "properties": {
+            "status": {
+              "const": "failed"
+            },
+            "work": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failure": {
+              "$ref": "#/$defs/ReceivingPrimary"
+            }
+          }
+        }
+      ]
+    },
+    "NativeFrameSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "callSucceeded"
+      ],
+      "properties": {
+        "callSucceeded": {
+          "type": "boolean"
+        },
+        "outputPresent": {
+          "type": "boolean"
+        },
+        "operation": {
+          "$ref": "#/$defs/ValueError"
+        },
+        "context": {
+          "$ref": "#/$defs/ValueError"
+        },
+        "receiptRefusal": {
+          "$ref": "#/$defs/ValueError"
+        },
+        "sourceRefusal": {
+          "$ref": "#/$defs/ValueError"
+        },
+        "observationRefusal": {
+          "$ref": "#/$defs/ValueError"
+        },
+        "settlementRefusal": {
+          "$ref": "#/$defs/ValueError"
+        },
+        "outcome": {
+          "$ref": "#/$defs/NativeFrameOutcome"
+        }
+      }
+    },
+    "NativeDecoder": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "receiving"
+          ],
+          "properties": {
+            "kind": {
+              "const": "primary"
+            },
+            "receiving": {
+              "$ref": "#/$defs/ReceivingPrimary"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "receiving"
+          ],
+          "properties": {
+            "kind": {
+              "const": "valueEffect"
+            },
+            "receiving": {
+              "$ref": "#/$defs/ReceivingPrimary"
+            },
+            "child": {
+              "$ref": "#/$defs/ValueError"
+            },
+            "producerRefusal": {
+              "$ref": "#/$defs/ValueError"
+            },
+            "workRefusal": {
+              "$ref": "#/$defs/ValueError"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "receiving"
+          ],
+          "properties": {
+            "kind": {
+              "const": "retirementEffect"
+            },
+            "receiving": {
+              "$ref": "#/$defs/ReceivingPrimary"
+            },
+            "child": {
+              "$ref": "#/$defs/ReceivingRetirementFailure"
+            },
+            "producerRefusal": {
+              "$ref": "#/$defs/ValueError"
+            },
+            "workRefusal": {
+              "$ref": "#/$defs/ValueError"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "receiving"
+          ],
+          "properties": {
+            "kind": {
+              "const": "receivingEffect"
+            },
+            "receiving": {
+              "$ref": "#/$defs/ReceivingPrimary"
+            },
+            "child": {
+              "$ref": "#/$defs/ReceivingPrimary"
+            },
+            "producerRefusal": {
+              "$ref": "#/$defs/ValueError"
+            },
+            "workRefusal": {
+              "$ref": "#/$defs/ValueError"
+            }
+          }
+        }
+      ]
+    },
+    "NativeDecoderPoll": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "work"
+          ],
+          "properties": {
+            "status": {
+              "const": "pending"
+            },
+            "work": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "work",
+            "retainedProgress"
+          ],
+          "properties": {
+            "status": {
+              "const": "progress"
+            },
+            "work": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "retainedProgress": {
+              "$ref": "#/$defs/RetainedProgress"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "work",
+            "retainedProgress"
+          ],
+          "properties": {
+            "status": {
+              "const": "complete"
+            },
+            "work": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "retainedProgress": {
+              "$ref": "#/$defs/RetainedProgress"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "work",
+            "failure"
+          ],
+          "properties": {
+            "status": {
+              "const": "failed"
+            },
+            "work": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failure": {
+              "$ref": "#/$defs/NativeDecoder"
+            }
+          }
+        }
+      ]
+    },
+    "NativeDecoderSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "callSucceeded"
+      ],
+      "properties": {
+        "callSucceeded": {
+          "type": "boolean"
+        },
+        "outputPresent": {
+          "type": "boolean"
+        },
+        "operation": {
+          "$ref": "#/$defs/ValueError"
+        },
+        "context": {
+          "$ref": "#/$defs/ValueError"
+        },
+        "receiptRefusal": {
+          "$ref": "#/$defs/ValueError"
+        },
+        "sourceRefusal": {
+          "$ref": "#/$defs/ValueError"
+        },
+        "observationRefusal": {
+          "$ref": "#/$defs/ValueError"
+        },
+        "settlementRefusal": {
+          "$ref": "#/$defs/ValueError"
+        },
+        "poll": {
+          "$ref": "#/$defs/NativeDecoderPoll"
+        }
+      }
+    },
     "ValueError": {
       "type": "object",
       "additionalProperties": false,

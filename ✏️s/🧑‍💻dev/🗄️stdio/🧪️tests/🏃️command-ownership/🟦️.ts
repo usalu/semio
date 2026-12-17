@@ -20,6 +20,19 @@ describe("stdio command ownership", () => {
   }, 30_000);
 });
 
+test("stdio targets use the native gate owner", async () => {
+  const project = await Bun.file(fixture.registration.projectPath).json();
+  const native = await Bun.file("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗄️stdio/🦀️.rs").text();
+  const gates = native.match(/const GATES: &str = "([^"]+)"/)![1]!.split("|");
+  const { parseArgsStringToArgv } = await import(await Bun.resolve("string-argv", "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript"));
+  for (const mode of fixture.nativeModes) {
+    expect(gates).toContain(mode);
+    const target = project.targets[`stdio-${mode}`];
+    expect(parseArgsStringToArgv(target.options.command)).toEqual(["repo", "stdio", mode]);
+    expect(target.options.cwd).toBe(".");
+  }
+});
+
 async function withStdioTestInvocationV1<T>(childMilliseconds:number,body:(original:any)=>Promise<T>,maximumElapsedMilliseconds=30000):Promise<T>{
  const root=process.cwd(),{createNativeBuildCallerCapabilitiesV1,readBuildAuthoringCapabilitiesV1}=await import("@semio-tech/repo-lib/build"),args=["show","projects"],declared=createNativeBuildCallerCapabilitiesV1(root,args,"nx",process.env),capabilities=readBuildAuthoringCapabilitiesV1(root,args,"nx",{...declared,native:{...declared.native,child:{maximumElapsedMilliseconds:childMilliseconds}}});
  return withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"stdio:original-control-fixture",maximumElapsedMilliseconds},capabilities,Date.now()),body);

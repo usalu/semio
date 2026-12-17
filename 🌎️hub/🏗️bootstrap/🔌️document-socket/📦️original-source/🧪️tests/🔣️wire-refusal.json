@@ -1,0 +1,301 @@
+{
+  "cases": [
+    {
+      "client": {
+        "OriginalOpen": {
+          "request_id": 11,
+          "link_id": "source:mesh",
+          "frontier": {
+            "document_id": "model-1",
+            "head_edit_ordinal": 0,
+            "head_edit_id": "",
+            "last_commit_seq": 0,
+            "chain_hash": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "server": {
+        "OriginalError": {
+          "request_id": 11,
+          "code": "Unavailable"
+        }
+      }
+    },
+    {
+      "client": {
+        "OriginalRead": {
+          "request_id": 11,
+          "offset": 0,
+          "length": 1
+        }
+      },
+      "server": {
+        "OriginalError": {
+          "request_id": 11,
+          "code": "InvalidRequest"
+        }
+      }
+    },
+    {
+      "client": {
+        "OriginalCancel": {
+          "request_id": 11
+        }
+      },
+      "server": {
+        "OriginalError": {
+          "request_id": 11,
+          "code": "InvalidRequest"
+        }
+      }
+    },
+    {
+      "client": {
+        "OriginalOpen": {
+          "request_id": 12,
+          "link_id": "source:other",
+          "frontier": {
+            "document_id": "model-2",
+            "head_edit_ordinal": 1,
+            "head_edit_id": "e1",
+            "last_commit_seq": 1,
+            "chain_hash": [
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255
+            ]
+          }
+        }
+      },
+      "server": {
+        "OriginalError": {
+          "request_id": 12,
+          "code": "Unavailable"
+        }
+      }
+    },
+    {
+      "client": {
+        "OriginalRead": {
+          "request_id": 12,
+          "offset": 9007199254740991,
+          "length": 16384
+        }
+      },
+      "server": {
+        "OriginalError": {
+          "request_id": 12,
+          "code": "InvalidRequest"
+        }
+      }
+    },
+    {
+      "client": {
+        "OriginalCancel": {
+          "request_id": 0
+        }
+      },
+      "server": {
+        "OriginalError": {
+          "request_id": 0,
+          "code": "InvalidRequest"
+        }
+      }
+    },
+    {
+      "client": {
+        "OriginalRead": {
+          "request_id": 11,
+          "offset": 1,
+          "length": 1
+        }
+      },
+      "server": {
+        "OriginalError": {
+          "request_id": 11,
+          "code": "InvalidRequest"
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "OriginalRead": {
+        "request_id": 11,
+        "offset": 0,
+        "length": 0
+      }
+    },
+    {
+      "OriginalCancel": {
+        "request_id": 9007199254740992
+      }
+    },
+    {
+      "OriginalOpen": {
+        "request_id": 11,
+        "link_id": "",
+        "frontier": {
+          "document_id": "model-1",
+          "head_edit_ordinal": 0,
+          "head_edit_id": "",
+          "last_commit_seq": 0,
+          "chain_hash": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "OriginalRead": {
+        "request_id": 12,
+        "offset": 0,
+        "length": 16385
+      }
+    },
+    {
+      "OriginalCancel": {
+        "request_id": 12,
+        "actor": "other"
+      }
+    },
+    {
+      "OriginalOpen": {
+        "request_id": 12,
+        "link_id": "source:other",
+        "frontier": {
+          "document_id": "model-2",
+          "head_edit_ordinal": 0,
+          "head_edit_id": "",
+          "last_commit_seq": 0,
+          "chain_hash": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    }
+  ]
+}

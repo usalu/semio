@@ -1,0 +1,7 @@
+# Host capacity inheritance import
+
+The live process framework barrel `🏃️process/🏗️build/🌡️host-capacity/🟦️.ts` re-exports `./🧲️inheritance/🟦️.ts`, which is absent in live source and in held c121 and ddb. The normal repo tool reported this exact missing module and fell back to its stored generation.
+
+A distinct authored `inheritedBuildCapacityEnvironmentV1` exists under the repo library `🏗️build/🌡️host-capacity/🧲️inheritance/🟦️.ts`; repo Cargo admission imports it directly for native run and test. It propagates the grant, plan and capacity directory only when plan identity and the live reservation agree, otherwise clears those fields. This implementation imports repo-layer capacity policy, so making a lower process barrel re-export it would invert the layering. The bounded production source search found no separate direct process-layer consumer of the missing export. Removing a stray barrel export may be appropriate only after checking package consumers and the concurrent author's intended boundary. No code or process was changed.
+
+The lower process barrel had one unused dangling export. A direct Bun import failed before the change. The export was removed after rereading the file and checking that the alleged local module remained absent. The process barrel now imports without promotion fallback, and the repository-specific owner is still directly imported by both Cargo entry paths. The actual probe confirmed that no grant, plan, or capacity directory is issued for an empty inherited environment.

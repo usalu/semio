@@ -1,0 +1,1 @@
+{"version":1,"arguments":["./📜️script.ts","dev","process-matrix","--publish-worker-readiness"],"successDelayMilliseconds":30000,"failureDelayMilliseconds":60000,"idleDelayMilliseconds":15000}

@@ -34,6 +34,7 @@ name = "owned_serializer_rejections"
 path = "../../📤️serialization/📦️owned/🧪️tests/🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-os-channel = { path = "../../../📡️spr/🧵️channel/📦️packages/🦀️rust" }
 semio-os-store-codec-registry = { path = "../../../🏪️store/📦️codec/📦️packages/🦀️rust" }
 semio-os-store-read = { path = "../../../🏪️store/🔗️read/📦️packages/🦀️rust" }

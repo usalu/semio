@@ -1,0 +1,9 @@
+[
+  { "name": "unconstrained local capture", "argv": ["dev", "process-matrix"], "selection": "fresh" },
+  { "name": "capture must reproduce one digest", "argv": ["dev", "process-matrix", "--capture-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "selection": "exact" },
+  { "name": "retain an already published local generation", "argv": ["dev", "process-matrix", "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "selection": "unchanged" },
+  { "name": "unscoped capture flag", "argv": ["dev", "process-matrix", "--capture-cut"], "selection": "invalid" },
+  { "name": "noncanonical digest", "argv": ["dev", "process-matrix", "--capture-cut=AA"], "selection": "invalid" },
+  { "name": "conflicting source selections", "argv": ["dev", "process-matrix", "--capture-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "selection": "invalid" },
+  { "name": "other development route", "argv": ["dev", "hub", "--capture-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "selection": "unchanged" }
+]

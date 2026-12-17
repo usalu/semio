@@ -536,6 +536,9 @@ export function startLocalHub(host:LocalHubHostV1,profiles:readonly LocalProfile
 /** 🛂️ Checks actual live run membership without returning paths, controls or mutable process authority. */
 export function requireLocalHubRunV1(run:LocalHubRun):void{const scope=localHubRunsV1.get(run);if(!scope||scope.closed||scope.finishing||!scope.host.live)throw Error("Actual live local Hub child required");if(scope.failurePresent)throw scope.failure;}
 
+/** 🔗️ Requires the actual live run to belong to the exact live Host. */
+export function requireLocalHubRunHostV1(host:LocalHubHostV1,run:LocalHubRun):void{const owner=requireLocalHubHostV1(host);requireLocalHubRunV1(run);if(localHubRunsV1.get(run)?.host!==owner)throw Error("Actual matching local Hub Host and run required");}
+
 /** 🔗️ Retains a genuine run operation through the exact Host and actual carried control. */
 export function withLocalHubRunTaskV1<T>(run:LocalHubRun,body:(control:ResourceLeaseControl,context:LocalHubHostContextV1)=>Promise<T>):Promise<T>{requireLocalHubRunV1(run);const scope=localHubRunsV1.get(run);if(!scope)throw Error("Actual local Hub child required");const frame=hostFramesV1.getStore(),current=frame&&localHubHostsV1.get(frame.host)===scope.host?frame.control:scope.control,control=narrowerHostControlV1(scope.host.facts.invocation,scope.control,current);return scope.host.ledger.run(()=>scope.ledger.run(()=>withIssuedResourceOperationV1(control,async()=>{checkResourceLeaseControl(control);const value=await body(control,Object.freeze({...scope.host.facts,control}));checkResourceLeaseControl(control);return value;})));}
 

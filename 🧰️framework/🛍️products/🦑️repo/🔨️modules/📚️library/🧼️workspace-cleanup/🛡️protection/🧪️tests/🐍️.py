@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""🐍️ Independent model of the cleanup protection gate: names, ticket boundaries, manifests, removal protection, open-ticket generated output, incremental-cache selection and deduplication over the corpus node tree (stdlib only; storage and native-image rows depend on the checkout and are skipped).
+"""🐍️ Independent model of the cleanup protection gate: names, ticket boundaries, manifests, removal protection, open-ticket generated output, incremental-cache selection and deduplication over the corpus node tree (stdlib only; managed-storage rows that depend on the checkout are skipped).
 
 usage: 🐍️.py CORPUS.json      (exit 0 when every verdict holds)"""
 import json, re, sys
@@ -70,9 +70,18 @@ def ticket_for(p):
         a = parent
 
 
+def holds_image(directory):
+    return kind(posixpath.join(directory, "image.json")) == "file" and any(
+        kind(posixpath.join(directory, name)) in ("file", "directory")
+        for name in C["nativeBacking"]
+    )
+
+
 def protection(candidate):
     target = posixpath.normpath(candidate)
     if target == "." or target.startswith(".."):
+        return [target]
+    if posixpath.basename(target) in C["nativeBacking"] or holds_image(target) or holds_image(posixpath.dirname(target)):
         return [target]
     prot, closed_set = set(), set()
     chain = [("", "directory")]
@@ -93,12 +102,16 @@ def protection(candidate):
             return [anc]
         chain.append((anc, k))
         if k == "directory":
+            if holds_image(anc):
+                return [target]
             inspect(anc)
     if prot:
         return sorted(prot)
     stack = [target] if kind(target) == "directory" else []
     while stack:
         d = stack.pop()
+        if holds_image(d):
+            return [target]
         inspect(d)
         if d in prot:
             continue
@@ -107,6 +120,8 @@ def protection(candidate):
             prot.add(d)
             continue
         for name in names:
+            if name in C["nativeBacking"]:
+                return [target]
             child = d + "/" + name
             k = kind(child)
             if k == "directory":

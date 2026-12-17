@@ -1,8 +1,10 @@
+import {Database} from "bun:sqlite";
+import cargoFixture from "./cargo-members.json";
 import {afterAll,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {settleModuleCutV1,unresolvedImportsOfCutV1} from "../🟦️.ts";
+import {settleModuleCutV1,unresolvedImportsOfCutV1,missingCargoMembersOfCutV1} from "../🟦️.ts";
 import {moduleNewestChangeV1} from "../../../🏛️sealed/📤️promotion/🟦️.ts";
 
 const base=realpathSync(mkdtempSync(join(tmpdir(),"module-cut-")));
@@ -60,4 +62,16 @@ test("imports named by template texts, comments and string literals of typed mod
 test("a settled cut is returned at once",async()=>{
   const r=receipt("d");put(r.snapshotRoot,receiptModule,"export const x=1;\n");put(r.liveRoot,receiptModule,"export const x=1;\n");
   expect(await settleModuleCutV1({receipt:r,quietMilliseconds:0,newestChange:(root,files)=>moduleNewestChangeV1(root,files),reacquire:async()=>{throw Error("never");}})).toBe(r);
+});
+
+test("missing concrete Cargo members trigger bounded recapture while excluded and wildcard members do not",async()=>{
+ const r=receipt("cargo"),manifest="🧰️framework/Cargo.toml",db=new Database(":memory:");try{
+  put(r.snapshotRoot,manifest,"[workspace]\nmembers = "+JSON.stringify(cargoFixture.members)+"\nexclude = "+JSON.stringify(cargoFixture.exclude)+"\n");put(r.snapshotRoot,"🧰️framework/kept/Cargo.toml","[package]\nname='kept'\nversion='0.1.0'\n");
+  const expected=db.query("select value from json_each(?1) where value not in (select value from json_each(?2)) and value not in (select value from json_each(?3)) and instr(value,'*')=0").all(JSON.stringify(cargoFixture.members),JSON.stringify(cargoFixture.exclude),JSON.stringify(cargoFixture.present)) as {value:string}[];expect(expected.map(row=>row.value)).toEqual(cargoFixture.missing);expect(missingCargoMembersOfCutV1(r.snapshotRoot).map(row=>row.import)).toEqual(cargoFixture.missing);
+  let now=10000,calls=0;const actual=await settleModuleCutV1({receipt:r,quietMilliseconds:0,now:()=>now,sleep:async()=>{now+=2000;},newestChange:()=>({atMs:0,path:""}),reacquire:async()=>{calls++;put(r.snapshotRoot,"🧰️framework/missing/Cargo.toml","[package]\nname='missing'\nversion='0.1.0'\n");return r;}});expect(actual).toBe(r);expect(calls).toBe(1);
+ }finally{db.close();}
+});
+
+test("a persistently missing Cargo member refuses and cancellation propagates",async()=>{
+ const r=receipt("cargo-missing");put(r.snapshotRoot,"🧰️framework/Cargo.toml","[workspace]\nmembers=[\"missing\"]\n");let now=10000,calls=0;const actual=await settleModuleCutV1({receipt:r,quietMilliseconds:0,now:()=>now,sleep:async()=>{now+=60000;},newestChange:()=>({atMs:0,path:""}),reacquire:async()=>{calls++;return r;}}).catch(error=>error);expect(actual.code).toBe("BUILD_SNAPSHOT_MODULE_UNSETTLED");expect(actual.message).toContain("missing");expect(calls).toBe(2);const controller=new AbortController(),reason=Error("cancelled");controller.abort(reason);await expect(settleModuleCutV1({receipt:r,signal:controller.signal,newestChange:()=>({atMs:0,path:""}),reacquire:async()=>r})).rejects.toBe(reason);
 });

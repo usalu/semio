@@ -24,13 +24,21 @@ def plan(case):
             if t["macs"] and (age is None or age>=rule["wake"]["attestStaleMilliseconds"]): cands.append(("wake",list(t["macs"]),"heal.wake",{"peer":t["origin"],"minutes":minutes}))
         elif t["status"] is not None:
             s=t["status"]
-            paused=[r for r in s["stopped"] if r["stoppedForMs"]>=MESH["resumeAfterSeconds"]*1000 and agent(r["comm"],MESH["agentNames"])]
+            paused=[r for r in s["stopped"] if r["stoppedForMs"]>=MESH["resumeAfterSeconds"]*1000 and not r.get("heldByWarden")]
             if paused:
                 names=[];[names.append(r["comm"]) for r in paused if r["comm"] not in names]
                 cands.append(("resume-agents",[str(r["pid"]) for r in paused],"heal.resume-agents",{"peer":t["origin"],"count":str(len(paused)),"seconds":str(MESH["resumeAfterSeconds"]),"names":",".join(names)}))
             parents={}
             for z in s["zombies"]: parents[z["ppid"]]=parents.get(z["ppid"],0)+1
             if any(c>=rule["reap-zombies"]["minimum"] for c in parents.values()): cands.append(("reap-zombies",[],"heal.reap-zombies",{"peer":t["origin"],"count":str(len(s["zombies"]))}))
+            if s.get("orphans",0)>=rule["end-orphans"]["minimum"]: cands.append(("end-orphans",[],"heal.end-orphans",{"peer":t["origin"],"count":str(s["orphans"])}))
+            b=s.get("boot",{}).get("facts",{}) if isinstance(s.get("boot"),dict) else {}
+            h=(b.get("health") or {}).get("ageMs");wr=rule["restart-wedged"]
+            if isinstance(s.get("replicaPid"),int) and s.get("boot") is None and (s.get("blocked") or {}).get("step")=="boot": h=wr["healthStaleMilliseconds"]
+            if isinstance(s.get("replicaPid"),int) and isinstance(h,int) and h>=wr["healthStaleMilliseconds"] and not (isinstance((b.get("beat") or {}).get("ageMs"),int) and b["beat"]["ageMs"]<wr["healthStaleMilliseconds"]):
+                last=case["history"].get(t["origin"]+"|restart-wedged")
+                if last is not None and case["nowMs"]-last>=rule["rebaseline"]["settleMilliseconds"]: cands.append(("rebaseline",[],"heal.rebaseline",{"peer":t["origin"],"minutes":str(h//60000)}))
+                cands.append(("restart-wedged",[],"heal.restart-wedged",{"peer":t["origin"],"minutes":str(h//60000)}))
             if not alive and (age is None or age>=rule["restart-replica"]["attestStaleMilliseconds"] or (stalled is not None and stalled>=rule["restart-replica"]["attestStaleMilliseconds"])): cands.append(("restart-replica",[],"heal.restart-replica",{"peer":t["origin"],"minutes":minutes}))
             p=case["pinned"];a=t["attest"];n=t["newerCode"];pb=case.get("pinnedBootVersion");ar=rule["adopt-code"]
             why=None
@@ -43,6 +51,10 @@ def plan(case):
             if why=="boot": cands.append(("adopt-code",[p],"heal.adopt-boot",{"peer":t["origin"],"running":str(s["bootVersion"]),"pinned":str(pb)}))
             elif why=="stuck": cands.append(("adopt-code",[p],"heal.adopt-code",{"peer":t["origin"],"running":"none" if a["digest"]=="" else a["digest"][:12],"pinned":p[:12]}))
             if s["diskFreeBytes"] is not None and s["diskFreeBytes"]<rule["collect-disk"]["floorBytes"]: cands.append(("collect-disk",[],"heal.collect-disk",{"peer":t["origin"],"free":str(s["diskFreeBytes"]//GIB),"floor":str(rule["collect-disk"]["floorBytes"]//GIB)}))
+        esc=rule["escalate"]["attestStaleMilliseconds"]
+        if not alive and (age is None or age>=esc or (stalled is not None and stalled>=esc)):
+            tried=sorted({k.split("|",1)[1] for k in case["history"] if k.startswith(t["origin"]+"|") and k.split("|",1)[1]!="escalate"})
+            cands.append(("escalate",[],"heal.escalate",{"peer":t["origin"],"minutes":minutes,"actions":",".join(tried) if tried else "none"}))
         for action,args,key,params in cands:
             last=case["history"].get(t["origin"]+"|"+action)
             if rule[action]["enabled"] and (last is None or case["nowMs"]-last>=rule[action]["cooldownMilliseconds"]):

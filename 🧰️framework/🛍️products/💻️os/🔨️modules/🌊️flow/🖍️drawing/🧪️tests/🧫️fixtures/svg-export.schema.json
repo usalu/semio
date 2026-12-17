@@ -1,12 +1,25 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["points", "expectedSvg", "allSegmentsSvg", "largePointCount"],
+  "required": ["points", "expectedSvg", "allSegmentsSvg", "largePointCount", "textCases"],
   "additionalProperties": false,
   "properties": {
     "points": { "type": "array", "minItems": 2, "items": { "type": "array", "minItems": 2, "prefixItems": [{ "type": "number" }, { "type": "number" }], "items": false } },
     "expectedSvg": { "type": "string" },
     "allSegmentsSvg": { "type": "string" },
-    "largePointCount": { "type": "integer", "minimum": 2 }
+    "largePointCount": { "type": "integer", "minimum": 2 },
+    "textCases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["content", "xml"],
+        "properties": {
+          "content": { "type": "string" },
+          "xml": { "type": "string" }
+        }
+      }
+    }
   }
 }

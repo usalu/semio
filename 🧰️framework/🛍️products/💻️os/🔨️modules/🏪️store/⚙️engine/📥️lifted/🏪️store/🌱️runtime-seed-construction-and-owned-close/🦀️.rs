@@ -201,11 +201,16 @@ where
         })
     }
 
-    /// ♻️ Sole public reload API: adopts `envelope`'s event log and derives every position from
+    /// ♻️ Adopts `envelope`'s event log and derives every position from
     /// it — a reload replays history, it never injects a cursor.
     pub async fn reset(&mut self, envelope: ArtifactEnvelope<P, Mutation>) -> Result<CommandReceipt, VcsError> where Mutation: semio_os_spr::ColdMutation<P> {
+        self.reset_with_root_commit(envelope, || {}).await
+    }
+
+    /// 🔔️ Calls `on_commit` immediately after the document roots become visible, even if later settlement fails.
+    pub async fn reset_with_root_commit(&mut self, envelope: ArtifactEnvelope<P, Mutation>, on_commit: impl FnOnce()) -> Result<CommandReceipt, VcsError> where Mutation: semio_os_spr::ColdMutation<P> {
         self.ensure_durable_group_idle()?;
-        self.set_state(envelope).await?;
+        self.set_state(envelope, on_commit).await?;
         self.cursor.last_projection_cause = Some(ArtifactProjectionCause::Reset);
         Ok(CommandReceipt { edit_ids: self.log.applied_edit_ids.to_vec(), generation: self.generation(), messages: Vec::new(), worst: None })
     }
@@ -214,9 +219,9 @@ where
     /// checkpoint and alternative are the fold of its edits and transitions, so `Redo` survives
     /// round-tripping through a serialized envelope (e.g. one `dispatch` call per request). A history change still waiting
     /// for its replay belonged to the replaced log and is dropped with it.
-    pub(crate) async fn set_state(&mut self, envelope: ArtifactEnvelope<P, Mutation>) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> {
+    pub(crate) async fn set_state(&mut self, envelope: ArtifactEnvelope<P, Mutation>, on_commit: impl FnOnce()) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> {
         let mut candidate = Some(envelope);
-        let adopted = self.adopt_state(&mut candidate).await;
+        let adopted = self.adopt_state(&mut candidate, on_commit).await;
         if let Some(rejected) = candidate {
             rejected.retire_unadopted();
         }
@@ -227,7 +232,7 @@ where
     /// slot so {@link set_state} can retire it: the live store must survive a rejected reset, and a
     /// dropped populated envelope aborts on the terminal-shell witness instead of returning the
     /// `VcsError` the caller reads.
-    async fn adopt_state(&mut self, candidate: &mut Option<ArtifactEnvelope<P, Mutation>>) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> {
+    async fn adopt_state(&mut self, candidate: &mut Option<ArtifactEnvelope<P, Mutation>>, on_commit: impl FnOnce()) -> Result<(), VcsError> where P: Clone, Mutation: ColdMutation<P> {
         self.ensure_durable_group_idle()?;
         let envelope = candidate.as_mut().expect("a reload holds its candidate envelope");
         validate_durable_history(envelope).await?;
@@ -250,6 +255,7 @@ where
         let envelope = candidate.take().expect("an adopted reload takes its validated envelope exactly once");
         self.clear_prefix_ring()?;
         self.commit_document_roots_retained(envelope, Arc::new(current), dag, None, commit_authority);
+        on_commit();
         self.replace_supersessions_retained(supersessions)?;
         if !rejected_seed_identities.is_empty() {
             self.owners.displaced_retirements.push_reserved(Box::new(ArtifactStoreStringVectorRetirement::new(rejected_seed_identities)));

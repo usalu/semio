@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "id",
+      "cut",
+      "control",
+      "selection",
+      "observations",
+      "recipes",
+      "expected"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "cut": {
+        "type": "boolean"
+      },
+      "control": {
+        "type": "boolean"
+      },
+      "selection": {
+        "type": "boolean"
+      },
+      "observations": {
+        "type": "boolean"
+      },
+      "recipes": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "expected": {
+        "type": "boolean"
+      }
+    }
+  }
+}

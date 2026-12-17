@@ -1,0 +1,7 @@
+# Retained Preview ACK and Resume
+
+`drive_agent_lane_preview` now returns a successfully acknowledged outcome to its exact batch authority in the same original caller turn after paying the existing one-item transition. It stops on an incomplete acknowledgement, insufficient retained grant, deadline/fuel yield, or cancellation, and checks yield and cancellation again before resume. It does not loop or execute another producer callback in that turn; receipt checkout and validation remain before acknowledgement. This removes one native round trip per successfully acknowledged nonterminal outcome when the caller can fund it.
+
+The language-neutral `preview-ack-resume.json` covers all sixteen combinations of acknowledgement, funding, yield and cancellation. The Rust preview law reads those rows and its existing real scripted producer now asserts that a funded acknowledgement does not leave `resume_pending` across turns. The existing AJV oracle independently evaluates the same rows; its stale close-ladder source path and selector spelling were updated to the current source layout. Node 24 with type stripping ran the AJV preview and carriage oracle successfully (9 and 15 existing verdict cases plus 16 ACK rows).
+
+The Rust test and actual BIM speedup remain unverified: no Cargo build was started while the native work was active, and rustfmt is unavailable in both installed toolchains. This change does not establish that the sampled BIM timeout was caused by acknowledgement overhead.

@@ -11,7 +11,9 @@ package hooks
 import (
 	json "encoding/json"
 	fmt "fmt"
+	os "os"
 	sort "sort"
+	strconv "strconv"
 	strings "strings"
 
 	model "github.com/usalu/semio/repo/model"
@@ -345,6 +347,122 @@ func planSource(input json.RawMessage, toolArgs string) map[string]interface{} {
 		return nil
 	}
 	return toolInput
+}
+
+// ⚠️ToolFailure is what a payload says about a failed tool call.
+type ToolFailure struct {
+	Error       string
+	Interrupted bool
+}
+
+func nonzeroExit(value interface{}) bool {
+	switch code := value.(type) {
+	case float64:
+		return code != 0
+	case string:
+		parsed, err := strconv.ParseInt(strings.TrimSpace(code), 10, 64)
+		return err == nil && parsed != 0
+	}
+	return false
+}
+
+// 🚨️ExtractToolFailure reads a failed tool call out of a payload: a non-zero exit code, `is_error`, `interrupted` or a top-level `error`.
+func ExtractToolFailure(input json.RawMessage) (ToolFailure, bool) {
+	object := decodeHookInputMap(input)
+	if object == nil {
+		return ToolFailure{}, false
+	}
+	sources := []map[string]interface{}{object}
+	for _, key := range []string{"tool_response", "tool_output", "toolResponse", "toolOutput"} {
+		if nested, ok := object[key].(map[string]interface{}); ok {
+			sources = append(sources, nested)
+		}
+	}
+	failed, interrupted := false, false
+	for _, source := range sources {
+		for _, key := range []string{"is_error", "isError"} {
+			if flag, _ := source[key].(bool); flag {
+				failed = true
+			}
+		}
+		for _, key := range []string{"interrupted", "is_interrupt", "isInterrupt"} {
+			if flag, _ := source[key].(bool); flag {
+				interrupted, failed = true, true
+			}
+		}
+		for _, key := range []string{"exit_code", "exitCode", "exit_status", "returncode"} {
+			if value, present := source[key]; present && nonzeroExit(value) {
+				failed = true
+			}
+		}
+	}
+	message := ""
+	for _, source := range sources {
+		for _, key := range []string{"error", "error_message", "stderr", "error_output"} {
+			if text, ok := source[key].(string); ok && message == "" && strings.TrimSpace(text) != "" {
+				message = strings.TrimSpace(text)
+			}
+		}
+	}
+	if text, ok := object["error"].(string); ok && strings.TrimSpace(text) != "" {
+		failed = true
+	}
+	if message == "" {
+		if text, ok := object["tool_response"].(string); ok {
+			message = strings.TrimSpace(text)
+		}
+	}
+	return ToolFailure{Error: message, Interrupted: interrupted}, failed
+}
+
+// 🙈️IsTrivialToolFailure reports a failure too trivial to nudge: a cancellation, a user-denied permission, a missing file on a read, or a failing blocker report itself.
+func IsTrivialToolFailure(tool string, command string, failure ToolFailure) bool {
+	message := strings.ToLower(failure.Error)
+	tool = strings.ToLower(tool)
+	reading := tool == "read" || tool == "read_file" || tool == "readfile" || tool == "view"
+	for _, needle := range []string{"doesn't want to proceed", "does not want to proceed", "was rejected", "has been denied", "permission denied by", "denied by the user", "rejected by the user", "request interrupted", "cancelled", "canceled", "aborted by"} {
+		if strings.Contains(message, needle) {
+			return true
+		}
+	}
+	if reading {
+		for _, needle := range []string{"no such file", "does not exist", "not found", "enoent"} {
+			if strings.Contains(message, needle) {
+				return true
+			}
+		}
+	}
+	return failure.Interrupted || strings.Contains(tool, "blocker_") || strings.Contains(command, "blocker report") || strings.Contains(command, "🚧️blockers/📦️packages/🟦️typescript/📜️script.ts")
+}
+
+// 📣️ToolFailureNudge is the bilingual nudge to report a blocker; only the resolved language is written, both when none resolves.
+func ToolFailureNudge(tool string, language string) string {
+	if tool == "" {
+		tool = "tool"
+	}
+	english := "Tool call failed: " + tool + ". If this failure costs you time or needs a workaround, call blocker_report (or: repo blocker report; when `repo blocker` is unknown the installed repo is older, so run `repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/📦️packages/🟦️typescript/📜️script.ts report` with the same flags) with a suggested long-term fix, then keep working. If it is the same problem as a listed blocker, call blocker_confirm instead."
+	german := "Werkzeugaufruf fehlgeschlagen: " + tool + ". Kostet dich dieser Fehler Zeit oder brauchst du einen Umweg, rufe blocker_report (oder: repo blocker report; ist `repo blocker` unbekannt, ist das installierte repo älter, dann `repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/📦️packages/🟦️typescript/📜️script.ts report` mit denselben Flags) mit einem Vorschlag für die dauerhafte Lösung auf und arbeite dann weiter. Ist es dasselbe Problem wie ein aufgelisteter Blocker, nutze stattdessen blocker_confirm."
+	switch language {
+	case "en":
+		return english
+	case "de":
+		return german
+	}
+	return english + "\n" + german
+}
+
+// 🌐️ResolveHookLanguage answers `en` or `de` from SEMIO_LANGUAGE, then the locale, or empty when none resolves.
+func ResolveHookLanguage() string {
+	for _, variable := range []string{"SEMIO_LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"} {
+		value := strings.ToLower(os.Getenv(variable))
+		if strings.HasPrefix(value, "de") {
+			return "de"
+		}
+		if strings.HasPrefix(value, "en") {
+			return "en"
+		}
+	}
+	return ""
 }
 
 // #endregion 🧭️PayloadReading

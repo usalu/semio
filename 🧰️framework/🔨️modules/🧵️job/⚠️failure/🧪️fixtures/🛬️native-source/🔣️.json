@@ -1,4 +1,9 @@
 {
+  "typedCases": [
+    {"callSucceeded":true,"outputPresent":true,"expectedKeys":["callSucceeded","outcome"]},
+    {"callSucceeded":false,"outputPresent":true,"expectedKeys":["callSucceeded","outputPresent","outcome"]},
+    {"callSucceeded":false,"outputPresent":false,"expectedKeys":["callSucceeded","outputPresent"]}
+  ],
   "cases": [
     {
       "callSucceeded": true,

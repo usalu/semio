@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fleet worker status local interface",
+  "description": "One JSON request line per connection on the owner-only local socket; every answer is one JSON line (watch answers with one line per change until the client closes).",
+  "$defs": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op"],
+      "properties": {
+        "op": { "enum": ["identity", "status", "watch", "transcript", "topology", "drain", "machines", "storage", "clear-plan", "clear"] },
+        "id": { "type": "string", "pattern": "^[a-f0-9]{32}$" },
+        "purpose": { "enum": ["view", "export"] },
+        "target": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+        "scope": { "type": "string", "minLength": 1, "maxLength": 200, "not": { "pattern": "(^|/)\\.\\.(/|$)" } },
+        "limit": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "filter": { "$ref": "#/$defs/filter" }
+      },
+      "allOf": [
+        { "if": { "properties": { "op": { "const": "transcript" } } }, "then": { "required": ["id", "purpose"] } },
+        { "if": { "properties": { "op": { "enum": ["clear-plan", "clear"] } } }, "then": { "required": ["target"] } }
+      ]
+    },
+    "filter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "peer": { "type": "string", "maxLength": 40 },
+        "verb": { "type": "string", "maxLength": 40 },
+        "state": { "enum": ["running", "succeeded", "failed", "refused", "interrupted"] },
+        "sinceMs": { "type": "integer", "minimum": 0 },
+        "untilMs": { "type": "integer", "minimum": 0 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "notice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "en", "de"],
+      "properties": { "key": { "type": "string" }, "en": { "type": "string" }, "de": { "type": "string" } }
+    },
+    "response": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["ok", "op", "value"], "properties": { "ok": { "const": true }, "op": { "type": "string" }, "value": true } },
+        { "type": "object", "additionalProperties": false, "required": ["ok", "op", "error"], "properties": { "ok": { "const": false }, "op": { "type": ["string", "null"] }, "error": { "$ref": "#/$defs/notice" } } }
+      ]
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "label", "pid", "startedAtMs", "implementation", "socket", "origin", "client", "draining"],
+      "properties": {
+        "version": { "const": 1 },
+        "label": { "type": "string" },
+        "pid": { "type": "integer", "minimum": 1 },
+        "startedAtMs": { "type": "integer", "minimum": 1 },
+        "implementation": { "type": "string", "pattern": "^[a-f0-9]{16}$" },
+        "socket": { "type": "string" },
+        "origin": { "type": ["string", "null"] },
+        "client": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state", "pid", "restarts"],
+          "properties": {
+            "state": { "enum": ["running", "starting", "quit", "failed", "missing", "headless", "none"] },
+            "pid": { "type": ["integer", "null"], "minimum": 1 },
+            "restarts": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "draining": { "type": "boolean" }
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "tool": "blocked",
+  "first": {"jsonrpc":"2.0","id":"blocked","method":"tools/call","params":{"name":"blocked"}},
+  "cancel": {"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"blocked"}},
+  "active": {"jsonrpc":"2.0","id":"active","method":"tools/call","params":{"name":"blocked"}},
+  "queued": {"jsonrpc":"2.0","id":"queued","method":"tools/call","params":{"name":"blocked"}},
+  "cancelStatus": 202,
+  "duplicateStatus": 200,
+  "duplicateCode": -32600
+}

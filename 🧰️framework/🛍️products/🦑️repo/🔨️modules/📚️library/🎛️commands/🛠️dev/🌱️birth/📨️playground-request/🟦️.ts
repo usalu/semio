@@ -2,19 +2,21 @@ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {sourceCutOptionV1} from "../📸️cut-flag/🟦️.ts";
 
-export type PlaygroundServeRequestV1 = Readonly<{ variant: string; renderer: "react" | "wgpu" | "native"; profile: "prototype" | "release"; publishedEmitter?: string; sourceCut?: true; sourceCutComponent?: "gis" | "norm"; sourceCutDigest?:string; freshLane?: true; serveExisting?: true }>;
+export type PlaygroundServeRequestV1 = Readonly<{ variant: string; renderer: "react" | "wgpu" | "native"; profile: "prototype" | "release"; publishedEmitter?: string; sourceCut?: true; sourceCutComponent?: "gis" | "norm"; sourceCutDigest?:string; freshLane?: true; serveExisting?: true; drawAuthoredRaster?: true; nativeApp?: "s.draw.drawing@1/*#editor" | "s.draw.drawing@1/*#viewer" }>;
 
 /** 🎮️ Admits only the complete root request for the playground owner. It stays free of the playground owner's modules so a provider closure that names the request reaches no generated output.
  * @see ../🧬️schema/🔣️.json */
 export function rootDevPlaygroundRequestV1(argv: readonly string[]): PlaygroundServeRequestV1 | null {
-  const { prefix, operands, publishedEmitterFlag, sourceCutFlag, freshLaneFlag, serveExistingFlag } = schema.$defs.PlaygroundProtocol.const;
+  const { prefix, operands, publishedEmitterFlag, sourceCutFlag, freshLaneFlag, serveExistingFlag, drawAuthoredRasterFlag, nativeAppFlag } = schema.$defs.PlaygroundProtocol.const;
   if (!prefix.every((word, index) => argv[index] === word) || argv.length < operands) return null;
   const [, , variant, renderer, profile] = argv;
-  let publishedEmitter: string | undefined, sourceCut = false, sourceCutComponent: "gis" | "norm" | undefined, sourceCutDigest:string|undefined, freshLane = false, serveExisting = false;
+  let publishedEmitter: string | undefined, sourceCut = false, sourceCutComponent: "gis" | "norm" | undefined, sourceCutDigest:string|undefined, freshLane = false, serveExisting = false, drawAuthoredRaster = false, nativeApp: string | undefined;
   for (let index = operands; index < argv.length; index++) {
     const flag = argv[index]!;
     if (flag === freshLaneFlag && !freshLane) freshLane = true;
     else if (flag === serveExistingFlag && !serveExisting) serveExisting = true;
+    else if (flag === drawAuthoredRasterFlag && !drawAuthoredRaster) drawAuthoredRaster = true;
+    else if (flag === nativeAppFlag && nativeApp === undefined && argv[index + 1] !== undefined) nativeApp = argv[++index];
     else if (flag === publishedEmitterFlag && publishedEmitter === undefined && argv[index + 1] !== undefined) publishedEmitter = argv[++index];
     else if (index === argv.length - 1 && sourceCutOptionV1(flag)) {
       sourceCut = true;
@@ -27,9 +29,15 @@ export function rootDevPlaygroundRequestV1(argv: readonly string[]): PlaygroundS
     else return null;
   }
   if (sourceCut && freshLane) return null;
-  const request = { variant, renderer, profile, ...(publishedEmitter === undefined ? {} : { publishedEmitter }), ...(sourceCut ? { sourceCut: true } : {}), ...(sourceCutComponent ? { sourceCutComponent } : {}), ...(sourceCutDigest ? { sourceCutDigest } : {}), ...(freshLane ? { freshLane: true } : {}), ...(serveExisting ? { serveExisting: true } : {}) };
+  const request = { variant, renderer, profile, ...(publishedEmitter === undefined ? {} : { publishedEmitter }), ...(sourceCut ? { sourceCut: true } : {}), ...(sourceCutComponent ? { sourceCutComponent } : {}), ...(sourceCutDigest ? { sourceCutDigest } : {}), ...(freshLane ? { freshLane: true } : {}), ...(serveExisting ? { serveExisting: true } : {}), ...(drawAuthoredRaster ? { drawAuthoredRaster: true } : {}), ...(nativeApp === undefined ? {} : { nativeApp }) };
   if (validateJsonSchemaSubset(schema.$defs.PlaygroundRequest, request).length) return null;
   return Object.freeze(request as PlaygroundServeRequestV1);
+}
+
+/** 🖥️ Forwards the original Draw raster proof scope to the owned native launcher. */
+export function nativePlaygroundRunArgumentsV1(request: PlaygroundServeRequestV1): string[] {
+  const { drawAuthoredRasterFlag, nativeAppFlag } = schema.$defs.PlaygroundProtocol.const;
+  return [request.variant, request.profile, ...(request.drawAuthoredRaster ? [drawAuthoredRasterFlag] : []), ...(request.nativeApp === undefined ? [] : [nativeAppFlag, request.nativeApp])];
 }
 
 /** 📬️ Returns the held child argv without the parent-verified emitter pin, or undefined for other requests.

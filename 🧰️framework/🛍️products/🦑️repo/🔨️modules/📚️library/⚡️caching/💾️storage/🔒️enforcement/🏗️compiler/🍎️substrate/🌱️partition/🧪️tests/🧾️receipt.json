@@ -1,0 +1,5 @@
+[
+ {"id":"fresh","receipt":"missing","expected":103080263680},
+ {"id":"published","receipt":21474836480,"expected":21474836480},
+ {"id":"unreadable","receipt":null,"expected":103080263680}
+]

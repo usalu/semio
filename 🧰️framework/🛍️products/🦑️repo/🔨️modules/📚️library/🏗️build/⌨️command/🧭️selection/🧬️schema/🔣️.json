@@ -42,7 +42,8 @@
           "runtime",
           "task",
           "utility"
-        ]
+        ],
+        "namedFleetRun": {"command": "fleet", "subcommand": "run", "kernel": "runtime", "targetOption": "--on", "automaticTarget": "any", "options": ["--on", "--platform", "--capability", "--headroom", "--memory", "--seconds", "--language"]}
       }
     },
     "nestingCases": {

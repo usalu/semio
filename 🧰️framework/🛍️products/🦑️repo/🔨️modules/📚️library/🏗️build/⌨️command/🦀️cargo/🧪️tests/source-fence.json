@@ -1,0 +1,5 @@
+[
+  {"name":"held-source","source":"held","expected":"held","admitted":true},
+  {"name":"different-source","source":"other","expected":"held","admitted":false},
+  {"name":"missing-source","source":"missing","expected":"held","admitted":false}
+]

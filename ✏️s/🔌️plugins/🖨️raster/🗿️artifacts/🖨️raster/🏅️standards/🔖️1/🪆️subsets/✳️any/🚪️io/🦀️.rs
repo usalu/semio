@@ -1,5 +1,4 @@
-//! 🚪️ IO s.raster (1/✳️any) — registration now flows through 🎹️composer::register
-//! (called once from the artifact root's `declaration()`), not per-leaf register().
+//! 🚪️ IO s.raster (1/✳️any) — the lean raster io core: png/image bridge, composite, asset minting, binary/text/sqlite snapshot io and scene projection. The stdio format bridges live in `🏭️format-bridges`.
 
 #![allow(clippy::result_large_err)]
 #![allow(unexpected_cfgs)]
@@ -7,10 +6,9 @@ extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as schema;
-use semio_s_artifact_raster_raster_model::RasterAssetChild;
-use semio_s_artifact_raster_raster_model::image_asset_child_handle;
-use semio_s_artifact_raster_raster_model::image_content_child_handle;
-use semio_s_artifact_raster_raster_model::RasterOwnedMap;
+use semio_s_artifact_raster_raster_model::{RasterAssetChild, RasterImageAsset, RasterOwnedMap, RASTER_DOCUMENT_SCHEMA};
+use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
+
 /// 📥️ The stdio format kinds this artifact can genuinely BUILD a document from — the single source
 /// of truth `artifact_kind()` re-exports, so the workflow wire negotiator
 /// (`🧰️framework/🛍️products/💻️os/🖥️host/🔀️workflow/🦀️.rs`'s `negotiate_wire_format`) can never pick a hop that
@@ -28,52 +26,6 @@ pub fn export_stdio_kinds() -> &'static [&'static str] {
     &["stdio.bmp", "stdio.gif", "stdio.jpg", "stdio.json", "stdio.png", "stdio.svg", "stdio.tiff"]
 }
 
-/// 🌉️ Relocated verbatim from `⚙️engine` (ticket 26/08/12/ENGINELESS-ARTIFACTS-AND-APP-STATE-MACHINES,
-/// rule 5: sniff/codec dispatch lives in `🚪️io/`). References below into `semio_s_plugin_stdio`'s own
-/// `semio`/`png` compute modules belong to stdio (a different plugin, out of this ticket's five-plugin
-/// scope and explicitly not to be touched) — left as-is, cross-plugin
-/// calls, not struct instantiations.
-///
-/// ticket 26/08/11/SEMIO-ARTIFACT-UNIFIED-IMPORT-EXPORT-AND-MEDIA-FORMAT-RETIREMENT (W5b): raster
-/// is dual-natured — its vector-shaped exports (svg) go through `s.stdio.semio/v1/drawing`, its
-/// pixel asset surface (png) goes through `s.stdio.semio/v1/image` — both real stdio bridges, never
-/// hand-rolled SVG/DWG bytes. Only the SVG→pixels render step has no stdio equivalent (a genuine
-/// vector-rasterizer gap, reported in `stdio_gaps`); it stays on `semio_os`'s real
-/// usvg/resvg renderer, whose OUTPUT is then canonicalized through the real png↔semio/image codec.
-use semio_s_artifact_raster_raster_model::{RasterImageAsset, RasterLayerNode, RasterTransform, RASTER_DOCUMENT_SCHEMA};
-use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
-use {semio_os_kernel::io::io_compose_via,semio_os_kernel::io::io_dispatch,semio_framework_artifact_reference::Dialect,semio_os_kernel::io::ErasedComposeSource,semio_os_kernel::io::IoDirection,semio_os_kernel::io::IoKey,semio_os_kernel::io::IoPayload,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
-use semio_s_artifact_stdio_png::PngSnapshot;
-use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
-use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
-use semio_s_artifact_stdio_semio_drawing::schema::geometry::{compose_affine, flatten_segments, semio_transform_affine, transformed_segments};
-use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, SemioDrawingSnapshot, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
-#[cfg(test)] use semio_s_artifact_stdio_semio_drawing::schema::snapshot::PathSegment;
-use semio_s_artifact_stdio_semio_image::schema::snapshot::{SemioColorspace, SemioImageFrame, SemioImageSnapshot, STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA};
-use semio_s_artifact_stdio_svg::SvgSnapshot;
-
-
-use semio_framework_pixels::compositing::layers::{RasterStackContent,RasterStackInput,RasterStackJob,RasterStackLayer,RasterStackMask,RasterStackTransform};
-use semio_framework_pixels::{editing::validate_extent,RasterImage};
-use std::{collections::BTreeMap,sync::Arc};
-
-
-//#region 🧪️Tests
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
-//#endregion 🧪️Tests
-
-#[path = "🎹️derived-composition-and-registry/🦀️.rs"]
-mod derived_composition_and_registry;
-pub use derived_composition_and_registry::*;
-
-//#region 🧪️Tests
-#[cfg(test)]
-#[path = "🧪️tests/🔬️dwg-import/🦀️.rs"]
-mod dwg_import_tests;
-//#endregion 🧪️Tests
-
 #[path = "💾️binary/🦀️.rs"]
 pub mod binary;
 
@@ -83,20 +35,20 @@ pub mod text;
 #[path = "🪶️sqlite/🦀️.rs"]
 pub mod sqlite;
 
-#[path = "🏗️derived-construction-and-analysis/🦀️.rs"]
-mod derived_construction_and_analysis;
-pub use derived_construction_and_analysis::*;
+#[path = "🪪️asset-and-kind/🦀️.rs"]
+mod asset_and_kind;
+pub use asset_and_kind::*;
 
 pub use semio_s_artifact_raster_raster_io_media_bridge::*;
 #[cfg(any(test, feature = "testkit"))]
 pub use semio_s_artifact_raster_raster_io_media_bridge::testing;
 
-//#region 🪢️TaxonomyMounts
-#[path = "🧭️taxonomy-mounts/🦀️.rs"]
-mod taxonomy_mounts;
-pub use taxonomy_mounts::{export, import};
-//#endregion 🪢️TaxonomyMounts
-
 #[path = "🎞️scene-projection/🦀️.rs"]
 mod scene_projection;
 pub use scene_projection::{document_sync_json, assets_json_from_document, raster_readonly_scene};
+
+//#region 🧪️Tests
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;
+//#endregion 🧪️Tests

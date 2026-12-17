@@ -28,12 +28,18 @@ export type ExactCargoLawGroup = {
   laws: readonly string[];
   cargoArgs?: readonly string[];
 };
+/** 🎯️ Declares the exact Cargo build for a single law group. */
+export function exactCargoLawBuildArgumentsV1(group:ExactCargoLawGroup,manifest:string,common:readonly string[]):string[]{
+ const cargoArgs=[...common,...(group.cargoArgs??[])];if(cargoArgs.some(arg=>["--","--test","--bin","--lib","-p","--package","--no-run","--message-format","--target-dir","--manifest-path"].includes(arg)||["--message-format=","--target-dir=","--manifest-path="].some(prefix=>arg.startsWith(prefix))))throw Error("Cargo target/control arguments are helper-owned");
+ const target=group.target.kind==="lib"?["--lib"]:[`--${group.target.kind}`,group.target.name];return ["test","--manifest-path",manifest,"-p",group.package,...target,...cargoArgs,"--no-run","--message-format=json"];
+}
 export type ExactCargoLawStage = "build" | "runtime" | "list" | "native";
 /** 🔌️ Owned process/fingerprint port permits deterministic hostile runner laws without compiling Cargo. */
 export type ExactCargoLawPreparationOptionsV1=Omit<OwnedProcessCaptureOptions,"stdoutPath"|"stderrPath">&Readonly<{control:ResourceLeaseControl}>;
 /** 🎟️ Carries an admitted exact Cargo command and its actual resource phase. */
 export type ExactCargoLawInputsV1=Readonly<{arguments:readonly string[];environment:Readonly<Record<string,string|undefined>>;control:ResourceLeaseControl}>;
 export type ExactCargoLawPort = {
+  recheck?: (control:ResourceLeaseControl)=>Promise<void>;
   prepare?: (command:string,args:string[],options:ExactCargoLawPreparationOptionsV1)=>Promise<void>;
   withBuildInputs?: <T>(command:string,args:string[],options:ExactCargoLawPreparationOptionsV1,control:ResourceLeaseControl,body:(inputs:ExactCargoLawInputsV1)=>Promise<T>)=>Promise<T>;
   probe: (command: string, args: string[], options: OwnedProcessCaptureOptions) => Promise<OwnedProcessCaptureResult>;
@@ -237,7 +243,7 @@ const originalExactCargoPort:ExactCargoLawPort={probe:captureOwnedProcess,finger
 export async function runExactCargoLaws(options: ExactCargoLawOptions, port: ExactCargoLawPort = originalExactCargoPort): Promise<readonly ExactCargoLawReceipt[]> {
   const invocation=options.invocation,control=options.control;requireIssuedResourceControlInvocationV1(control,invocation);
   const consumer=Object.getOwnPropertyDescriptor(options,"consume");if(consumer&&(!("value"in consumer)||typeof consumer.value!=="function"&&consumer.value!==undefined))throw Error("Own exact Cargo output consumer required");const consume=consumer?.value as ExactCargoLawOptions["consume"];
-  port=Object.freeze({prepare:port.prepare,withBuildInputs:port.withBuildInputs,probe:port.probe,fingerprint:port.fingerprint,nativeLibraryDirectory:port.nativeLibraryDirectory});
+  port=Object.freeze({recheck:port.recheck,prepare:port.prepare,withBuildInputs:port.withBuildInputs,probe:port.probe,fingerprint:port.fingerprint,nativeLibraryDirectory:port.nativeLibraryDirectory});
   return withIssuedResourceOperationV1(control,async()=>{
   const policy = readExactCargoLawPolicyV1(options.policy);
   checkScriptInvocation(invocation);
@@ -287,6 +293,8 @@ export async function runExactCargoLaws(options: ExactCargoLawOptions, port: Exa
         const phaseControl=requestedCompilerAdmissionControlV1(control,budget);
         checkpoint();
         await storage.recheck();
+        await port.recheck?.(phaseControl);
+        checkpoint();
         const preparation={control:phaseControl,cwd:options.cwd,env,budgetMs:compilerAdmissionBudgetV1(phaseControl),maxOutputBytes:policy.transport.maximumBuildOutputBytes,invocation:invocation};
         if(next==="build")await port.prepare?.(command,args,preparation);
         const leased=async<T>(body:()=>Promise<T>):Promise<T>=>{const buildLease=await acquireCargoBuildLeaseV1({directory:options.leaseDirectory,buildDirectory:env.CARGO_BUILD_BUILD_DIR!,targetDirectory:cargoTargetDir,args,signal:phaseControl.signal,control:phaseControl});let buildFailed=false;try{return await body();}catch(error){buildFailed=true;throw error;}finally{try{buildLease.release();}catch(error){if(!buildFailed)throw error;}}};
@@ -309,6 +317,7 @@ export async function runExactCargoLaws(options: ExactCargoLawOptions, port: Exa
         if(next==="build"){compilerAdmissionBudgetV1(consumedControl);{const capacity=await acquireCompilerCapacityLeaseV1({request:(await compileUnitsForHostV1({environment:env,signal:consumedControl.signal})).request,directory:options.leaseDirectory,control:consumedControl,environment:env});let capacityFailed=false;try{compilerAdmissionBudgetV1(consumedControl);last=await withScriptInvocationSignalV1(invocation,consumedControl.signal,invocation=>withCargoJobPoolV1({environment:env,granted:capacity.parallelism},pooled=>port.probe(command,args,{cwd:options.cwd,env:pooled,budgetMs:compilerAdmissionBudgetV1(consumedControl),maxOutputBytes:policy.transport.maximumBuildOutputBytes,stdoutPath,stderrPath,invocation})));compilerAdmissionBudgetV1(consumedControl);}catch(error){capacityFailed=true;throw error;}finally{try{capacity.release();}catch(error){if(!capacityFailed)throw error;}}}}else last = await withScriptInvocationSignalV1(invocation,consumedControl.signal,invocation=>port.probe(command, args, { cwd: options.cwd, env:{...(next==="runtime"?env:nativeEnv),SEMIO_TEST_ARTIFACT_DIR:groupRoot}, budgetMs: compilerAdmissionBudgetV1(consumedControl), maxOutputBytes: policy.transport.maximumNativeOutputBytes, stdoutPath, stderrPath, invocation }));
         compilerAdmissionBudgetV1(consumedControl);
         await storage.recheck();compilerAdmissionBudgetV1(consumedControl);
+        await port.recheck?.(consumedControl);compilerAdmissionBudgetV1(consumedControl);
         if (!existsSync(stdoutPath)) writeFileSync(stdoutPath, last.stdout, { flag: "wx", mode: 0o600 });
         if (!existsSync(stderrPath)) writeFileSync(stderrPath, last.stderr, { flag: "wx", mode: 0o600 });
         writeFileSync(join(groupRoot, `${name}.json`), JSON.stringify({ command, args, cargoTargetDir, status: last.status, signal: last.signal, reason: last.reason ?? "exit" }), { flag: "wx", mode: 0o600 });
@@ -317,19 +326,11 @@ export async function runExactCargoLaws(options: ExactCargoLawOptions, port: Exa
         };
         return next==="build"?await leased(()=>port.withBuildInputs?port.withBuildInputs(command,args,preparation,phaseControl,execute):execute({arguments:args,environment:env,control:phaseControl})):await execute({arguments:args,environment:env,control:phaseControl});
       };
-      const target = group.target.kind === "lib" ? ["--lib"] : [`--${group.target.kind}`, group.target.name];
-      const cargoArgs = [...(options.cargoArgs ?? []), ...(group.cargoArgs ?? [])];
-      if (
-        cargoArgs.some(
-          (arg) =>
-            ["--", "--test", "--bin", "--lib", "-p", "--package", "--no-run", "--message-format", "--target-dir", "--manifest-path"].includes(arg) || ["--message-format=", "--target-dir=", "--manifest-path="].some((prefix) => arg.startsWith(prefix)),
-        )
-      )
-        fail("Cargo target/control arguments are helper-owned");
+      let buildArguments:string[];try{buildArguments=exactCargoLawBuildArgumentsV1(group,options.manifestPaths[group.package]!,options.cargoArgs??[]);}catch(error){fail(error instanceof Error?error.message:String(error));}
       const built = await capture(
         "build",
         "cargo",
-        ["test", "--manifest-path", options.manifestPaths[group.package]!, "-p", group.package, ...target, ...cargoArgs, "--no-run", "--message-format=json"],
+        buildArguments!,
         policy.buildMilliseconds,
         "build",
       );
@@ -362,7 +363,7 @@ export async function runExactCargoLaws(options: ExactCargoLawOptions, port: Exa
       };
       protocol(()=>requireExactCargoFingerprintV1(initial,initial));
       writeFileSync(join(groupRoot, "executable.json"), JSON.stringify({ package: group.package, target: group.target, ...initial }), { flag: "wx", mode: 0o600 });
-      verify();
+      await verify();
       if(port.nativeLibraryDirectory){
         stage="list";checkpoint();const libraryControl=requestedCompilerAdmissionControlV1(control,policy.listMilliseconds);
         const directory=await withScriptInvocationSignalV1(invocation,libraryControl.signal,invocation=>port.nativeLibraryDirectory!({cwd:options.cwd,env,budgetMs:compilerAdmissionBudgetV1(libraryControl),maxOutputBytes:policy.transport.maximumNativeOutputBytes,stdoutPath:join(groupRoot,"toolchain-runtime.stdout"),stderrPath:join(groupRoot,"toolchain-runtime.stderr"),invocation}));compilerAdmissionBudgetV1(libraryControl);checkpoint();Object.assign(nativeEnv,originalNativeLibraryEnvironment(nativeEnv,directory));
@@ -372,16 +373,18 @@ export async function runExactCargoLaws(options: ExactCargoLawOptions, port: Exa
       await verify();
       const laws=protocol(()=>selectExactCargoLawsV1(listed,group.laws));
       for (const [lawIndex, law] of laws.entries()) {
-        verify();
+        await verify();
         const result = await capture("native", initial.path, [law, "--exact", "--include-ignored", "--test-threads=1", "--show-output"], policy.lawMilliseconds, `law-${lawIndex}`);
-        verify();
+        await verify();
         protocol(()=>requireExactCargoLawResultV1(result,law));
       }
       const receipt = { package: group.package, target: group.target, executable: initial.path, sha256: initial.sha256, laws, assertions: laws.length, artifactDir: groupRoot, cargoTargetDir };
       writeFileSync(join(groupRoot, "receipt.json"), JSON.stringify(receipt), { flag: "wx", mode: 0o600 });
       receipts.push(receipt);
     }
+    await port.recheck?.(control);compilerAdmissionBudgetV1(control);checkScriptInvocation(invocation);
     if(consume)await consumeExactOutputs(invocation,control,storage,receipts,outputDirectories,consume);
+    await port.recheck?.(control);compilerAdmissionBudgetV1(control);checkScriptInvocation(invocation);
     return receipts;
   } finally {
     endLease?.();

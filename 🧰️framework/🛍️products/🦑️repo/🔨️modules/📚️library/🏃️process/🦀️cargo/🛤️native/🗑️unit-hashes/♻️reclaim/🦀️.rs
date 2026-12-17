@@ -58,9 +58,9 @@ pub struct Facts { pub volume_bytes: u64, pub free_bytes: u64, pub unmeasured: b
 
 /// 🏁️ How one request ended: nothing to do, space reclaimed, nothing reclaimable (all held), another agent's reclaim finished meanwhile, a recent reclaim that left the image due still cooling, or the wait ended because the image has room or the wait limit was reached (the build goes on without the reclaim).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Outcome { NotDue, Reclaimed, Nothing, Joined, Cooling, Proceeded }
+pub enum Outcome { NotDue, Reclaimed, Nothing, Joined, Cooling, Proceeded, Unavailable }
 
-impl Outcome { pub fn name(self) -> &'static str { match self { Outcome::NotDue => "not-due", Outcome::Reclaimed => "reclaimed", Outcome::Nothing => "nothing", Outcome::Joined => "joined", Outcome::Cooling => "cooling", Outcome::Proceeded => "proceeded" } } }
+impl Outcome { pub fn name(self) -> &'static str { match self { Outcome::NotDue => "not-due", Outcome::Reclaimed => "reclaimed", Outcome::Nothing => "nothing", Outcome::Joined => "joined", Outcome::Cooling => "cooling", Outcome::Proceeded => "proceeded", Outcome::Unavailable => "unavailable" } } }
 
 /// 📦️ The outcome with the available and freed bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,7 +90,7 @@ pub fn claim_of(directory: &Path) -> Option<Box<dyn Any>> { lanes::try_claim(dir
 /// 🪪️ The default holder lookup of the claim.
 pub fn holder_of(directory: &Path) -> Option<lanes::HolderInfo> { lanes::claim_info(directory, word("claim")) }
 
-/// 🚰️ Reclaims the Rust image once when its available space fell below the soft threshold. Across processes the claim lets one reclaim run while the others wait for it and stop as soon as the space is back above the threshold; a reclaim that freed nothing cools for a few seconds, one that left the image due cools across processes through its stamp; a waiter is bounded. The collection is followed by one in-place kick when it removed anything logically, whatever the host free space says.
+/// 🚰️ Reclaims the Rust image once when its available space fell below the soft threshold. Across processes the claim lets one reclaim run while the others wait for it and stop as soon as the space is back above the threshold; a reclaim that freed nothing cools for a few seconds, one that left the image due cools across processes through its stamp; a waiter is bounded.
 pub fn request(unit_root: &Path, rule_for: &dyn Fn(u64) -> Rule, language: &str, ports: &Ports<'_>) -> std::result::Result<Result, Cancelled> {
     if unit_root.file_name().is_none_or(|name| name != "u") { return Ok(Result { outcome: Outcome::NotDue, available_bytes: 0, freed_bytes: 0 }); }
     let first = (ports.measure)();
@@ -114,6 +114,10 @@ pub fn request(unit_root: &Path, rule_for: &dyn Fn(u64) -> Rule, language: &str,
     let wait_start = (ports.now)();
     let claim = loop {
         cancel()?;
+        if !locks.parent().and_then(|path| path.symlink_metadata().ok()).is_some_and(|metadata| metadata.is_dir()) {
+            say_line("reclaimProceeding", &[("reason", say("reclaimReasonUnavailable", language, &[])), ("free", gib(first.free_bytes))]);
+            return finish(Outcome::Unavailable, first.free_bytes);
+        }
         if let Some(claim) = (ports.claim)(&locks) { break claim; }
         let waited = (ports.now)().saturating_sub(wait_start);
         let current = (ports.measure)();

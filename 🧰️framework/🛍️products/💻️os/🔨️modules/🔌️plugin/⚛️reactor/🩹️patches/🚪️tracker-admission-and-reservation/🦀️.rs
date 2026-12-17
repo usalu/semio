@@ -58,6 +58,13 @@ impl PatchTracker {
         if let Some(slot) = self.state.borrow_mut().slots.iter_mut().flatten().find(|slot| slot.pending_render && slot.surface.as_ref() == surface) { slot.pending_render = false; }
     }
 
+    /// 🧹️ Forgets an unmounted surface retry.
+    pub fn forget_deferred_surface(&self, surface: &str) {
+        for entry in &mut self.state.borrow_mut().deferred {
+            if entry.as_ref().is_some_and(|queued| queued.as_ref() == surface) { *entry = None; }
+        }
+    }
+
     pub fn take_deferred_ready(&self) -> Option<ui_contract::SurfaceId> {
         let mut state = self.state.borrow_mut();
         let index = state.deferred.iter().position(|entry| entry.as_ref().is_some_and(|surface| deferred_surface_ready(&state, surface)))?;

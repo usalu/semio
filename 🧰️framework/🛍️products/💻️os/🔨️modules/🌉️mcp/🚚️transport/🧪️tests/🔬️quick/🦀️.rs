@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use crate::transport::{BridgeSession, EventLog, FixedByteCredits, FixedOwnerRing, HTTP_CONNECTION_CAPACITY, HTTP_HEADER_BYTES, HTTP_IO_PAGE_BYTES, HTTP_REQUEST_BYTES, HTTP_REQUEST_LINE_BYTES, HTTP_RESPONSE_BYTES, HTTP_SLOWLORIS_MS, HttpAdmission, HttpAfterWrite, HttpConnection, HttpConnectionKey, HttpConnectionPhase, HttpTerminalPolicy, HttpTerminalReason, HttpTransportMode, HttpTransportOptions, HttpTransportState, HttpTurn, OwnedHeader, ParsedHttpHead, WEBSOCKET_FRAME_BYTES, constant_time_eq, decode_client_websocket_frame, dispatch_owned_bridge_handshake, encode_server_websocket_frame, find_crlf_bounded, generation_is_current, is_loopback_or_null, origin_allowed, websocket_accept, websocket_key_nonce};
 use semio_os_mcp_bridge::session::BridgeHandle;
-use semio_os_mcp_bridge_codec::bridge::{BRIDGE_VERSION, BridgeFlags, ShellKind, ShellToGateway};
+use semio_os_mcp_bridge_codec::bridge::{BRIDGE_VERSION, BridgeFlags, BridgeInstanceRef, ShellKind, ShellToGateway};
 use semio_os_mcp_consent::elicitation::{ELICITATION_TIMEOUT_MS, ElicitationAction, ElicitationChannel, ElicitationClock, ElicitationUnavailable, StdioLines, SystemElicitationClock};
 use semio_os_mcp_server::mcp_server::McpServer;
 use semio_os_mcp_server::stdio_transport::{McpTransport, StdioTransport};
@@ -321,6 +321,34 @@ fn malformed_and_unsupported_open_bridge_binary_frames_retain_exact_raw_ingress(
 }
 
 #[test]
+fn coalesced_bridge_frames_are_delivered_without_another_socket_read() {
+    let (mut state, _peer) = state_with_connection();
+    let (id, outbox) = state.bridge.register();
+    let entry = BridgeInstanceRef {
+        plugin_id: "note".into(),
+        app_id: "editor".into(),
+        instance_id: "1".into(),
+        artifact_ref: "document".into(),
+        window_ids: vec!["workspace".into()],
+    };
+    let shell_state = ShellToGateway::ShellState { revision: 1, state: b"{}".to_vec() }.encode();
+    let roster = ShellToGateway::Instances { entries: vec![entry.clone()] }.encode();
+    let mut raw = masked_client_frame(0x2, &shell_state, true);
+    raw.extend(masked_client_frame(0x2, &roster, true));
+    state.request_credits.try_acquire(raw.len(), ()).unwrap();
+    let connection = state.connections[0].as_mut().unwrap();
+    connection.bridge = BridgeSession { id: Some(id), outbox: Some(outbox), opening: false, inbound: None };
+    connection.phase = HttpConnectionPhase::ParseWebSocket;
+    connection.ingress = raw;
+    for grant in 1..128 {
+        state.drive_one(grant);
+        if state.bridge.last_instances(id).is_some() { break; }
+    }
+    assert_eq!(state.bridge.last_instances(id), Some(vec![entry]));
+    assert!(state.connections[0].as_ref().unwrap().ingress.is_empty());
+}
+
+#[test]
 fn incremental_bridge_decode_cancellation_and_stale_generation_retain_exact_raw_owner() {
     let (mut state, _peer) = state_with_connection();
     let (id, outbox) = state.bridge.register();
@@ -437,7 +465,7 @@ fn state_with_connection() -> (HttpTransportState, TcpStream) {
     let options = HttpTransportOptions::fixture("test-token").bind_addr(address);
     let events = Arc::new(Mutex::new(EventLog::default()));
     let bridge = BridgeHandle::new();
-    let mut state = HttpTransportState::new(listener, Some(fresh_server()), &options, events, bridge);
+    let mut state = HttpTransportState::new(listener, Some(fresh_server()), &options, events, bridge).unwrap();
     state.io_cursor = 1;
     state.connections[0] = Some(HttpConnection {
         key: HttpConnectionKey { slot: 0, generation: 1 },
@@ -452,6 +480,7 @@ fn state_with_connection() -> (HttpTransportState, TcpStream) {
         bridge: BridgeSession { id: None, outbox: None, opening: false, inbound: None },
         last_progress_ms: 0,
         header_deadline_ms: HTTP_SLOWLORIS_MS,
+        pending: None,
     });
     (state, peer)
 }
@@ -486,6 +515,7 @@ fn replacement_connection(state: &HttpTransportState, slot: u16, generation: u64
         bridge: BridgeSession { id: None, outbox: None, opening: false, inbound: None },
         last_progress_ms: 0,
         header_deadline_ms: HTTP_SLOWLORIS_MS,
+        pending: None,
     }
 }
 
@@ -679,3 +709,119 @@ fn structured_content_reaches_the_wire_as_an_object_or_not_at_all() {
 }
 
 //#endregion 🔖️StructuredContentShape
+
+#[test]
+fn stdio_reader_cancellation_reaches_the_admitted_worker_before_job_binding() {
+    use semio_os_mcp_wire::job_registry::job_registry;
+    let input = Cursor::new(b"{\"jsonrpc\":\"2.0\",\"id\":71,\"method\":\"tools/call\",\"params\":{\"name\":\"admission_probe\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":71}}\n".to_vec());
+    let output = SharedWriter::default();
+    let mut transport = StdioTransport::new(input, output.clone(), Vec::<u8>::new());
+    let line = transport.lines.read_line().unwrap().unwrap();
+    assert!(transport.lines.read_line().unwrap().is_none());
+    transport.lines.defer(line);
+    let mut tools = InMemoryToolRegistry::new();
+    tools.register(Tool::new("admission_probe", serde_json::json!({"type":"object"})), |_| {
+        let job = job_registry().begin("admission-probe");
+        let cancelled = job_registry().is_cancel_requested(&job);
+        job_registry().mark_cancelled(&job);
+        CallToolResult::ok(vec![], Some(serde_json::json!({"cancelled": cancelled})))
+    }).unwrap();
+    let server = McpServer::new(Box::new(tools), Box::new(InMemoryResourceRegistry::new()), Box::new(InMemoryPromptRegistry::new()), Box::new(GatewayBackends::Null(NullBackend)));
+    transport.serve(server).unwrap();
+    let response: serde_json::Value = serde_json::from_str(output.text().trim()).unwrap();
+    assert_eq!(response["result"]["structuredContent"]["cancelled"], true);
+}
+
+#[test]
+fn stdio_batch_cancellation_attaches_to_the_matching_lease() {
+    let input = Cursor::new(b"[{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\"},{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\"},{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":1}}]\n".to_vec());
+    let lines = StdioLines::new(Box::new(input), Box::new(Vec::new()));
+    let mut line = lines.read_line().unwrap().unwrap();
+    let values: serde_json::Value = serde_json::from_str(line.trim()).unwrap();
+    assert_eq!(values.as_array().unwrap().len(), 2);
+    assert!(line.admissions.pop_front().flatten().unwrap().cancelled());
+    assert!(!line.admissions.pop_front().flatten().unwrap().cancelled());
+}
+
+#[test]
+fn stdio_request_activity_tracks_queued_and_retiring_leases_after_close() {
+    use semio_os_mcp_wire::notify::enter_admitted_request_scope;
+    let input = Cursor::new(b"[{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\"},{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"resources/read\"}]\n".to_vec());
+    let lines = StdioLines::new(Box::new(input), Box::new(Vec::new()));
+    let mut line = lines.read_line().unwrap().unwrap();
+    assert_eq!(lines.request_activity().unwrap().active, 2);
+    lines.close_admissions();
+    let closed = lines.request_activity().unwrap();
+    assert!(closed.closed);
+    assert_eq!(closed.active, 2);
+    let scope = enter_admitted_request_scope(line.admissions.pop_front().flatten().unwrap());
+    assert_eq!(lines.request_activity().unwrap().active, 2);
+    drop(scope);
+    assert_eq!(lines.request_activity().unwrap().active, 1);
+    drop(line);
+    let retired = lines.request_activity().unwrap();
+    assert_eq!(retired.active, 0);
+    assert!(retired.epoch > closed.epoch);
+}
+
+#[test]
+fn stdio_invalid_version_cannot_admit_or_cancel_and_reports_the_version() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🔣️envelope.json")).unwrap();
+    let input = Cursor::new(fixture["requests"].as_array().unwrap().iter().map(|request| format!("{request}\n")).collect::<String>().into_bytes());
+    let output = SharedWriter::default();
+    let mut transport = StdioTransport::new(input, output.clone(), Vec::<u8>::new());
+    let invalid = transport.lines.read_line().unwrap().unwrap();
+    let valid = transport.lines.read_line().unwrap().unwrap();
+    let notification = transport.lines.read_line().unwrap().unwrap();
+    assert!(transport.lines.read_line().unwrap().is_none());
+    assert!(invalid.admissions.front().unwrap().is_none());
+    assert_eq!(valid.admissions.front().unwrap().is_some(), fixture["expected"]["secondAdmitted"].as_bool().unwrap());
+    assert_eq!(valid.admissions.front().unwrap().as_ref().unwrap().cancelled(), fixture["expected"]["secondCancelled"].as_bool().unwrap());
+    transport.lines.defer(invalid);
+    transport.lines.defer(valid);
+    transport.lines.defer(notification);
+    transport.serve(fresh_server()).unwrap();
+    let text = output.text();
+    let responses: Vec<serde_json::Value> = text.lines().map(|line| serde_json::from_str(line).unwrap()).collect();
+    assert_eq!(responses.len(), 2);
+    assert_eq!(responses[0]["error"]["code"], fixture["expected"]["firstErrorCode"]);
+    assert_eq!(responses[0]["error"]["message"], fixture["expected"]["firstErrorMessage"]);
+    assert_ne!(responses[1]["error"]["message"], "request id is already active");
+}
+
+#[test]
+fn stdio_resource_cancel_reaches_the_exact_reader_admission() {
+    use semio_os_mcp_wire::notify::active_request_cancel_requested;
+    use semio_os_mcp_wire::protocol::{Resource, ResourceContent, ResourceRegistry, ResourceTemplate};
+    use semio_os_mcp_foundation::errors::GatewayError;
+    struct Probe;
+    impl ResourceRegistry for Probe {
+        fn list(&self) -> Vec<Resource> { vec![] }
+        fn templates(&self) -> Vec<ResourceTemplate> { vec![] }
+        fn read(&self, uri: &str) -> Result<Vec<ResourceContent>, GatewayError> {
+            Ok(vec![ResourceContent { uri: uri.into(), mime_type: None, text: Some(active_request_cancel_requested().to_string()), blob: None }])
+        }
+        fn subscribe(&self, _: &str) -> Result<(), GatewayError> { Ok(()) }
+        fn unsubscribe(&self, _: &str) -> Result<(), GatewayError> { Ok(()) }
+    }
+    let input = Cursor::new(b"{\"jsonrpc\":\"2.0\",\"id\":71,\"method\":\"resources/read\",\"params\":{\"uri\":\"test\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":71}}\n".to_vec());
+    let output = SharedWriter::default();
+    let mut transport = StdioTransport::new(input, output.clone(), Vec::<u8>::new());
+    let line = transport.lines.read_line().unwrap().unwrap();
+    assert!(transport.lines.read_line().unwrap().is_none());
+    transport.lines.defer(line);
+    let server = McpServer::new(Box::new(InMemoryToolRegistry::new()), Box::new(Probe), Box::new(InMemoryPromptRegistry::new()), Box::new(GatewayBackends::Null(NullBackend)));
+    transport.serve(server).unwrap();
+    let response: serde_json::Value = serde_json::from_str(output.text().trim()).unwrap();
+    assert_eq!(response["result"]["contents"][0]["text"], "true");
+}
+
+#[test]
+fn stdio_resources_and_tools_share_duplicate_and_cancellation_scope() {
+    let input = Cursor::new(b"[{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"resources/read\"},{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\"},{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"resources/read\"},{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":1}}]\n".to_vec());
+    let lines = StdioLines::new(Box::new(input), Box::new(Vec::new()));
+    let mut line = lines.read_line().unwrap().unwrap();
+    assert!(line.admissions.pop_front().flatten().unwrap().cancelled());
+    assert!(line.admissions.pop_front().flatten().is_none());
+    assert!(!line.admissions.pop_front().flatten().unwrap().cancelled());
+}

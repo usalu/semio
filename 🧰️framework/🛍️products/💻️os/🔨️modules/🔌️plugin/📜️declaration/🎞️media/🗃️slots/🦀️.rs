@@ -76,6 +76,12 @@ impl ArtifactOutputPages {
 
     pub(super) fn len(&self) -> usize { self.len }
 
+    pub(super) fn get(&self, index: usize) -> Option<&[u8]> {
+        if index >= self.len { return None; }
+        let slot = (self.head + index) % self.slots;
+        self.pages.get(slot / SLOTS_PER_PAGE)?.get(slot % SLOTS_PER_PAGE)?.as_deref()
+    }
+
     fn slot(&mut self, slot: usize) -> Option<&mut Option<Chunk>> {
         self.pages.get_mut(slot / SLOTS_PER_PAGE)?.get_mut(slot % SLOTS_PER_PAGE)
     }
@@ -119,5 +125,24 @@ impl ArtifactOutputPages {
             work += 1 + page.len() as u64;
         }
         Some((bytes, work))
+    }
+}
+
+#[cfg(test)]
+mod indexed_tests {
+    use super::ArtifactOutputPages;
+    #[test]
+    fn indexed_reads_follow_the_live_fifo() {
+        let mut pages = ArtifactOutputPages::try_new(2).unwrap();
+        pages.reserve_tail().unwrap();
+        pages.push(vec![1]).unwrap();
+        pages.push(vec![2]).unwrap();
+        assert_eq!(pages.get(0), Some(&[1][..]));
+        assert_eq!(pages.get(1), Some(&[2][..]));
+        assert_eq!(pages.get(2), None);
+        assert_eq!(pages.pop(), Some(vec![1]));
+        pages.push(vec![3]).unwrap();
+        assert_eq!(pages.get(0), Some(&[2][..]));
+        assert_eq!(pages.get(1), Some(&[3][..]));
     }
 }

@@ -1,0 +1,40 @@
+[
+  {
+    "name": "failed candidate yields retained predecessor",
+    "groups": [
+      {
+        "id": "failed",
+        "quarantined": true
+      },
+      {
+        "id": "older",
+        "quarantined": false
+      }
+    ],
+    "expected": "older"
+  },
+  {
+    "name": "all failed groups refuse",
+    "groups": [
+      {
+        "id": "failed",
+        "quarantined": true
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "unrelated candidate remains available",
+    "groups": [
+      {
+        "id": "other",
+        "quarantined": false
+      },
+      {
+        "id": "failed",
+        "quarantined": true
+      }
+    ],
+    "expected": "other"
+  }
+]

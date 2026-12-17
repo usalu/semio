@@ -1,0 +1,32 @@
+[
+  {
+    "case": "one cancellation leaves other waiter running",
+    "action": "one-cancel",
+    "outcome": "settled"
+  },
+  {
+    "case": "last cancellation joins terminal process",
+    "action": "last-cancel",
+    "outcome": "settled"
+  },
+  {
+    "case": "changed inputs refuse shared success",
+    "action": "changed",
+    "outcome": "refused"
+  },
+  {
+    "case": "undefined failure stays a rejection",
+    "action": "undefined-error",
+    "outcome": "rejected"
+  },
+  {
+    "case": "completed result is never cached",
+    "action": "fresh",
+    "outcome": "settled"
+  },
+  {
+    "case": "new waiter waits for canceled owner settlement",
+    "action": "drain",
+    "outcome": "settled"
+  }
+]

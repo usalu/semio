@@ -125,7 +125,7 @@ fn release(context: &mut Context<'_>, voice: &Voice, flags: &std::collections::B
         let head = if end >= 1 { put_of(&list[end - 1]).map(str::to_owned) } else { None };
         let ring: Vec<String> = list[..end].iter().filter_map(|event| put_of(event).map(str::to_owned)).collect();
         let base = base_of(store, &origin, &live.hlc);
-        if held_stays_held(&ring, head.as_deref(), sha, base.as_deref()) { stale_count += 1; rows.push(("stale", path, origin, live.hlc.clone(), sha.to_owned())); continue; }
+        if held_stays_held(&ring, head.as_deref(), sha, base.as_deref(), false) { stale_count += 1; rows.push(("stale", path, origin, live.hlc.clone(), sha.to_owned())); continue; }
         released += 1;
         if !dry_run {
             let raw = {

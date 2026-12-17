@@ -4,12 +4,17 @@ import { EXTENSION_TARGETS, PLUGIN_BUILD_TARGETS, PLUGIN_HOST_CONFIGS, pluginMod
 import { PLAYGROUND_BUILD_TARGETS } from "./🤖️generated/🎮️playgrounds/🟦️.ts";
 
 /** 🧩️ Specific application assembly owns and admits its generated installed inventory. */
-export function composeSpecificOsCatalogV1(baseUrl: string, control: PluginCatalogAdmissionV1) {
-  const installed = new Set([...PLUGIN_BUILD_TARGETS, ...EXTENSION_TARGETS].map(row => row.pluginId));
+export function composeSpecificOsCatalogV1(baseUrl: string, control: PluginCatalogAdmissionV1, session?: Readonly<{variant:string;plugins:readonly Readonly<{pluginId:string;moduleUrl:string;contributes?:readonly string[];consumes?:readonly string[];activationEvents?:readonly string[];dependencies?:readonly Readonly<{pluginId:string}>[]}>[]}>) {
+  const all = [...PLUGIN_BUILD_TARGETS, ...EXTENSION_TARGETS], selected = session && new Set(session.plugins.map(row=>row.pluginId));
+  if(session){
+    if(session.variant!=="s"||selected!.size!==session.plugins.length||!selected!.has("space"))throw Error("Exact prepared S session required");
+    for(const item of session.plugins){const matches=all.filter(row=>row.pluginId===item.pluginId),row=matches[0];if(matches.length!==1||!row||row.dependsOn.some(id=>!selected!.has(id))||item.moduleUrl!==(row.role==="extension"?extensionModuleUrl(row.pluginId):pluginModuleUrl(row.pluginId))||JSON.stringify(item.dependencies?.map(value=>value.pluginId)??[])!==JSON.stringify(row.dependsOn)||JSON.stringify(item.contributes??[])!==JSON.stringify(row.contributes)||JSON.stringify(item.consumes??[])!==JSON.stringify(row.consumes)||JSON.stringify(item.activationEvents??[])!==JSON.stringify(row.activationEvents))throw Error("Prepared S session differs from captured catalog");}
+  }
+  const targets=selected?all.filter(row=>selected.has(row.pluginId)):all,installed=new Set(targets.map(row=>row.pluginId));
   const rows = admitPluginCatalogV1({
     version: 1,
-    targets: [...PLUGIN_BUILD_TARGETS, ...EXTENSION_TARGETS].map(row => ({ pluginId: row.pluginId, wasmOut: row.wasmOut, role: row.role, capabilities: row.capabilities, ...(row.role === "extension" ? { extends: row.extends } : {}), contributes: row.contributes, consumes: row.consumes, dependsOn: row.dependsOn, activationEvents: row.activationEvents, moduleUrl: new URL(row.role === "extension" ? extensionModuleUrl(row.pluginId) : pluginModuleUrl(row.pluginId), baseUrl).href })),
-    hosts: PLUGIN_HOST_CONFIGS.map(row => ({ pluginId: row.pluginId, landingAppId: row.landingAppId, hostAppId: row.hostAppId })),
+    targets: targets.map(row => ({ pluginId: row.pluginId, wasmOut: row.wasmOut, role: row.role, capabilities: row.capabilities, ...(row.role === "extension" ? { extends: row.extends } : {}), contributes: row.contributes, consumes: row.consumes, dependsOn: row.dependsOn, activationEvents: row.activationEvents, moduleUrl: new URL(row.role === "extension" ? extensionModuleUrl(row.pluginId) : pluginModuleUrl(row.pluginId), baseUrl).href })),
+    hosts: PLUGIN_HOST_CONFIGS.filter(row=>installed.has(row.pluginId)).map(row => ({ pluginId: row.pluginId, landingAppId: row.landingAppId, hostAppId: row.hostAppId })),
     playgrounds: PLAYGROUND_BUILD_TARGETS.filter(row => installed.has(row.pluginId)).map(row => ({ variant: row.variant, pluginId: row.pluginId, aliases: row.aliases, ...(row.app === undefined ? {} : { app: row.app }) })),
   }, control);
   return { rows, catalog: pluginCatalogV1(rows) };

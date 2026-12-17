@@ -24,7 +24,12 @@ pub fn plugin() -> Result<Plugin<LayoutApps>, PluginAssemblyError> {
         .label(semio_plugin::LocalizedLabel::native("Layout", "Layout"))
         .version("0.1.0")
         .package_id("semio:layout")
+        .child_slot(semio_framework::ChildSlotDeclaration { parent_kind: "2d.layout".into(), parent_schema: "layout.layout".into(), app_id: "s.layout.layout@1/*#editor".into(), owner: "".into(), slot: "pages".into(), child_kind: "2d.drawing".into(), child_schema: "drawing.document".into(), child_dialect: semio_framework::ArtifactDialect { artifact_kind: "s.draw.drawing".into(), standard: "1".into(), subset: "*".into() } })
         .artifact(semio_s_artifact_layout_layout::declaration().map_err(PluginAssemblyError::definition)?)
+        .job(
+            semio_s_artifact_layout_layout::original_body::QUERY_KIND,
+            semio_s_artifact_layout_layout::original_body::QUERY_FACTORY,
+        )
         .editor::<semio_s_artifact_layout_layout_editor::LayoutPlayApp>(semio_s_artifact_layout_layout_editor::create_layout_app())
         .editor_mutation_roster::<semio_s_artifact_layout_layout_editor::LayoutPlayApp>()
         .viewer::<semio_s_artifact_layout_layout_viewer::LayoutViewer>(semio_s_artifact_layout_layout_viewer::create_layout_viewer())

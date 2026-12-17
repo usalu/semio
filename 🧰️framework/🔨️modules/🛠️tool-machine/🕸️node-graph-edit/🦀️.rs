@@ -129,7 +129,7 @@ pub fn tool_once_emit<M: Clone + 'static>(app_id: &str, verb: &str, authoring_se
 pub const NODE_GRAPH_EDIT_MAX_ROWS: usize = 256;
 /// ✏️ The root fields a `nodeGraphEdit` dispatch may carry: its rows, and the press of a dragged inline slider that the
 /// framework scrub machine reads (design §13.1).
-pub const NODE_GRAPH_EDIT_ROOT_FIELDS: [&str; 4] = ["operations", SCRUB_GESTURE_ARG, SCRUB_COMMIT_ARG, SCRUB_ABORT_ARG];
+pub const NODE_GRAPH_EDIT_ROOT_FIELDS: [&str; 6] = ["operations", SCRUB_GESTURE_ARG, SCRUB_COMMIT_ARG, SCRUB_ABORT_ARG, "surfaceId", "windowId"];
 
 /// 🔌️ The side of a node a variadic port is inserted on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -221,8 +221,18 @@ impl NodeGraphEditRow {
 /// before a guest maps anything; an empty batch (a host abort of a slider press) decodes to no rows.
 pub fn node_graph_edit_rows(args: &protocol::DslValue) -> Result<Vec<NodeGraphEditRow>, String> {
     let root = args.as_object().ok_or("nodeGraphEdit arguments must be an object")?;
-    if root.iter().any(|(field, _)| !NODE_GRAPH_EDIT_ROOT_FIELDS.contains(&field.as_str())) || root.iter().filter(|(field, _)| field == "operations").count() != 1 {
-        return Err(format!("nodeGraphEdit arguments hold exactly an operations array and optionally {:?}", &NODE_GRAPH_EDIT_ROOT_FIELDS[1..]));
+    let operation_fields = root.iter().filter(|(field, _)| field == "operations").count();
+    let unknown: Vec<String> = root.iter().filter(|(field, _)| !NODE_GRAPH_EDIT_ROOT_FIELDS.contains(&field.as_str())).take(3).map(|(field, _)| field.chars().take(32).collect()).collect();
+    if !unknown.is_empty() || operation_fields != 1 {
+        return Err(format!("nodeGraphEdit requires exactly one operations field and only {:?}; operations count: {operation_fields}, unknown fields (up to 3, 32 chars each): {unknown:?}", &NODE_GRAPH_EDIT_ROOT_FIELDS[1..]));
+    }
+    for name in ["surfaceId", "windowId"] {
+        let mut fields = root.iter().filter(|(field, _)| field == name);
+        if let Some((_, value)) = fields.next() {
+            if fields.next().is_some() || !value.as_str().is_some_and(|id| !id.is_empty()) {
+                return Err(format!("nodeGraphEdit {name} must be one non-empty string"));
+            }
+        }
     }
     let rows = args.get("operations").and_then(protocol::DslValue::as_array).ok_or("nodeGraphEdit operations must be an array")?;
     if rows.len() > NODE_GRAPH_EDIT_MAX_ROWS {

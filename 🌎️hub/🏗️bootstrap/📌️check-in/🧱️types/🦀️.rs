@@ -5,7 +5,6 @@ use semio_hub_artifact_authority::chunk_cas::{ArtifactChunkBlobStore, ArtifactCh
 use directory::os_directory::{ArtifactFrontier, ArtifactHash, DocumentCheckInRefusalV1, DocumentCheckInStatusV1, DocumentDescriptor, DocumentScope, PublishedArtifactCheckpoint};
 use semio_hub_artifact_authority::{AuthorityError, AuthorityLimits, AuthorityOperationControl, AuthorityProgress, CheckpointPublicationOrchestrator, CheckpointRequest, OperationContext, VerifiedCheckpointPublisher};
 use semio_hub_directory_service::{DirectoryService, HubVerifiedCheckpointPublisher};
-use semio_hub_artifact_checkin::DocumentCheckInJob;
 use semio_hub_inference_runtime_contract::{GisMapApprovalCheckpointPublisherV1, GisMapApprovalCheckpointRequestV1, GisMapApprovalCommitErrorV1, GisMapDocumentWriteAuthorityV1};
 use semio_hub_runtime::startup::HubArtifactAuthority;
 use semio_hub_directory_dispatch::HubDirectories;
@@ -224,9 +223,9 @@ pub fn check_in_refusal_of_ledger_error(error: &db::DbError) -> Option<DocumentC
 }
 
 /// 🌊️ Rebootstrap transfer control over the job, so the active pair read shares its cancellation.
-pub struct CheckInPairControlV1<'a>(pub &'a DocumentCheckInJob);
+pub struct AuthorityPairControlV1<'a>(pub &'a dyn AuthorityOperationControl);
 
-impl RebootstrapTransferControl for CheckInPairControlV1<'_> {
+impl RebootstrapTransferControl for AuthorityPairControlV1<'_> {
     fn now_ms(&self) -> u64 {
         self.0.now_ms()
     }

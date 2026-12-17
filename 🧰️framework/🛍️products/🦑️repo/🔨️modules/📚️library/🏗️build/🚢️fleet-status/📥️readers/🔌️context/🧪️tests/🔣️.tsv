@@ -1,0 +1,9 @@
+# case	cancelled	physical_busy	deadline_expired	expected
+pre-cancel	1	0	0	cancelled
+unwatch	1	1	0	cancelled
+replacement	0	1	1	deadline
+independent	0	0	0	read
+after-drain	0	0	0	read
+child-still-draining	0	1	1	deadline
+active-deadline	0	1	1	deadline
+expired	0	0	1	deadline

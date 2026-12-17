@@ -21,8 +21,10 @@ export async function runCapturedCommandKernelV1(args:readonly string[],proof:Ca
  issueRepositoryScriptProvidersV1(process.env);
  try{
   await receiveScriptProcessInvocation(process.env,original=>{
-   const control=createIssuedResourceControlV1(original,"repository:command",0);
-   return withIssuedResourceOperationV1(control,()=>withImplementationPinV1(()=>withRepositoryRuntimeEntriesV1(proof.root,original,control,()=>body(proof.root,args,original,control))));
+   const run=(invocation:ScriptInvocation)=>{const control=createIssuedResourceControlV1(invocation,"repository:command",0);return withIssuedResourceOperationV1(control,()=>withImplementationPinV1(()=>withRepositoryRuntimeEntriesV1(proof.root,invocation,control,()=>body(proof.root,args,invocation,control))));};
+   if(process.env.SEMIO_HELD_EXEC_CHANNEL_V1===undefined)return run(original);
+   if(process.env.SEMIO_HELD_EXEC_CHANNEL_V1!=="1")throw Error("Exact held exec channel marker required");
+   return import("../🤝️runtime-exec/🟦️.ts").then(owner=>owner.withReceivedExecRuntimeV1(original,run));
   });
   proof.recheck();
  }catch(error){

@@ -1,0 +1,10 @@
+{
+  "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "cases": [
+    { "prefix": ["dev", "process-matrix"], "tail": ["--source-cut=<digest>"], "accepted": true },
+    { "prefix": ["dev", "process-matrix"], "tail": ["--source-cut"], "accepted": false },
+    { "prefix": ["dev", "process-matrix"], "tail": ["--source-cut=0123"], "accepted": false },
+    { "prefix": ["dev", "process-matrix"], "tail": ["--source-cut=<digest>", "--serve"], "accepted": false },
+    { "prefix": ["dev", "hub"], "tail": ["--source-cut=<digest>"], "accepted": false }
+  ]
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "name": "directory parent lends its authenticated mounted reader",
+    "backend": "directory-partition",
+    "available": true,
+    "accepted": true
+  },
+  {
+    "name": "directory parent without a recovered issuer refuses before opening",
+    "backend": "directory-partition",
+    "available": false,
+    "accepted": false
+  },
+  {
+    "name": "mounted parent cannot borrow the directory-only recovered issuer",
+    "backend": "mounted-image",
+    "available": true,
+    "accepted": false
+  }
+]

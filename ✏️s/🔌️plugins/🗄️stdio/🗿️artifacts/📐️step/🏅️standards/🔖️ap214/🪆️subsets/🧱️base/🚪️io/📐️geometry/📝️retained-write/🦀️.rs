@@ -11,7 +11,7 @@ mod cylinder;
 use cylinder::CylinderExchange;
 #[path = "〰️splines.rs"]
 mod splines;
-use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress as Progress, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::retained_clone_grant_admits};
+use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress as Progress, RetainedCloneStep, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::retained_clone_grant_admits};
 
 const PREFIX: &str = concat!(
     "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('semio planar solid'),'2;1');\n",
@@ -98,6 +98,14 @@ enum Walk {
     Done,
 }
 
+/// 📏️ The unit of the original model coordinates in the STEP document.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StepLengthUnit { Millimetres, Metres }
+
+impl StepLengthUnit {
+    fn prefix(self)->&'static str { match self { Self::Millimetres=>".MILLI.", Self::Metres=>"$" } }
+}
+
 /// 🆔 One certified original native solid borrowed under its session lock.
 #[derive(Clone, Copy)]
 pub struct StepWriteSource<'a> {
@@ -113,6 +121,9 @@ pub struct StepWrite {
     source: (usize, usize),
     solid: SolidId,
     revision: u64,
+    unit: StepLengthUnit,
+    closing: bool,
+    terminal: bool,
     pass: Pass,
     walk: Walk,
     shell_index: usize,
@@ -126,13 +137,34 @@ pub struct StepWrite {
 
 impl StepWrite {
     /// 🧷 Binds one original Solid and the exact borrowed source handle to this cursor.
-    pub fn new(StepWriteSource { body, solid, revision, handle, .. }: StepWriteSource<'_>) -> Self {
+    pub fn new(StepWriteSource { body, solid, revision, handle, .. }: StepWriteSource<'_>, unit: StepLengthUnit) -> Self {
         Self {
             source: (std::ptr::from_ref(body) as usize, handle.as_ptr() as usize),
-            solid, revision, pass: Pass::Measure, walk: Walk::Prefix, shell_index: 0,
+            solid, revision, unit, closing: false, terminal: false, pass: Pass::Measure, walk: Walk::Prefix, shell_index: 0,
             seen: [0; INDEX_SIZE], cylinder: None, piece: Piece { bytes: [0; MAX_RECORD_BYTES], len: 0 }, offset: 0, measured: 0, output: None,
         }
     }
+
+    /// 🛑 Begins the original writer retirement.
+    pub fn begin_close(&mut self) { self.closing = true; }
+
+    /// 📏 Quotes the owned output capacity and final cursor transition.
+    pub fn close_demand(&self) -> RetirementDemand {
+        RetirementDemand { copy_bytes: std::mem::size_of::<Option<String>>() + std::mem::size_of::<bool>(), release_bytes: self.output_capacity(), depth: 1, ..Default::default() }
+    }
+
+    /// 🧹 Releases the original output only after its full retirement is funded.
+    pub fn close_step(&mut self, effect:&mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep,ValueError> {
+        if self.terminal { return Ok(RetainedCloneStep::Complete(Default::default())); }
+        let demand=self.close_demand();
+        if !retained_clone_grant_admits(effect.grant(),demand) || effect.remaining_work_units()? < 1 { return Ok(RetainedCloneStep::Progress(Default::default())); }
+        if !effect.performed(1)? { return Err(ValueError::invariant("STEP writer close exceeded Work")); }
+        drop(self.output.take()); self.closing=true; self.terminal=true;
+        Ok(RetainedCloneStep::Complete(Progress { copied_items:1, copied_bytes:demand.copy_bytes, released_bytes:demand.release_bytes, ..Default::default() }))
+    }
+
+    /// ✅ Reports whether the writer and its output have retired.
+    pub fn terminal_is_empty(&self) -> bool { self.closing && self.terminal && self.output.is_none() }
 
     /// 📤 Reports whether the STEP envelope and topology are complete.
     pub fn ready(&self) -> bool { matches!(self.pass, Pass::Ready) }
@@ -147,6 +179,7 @@ impl StepWrite {
 
     /// 🪙 Quotes the next bounded source read, exact reservation, or text copy.
     pub fn demand(&self, source: StepWriteSource<'_>) -> Result<RetirementDemand, ValueError> {
+        if self.closing { return Err(ValueError::invariant("STEP writer is closing")); }
         self.check(source)?;
         let mut demand = RetirementDemand { depth: source.depth, ..Default::default() };
         match self.pass {
@@ -295,7 +328,8 @@ impl StepWrite {
         self.walk = match self.walk {
             Walk::Prefix => {
                 if shell_faces.len() == 3 && self.cylinder.is_none() { self.cylinder = Some(CylinderExchange::read(body,shell_faces)?.0); }
-                self.piece.put(format_args!("{PREFIX}"))?;
+                let (before,after)=PREFIX.split_once(".MILLI.").ok_or_else(missing)?;
+                self.piece.put(format_args!("{before}{}{after}",self.unit.prefix()))?;
                 Walk::ShellFace(0)
             }
             Walk::ShellFace(index) => {
@@ -465,3 +499,7 @@ fn put_once(table: &mut [u64; INDEX_SIZE], key: u64, pass: u64) -> Result<bool, 
     }
     Err(unsupported("STEP shared topology exceeds the retained index limit"))
 }
+
+#[cfg(test)]
+#[path = "../🧪️tests/🔬️unit/retained-units.rs"]
+mod retained_units_tests;

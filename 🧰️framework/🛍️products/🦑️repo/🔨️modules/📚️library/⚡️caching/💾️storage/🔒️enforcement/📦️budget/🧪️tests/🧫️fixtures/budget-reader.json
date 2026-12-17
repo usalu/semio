@@ -1,4 +1,9 @@
 {
+  "controlDirectories": [
+    {"state": false, "snapshot": false, "base": "workspace", "segments": [".cache", "b", "c"]},
+    {"state": false, "snapshot": true, "base": "live", "segments": [".cache", "b", "c"]},
+    {"state": true, "snapshot": true, "base": "state", "segments": ["b", "c"]}
+  ],
   "base": {
     "maximumBytes": 206158430208,
     "maximumControlBytes": 8388608,

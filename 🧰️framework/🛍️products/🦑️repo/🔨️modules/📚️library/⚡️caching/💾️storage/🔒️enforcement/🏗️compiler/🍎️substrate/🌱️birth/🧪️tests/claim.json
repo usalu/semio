@@ -1,0 +1,12 @@
+[
+ {"fault":"none","accepted":true},
+ {"fault":"authority","accepted":false},
+ {"fault":"declaration","accepted":false},
+ {"fault":"geometry","accepted":false},
+ {"fault":"small","accepted":false},
+ {"fault":"lease","accepted":false},
+ {"fault":"rust-writer","accepted":false},
+ {"fault":"cleanup","accepted":false},
+ {"fault":"receipt","accepted":false},
+ {"fault":"receipt-changed","accepted":false}
+]

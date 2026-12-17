@@ -16,7 +16,7 @@ pub(super) struct Generation3dViewFlowEvalJobFactory {
 
 impl Generation3dViewFlowEvalJobFactory {
     pub(super) fn new(controller_id: &str) -> Self {
-        Self { keys: GENERATION3D_VIEW_FLOW_EVAL_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
+        Self { keys: GENERATION3D_VIEW_FLOW_CONTROL_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
     }
 }
 
@@ -46,15 +46,13 @@ impl ToolJobFactory for Generation3dViewFlowEvalJobFactory {
 
 impl ArtifactOwnedToolJobFactory for Generation3dViewFlowEvalJobFactory {
     type Owner = ViewerApp<Generation3dViewer>;
-    const TOOL_IDS: &'static [&'static str] = GENERATION3D_VIEW_FLOW_EVAL_TOOL_IDS;
+    const TOOL_IDS: &'static [&'static str] = GENERATION3D_VIEW_FLOW_CONTROL_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = GENERATION_3D_SCHEMA;
     /// 🔒️ Still read-only: `WindowTransient` is an EPHEMERAL lane. Naming
     /// `ArtifactToolPublicationLane::Artifact` here would be rejected against a viewer's own emit,
     /// and no row does.
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
         ArtifactToolPublicationContract { tool_id: "flowEvalTick", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
-        ArtifactToolPublicationContract { tool_id: "flowEvalResolve", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
-        ArtifactToolPublicationContract { tool_id: "flowTessellateResolve", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "flowEvalRelease", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "flowTessellateCancelResolve", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ];
@@ -71,7 +69,47 @@ impl Generation3dViewFlowEvalJobFactoryProofs {
         factory: "Generation3dViewFlowEvalJobFactory",
         factory_type: Generation3dViewFlowEvalJobFactory,
         contract: generation3d_view_flow_eval_contract(),
-        tools: ["flowEvalTick", "flowEvalResolve", "flowTessellateResolve", "flowEvalRelease", "flowTessellateCancelResolve"]
+        tools: ["flowEvalTick", "flowEvalRelease", "flowTessellateCancelResolve"]
+    }
+}
+
+/// 📬️ Response payloads use the paged command wire's independent ingress bound.
+pub(super) struct Generation3dViewFlowResponseJobFactory { keys: Vec<ToolFactoryKey> }
+impl Generation3dViewFlowResponseJobFactory {
+    pub(super) fn new(controller: &str) -> Self { Self { keys: GENERATION3D_VIEW_FLOW_RESPONSE_TOOL_IDS.iter().map(|id| ToolFactoryKey::new(controller, *id)).collect() } }
+}
+pub(super) fn generation3d_view_flow_response_contract() -> ToolExecutionContract {
+    ToolExecutionContract::bounded_first_step(preview_eval::response_wire::MAXIMUM_WIRE_BYTES, 32, 32, 16_384, 7_500)
+}
+impl ToolJobFactory for Generation3dViewFlowResponseJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<ViewerApp<Generation3dViewer>>;
+    type Job = ArtifactRetainedCommandJob<ViewerApp<Generation3dViewer>>;
+    fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
+    fn payload_schema_id(&self) -> &str { GENERATION3D_VIEW_FLOW_EVAL_PAYLOAD_SCHEMA }
+    fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
+    fn execution_contract(&self) -> ToolExecutionContract { generation3d_view_flow_response_contract() }
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: preview_eval::response_wire::MAXIMUM_WIRE_BYTES, checkpoint_resume: false);
+}
+impl ArtifactOwnedToolJobFactory for Generation3dViewFlowResponseJobFactory {
+    type Owner = ViewerApp<Generation3dViewer>;
+    const TOOL_IDS: &'static [&'static str] = GENERATION3D_VIEW_FLOW_RESPONSE_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = GENERATION_3D_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
+        ArtifactToolPublicationContract { tool_id: "flowEvalResolve", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "flowTessellateResolve", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+    ];
+}
+struct Generation3dViewFlowResponseJobFactoryProofs;
+impl Generation3dViewFlowResponseJobFactoryProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: ViewerApp<Generation3dViewer>,
+        owner_file: "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs",
+        controller: "s.procedural.generation3d@1/*#viewer",
+        artifact_schema: "generation.3d",
+        factory: "Generation3dViewFlowResponseJobFactory",
+        factory_type: Generation3dViewFlowResponseJobFactory,
+        contract: generation3d_view_flow_response_contract(),
+        tools: ["flowEvalResolve", "flowTessellateResolve"]
     }
 }
 //#endregion ⏱️FlowEvalRoute
@@ -206,6 +244,7 @@ impl Generation3dViewDocumentIoJobFactoryProofs {
 /// 🧾️ The flow-evaluation and document-io factories' first-step proofs, in registration order.
 pub(super) fn generation3d_view_flow_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
     let mut proofs = Generation3dViewFlowEvalJobFactoryProofs::bounded_first_step_tool_proofs();
+    proofs.extend(Generation3dViewFlowResponseJobFactoryProofs::bounded_first_step_tool_proofs());
     proofs.extend(Generation3dViewDocumentIoJobFactoryProofs::bounded_first_step_tool_proofs());
     proofs
 }

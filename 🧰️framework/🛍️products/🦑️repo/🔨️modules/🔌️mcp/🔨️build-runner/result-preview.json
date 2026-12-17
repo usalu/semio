@@ -1,0 +1,7 @@
+[
+  {"data":{"a":["é","🐙"],"b":"\u0000\t"},"compactBytes":34,"maxBytes":17,"preview":"{\n  \"a\": [\n    \""},
+  {"data":["é"],"compactBytes":6,"maxBytes":6,"preview":"[\n  \""},
+  {"data":["é"],"compactBytes":6,"maxBytes":7,"preview":"[\n  \"é"},
+  {"data":{"a":[],"z":null},"compactBytes":17,"maxBytes":0,"preview":""},
+  {"data":{"a":1},"compactBytes":7,"maxBytes":99,"preview":"{\n  \"a\": 1\n}"}
+]

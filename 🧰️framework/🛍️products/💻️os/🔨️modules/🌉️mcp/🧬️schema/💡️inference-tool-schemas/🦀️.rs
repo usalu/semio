@@ -32,7 +32,7 @@ pub fn inference_list_output_schema() -> serde_json::Value {
 pub fn inference_get_input_shape() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
-        "properties": { "artifactId": artifact_id_shape(), "inferenceSchema": { "type": "string" } },
+        "properties": { "artifactId": artifact_id_shape(), "inferenceSchema": { "type": "string" }, "pluginId": { "type": "string" } },
         "required": ["artifactId", "inferenceSchema"],
         "additionalProperties": false,
     })
@@ -118,6 +118,7 @@ pub fn inference_run_output_shape() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
         "properties": {
+            "jobHandle": { "type": "string" },
             "jobId": { "type": "string" },
             "status": { "type": "string" },
             "artifactKind": { "type": "string" },

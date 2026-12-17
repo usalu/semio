@@ -820,6 +820,86 @@
    "name": "a cheap unit with a free slot stays local and the refusal names a busy fleet",
    "fleetIdle": false,
    "fleet": "busy"
+  },
+  {
+   "mode": "distribute",
+   "slotWait": false,
+   "expensive": false,
+   "fits": false,
+   "door": false,
+   "slotQueueMilliseconds": 0,
+   "host": "admit",
+   "broker": "admit",
+   "slotNow": true,
+   "worth": "cheap",
+   "name": "a unit below the round trip but above the lowered bar goes to an idle worker while a local slot is free",
+   "worthIdle": "worth",
+   "fleetIdle": true,
+   "offload": true,
+   "queue": false,
+   "reason": "fleet-idle",
+   "asked": [
+    "expensive",
+    "worth",
+    "worth-idle",
+    "fleet-idle"
+   ]
+  },
+  {
+   "mode": "distribute",
+   "slotWait": false,
+   "expensive": false,
+   "fits": false,
+   "door": false,
+   "slotQueueMilliseconds": 0,
+   "host": "admit",
+   "broker": "admit",
+   "slotNow": true,
+   "worth": "cheap",
+   "name": "the lowered bar alone does not offload when no worker of the fleet is idle: local first",
+   "worthIdle": "worth",
+   "fleetIdle": false,
+   "offload": false,
+   "queue": false,
+   "reason": "local-slot",
+   "asked": [
+    "expensive",
+    "worth",
+    "worth-idle",
+    "fleet-idle",
+    "slot-now",
+    "host",
+    "broker"
+   ],
+   "fleet": "busy"
+  },
+  {
+   "mode": "distribute",
+   "slotWait": false,
+   "expensive": false,
+   "fits": false,
+   "door": false,
+   "slotQueueMilliseconds": 0,
+   "host": "admit",
+   "broker": "admit",
+   "slotNow": true,
+   "worth": "cheap",
+   "name": "a unit below the lowered bar too stays on its free slot and names the idle fleet it did not use",
+   "worthIdle": "cheap",
+   "fleetIdle": true,
+   "offload": false,
+   "queue": false,
+   "reason": "local-slot",
+   "asked": [
+    "expensive",
+    "worth",
+    "worth-idle",
+    "slot-now",
+    "host",
+    "broker",
+    "fleet-idle"
+   ],
+   "fleet": "idle"
   }
  ],
  "worthCases": [
@@ -896,6 +976,38 @@
    "floor": 8000,
    "loadPerCore": 6,
    "worth": "unmeasured"
+  },
+  {
+   "name": "an idle fleet lowers the bar: a 4 s unit reaches 40 percent of a 9 s round trip",
+   "cost": 4000,
+   "overhead": 9000,
+   "floor": 8000,
+   "overheadPercent": 40,
+   "worth": "worth"
+  },
+  {
+   "name": "an idle fleet lowers the bar only to the percent: a 3 s unit stays below 40 percent of 9 s",
+   "cost": 3000,
+   "overhead": 9000,
+   "floor": 8000,
+   "overheadPercent": 40,
+   "worth": "cheap"
+  },
+  {
+   "name": "zero percent offloads every measured unit but never an unmeasured one",
+   "cost": 1,
+   "overhead": 9000,
+   "floor": 8000,
+   "overheadPercent": 0,
+   "worth": "worth"
+  },
+  {
+   "name": "zero percent leaves an unmeasured unit unmeasured",
+   "cost": null,
+   "overhead": null,
+   "floor": 8000,
+   "overheadPercent": 0,
+   "worth": "unmeasured"
   }
  ],
  "overheadCases": [
@@ -920,5 +1032,6 @@
    "queuedMilliseconds": 0,
    "overhead": 0
   }
- ]
+ ],
+ "fleetIdleOverheadPercent": 40
 }

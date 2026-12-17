@@ -27,6 +27,8 @@
         "v",
         "key",
         "peakRssBytes",
+        "peakChargedBytes",
+        "pressured",
         "outputBytes",
         "wallMs",
         "cpuMs",

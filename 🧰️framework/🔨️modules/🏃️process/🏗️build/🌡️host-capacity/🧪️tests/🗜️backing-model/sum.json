@@ -1,0 +1,22 @@
+[
+  {
+    "compressed": 1200,
+    "swap": 700,
+    "expected": 1900
+  },
+  {
+    "compressed": null,
+    "swap": 700,
+    "expected": 700
+  },
+  {
+    "compressed": 1200,
+    "swap": null,
+    "expected": 1200
+  },
+  {
+    "compressed": null,
+    "swap": null,
+    "expected": 0
+  }
+]

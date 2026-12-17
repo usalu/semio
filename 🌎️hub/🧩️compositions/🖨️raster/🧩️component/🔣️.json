@@ -414,7 +414,35 @@
             },
             "kind": "history",
             "iconId": "git-commit",
-            "args": [],
+            "args": [
+              {
+                "id": "message",
+                "label": {
+                  "native": {
+                    "en": "Message",
+                    "de": "Nachricht"
+                  },
+                  "reuse": {
+                    "en": "Message",
+                    "de": "Nachricht"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Optional message recorded with the checkpoint.",
+                    "de": "Optionale Nachricht für den Checkpoint."
+                  },
+                  "reuse": {
+                    "en": "Optional message recorded with the checkpoint.",
+                    "de": "Optionale Nachricht für den Checkpoint."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -469,7 +497,35 @@
             },
             "kind": "history",
             "iconId": "git-branch",
-            "args": [],
+            "args": [
+              {
+                "id": "name",
+                "label": {
+                  "native": {
+                    "en": "Name",
+                    "de": "Name"
+                  },
+                  "reuse": {
+                    "en": "Name",
+                    "de": "Name"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Optional name of the new alternative; defaults to Alternative.",
+                    "de": "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."
+                  },
+                  "reuse": {
+                    "en": "Optional name of the new alternative; defaults to Alternative.",
+                    "de": "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -608,7 +664,35 @@
             },
             "kind": "history",
             "iconId": "git-branch",
-            "args": [],
+            "args": [
+              {
+                "id": "checkpointId",
+                "label": {
+                  "native": {
+                    "en": "Checkpoint",
+                    "de": "Checkpoint"
+                  },
+                  "reuse": {
+                    "en": "Checkpoint",
+                    "de": "Checkpoint"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true,
+                "description": {
+                  "native": {
+                    "en": "Id of an existing checkpoint of this artifact, as the history lists it.",
+                    "de": "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."
+                  },
+                  "reuse": {
+                    "en": "Id of an existing checkpoint of this artifact, as the history lists it.",
+                    "de": "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."
+                  }
+                }
+              }
+            ],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -3358,86 +3442,6 @@
             "action": {
               "controllerId": "s.raster.raster@1/*#editor",
               "action": "paste"
-            }
-          },
-          {
-            "keys": "v",
-            "action": {
-              "controllerId": "s.raster.raster@1/*#editor",
-              "action": "setActiveTool",
-              "args": {
-                "toolId": "selectLayers"
-              }
-            }
-          },
-          {
-            "keys": "m",
-            "action": {
-              "controllerId": "s.raster.raster@1/*#editor",
-              "action": "setActiveTool",
-              "args": {
-                "toolId": "selectMarquee"
-              }
-            }
-          },
-          {
-            "keys": "l",
-            "action": {
-              "controllerId": "s.raster.raster@1/*#editor",
-              "action": "setActiveTool",
-              "args": {
-                "toolId": "selectLasso"
-              }
-            }
-          },
-          {
-            "keys": "w",
-            "action": {
-              "controllerId": "s.raster.raster@1/*#editor",
-              "action": "setActiveTool",
-              "args": {
-                "toolId": "selectWand"
-              }
-            }
-          },
-          {
-            "keys": "b",
-            "action": {
-              "controllerId": "s.raster.raster@1/*#editor",
-              "action": "setActiveTool",
-              "args": {
-                "toolId": "paintBrush"
-              }
-            }
-          },
-          {
-            "keys": "e",
-            "action": {
-              "controllerId": "s.raster.raster@1/*#editor",
-              "action": "setActiveTool",
-              "args": {
-                "toolId": "paintEraser"
-              }
-            }
-          },
-          {
-            "keys": "g",
-            "action": {
-              "controllerId": "s.raster.raster@1/*#editor",
-              "action": "setActiveTool",
-              "args": {
-                "toolId": "paintBucket"
-              }
-            }
-          },
-          {
-            "keys": "i",
-            "action": {
-              "controllerId": "s.raster.raster@1/*#editor",
-              "action": "setActiveTool",
-              "args": {
-                "toolId": "sampleColor"
-              }
             }
           },
           {
@@ -6562,15 +6566,154 @@
               }
             },
             "bodyKey": "framework.window.image",
-            "surfaceKind": "canvas-2d",
+            "surfaceKind": "paint-2d",
             "iconId": "image",
             "options": {
               "engagement": {
                 "kind": "none"
               }
             },
-            "actions": [],
-            "utilities": [],
+            "actions": [
+              {
+                "id": "setCamera",
+                "label": {
+                  "native": {
+                    "en": "Set Camera",
+                    "de": "Kamera festlegen"
+                  },
+                  "reuse": {
+                    "en": "Set Camera",
+                    "de": "Kamera festlegen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "eye",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  }
+                }
+              },
+              {
+                "id": "setCameraZoom",
+                "label": {
+                  "native": {
+                    "en": "Set Camera Zoom",
+                    "de": "Kamerazoom festlegen"
+                  },
+                  "reuse": {
+                    "en": "Set Camera Zoom",
+                    "de": "Kamerazoom festlegen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "eye",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  }
+                }
+              },
+              {
+                "id": "setCompositeViewport",
+                "label": {
+                  "native": {
+                    "en": "Set Viewport",
+                    "de": "Ansichtsfenster festlegen"
+                  },
+                  "reuse": {
+                    "en": "Set Viewport",
+                    "de": "Ansichtsfenster festlegen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "eye",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  }
+                }
+              }
+            ],
+            "utilities": [
+              "panCanvas"
+            ],
+            "initialUtilityId": "panCanvas",
             "interactions": [],
             "capabilities": []
           },
@@ -6587,20 +6730,193 @@
               }
             },
             "bodyKey": "raster.view.navigator",
-            "surfaceKind": "canvas-2d",
+            "surfaceKind": "paint-2d",
             "iconId": "focus",
             "options": {
               "engagement": {
                 "kind": "none"
               }
             },
-            "actions": [],
-            "utilities": [],
+            "actions": [
+              {
+                "id": "setCamera",
+                "label": {
+                  "native": {
+                    "en": "Set Camera",
+                    "de": "Kamera festlegen"
+                  },
+                  "reuse": {
+                    "en": "Set Camera",
+                    "de": "Kamera festlegen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "eye",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  }
+                }
+              },
+              {
+                "id": "setCameraZoom",
+                "label": {
+                  "native": {
+                    "en": "Set Camera Zoom",
+                    "de": "Kamerazoom festlegen"
+                  },
+                  "reuse": {
+                    "en": "Set Camera Zoom",
+                    "de": "Kamerazoom festlegen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "eye",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  }
+                }
+              }
+            ],
+            "utilities": [
+              "panCanvas"
+            ],
             "interactions": [],
             "capabilities": []
           }
         ],
         "actions": [
+          {
+            "id": "setActiveUtility",
+            "label": {
+              "native": {
+                "en": "Set Active Utility",
+                "de": "Aktives Hilfsmittel festlegen"
+              },
+              "reuse": {
+                "en": "Set Active Utility",
+                "de": "Aktives Hilfsmittel festlegen"
+              }
+            },
+            "kind": "view",
+            "iconId": "wrench",
+            "args": [
+              {
+                "id": "utilityId",
+                "label": {
+                  "native": {
+                    "en": "Utility",
+                    "de": "Hilfsmittel"
+                  },
+                  "reuse": {
+                    "en": "Utility",
+                    "de": "Hilfsmittel"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "windowKindId",
+                "label": {
+                  "native": {
+                    "en": "Window",
+                    "de": "Fenster"
+                  },
+                  "reuse": {
+                    "en": "Window",
+                    "de": "Fenster"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false
+              }
+            ],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
           {
             "id": "recordTutorial",
             "label": {
@@ -7092,9 +7408,73 @@
             }
           }
         ],
-        "utilities": [],
+        "utilities": [
+          {
+            "id": "panCanvas",
+            "label": {
+              "native": {
+                "en": "Pan",
+                "de": "Verschieben"
+              },
+              "reuse": {
+                "en": "Pan",
+                "de": "Verschieben"
+              }
+            },
+            "iconId": "hand",
+            "category": "utilities",
+            "allowsActionsWhileActive": true
+          }
+        ],
         "tools": [],
         "commands": [
+          {
+            "id": "recenterComposite",
+            "label": {
+              "native": {
+                "en": "Recenter Image",
+                "de": "Bild zentrieren"
+              },
+              "reuse": {
+                "en": "Recenter Image",
+                "de": "Bild zentrieren"
+              }
+            },
+            "category": "view",
+            "iconId": "eye",
+            "kind": "view",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
           {
             "id": "copy",
             "label": {
@@ -7319,7 +7699,7 @@
           }
         },
         "iconId": "file",
-        "artifactJson": "semio raster.raster.dsl v1\nschema=raster.document id=semio-demo title=\"Semio Raster Demo\" layers=[ {ordinal=0 kind=pixel id=backdrop name=Backdrop visible=true locked=false opacity=1 blend=normal transform { x=0 y=0 a=1 b=0 c=0 d=1 } width=512 height=512 image=semio-emblem parameters=[]} {ordinal=1 kind=adjustment id=brighten name=Brighten visible=true locked=false opacity=1 blend=normal transform { x=0 y=0 a=1 b=0 c=0 d=1 } adjustment=brightnessContrast parameters=[]} ] assets=[ {key=semio-emblem child=child_id=raster-asset-e0a3cc5c3910a81d target=artifact-id=semio-emblem-image artifact-kind=s.stdio.semio standard=v1 subset=image} ] values=[] items=[] members=[]\n",
+        "artifactJson": "semio raster.raster.dsl v1\nschema=raster.document id=semio-demo title=\"Semio Raster Demo\" layers=[ { ordinal=0 kind=pixel id=backdrop name=Backdrop visible=true locked=false opacity=1 blend=normal width=512 height=512 image=semio-emblem\ntransform {\n  x=0 y=0 a=1 b=0 c=0 d=1\n}\nparameters=[ ] } { ordinal=1 kind=adjustment id=brighten name=Brighten visible=true locked=false opacity=1 blend=normal adjustment=brightnessContrast\ntransform {\n  x=0 y=0 a=1 b=0 c=0 d=1\n}\nparameters=[ ] } ] assets=[ { key=semio-emblem child=child_id=raster-asset-e0a3cc5c3910a81d target=artifact-id=semio-emblem-image artifact-kind=s.stdio.semio standard=v1 subset=image } ] values=[ ] items=[ ] members=[ ]\n",
         "dialect": {
           "artifactKind": "s.raster.raster",
           "standard": "1",

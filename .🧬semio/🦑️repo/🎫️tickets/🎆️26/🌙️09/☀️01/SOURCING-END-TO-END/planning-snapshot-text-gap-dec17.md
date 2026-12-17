@@ -1,0 +1,3 @@
+# Planning Snapshot Text Gap
+
+Live, c121 and ddb snapshot text modules all export `snapshotTextV1(language, key, values)` and do not export `planningSnapshotTextV1`. The sole production caller is snapshot watch at `📸️snapshot/🟦️.ts:728`; it supplies the frozen watch keys `verdict.valid` or `verdict.void`. Both keys and their `used`, `changed` and `first` tokens exist in the current bilingual snapshot catalog. The caller already imports `snapshotTextV1`, whose signature fits that use. This supports replacing the missing name at that call with the existing catalog renderer, subject to normal tests and a fresh reread. No product edit or owner action was made.

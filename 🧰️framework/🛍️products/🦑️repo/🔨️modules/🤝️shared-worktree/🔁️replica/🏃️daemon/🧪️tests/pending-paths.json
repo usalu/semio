@@ -1,0 +1,6 @@
+[
+  { "now": 10, "events": ["a", "a"], "pending": ["a"], "hot": { "a": 10 } },
+  { "now": 15, "events": ["a", "b", "b"], "pending": ["a", "b"], "hot": { "a": 15, "b": 15 } },
+  { "now": 20, "events": ["a"], "pending": ["a", "b"], "hot": { "a": 20, "b": 15 } },
+  { "now": 25, "events": [], "pending": ["a", "b"], "hot": { "a": 20, "b": 15 } }
+]

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "worker": "worker-1",
+  "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "runId": "cccccccccccccccccccccccccccccccc",
+  "profileId": "release",
+  "generation": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "bundleSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "componentSha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "cases": [
+    {
+      "journey": "edit",
+      "locale": "en",
+      "reportSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "journey": "edit",
+      "locale": "de",
+      "reportSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "journey": "cross-undo",
+      "locale": "en",
+      "reportSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "journey": "cross-undo",
+      "locale": "de",
+      "reportSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "journey": "concurrent",
+      "locale": "en",
+      "reportSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "journey": "concurrent",
+      "locale": "de",
+      "reportSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "journey": "reconnect",
+      "locale": "en",
+      "reportSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "journey": "reconnect",
+      "locale": "de",
+      "reportSha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  ]
+}

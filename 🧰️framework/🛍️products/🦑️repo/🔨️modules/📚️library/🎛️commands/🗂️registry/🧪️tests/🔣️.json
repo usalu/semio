@@ -224,7 +224,7 @@
           "op": "set",
           "path": [
             "commands",
-            4,
+            1,
             "routes",
             0,
             "requires"
@@ -241,7 +241,7 @@
           "op": "set",
           "path": [
             "commands",
-            4,
+            1,
             "routes",
             0,
             "segments"

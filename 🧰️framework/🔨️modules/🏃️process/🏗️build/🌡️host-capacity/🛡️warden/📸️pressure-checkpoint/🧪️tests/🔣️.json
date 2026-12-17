@@ -1,0 +1,285 @@
+{
+  "input": {
+    "atMs": 30001,
+    "host": {
+      "totalMegabytes": 16384,
+      "availableMegabytes": 1000,
+      "swapUsedMegabytes": 200,
+      "swapOutMegabytesPerSecond": 0,
+      "compressedMegabytes": 500,
+      "pressure": "warn",
+      "swapFreeMegabytes": 1000,
+      "swapVolumeFreeMegabytes": 20000
+    },
+    "decision": {
+      "level": "guard",
+      "trigger": null,
+      "hold": true
+    },
+    "subjects": [
+      {
+        "pid": 1,
+        "kind": "cargo",
+        "megabytes": 1,
+        "start": "start",
+        "residentMegabytes": 0,
+        "scope": "tree"
+      },
+      {
+        "pid": 2,
+        "kind": "cargo",
+        "megabytes": 2,
+        "start": "start",
+        "residentMegabytes": 1,
+        "scope": "tree"
+      },
+      {
+        "pid": 3,
+        "kind": "cargo",
+        "megabytes": 3,
+        "start": "start",
+        "residentMegabytes": 2,
+        "scope": "tree"
+      },
+      {
+        "pid": 4,
+        "kind": "cargo",
+        "megabytes": 4,
+        "start": "start",
+        "residentMegabytes": 3,
+        "scope": "tree"
+      },
+      {
+        "pid": 5,
+        "kind": "cargo",
+        "megabytes": 5,
+        "start": "start",
+        "residentMegabytes": 4,
+        "scope": "tree"
+      },
+      {
+        "pid": 6,
+        "kind": "cargo",
+        "megabytes": 6,
+        "start": "start",
+        "residentMegabytes": 5,
+        "scope": "tree"
+      },
+      {
+        "pid": 7,
+        "kind": "cargo",
+        "megabytes": 7,
+        "start": "start",
+        "residentMegabytes": 6,
+        "scope": "tree"
+      },
+      {
+        "pid": 8,
+        "kind": "cargo",
+        "megabytes": 8,
+        "start": "start",
+        "residentMegabytes": 7,
+        "scope": "tree"
+      },
+      {
+        "pid": 9,
+        "kind": "cargo",
+        "megabytes": 9,
+        "start": "start",
+        "residentMegabytes": 8,
+        "scope": "tree"
+      },
+      {
+        "pid": 10,
+        "kind": "cargo",
+        "megabytes": 10,
+        "start": "start",
+        "residentMegabytes": 9,
+        "scope": "tree"
+      },
+      {
+        "pid": 11,
+        "kind": "cargo",
+        "megabytes": 11,
+        "start": "start",
+        "residentMegabytes": 10,
+        "scope": "tree"
+      },
+      {
+        "pid": 12,
+        "kind": "cargo",
+        "megabytes": 12,
+        "start": "start",
+        "residentMegabytes": 11,
+        "scope": "tree"
+      },
+      {
+        "pid": 13,
+        "kind": "cargo",
+        "megabytes": 13,
+        "start": "start",
+        "residentMegabytes": 12,
+        "scope": "tree"
+      },
+      {
+        "pid": 14,
+        "kind": "cargo",
+        "megabytes": 14,
+        "start": "start",
+        "residentMegabytes": 13,
+        "scope": "tree"
+      },
+      {
+        "pid": 15,
+        "kind": "cargo",
+        "megabytes": 15,
+        "start": "start",
+        "residentMegabytes": 14,
+        "scope": "tree"
+      },
+      {
+        "pid": 16,
+        "kind": "cargo",
+        "megabytes": 16,
+        "start": "start",
+        "residentMegabytes": 15,
+        "scope": "tree"
+      },
+      {
+        "pid": 17,
+        "kind": "cargo",
+        "megabytes": 17,
+        "start": "start",
+        "residentMegabytes": 16,
+        "scope": "tree"
+      },
+      {
+        "pid": 18,
+        "kind": "cargo",
+        "megabytes": 18,
+        "start": "start",
+        "residentMegabytes": 17,
+        "scope": "tree"
+      },
+      {
+        "pid": 19,
+        "kind": "cargo",
+        "megabytes": 19,
+        "start": "start",
+        "residentMegabytes": 18,
+        "scope": "tree"
+      },
+      {
+        "pid": 20,
+        "kind": "cargo",
+        "megabytes": 20,
+        "start": "start",
+        "residentMegabytes": 19,
+        "scope": "tree"
+      }
+    ],
+    "grants": [
+      {
+        "pid": 1,
+        "reservedMegabytes": 2,
+        "startMs": 100
+      },
+      {
+        "pid": 2,
+        "reservedMegabytes": 3,
+        "startMs": 100
+      },
+      {
+        "pid": 3,
+        "reservedMegabytes": 4,
+        "startMs": 100
+      },
+      {
+        "pid": 4,
+        "reservedMegabytes": 5,
+        "startMs": 100
+      },
+      {
+        "pid": 5,
+        "reservedMegabytes": 6,
+        "startMs": 100
+      },
+      {
+        "pid": 6,
+        "reservedMegabytes": 7,
+        "startMs": 100
+      },
+      {
+        "pid": 7,
+        "reservedMegabytes": 8,
+        "startMs": 100
+      },
+      {
+        "pid": 8,
+        "reservedMegabytes": 9,
+        "startMs": 100
+      },
+      {
+        "pid": 9,
+        "reservedMegabytes": 10,
+        "startMs": 100
+      },
+      {
+        "pid": 10,
+        "reservedMegabytes": 11,
+        "startMs": 100
+      },
+      {
+        "pid": 11,
+        "reservedMegabytes": 12,
+        "startMs": 100
+      },
+      {
+        "pid": 12,
+        "reservedMegabytes": 13,
+        "startMs": 100
+      },
+      {
+        "pid": 13,
+        "reservedMegabytes": 14,
+        "startMs": 100
+      },
+      {
+        "pid": 14,
+        "reservedMegabytes": 15,
+        "startMs": 100
+      },
+      {
+        "pid": 15,
+        "reservedMegabytes": 16,
+        "startMs": 100
+      },
+      {
+        "pid": 16,
+        "reservedMegabytes": 17,
+        "startMs": 100
+      },
+      {
+        "pid": 17,
+        "reservedMegabytes": 18,
+        "startMs": 100
+      },
+      {
+        "pid": 18,
+        "reservedMegabytes": 19,
+        "startMs": 100
+      },
+      {
+        "pid": 19,
+        "reservedMegabytes": 20,
+        "startMs": 100
+      },
+      {
+        "pid": 20,
+        "reservedMegabytes": 21,
+        "startMs": 100
+      }
+    ]
+  },
+  "code": "abc123"
+}

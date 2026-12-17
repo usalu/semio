@@ -131,7 +131,7 @@ export function landBindDependenciesV1(root:string,overlay:string,limits:LandPol
  try{
   for(const entry of readdirSync(source,{withFileTypes:true})){
    const from=join(source,entry.name),to=join(fresh,entry.name);
-   if(entry.name===generatedDependencySchema.definitions.GeneratedDependencyCache.const)continue;
+   if(generatedDependencySchema.definitions.GeneratedDependencyCache.enum.includes(entry.name))continue;
    if(entry.name.startsWith("@")&&statSync(from,{throwIfNoEntry:false})?.isDirectory()){
     mkdirSync(to);
     for(const child of readdirSync(from))try{bind(join(from,child),join(to,child));}catch{}

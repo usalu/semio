@@ -6,7 +6,7 @@
 pub struct TestClipboardJob<const RETAINED: bool, const TOOLS: u8> {
         pub rejected: Option<semio_plugin_decl_app::tool_contract::ArtifactToolCompletionRejection<TestApp<RETAINED, TOOLS>>>,
         pub retirement: Option<Box<dyn store::ErasedSnapshotRetirement>>,
-        pub outcomes: semio_plugin_decl_app::tool_contract::ReservedJobOutcomes,
+        pub outcomes: semio_plugin_decl_tool_records::ReservedJobOutcomes,
         pub completed: bool,
         pub closing: bool,
     }
@@ -74,7 +74,7 @@ pub struct TestClipboardJob<const RETAINED: bool, const TOOLS: u8> {
         }
     }
 
-    impl<const RETAINED: bool, const TOOLS: u8> semio_plugin_decl_app::tool_contract::ArtifactReservedWork<TestApp<RETAINED, TOOLS>> for TestClipboardJob<RETAINED, TOOLS> {
+    impl<const RETAINED: bool, const TOOLS: u8> semio_plugin_decl_reserved_work::ArtifactReservedWork<TestApp<RETAINED, TOOLS>> for TestClipboardJob<RETAINED, TOOLS> {
         fn step<'a>(&'a mut self, request: &'a mut semio_plugin_decl_app::tool_contract::ArtifactReservedToolJobRequest<TestApp<RETAINED, TOOLS>>, cx: &mut semio_framework_job::StepContext<'_>, _return_claim: &mut semio_framework_job::OriginalJobReturnClaim<'_>) -> semio_framework_job::InteractiveJobStep<'a> {
             semio_framework_job::InteractiveJobStep::from_callback(self.step_value(request, cx))
         }

@@ -1,0 +1,95 @@
+[
+  {
+    "id": "outline",
+    "operation": {
+      "mutation": "changeRegion",
+      "id": "r1",
+      "patch": {},
+      "boundaryPoint": {
+        "ring": 0,
+        "vertex": 0,
+        "previous": [
+          0,
+          10
+        ],
+        "from": [
+          0,
+          0
+        ],
+        "next": [
+          10,
+          0
+        ],
+        "to": [
+          1,
+          0
+        ]
+      }
+    },
+    "expected": [
+      1,
+      0
+    ]
+  },
+  {
+    "id": "hole",
+    "operation": {
+      "mutation": "changeRegion",
+      "id": "r1",
+      "patch": {},
+      "boundaryPoint": {
+        "ring": 1,
+        "vertex": 1,
+        "previous": [
+          2,
+          2
+        ],
+        "from": [
+          3,
+          2
+        ],
+        "next": [
+          3,
+          3
+        ],
+        "to": [
+          3.5,
+          2
+        ]
+      }
+    },
+    "expected": [
+      3.5,
+      2
+    ]
+  },
+  {
+    "id": "stale-neighbor",
+    "operation": {
+      "mutation": "changeRegion",
+      "id": "r1",
+      "patch": {},
+      "boundaryPoint": {
+        "ring": 0,
+        "vertex": 0,
+        "previous": [
+          0,
+          9
+        ],
+        "from": [
+          0,
+          0
+        ],
+        "next": [
+          10,
+          0
+        ],
+        "to": [
+          1,
+          0
+        ]
+      }
+    },
+    "expected": null
+  }
+]

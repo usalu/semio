@@ -1290,6 +1290,7 @@
         "schema",
         "version",
         "command",
+        "sourceRoot",
         "exit",
         "observation",
         "graph",
@@ -1309,6 +1310,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "sourceRoot": {
+          "type": ["string", "null"],
+          "minLength": 1
         },
         "exit": {
           "$ref": "#/definitions/Exit"

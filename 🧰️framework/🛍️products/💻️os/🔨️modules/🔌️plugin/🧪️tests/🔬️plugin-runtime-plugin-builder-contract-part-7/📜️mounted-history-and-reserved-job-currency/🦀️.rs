@@ -6,7 +6,12 @@
         assert_eq!(<TestCommand as ::protocol::OpBinary>::TOOL_JOB_IDS, fixture["restartAuthority"]["generatedToolIds"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect::<Vec<_>>());
         assert_eq!(TestApp::<false>::bounded_first_step_tool_proofs().len() as u64, fixture["restartAuthority"]["defaultProofs"].as_u64().unwrap());
         assert_eq!(TestApp::<true>::bounded_first_step_tool_proofs().len() as u64, fixture["restartAuthority"]["retainedProofs"].as_u64().unwrap());
-        assert_ne!(ToolOwnerWitness::of::<TestApp<false>>(), ToolOwnerWitness::of::<TestApp<true>>());
+        let owner = ToolOwnerWitness::of::<TestApp<true>>();
+        assert_ne!(ToolOwnerWitness::of::<TestApp<false>>(), owner);
+        assert_eq!(owner.owner_type_name(), std::any::type_name::<TestApp<true>>());
+        let fixture_owner = ToolOwnerWitness::test_with_name(owner.owner_type_name());
+        assert_eq!(fixture_owner.owner_type_name(), owner.owner_type_name());
+        assert_ne!(fixture_owner, owner);
         assert_eq!(std::any::TypeId::of::<<TestRestartFactory<true, 2> as ArtifactOwnedToolJobFactory>::Owner>(), std::any::TypeId::of::<TestApp<true>>());
         assert_eq!(<TestRestartFactory<true, 2> as ArtifactOwnedToolJobFactory>::TOOL_IDS, &[fixture["restartAuthority"]["tool"].as_str().unwrap()]);
     }

@@ -1,0 +1,6 @@
+[
+  { "message": { "schema": "semio.native.bridge-handoff/v1", "generation": 1, "kind": "offer", "url": "ws://127.0.0.1:6300/bridge", "proof": "first" }, "accepted": true, "changed": true, "armed": true },
+  { "message": { "schema": "semio.native.bridge-handoff/v1", "generation": 2, "kind": "offer", "url": "ws://127.0.0.1:6301/bridge", "proof": "second" }, "accepted": true, "changed": true, "armed": true },
+  { "message": { "schema": "semio.native.bridge-handoff/v1", "generation": 1, "kind": "withdraw" }, "accepted": false, "changed": false, "armed": true },
+  { "message": { "schema": "semio.native.bridge-handoff/v1", "generation": 3, "kind": "withdraw" }, "accepted": true, "changed": true, "armed": false }
+]

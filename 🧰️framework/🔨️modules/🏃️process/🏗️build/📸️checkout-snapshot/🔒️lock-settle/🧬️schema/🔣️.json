@@ -77,6 +77,22 @@
         }
       }
     },
+    "ConcurrencyFixture": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "claimed", "grant", "requested", "scoped", "peak"],
+        "properties": {
+          "id": {"type": "string"},
+          "claimed": {"type": ["string", "null"]},
+          "grant": {"type": ["object", "null"], "additionalProperties": false, "required": ["id", "jobs", "cpu", "reservedMegabytes"], "properties": {"id": {"type": "string"}, "jobs": {"type": "integer"}, "cpu": {"type": "integer"}, "reservedMegabytes": {"type": "integer"}}},
+          "requested": {"type": ["integer", "null"]},
+          "scoped": {"type": "boolean"},
+          "peak": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
     "Concurrency": {
       "type": "integer",
       "minimum": 1,

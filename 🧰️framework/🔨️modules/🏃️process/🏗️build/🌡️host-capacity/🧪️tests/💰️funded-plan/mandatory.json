@@ -1,0 +1,23 @@
+[
+  {
+    "id": "e2e-16g",
+    "fixed": 1536,
+    "perJob": 6144,
+    "share": 6554,
+    "expectedMinimum": 7680
+  },
+  {
+    "id": "cargo-16g",
+    "fixed": 1536,
+    "perJob": 2048,
+    "share": 6554,
+    "expectedMinimum": 3584
+  },
+  {
+    "id": "impossible-4g",
+    "fixed": 1536,
+    "perJob": 6144,
+    "share": 1328,
+    "expectedMinimum": 7680
+  }
+]

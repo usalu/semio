@@ -43,6 +43,8 @@ pub trait ErasedMemberStoreOneItemPublication: Send {
     fn prepared_operation_count(&self, inverse: bool) -> Option<usize>;
     fn prepared_operation(&self, inverse: bool, index: usize) -> Option<&dyn std::any::Any>;
     fn prepared_operation_metadata(&self, index: usize) -> Option<&MutationMeta>;
+    /// 🪪️ Borrows the same actor selected for the outgoing envelope while the prepared edit is owned.
+    fn prepared_operation_envelope_actor(&self, index: usize) -> Option<&str>;
     fn prepared_operation_schema_parts(&self, index: usize) -> Option<(&str, &str)>;
     fn prepared_operation_wire_source(&self, inverse: bool, index: usize) -> Option<ArtifactPreparedOperationSource<'_>>;
     fn next_group_byte_demand(&self) -> usize;
@@ -52,7 +54,7 @@ pub trait ErasedMemberStoreOneItemPublication: Send {
     fn requires_receiving_close(&self)->bool;
     fn receiving_close_demand(&self,body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>;
     fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>;
-    fn close_receiving_native(&mut self,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>;
+    fn close_receiving_native(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>;
     fn receiving_preparation_refusal(&self) -> Option<&semio_framework_value::OriginalReceivingPrimary>;
     fn retry(&mut self) -> bool;
     fn acknowledge(&mut self) -> bool;
@@ -69,7 +71,12 @@ pub struct MemberStoreOneItemPublication<P, Mutation> {
     pub group_displaced: Option<ArtifactStoreDisplacedOwnerReservation>,
 }
 
-impl<P: Send + Sync + 'static, Mutation: Send + 'static> ErasedMemberStoreOneItemPublication for MemberStoreOneItemPublication<P, Mutation> {
+fn prepared_envelope_actor<Op>(edit: &Edit<Op>, index: usize) -> Option<&str> {
+    edit.forwards.get(index)?;
+    edit.mutation_meta.get(index)?.author_id.as_ref().map(|author| author.0.as_str()).or_else(|| edit.actor.as_deref())
+}
+
+impl<P: Send + Sync + 'static, Mutation: semio_os_spr::Mutation<P> + Send + 'static> ErasedMemberStoreOneItemPublication for MemberStoreOneItemPublication<P, Mutation> {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
         self
     }
@@ -90,6 +97,9 @@ impl<P: Send + Sync + 'static, Mutation: Send + 'static> ErasedMemberStoreOneIte
         if inverse { stage.edit.as_ref()?.inverse.get(index).map(|mutation| mutation as &dyn std::any::Any) } else { stage.edit.as_ref()?.forwards.get(index).map(|mutation| mutation as &dyn std::any::Any) }
     }
     fn prepared_operation_metadata(&self, index: usize) -> Option<&MutationMeta> { self.publication.stage.as_ref()?.edit.as_ref()?.mutation_meta.get(index) }
+    fn prepared_operation_envelope_actor(&self, index: usize) -> Option<&str> {
+        prepared_envelope_actor(self.publication.stage.as_ref()?.edit.as_ref()?, index)
+    }
     fn prepared_operation_schema_parts(&self, index: usize) -> Option<(&str, &str)> {
         if self.publication.close_started || self.publication.published || self.publication.fault.is_some() { return None; }
         let mutation = self.publication.stage.as_ref()?.edit.as_ref()?.forwards.get(index)?;
@@ -128,7 +138,7 @@ impl<P: Send + Sync + 'static, Mutation: Send + 'static> ErasedMemberStoreOneIte
         if self.publication.receiving_fault_effect.has_pending_recovery(){return self.publication.receiving_fault_effect.pending_recovery().map(NativeRecoveryLoan::Retirement)}
         self.publication.preparation.as_mut().and_then(|owner|owner.pending_receiving_recovery())
     }
-    fn close_receiving_native(&mut self,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
+    fn close_receiving_native(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
         if self.publication.preparation.as_mut().is_some_and(|owner|owner.has_pending_receiving_recovery()){return self.publication.preparation.as_mut().expect("checked original preparation").finish_receiving_recovery(body,control)}
         self.publication.close_receiving_fault_native(control,body,grant)
     }
@@ -393,7 +403,7 @@ pub struct ArtifactStoreBatchPublication<P, Mutation> {
 
 impl<P, Mutation> ArtifactStoreBatchPublication<P, Mutation> {
     /// 🧾️ Pays and settles the actual failure owner through the same original decoder.
-    pub fn close_receiving_fault_native(&mut self,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
+    pub fn close_receiving_fault_native(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>,body:usize,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
         if self.receiving_fault_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty{return control.finish_retirement_receiving(&mut self.receiving_fault_effect)}
         let demand=match self.receiving_fault_demands(body){Ok(demand)=>demand,Err(error)=>return semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}};
         let work=match self.receiving_fault_work(body){Ok(work)=>work,Err(error)=>return semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}};
@@ -846,6 +856,16 @@ mod stage_work_tests {
     use super::*;
     use semio_framework_value::{NativeEncodeControl, RetainedCloneGrant, ValueError};
     use semio_framework_value::native_encoding::{OriginalWorkAuthority, OriginalWorkRecipient, OriginalWorkQuote, OriginalWorkQuoteComplete, OriginalWorkPartialCheck, OriginalWorkPartialCheckComplete, OriginalSourceTurnIdentity};
+    #[test]
+    fn prepared_actor_matches_causal_wire_owner() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("actor-cases.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let meta = MutationMeta { mutation_id: None, dependencies: Vec::new(), base_version: 0, author_id: row["author"].as_str().map(|s| semio_os_spr::ActorId(s.into())), timestamp: HybridLogicalTimestamp::new(1, 0), undo_policy: protocol::UndoPolicy::ExactBaseOnly, payload_hash: None, semantic_kind: None, label: None, group_id: None, origin: Default::default(), transaction: None };
+            let edit = Edit { id: String::new(), actor: row["actor"].as_str().map(Into::into), line: None, forwards: vec![()], inverse: Vec::<()>::new().into(), mutation_meta: if row["metadata"] == false { Vec::new() } else { vec![meta] }, verb: None, sequence_number: 0, started_at: String::new(), finished_at: None };
+            assert_eq!(prepared_envelope_actor(&edit, row["index"].as_u64().unwrap() as usize), row["expected"].as_str());
+        }
+    }
+
     struct BoundedWork;
     impl OriginalWorkRecipient for BoundedWork {
         type Context<'turn,'source> = u64 where 'source:'turn;

@@ -1,5 +1,5 @@
 import {spawnSync} from "node:child_process";
-import {chmodSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,statSync,writeFileSync} from "node:fs";
+import {chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,renameSync,statSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {detachDiskImageV1,imageDetachRefusalTextV1} from "../../../../../🔨️modules/🏃️process/💿️image-detach/🟨️.mjs";
@@ -47,6 +47,8 @@ export function fixedImagesV1(root){
 export const mountedInV1=(table,mount)=>table.split("\n").some(line=>line.includes(" on "+mount+" ("));
 /** 🔒️ Whether a mount point is mounted read-only in `mount` output (`read-only` among the flags): the sign of a volume that macOS attached read-only after a dirty unmount. */
 export const readOnlyInV1=(table,mount)=>table.split("\n").some(line=>line.includes(" on "+mount+" (")&&/[(,]\s*read-only\s*[,)]/u.test(line));
+/** 🔒️ Whether a mounted volume has ownership enforcement disabled. */
+export const noOwnersInV1=(table,mount)=>table.split("\n").some(line=>line.includes(" on "+mount+" (")&&/[(,]\s*noowners\s*[,)]/u.test(line));
 /** 🛡️ Whether the image still is the image its record names (inode), so a foreign file is never mounted. */
 export function fixedImageRecordedV1(image,record){try{return String(statSync(image,{bigint:true}).ino)===String(JSON.parse(readFileSync(record,"utf8")).ino);}catch{return false;}}
 const run=(program,args,milliseconds,input)=>spawnSync(program,args,{encoding:"utf8",timeout:milliseconds,killSignal:"SIGKILL",...input===undefined?{}:{input}});
@@ -54,6 +56,8 @@ const detachRun=(program,args,input)=>{const ran=run(program,args,args[0]==="det
 const outcomeOf=result=>({ok:result.detached,message:result.detached?"":result.message||imageDetachRefusalTextV1(result.reason??"failed")});
 const system=()=>({
  mountTable:()=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8"});return ran.status===0?ran.stdout:"";},
+ mountSnapshot:()=>{const ran=spawnSync("/sbin/mount",[],{encoding:"utf8"});return ran.status===0?ran.stdout:null;},
+ imageInventory:()=>{const info=run(INFO,["info","-plist"],POLICY.infoTimeoutMilliseconds);if(info.status!==0)return null;const json=run(CONVERT,["-convert","json","-o","-","-"],POLICY.infoTimeoutMilliseconds,info.stdout);if(json.status!==0)return null;try{const images=JSON.parse(json.stdout).images;return Array.isArray(images)?images:null;}catch{return null;}},
  markers:ensureFixedImageMarkersV1,
  attach:(mount,image,fallback)=>{const ran=fallback?run(INFO,[...POLICY.fallbackArguments,mount,image],POLICY.attachTimeoutMilliseconds):run(PROGRAM,[...ARGUMENTS,mount,image],POLICY.attachTimeoutMilliseconds);return{ok:ran.status===0,timedOut:ran.error?.code==="ETIMEDOUT",message:String(ran.stderr||ran.stdout||ran.error?.message||"").trim().split("\n")[0]??""};},
  stale:image=>{
@@ -74,6 +78,23 @@ const system=()=>({
  wedged:()=>run(PROGRAM,[...POLICY.probeArguments],POLICY.probeMilliseconds).error?.code==="ETIMEDOUT",
  alive,sleep:pause
 });
+/** 🛡️ Preserves only the known empty service markers of the recorded bare mount. The caller must hold exclusive custody of the image for this operation. */
+export function quarantineFixedImageMarkersV1(row,ports){
+ try{
+  if(!lstatSync(row.image).isFile()||!lstatSync(row.mount).isDirectory())return false;
+  const imagePath=realpathSync(row.image),mountPath=realpathSync(row.mount),record=JSON.parse(readFileSync(row.record,"utf8")),image=lstatSync(imagePath,{bigint:true}),mount=lstatSync(mountPath,{bigint:true}),parent=lstatSync(join(mountPath,".."),{bigint:true});
+  if(!image.isFile()||String(image.ino)!==String(record.ino)||String(image.dev)!==String(record.dev)||!mount.isDirectory()||String(mount.ino)!==String(record.mountDirectory?.ino)||String(mount.dev)!==String(record.mountDirectory?.dev)||mount.dev!==parent.dev)return false;
+  const names=readdirSync(row.mount).sort();if(names.length!==2||names[0]!==".fseventsd"||names[1]!==".metadata_never_index")return false;
+  const events=join(row.mount,".fseventsd"),marker=join(row.mount,".metadata_never_index"),log=join(events,"no_log"),eventStat=lstatSync(events,{bigint:true}),markerStat=lstatSync(marker,{bigint:true}),logStat=lstatSync(log,{bigint:true});
+  if(!eventStat.isDirectory()||readdirSync(events).join("\n")!=="no_log"||!markerStat.isFile()||markerStat.nlink!==1n||markerStat.size!==0n||!logStat.isFile()||logStat.nlink!==1n||logStat.size!==0n)return false;
+  const table=ports.mountSnapshot(),inventory=ports.imageInventory();if(table===null||mountedInV1(table,mountPath)||!Array.isArray(inventory)||inventory.some(item=>item["image-path"]===imagePath))return false;
+  const stranded=mkdtempSync(join(row.mount,"..","m-stranded-"));
+  for(const name of names)renameSync(join(row.mount,name),join(stranded,name));
+  return true;
+ }catch{return false;}
+}
+/** 🔎️ Confirms that the recorded image is mounted at the recorded location with ownership enabled. */
+export function fixedImageOwnedV1(row,ports=system()){try{const image=realpathSync(row.image),mount=realpathSync(row.mount),facts=lstatSync(row.image,{bigint:true}),record=JSON.parse(readFileSync(row.record,"utf8")),table=ports.mountSnapshot(),inventory=ports.imageInventory();return facts.isFile()&&String(facts.dev)===String(record.dev)&&fixedImageRecordedV1(row.image,row.record)&&table!==null&&mountedInV1(table,mount)&&!noOwnersInV1(table,mount)&&!readOnlyInV1(table,mount)&&Array.isArray(inventory)&&inventory.some(item=>item["image-path"]===image&&(item["system-entities"]??[]).some(entity=>entity["mount-point"]===mount));}catch{return false;}}
 /** 🔌️ Attaches the detached fixed images of a worktree (all, or the named ones) the way the storage layer does (`diskutil image attach --nobrowse --mountOptions owners --mountPoint`); an attached image, a mount directory that holds files, or an image that is not the recorded one is left alone. A busy or hung attach (declared timeout per attempt) is retried with the declared back-off; before each retry the stale attachments of the same image whose owner process is dead are force-detached (a live owner is never touched), and an attach that finished late counts as attached. A failure ends with a typed `code` (`attach-timeout`, `attach-busy`, `attach-refused`). Every mounted image, attached now or already present, gets the declared markers (`ensureFixedImageMarkersV1`) so the event daemon and Spotlight stay off it. Idempotent and safe to run on every login. The ports replace the system in tests; `say` receives each retry and forced detach at once.
  * @see ./🧬️schema/🔣️.json */
 export function attachFixedImagesV1(root,options={}){
@@ -85,6 +106,7 @@ export function attachFixedImagesV1(root,options={}){
   if(only&&!only.includes(row.name))continue;
   const resolved=path=>{try{return realpathSync(path);}catch{return path;}},mount=resolved(join(real,".cache","b",row.name,"m")),image=resolved(join(real,".cache","b",row.name,"fixed.dmg"));
   if(mountedInV1(table,mount)){
+   if(noOwnersInV1(table,mount)){say(fill(TEXTS.noOwners,{name:row.name}));continue;}
    if(!readOnlyInV1(table,mount)||options.keepReadOnly===true){ports.markers(mount);result.present.push(row.name);continue;}
    say(fill(TEXTS.readOnly,{name:row.name}));
    const detached=ports.detach(mount,image);
@@ -93,14 +115,14 @@ export function attachFixedImagesV1(root,options={}){
    if(mountedInV1(table,mount)){result.failed.push({name:row.name,code:"attach-readonly",message:"the image stayed attached / das Abbild blieb angehängt"});continue;}
   }
   if(!fixedImageRecordedV1(row.image,row.record)){result.failed.push({name:row.name,code:"attach-refused",message:"the image is not the recorded one / das Abbild ist nicht das aufgezeichnete"});continue;}
-  try{if(readdirSync(row.mount).length){result.failed.push({name:row.name,code:"attach-refused",message:"the mount directory holds files / das Einhängeverzeichnis enthält Dateien"});continue;}}catch{}
+  try{if(readdirSync(row.mount).length&&!(options.quarantineMarkers===true&&quarantineFixedImageMarkersV1(row,ports))){result.failed.push({name:row.name,code:"attach-refused",message:"the mount directory holds files / das Einhängeverzeichnis enthält Dateien"});continue;}}catch{}
   let fallback=(wedged??=ports.wedged());
   const attachLoop=()=>{
    for(let attempt=0;;attempt++){
     const ran=ports.attach(mount,image,fallback);
-    if(ran.ok){table=ports.mountTable();if(mountedInV1(table,mount))ports.markers(mount);return true;}
+    if(ran.ok){table=ports.mountTable();if(mountedInV1(table,mount)&&!noOwnersInV1(table,mount))ports.markers(mount);return true;}
     table=ports.mountTable();
-    if(mountedInV1(table,mount)){ports.markers(mount);return true;}
+    if(mountedInV1(table,mount)){if(!noOwnersInV1(table,mount))ports.markers(mount);return true;}
     const code=fixedImageCodeV1(ran);
     if(code==="attach-timeout")fallback=true;
     if(!POLICY.retryableCodes.includes(code)||attempt+1>=POLICY.maximumAttempts){result.failed.push({name:row.name,code,message:ran.message});return false;}
@@ -114,6 +136,7 @@ export function attachFixedImagesV1(root,options={}){
    }
   };
   if(!attachLoop())continue;
+  if(noOwnersInV1(table,mount)){say(fill(TEXTS.noOwners,{name:row.name}));continue;}
   if(readOnlyInV1(table,mount)&&options.keepReadOnly!==true){
    say(fill(TEXTS.dirty,{name:row.name}));
    const detached=ports.detach(mount,image);
@@ -122,6 +145,7 @@ export function attachFixedImagesV1(root,options={}){
    if(!attachLoop())continue;
    if(readOnlyInV1(table,mount)){result.failed.push({name:row.name,code:"attach-readonly",message:"the volume is still read-only after the repair / das Volume ist nach der Reparatur weiterhin schreibgeschützt"});continue;}
   }
+  if(noOwnersInV1(table,mount)){say(fill(TEXTS.noOwners,{name:row.name}));continue;}
   result.attached.push(row.name);
  }
  return result;

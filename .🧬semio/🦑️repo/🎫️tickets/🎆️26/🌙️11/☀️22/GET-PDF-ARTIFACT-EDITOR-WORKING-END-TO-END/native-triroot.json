@@ -1,0 +1,8 @@
+[
+  {"id":"distinct-owned-roots","workspace":"workspace","code":"code","source":"source","requestedWorkspace":"workspace","requestedCode":"code","requestedSource":"source","retainedWorkspace":"workspace","digest":"a","requestedDigest":"a","accepted":true},
+  {"id":"wrong-workspace","workspace":"workspace","code":"code","source":"source","requestedWorkspace":"code","requestedCode":"code","requestedSource":"source","retainedWorkspace":"workspace","digest":"a","requestedDigest":"a","accepted":false},
+  {"id":"wrong-code","workspace":"workspace","code":"code","source":"source","requestedWorkspace":"workspace","requestedCode":"source","requestedSource":"source","retainedWorkspace":"workspace","digest":"a","requestedDigest":"a","accepted":false},
+  {"id":"wrong-source","workspace":"workspace","code":"code","source":"source","requestedWorkspace":"workspace","requestedCode":"code","requestedSource":"code","retainedWorkspace":"workspace","digest":"a","requestedDigest":"a","accepted":false},
+  {"id":"wrong-retained-owner","workspace":"workspace","code":"code","source":"source","requestedWorkspace":"workspace","requestedCode":"code","requestedSource":"source","retainedWorkspace":"source","digest":"a","requestedDigest":"a","accepted":false},
+  {"id":"wrong-digest","workspace":"workspace","code":"code","source":"source","requestedWorkspace":"workspace","requestedCode":"code","requestedSource":"source","retainedWorkspace":"workspace","digest":"a","requestedDigest":"b","accepted":false}
+]

@@ -300,6 +300,46 @@
    }
   },
   {
+   "command": "listing",
+   "expected": {
+    "ok": true,
+    "verb": "listing",
+    "args": []
+   }
+  },
+  {
+   "command": "sweep-lost",
+   "expected": {
+    "ok": true,
+    "verb": "sweep-lost",
+    "args": []
+   }
+  },
+  {
+   "command": "read",
+   "expected": {
+    "ok": true,
+    "verb": "read",
+    "args": []
+   }
+  },
+  {
+   "command": "read ../etc",
+   "expected": {
+    "ok": false,
+    "verb": "read",
+    "reason": "argument-invalid"
+   }
+  },
+  {
+   "command": "sweep-lost ../etc",
+   "expected": {
+    "ok": false,
+    "verb": "sweep-lost",
+    "reason": "argument-invalid"
+   }
+  },
+  {
    "command": "end-orphans 4242",
    "expected": {
     "ok": false,

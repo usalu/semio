@@ -4,7 +4,7 @@ import Ajv from "ajv";
 import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
 import schema from "../../🧬️schema/🔣️.json";
 import {readHostCapacityPolicyV1} from "../../🟦️.ts";
-import {formatHostCapacityV1} from "../../📏️decision/🟦️.ts";
+import {formatHostCapacityV1,softHostReasonV1} from "../../📏️decision/🟦️.ts";
 
 test("the shipped host capacity policy matches the closed Policy definition and names every required swap field",()=>{
  const ajv=new Ajv({strict:false,allErrors:true});ajv.addSchema({$id:"hc",definitions:schema.definitions});
@@ -29,4 +29,11 @@ test("the directory-only status uses sampled values in both languages and keeps 
  const reason=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/Reason"});
  expect(reason("files")).toBe(true);
  expect(reason("attaches")).toBe(false);
+});
+
+test("the shipped policy admits a normal host without an image-count policy",()=>{
+ const host={version:1 as const,atMs:1,platform:"darwin" as const,cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:10,openFilesMaximum:1000};
+ const validate=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/Host"});
+ expect(validate(host)).toBe(true);
+ expect(softHostReasonV1(readHostCapacityPolicyV1(buildPolicy.hostCapacity),host)).toBeUndefined();
 });

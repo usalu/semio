@@ -1,6 +1,52 @@
 mod cooperative_tests {
     use super::*;
 
+    #[test]
+    fn conditional_worker_pump_matches_shared_fixture() {
+        let fixture: serde_json::Value = serde_json::from_str(crate::text("🧪️tests/🧫️fixtures/⏱️conditional-worker-pump.json")).unwrap();
+        let pool = WorkerPool::new(WorkerPoolConfig::new(ProcessKind::HeadlessBatch, 1));
+        let delivered = Arc::new(Mutex::new(Vec::new()));
+        let mut reads = 0;
+        for turn in fixture["pumps"].as_array().unwrap() {
+            if turn["job"].is_string() {
+                let delivered = delivered.clone();
+                pool.submit(Lane::Interactive, Box::new(move || delivered.lock().unwrap().push("queued")));
+            }
+            if let Some(deadline) = turn["timer"].as_u64() {
+                let delivered = delivered.clone();
+                pool.timer().schedule_callback(deadline, Box::new(move || delivered.lock().unwrap().push("timer")));
+            }
+            let previous_reads = reads;
+            let now = turn["now"].as_u64();
+            let result = pool.pump_if_pending(|| { reads += 1; now });
+            assert_eq!(result.is_some(), reads != previous_reads && now.is_some());
+            assert_eq!(reads, turn["reads"].as_u64().unwrap());
+            assert_eq!(serde_json::to_value(&*delivered.lock().unwrap()).unwrap(), turn["delivered"]);
+        }
+    }
+
+    #[test]
+    fn cooperative_worker_turn_obeys_step_and_monotonic_limits() {
+        let cases: serde_json::Value = serde_json::from_str(crate::text("🧪️tests/🧫️fixtures/⏱️bounded-worker-pump.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let pool = WorkerPool::new(WorkerPoolConfig::new(ProcessKind::HeadlessBatch, 1));
+            let delivered = Arc::new(AtomicU32::new(0));
+            for _ in 0..case["queued"].as_u64().unwrap() {
+                let delivered = delivered.clone();
+                pool.submit(Lane::Interactive, Box::new(move || { delivered.fetch_add(1, Ordering::SeqCst); }));
+            }
+            let mut reads = 0;
+            let remaining = pool.pump_within(case["steps"].as_u64().unwrap() as usize, case["wallUs"].as_u64().unwrap(), || {
+                let value = case["clockUs"].as_array().unwrap()[reads].as_u64();
+                reads += 1;
+                value
+            });
+            assert_eq!(u64::from(delivered.load(Ordering::SeqCst)), case["delivered"].as_u64().unwrap());
+            assert_eq!(reads as u64, case["reads"].as_u64().unwrap());
+            assert_eq!(remaining, case["remaining"].as_bool().unwrap());
+        }
+    }
+
     struct DeferredWakeCount(std::sync::atomic::AtomicUsize);
 
     impl std::task::Wake for DeferredWakeCount {

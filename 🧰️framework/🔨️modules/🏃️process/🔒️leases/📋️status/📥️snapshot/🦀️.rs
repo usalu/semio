@@ -50,14 +50,23 @@ fn open(path: &Path) -> Option<File> {
     found.is_file().then_some(file)
 }
 
-fn document_bytes(path:&Path)->Option<Vec<u8>>{
+fn document_bytes_with_limit(path:&Path,maximum:usize)->Option<Vec<u8>>{
     let mut bytes=Vec::new();
-    open(path)?.take((MAX_DOCUMENT+1) as u64).read_to_end(&mut bytes).ok()?;
-    (bytes.len()<=MAX_DOCUMENT).then_some(bytes)
+    open(path)?.take(maximum.saturating_add(1) as u64).read_to_end(&mut bytes).ok()?;
+    (bytes.len()<=maximum).then_some(bytes)
+}
+
+fn document_bytes(path:&Path)->Option<Vec<u8>>{
+    document_bytes_with_limit(path,MAX_DOCUMENT)
 }
 
 pub fn document(path:&Path)->Option<Value>{
     serde_json::from_slice(&document_bytes(path)?).ok()
+}
+
+/// 📏 Reads one regular publication within the caller's stricter byte limit.
+pub fn bounded_document(path:&Path,maximum:usize)->Option<Value>{
+    serde_json::from_slice(&document_bytes_with_limit(path,maximum.min(MAX_DOCUMENT))?).ok()
 }
 
 pub fn agrees(bytes:&[u8],expected:&[u8],semantic:impl FnOnce(&Value)->bool)->bool{

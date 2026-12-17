@@ -50,7 +50,7 @@ TOLERANCE = 1e-3
 """🎚️ The comparison tolerance, matched to the Rust lane's: wide enough for `f32` coordinate storage,
 narrow enough that a genuinely wrong coordinate fails."""
 
-FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "🧫️fixtures", "🚪️io", "🧊️unit-cube")
+FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "🧫️fixtures", "🚪️io", "🧊️unit-cube")
 """🧊️ The committed geometry directory, shared with the Rust round-trip lane."""
 
 

@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "content": "",
+      "family": "Anta",
+      "x": 0,
+      "y": 0,
+      "size": 12,
+      "transform": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "content": "First\r\nSecond",
+      "family": "Kelly Slab",
+      "x": -24.25,
+      "y": 13.5,
+      "size": 16.5,
+      "transform": [
+        1,
+        0.25,
+        -0.5,
+        1,
+        12,
+        -7
+      ]
+    },
+    {
+      "content": "Maßstab 1:50",
+      "family": "Share Tech Mono",
+      "x": 2,
+      "y": -1,
+      "size": 9,
+      "transform": [
+        0,
+        1,
+        -1,
+        0,
+        4,
+        8
+      ]
+    },
+    {
+      "content": "🌡️",
+      "family": "Noto Emoji",
+      "x": 100,
+      "y": 40,
+      "size": 24,
+      "transform": [
+        2,
+        0,
+        0,
+        0.5,
+        -8,
+        3
+      ]
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::*;
 use pack::snapshot::ArtifactPack;
 

@@ -24,26 +24,47 @@ def case(name, accepted, path=(), value=None, locale=None):
 
 
 check = lambda name, *rest: ["rows", 0, "checks", name, *rest]
+baseline = steps("step-seed")
+pieces = ["step-seed#0", "step-seed#1"]
+seed_tree = [{"id": "stock", "parent": None}, {"id": "step-seed", "parent": "stock"}, *[{"id": piece, "parent": "step-seed"} for piece in pieces]]
+result_tree = [*seed_tree, {"id": "step-a", "parent": pieces[0]}, {"id": "step-b", "parent": pieces[1]}]
 concurrent_details = {
-    "Both start from an empty timeline": {"artifactId": "document", "locale": "de"},
-    "Both author at once": {"artifactId": "document", "verb": "addStep", "submittedGapMs": 12, "windowMs": scenario["concurrentWindowMs"]},
-    "Concurrent edits converge": {"artifactId": "document", "locale": "de", "before": [], "a": steps("step-a", "step-b"), "b": steps("step-a", "step-b")},
+    "Both share a split baseline": {"artifactId": "document", "locale": "de", "before": baseline, "pieces": pieces, "treeA": seed_tree, "treeB": seed_tree},
+    "Both author at once": {"artifactId": "document", "verb": "addStep", "pieces": pieces, "submittedGapMs": 12, "windowMs": scenario["concurrentWindowMs"]},
+    "Concurrent edits converge": {"artifactId": "document", "locale": "de", "before": baseline, "pieces": pieces, "a": steps("step-seed", "step-a", "step-b"), "b": steps("step-seed", "step-a", "step-b"), "treeA": result_tree, "treeB": result_tree},
     "Hub commits both edits": {"artifactId": "document", "hubHead": [4, 6]},
 }
 converge = lambda *rest: check("Concurrent edits converge", "detail", *rest)
+cross_names = ["A edits → B sees", "B edits → A sees", "B's undo withdraws only B's edit", "B's next undo leaves A's edit alone", "B's redo restores only B's edit", "A's undo under B's later edit keeps B's edit", "A's redo restores A's edit under B's", "the hub refuses another actor's crafted undo of A's edit, and nothing changes"]
+cross_sets = [["step-a"], ["step-a", "step-b"], ["step-a"], ["step-a"], ["step-a", "step-b"], ["step-b"], ["step-a", "step-b"], ["step-a", "step-b"]]
+cross_heads = [[4, 5], [5, 6], [6, 7], [7, 7], [7, 8], [8, 9], [9, 10], [10, 10]]
+cross_details = {}
+for index, (name, present, head) in enumerate(zip(cross_names, cross_sets, cross_heads)):
+    tree = [*seed_tree, *[edge for edge in result_tree if edge["id"] in present]]
+    detail = {"artifactId": "document", "seed": "step-seed", "aId": "step-a", "a": steps("step-seed", *present), "b": steps("step-seed", *present), "treeA": tree, "treeB": tree, "hubHead": head}
+    if index: detail["bId"] = "step-b"
+    if index < 2: detail["pieces"] = pieces
+    if index == 0: detail["verb"] = "addStep"
+    if index == 7: detail.update(aOperations=["operation-a"], hubAccepted=False, refusal="history.foreign-transition", persisted=False)
+    cross_details[name] = detail
+cross = lambda name, *rest: check(name, "detail", *rest)
 vectors = {
     "concurrent": {"report": report("concurrent", "de", concurrent_details), "cases": [
         case("exact concurrent convergence in German", True),
         case("German report judged as English", False, locale="en"),
         case("English browser locale in a German run", False, ["locale"], "en-US"),
         case("wrong journey", False, ["journey"], "reconnect"),
-        case("peers fold the steps in opposite order", False, converge("b"), steps("step-b", "step-a")),
-        case("only one concurrent step survived", False, converge("a"), steps("step-a")),
-        case("both peers lost the second step", False, converge("a"), steps("step-a")) | {"also": [{"path": converge("b"), "value": steps("step-a")}]},
-        case("one edit overwrote the other under one id", False, converge("a"), steps("step-a", "step-a")),
+        case("peers fold the steps in opposite order", False, converge("b"), steps("step-seed", "step-b", "step-a")),
+        case("only one concurrent step survived", False, converge("a"), steps("step-seed", "step-a")),
+        case("both peers lost the second step", False, converge("a"), steps("step-seed", "step-a")) | {"also": [{"path": converge("b"), "value": steps("step-a")}]},
+        case("one edit overwrote the other under one id", False, converge("a"), steps("step-seed", "step-a", "step-a")),
         case("a drill instead of a cut", False, converge("a", 1, "kind"), "Drill"),
         case("steps are not indexed in order", False, converge("a", 1, "index"), 5),
-        case("the starting timeline was not empty", False, converge("before"), steps("step-seed")),
+        case("the split baseline is missing", False, converge("before"), []),
+        case("a split output is absent on both peers", False, check("Both share a split baseline", "detail", "treeA"), seed_tree[:-1]) | {"also": [{"path": check("Both share a split baseline", "detail", "treeB"), "value": seed_tree[:-1]}]},
+        case("the baseline differs between peers", False, check("Both share a split baseline", "detail", "treeB"), seed_tree[:-1]),
+        case("both authors target the same piece", False, check("Both author at once", "detail", "pieces"), [pieces[0], pieces[0]]),
+        case("a concurrent step is attached to the wrong piece", False, converge("treeB", 5, "parent"), pieces[0]),
         case("convergence concerns another locale", False, converge("locale"), "en"),
         case("the authors submitted outside the window", False, check("Both author at once", "detail", "submittedGapMs"), scenario["concurrentWindowMs"] + 1),
         case("the window was widened", False, check("Both author at once", "detail", "windowMs"), 60000),
@@ -56,12 +77,22 @@ vectors = {
         case("a required check is absent", False, check("Hub commits both edits"), None),
         case("browser fault on peer B", False, ["rows", 0, "faults", "B"], ["TypeError"]),
     ]},
-    "crossUndo": {"report": report("cross-undo", "en", {}), "cases": [
+    "crossUndo": {"report": report("cross-undo", "en", cross_details), "cases": [
         case("every cross-undo check passed in English", True),
         case("every cross-undo check passed in German", True, ["locale"], "de-DE", "de"),
         case("the crafted undo was not refused", False, check("the hub refuses another actor's crafted undo of A's edit, and nothing changes", "pass"), False),
         case("B's redo check is absent", False, check("B's redo restores only B's edit"), None),
         case("browser fault on peer A", False, ["rows", 0, "faults", "A"], ["pageerror"]),
+        case("foreign transition accepted", False, cross(cross_names[7], "hubAccepted"), True),
+        case("foreign transition persisted", False, cross(cross_names[7], "persisted"), True),
+        case("foreign transition refused for wrong reason", False, cross(cross_names[7], "refusal"), "not-authorized"),
+        case("foreign transition advanced head", False, cross(cross_names[7], "hubHead"), [10, 11]),
+        case("foreign transition has no A operation", False, cross(cross_names[7], "aOperations"), []),
+        case("A undo lost B", False, cross(cross_names[5], "a"), steps("step-seed", "step-a")),
+        case("B cut targets wrong output", False, cross(cross_names[1], "treeB", 5, "parent"), pieces[0]),
+        case("peer B misses B redo", False, cross(cross_names[4], "b"), steps("step-seed", "step-a")),
+        case("baseline disappears", False, cross(cross_names[3], "a"), steps("step-a")),
+        case("undo head did not advance", False, cross(cross_names[2], "hubHead"), [6, 6]),
     ]},
 }
 (T / "process-two-peer-receipts.json").write_text(json.dumps(vectors, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

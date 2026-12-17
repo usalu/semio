@@ -257,6 +257,18 @@ pub trait PluginApp: Send + 'static {
     fn take_typed_operation_result_page(&mut self, receiver: u32, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(Option<TypedOperationResultPage>,RetainedCloneProgress),Fault>;
     /// 📨️ ACKs one exact receiver/operation/generation/sequence/attempt token.
     fn acknowledge_typed_operation_result(&mut self, token: TypedOperationResultToken) -> Result<bool, Fault>;
+    /// 📨️ Retains the exact witness acknowledgement under its original Source.
+    fn enqueue_witness_ack_request(&mut self,token:TypedOperationResultToken,birth:u64,request_id:u64,cx:&mut StepContext<'_>)->Result<Option<bool>,OriginalTurnFailure>;
+    /// 👁️ Reads the matching retained witness acknowledgement.
+    fn witness_ack_receipt_settled(&mut self,token:TypedOperationResultToken,birth:u64,request_id:u64)->Option<bool>;
+    /// 📥️ Retains the matching witness release request.
+    fn enqueue_witness_ack_release(&mut self,token:TypedOperationResultToken,birth:u64,request_id:u64,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>;
+    /// 🛑️ Admits abandonment of the original witness.
+    fn request_witness_abandon(&mut self,receiver:u32,operation:u64,generation:u64,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>;
+    /// 🏁️ Reads the matching witness abandonment receipt.
+    fn witness_abandon_ready(&mut self,receiver:u32,operation:u64,generation:u64)->Option<bool>;
+    /// ✅️ Retires the matching witness abandonment receipt.
+    fn acknowledge_witness_abandon(&mut self,receiver:u32,operation:u64,generation:u64,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>;
     /// 📤️ Drains one effect already accepted by the typed-operation host receiver.
     fn take_typed_operation_effect(&mut self) -> Option<Effect>;
     /// 📪️ Borrows the exact pending file-open effect until the picker adopts its source.
@@ -518,6 +530,8 @@ pub trait PluginApp: Send + 'static {
     fn document_identity(&self) -> Option<String> {
         None
     }
+    /// 🪪️ Returns the owned document replacement generation; unsupported apps return none.
+    fn document_incarnation(&self) -> Option<u64> { None }
     /// 🪪️ Reads the canonical document revision used by native media capture.
     fn document_base_revision(&self) -> Result<u64, Fault> {
         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "canonical document revision is unavailable for this app"))

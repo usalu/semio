@@ -335,7 +335,7 @@ impl<P: Send + Sync + 'static, M: Send + 'static> ArtifactStoreOneItemSealer<P, 
         let mut wide=true;
         let (ran,work_demand)=loop{
         let work_demand=match self.native.as_ref(){Some(owner)if !owner.terminal_is_empty()&&!owner.ready()=>owner.next_work_demand_for(retained,wide)?,_=>1};
-        let quoted=match self.native.as_ref(){Some(owner)=>owner.widened_demand(demand,retained,wide),None=>demand};
+        let quoted=demand;
         let ran=receiving.with_allocated_effect_reported(quoted,work_demand,|_,effect|{
             let result=(||->Result<RetainedCloneProgress,ValueError>{
                 if let Some(owner)=self.native.as_mut(){

@@ -1,0 +1,5 @@
+# Cold Rust after loss settlement
+
+At the bounded sample the new loss fact, old mounted record and parked placeholder remained present. Canonical `r` was a new mounted image: its mount device was 16777243, backing inode 398720441, and its receipt declared filesystem bytes 20,400,046,080 and maximum physical bytes 20,401,094,656. These facts identify the current envelope; they do not prove an original lane or prior work survived.
+
+The exact cold owner exited 75 after repeated missing `withPreparedRetainedComponentClaimV1` export errors. Its unit trace was empty and its log contained no compiler-image, product-claim or Cargo artifact marker, so no Rust compilation is evidenced. This does not exclude every possible earlier read. The installed mesh emergency partition list now contains Products, Nx and diagnostics but not Rust, removing the previously identified canonical Rust emergency candidate from that installed policy; it does not prove that every other cleanup path is impossible. No owner or storage state was changed in this audit.

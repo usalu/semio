@@ -28,7 +28,7 @@ pub use serde_json;
 
 /// 🏗️ Explicit re-export: the executor serves the schema its sibling crate builds, so a client reaches the schema,
 /// its builder and its inventory through this crate.
-pub use semio_framework_repo_graphql_schema::{build_schema, schema_inventory, Schema};
+pub use semio_framework_repo_graphql_schema::{blocker_selection, build_schema, schema_inventory, Schema};
 
 //#region 🔖️Children
 

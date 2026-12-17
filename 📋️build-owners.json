@@ -7146,9 +7146,27 @@
       "packages": []
     },
     {
+      "name": "@semio-tech/repo-blockers-rs",
+      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
+      "name": "@semio-tech/repo-blockers-ts",
+      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/📦️packages/🟦️typescript",
+      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/📦️packages/🟦️typescript/📋️project.json",
+      "packages": []
+    },
+    {
       "name": "@semio-tech/repo-cache-gc-idle-rs",
       "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
+      "name": "@semio-tech/repo-cache-gc-in-use-rs",
+      "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🔒️in-use/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🔒️in-use/📦️packages/🦀️rust/📋️project.json",
       "packages": []
     },
     {
@@ -9784,12 +9802,6 @@
       "packages": []
     },
     {
-      "name": "@semio-tech/value-native-decoding-retirement-rs",
-      "root": "🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/📦️packages/🦀️rust",
-      "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/📦️packages/🦀️rust/📋️project.json",
-      "packages": []
-    },
-    {
       "name": "@semio-tech/value-native-decoding-rs",
       "root": "🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust/📋️project.json",
@@ -11313,6 +11325,12 @@
       "name": "semio-framework-segmented-download-contract",
       "root": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📤️segmented-download/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📤️segmented-download/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-framework-value-native-decoding-retirement",
+      "root": "🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -14926,6 +14944,12 @@
       "packages": []
     },
     {
+      "name": "semio-renderer-wgpu-raster-decode",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🪣️pending-raster/🖼️decode/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🪣️pending-raster/🖼️decode/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-renderer-wgpu-render-snapshot",
       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📸️render-snapshot/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📸️render-snapshot/📦️packages/🦀️rust/Cargo.toml",
@@ -15904,6 +15928,18 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-procedural-2d-store-preparation",
+      "root": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-procedural-2d-store-preparation",
+      "root": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-procedural-3d-graph-ports",
       "root": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔌️graph-ports/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔌️graph-ports/📦️packages/🦀️rust/Cargo.toml",
@@ -16393,6 +16429,12 @@
       "name": "semio-s-artifact-stdio-semio-drawing-png-export",
       "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📷️png/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📷️png/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-stdio-semio-drawing-svg-export",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -34909,6 +34951,12 @@
       "name": "semio-trinity-mutation-bridge",
       "root": "✏️s/🔌️plugins/🔱️trinity/🏭️bridge",
       "manifest": "✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-ui-wgpu-raster-index",
+      "root": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚚️resource/📄️raster-sources/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚚️resource/📄️raster-sources/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {

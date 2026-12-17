@@ -1,0 +1,17 @@
+[
+  {
+    "name": "healthy",
+    "pressureBytes": 0,
+    "dedupe": true
+  },
+  {
+    "name": "one-byte-short",
+    "pressureBytes": 1,
+    "dedupe": false
+  },
+  {
+    "name": "critical",
+    "pressureBytes": 5000000000,
+    "dedupe": false
+  }
+]

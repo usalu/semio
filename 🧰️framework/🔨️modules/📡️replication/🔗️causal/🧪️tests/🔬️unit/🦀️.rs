@@ -1,6 +1,9 @@
 use super::*;
 use crate::binary::*;
 
+#[path = "🦀️actor-precedence.rs"]
+mod actor_precedence;
+
 #[path = "fixture.rs"]
 mod fixture;
 use fixture::*;

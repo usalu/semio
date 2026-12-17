@@ -1,0 +1,4 @@
+[
+  {"args":["--crate-name","fixture"],"environment":[["CARGO_CFG_TEST","1"]],"platform":"darwin/arm64","expected":{"args":["--crate-name","fixture"],"environment":[["CARGO_CFG_TEST","1"]],"platform":"darwin/arm64"}},
+  {"args":[],"environment":[],"platform":null,"expected":{"args":[],"environment":[]}}
+]

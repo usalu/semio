@@ -1,0 +1,7 @@
+[
+  {"sameRoot":true,"capacityDelta":0,"workspaceDelta":0,"chargeLimit":false,"allowed":true},
+  {"sameRoot":false,"capacityDelta":0,"workspaceDelta":0,"chargeLimit":false,"allowed":false},
+  {"sameRoot":true,"capacityDelta":-1,"workspaceDelta":0,"chargeLimit":false,"allowed":false},
+  {"sameRoot":true,"capacityDelta":0,"workspaceDelta":1,"chargeLimit":false,"allowed":false},
+  {"sameRoot":true,"capacityDelta":0,"workspaceDelta":0,"chargeLimit":true,"allowed":false}
+]

@@ -10,11 +10,13 @@ import cases from "./copy-cancellation.json" with {type:"json"};
 test.each(cases)("$name",async row=>{
  const scratch=await mkdtemp(join(process.env.SEMIO_CHECKOUT_TEST_SCRATCH??tmpdir(),"cc-")),workspace=join(scratch,"w"),stop=new AbortController(),reason=Error(row.name);
  const db=new Database(":memory:");
+ let ownedBase:string|undefined;
  try{
   await mkdir(workspace);await writeFile(join(workspace,row.entry),row.content);
   const environment={SEMIO_LAND_CACHE:scratch,SEMIO_LANGUAGE:"en"};
   const base=checkoutSnapshotBaseV1(workspace,environment);
-  expect(base.startsWith(scratch)).toBe(true);
+  expect(existsSync(base)).toBe(false);
+  ownedBase=base;
   const milestones:string[]=[];
   const check=stop.signal.throwIfAborted.bind(stop.signal);
   stop.signal.throwIfAborted=()=>{
@@ -33,5 +35,5 @@ test.each(cases)("$name",async row=>{
    'remaining',json((select json_group_array(name) from (select json_extract(value,'$.name') as name from json_each(?) where json_extract(value,'$.directory')=1 order by name)))) as result`).get(JSON.stringify(milestones),
    JSON.stringify(directories.map(entry=>({name:entry.name,directory:entry.isDirectory()})))) as {result:string};
   expect(JSON.parse(independent.result)).toEqual(row.expected);
- }finally{db.close();await rm(scratch,{recursive:true,force:true});}
+ }finally{db.close();if(ownedBase)await rm(ownedBase,{recursive:true,force:true});await rm(scratch,{recursive:true,force:true});}
 });

@@ -177,10 +177,30 @@ fn node_channel(reference: &str) -> (&str, &str) {
     reference.split_once('@').expect("a handle reference is node@channel")
 }
 
+fn settle_baseline(host: &mut FlowHost) {
+    for _ in 0..1_000_000 {
+        if host.baseline_publication_terminal_is_empty() { return; }
+        let demand = host.next_baseline_publication_demands(64).expect("baseline demand");
+        let grant = semio_framework_job::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 64.max(demand.copy_bytes), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+        semio_framework_artifact_flow_flow::retained::cold_effect(grant, |effect| host.baseline_publication_step(effect)).expect("baseline grant admitted").expect("baseline publication advances");
+    }
+    panic!("baseline publication stalled");
+}
+
 /// 🤝️ Publishes converged handle claims through the supplied session authority.
 fn converge_session(session: &mut FlowEvalSession, host: &mut FlowHost) {
     while session.tick_cold(host, None) {}
-    geometry_session().retain_geometry_handles(&[]);
+    fn collect(value: &serde_json::Value, handles: &mut Vec<String>) {
+        if let Some(handle) = value.get("handle").and_then(serde_json::Value::as_str) { handles.push(handle.to_string()); }
+        match value {
+            serde_json::Value::Object(entries) => for entry in entries.values() { collect(entry, handles); },
+            serde_json::Value::Array(entries) => for entry in entries { collect(entry, handles); },
+            _ => {},
+        }
+    }
+    let mut handles = Vec::new();
+    collect(&serde_json::from_str(session.eval_json()).expect("evaluation json"), &mut handles);
+    geometry_session().retain_geometry_handles(&handles);
 }
 
 //#endregion 🧩️Harness
@@ -195,6 +215,7 @@ fn an_edit_dirties_its_own_branch_and_leaves_every_other_node_to_free_ride() {
     for row in &fixture.edits {
         let mut before = hex_column_host();
         let baseline_eval = before.evaluate().expect("the hex column evaluates");
+        settle_baseline(&mut before);
         let (snapshot, channels) = before.eval_baseline();
         let generation = before.eval_baseline_registry_generation();
 
@@ -234,6 +255,7 @@ fn a_burst_of_values_costs_one_dirty_branch_per_value_and_never_a_growing_one() 
     let burst = &fixture.burst;
     let mut previous = hex_column_host();
     previous.evaluate().expect("the hex column evaluates");
+    settle_baseline(&mut previous);
     for value in &burst.values {
         let (snapshot, channels) = previous.eval_baseline();
         let generation = previous.eval_baseline_registry_generation();
@@ -244,6 +266,7 @@ fn a_burst_of_values_costs_one_dirty_branch_per_value_and_never_a_growing_one() 
         println!("[STATS] burst {} = {value} dirty={dirty:?}", burst.widget);
         assert_eq!(dirty, burst.dirty_per_value, "every value of a burst dirties the same branch");
         next.evaluate().expect("the edited hex column evaluates");
+        settle_baseline(&mut next);
         retire_host(previous);
         previous = next;
     }
@@ -262,6 +285,7 @@ fn only_a_changed_handle_is_owed_a_tessellate_round_trip() {
     let row = fixture.edits.iter().find(|row| row.widget == "height").expect("the fixture states the height edit");
     let mut before = hex_column_host();
     let baseline_eval = before.evaluate().expect("the hex column evaluates");
+    settle_baseline(&mut before);
     let (snapshot, channels) = before.eval_baseline();
     let generation = before.eval_baseline_registry_generation();
 
@@ -426,4 +450,35 @@ pub(crate) fn geometry_owner() -> &'static semio_s_plugin_flow_brep::geometry_in
 fn geometry_session() -> &'static semio_s_spatial_kernel_semio_session::Session {
     static SESSION: std::sync::OnceLock<semio_s_spatial_kernel_semio_session::Session> = std::sync::OnceLock::new();
     SESSION.get_or_init(semio_s_spatial_kernel_semio_session::Session::new)
+}
+
+/// 🧱️ Builder transitions retire the authored column snapshot on success, refusal and abandonment.
+#[test]
+fn builder_retires_hex_column_snapshot() {
+    use semio_plugin::ArtifactBuilder;
+    use semio_s_artifact_procedural_3d_io::Generation3dBuilder;
+    use semio_s_artifact_procedural_3d_model::diff::{Generation3dDiff, Generation3dWidgetsDelta, Generation3dWidgetRemoval};
+    let source = || parse_dsl(HEX_COLUMN_DSL).expect("authored column parses");
+    let builder = Generation3dBuilder::from_snapshot(source());
+    let (builder, outcome) = builder.mutate(semio_s_artifact_procedural_3d_mut_widgets::change_slider_value("height", 7.0));
+    let (diff, _) = outcome.into_parts();
+    diff.retire_cold();
+    let snapshot = builder.build().expect("build changed column");
+    assert!(snapshot.host_snapshot.widgets.iter().any(|widget| matches!(widget, semio_framework_artifact_flow_flow::Widget::InputSlider { id, value, .. } if id == "height" && *value == 7.0)));
+    snapshot.retire_cold();
+    let builder = Generation3dBuilder::from_snapshot(source()).absorb(Default::default()).expect("empty diff applies");
+    drop(builder);
+    let invalid = Generation3dDiff { widgets: Some(Generation3dWidgetsDelta { removed: vec![Generation3dWidgetRemoval { id: "missing".into(), index: 0 }], ..Default::default() }), ..Default::default() };
+    assert!(Generation3dBuilder::from_snapshot(source()).absorb(invalid).is_err());
+    drop(Generation3dBuilder::from_snapshot(source()));
+}
+
+/// 🧾️ Multiple authored column inputs retire the displaced analyzer snapshot.
+#[test]
+fn analyzer_retires_previous_hex_column_source() {
+    use semio_plugin::{ArtifactAnalyzer, io::AnalyzeSource};
+    let analysis = semio_s_artifact_procedural_3d_io::Generation3dAnalyzer::analyze(&[AnalyzeSource::Text(HEX_COLUMN_DSL), AnalyzeSource::Text(HEX_COLUMN_DSL)]);
+    let snapshot = analysis.parts.snapshot.expect("column analysis");
+    assert!(!snapshot.host_snapshot.widgets.is_empty());
+    snapshot.retire_cold();
 }

@@ -36,7 +36,14 @@ function removeDirectory(root:string,target:string):"done"|"skipped"{
 /** 🧲️ Executes plain file effects inside the target's own root and delegates kernel-authority effects. */
 export function createNativeBootFsPortV1(input:Readonly<{clock:NativeBootClockV1;targets:readonly NativeBootTargetV1[];effects:NativeBootEffectsV1;close?:()=>Promise<void>}>):NativeBootPortV1&{close():Promise<void>}{
  const roots=new Map<string,string>();
- for(const target of input.targets)roots.set(target.scope,"root"in target?target.root:"directory"in target?target.directory:dirname(target.final));
+ for(const target of input.targets){
+  switch(target.kind){
+   case "publication":case "server":roots.set(target.scope,target.root);break;
+   case "lease-catalog":case "swap":roots.set(target.scope,target.directory);break;
+   case "record":roots.set(target.scope,dirname(target.final));break;
+   default:throw Error("Unsupported Native boot recovery target kind: "+String((target as {kind?:unknown}).kind).slice(0,32));
+  }
+ }
  const observe=(targets:readonly NativeBootTargetV1[])=>observeNativeBootTargetsV1(input.clock,targets);
  return Object.freeze({
   observe:():Promise<NativeBootObservationV1>=>observe(input.targets),

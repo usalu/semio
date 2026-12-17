@@ -5,7 +5,10 @@
   "required": [
     "stock",
     "cases",
-    "maximumComparedBytesPerTurn"
+    "maximumComparedBytesPerTurn",
+    "metadata",
+    "visits",
+    "forbidden"
   ],
   "properties": {
     "stock": {
@@ -24,12 +27,19 @@
         {
           "key": "alpha",
           "kind": "field",
-          "field": 0
+          "field": 0,
+          "turns": 141
         },
         {
           "key": "beta",
           "kind": "field",
           "field": 1
+        },
+        {
+          "key": "alpha",
+          "kind": "field",
+          "field": 0,
+          "starvedAck": true
         },
         {
           "key": "dup",
@@ -70,11 +80,109 @@
           "ordinal": 7,
           "kind": "field",
           "field": 3
+        },
+        {
+          "key": "alpha",
+          "kind": "refused",
+          "field": null,
+          "message": "original key refusal"
+        },
+        {
+          "key": "alpha",
+          "kind": "cut",
+          "field": null,
+          "turns": 141
         }
       ]
     },
     "maximumComparedBytesPerTurn": {
       "const": 64
+    },
+    "metadata": {
+      "const": {
+        "items": 3,
+        "work": 3,
+        "interruptQuotes": [
+          3,
+          4
+        ]
+      }
+    },
+    "visits": {
+      "type": "object",
+      "required": [
+        "matched",
+        "refused",
+        "cut"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "matched": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "refused": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "cut": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "forbidden": {
+      "type": "object",
+      "required": [
+        "matched",
+        "refused",
+        "cut"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "matched": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "refused": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "cut": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     }
   }
 }

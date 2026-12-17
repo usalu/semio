@@ -1,0 +1,6 @@
+[
+  {"id":"unrelated-shared-schema", "sameKind":false, "aliasClaim":true, "canonicalClaim":false, "conflict":false},
+  {"id":"exact-hosted-alias", "sameKind":true, "aliasClaim":true, "canonicalClaim":false, "conflict":true},
+  {"id":"unclaimed-hosted-alias", "sameKind":true, "aliasClaim":false, "canonicalClaim":false, "conflict":false},
+  {"id":"missing-canonical-publisher", "sameKind":false, "aliasClaim":true, "canonicalClaim":true, "conflict":true}
+]

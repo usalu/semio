@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "store": "available",
+      "saved": false,
+      "strings": {
+        "en": "Worker ready · attempt 2",
+        "de": "Arbeitsstation bereit · Versuch 2"
+      }
+    },
+    {
+      "store": "saved_refreshing",
+      "saved": true,
+      "strings": {
+        "en": "Last observed worker ready · attempt 2",
+        "de": "Arbeitsstation zuletzt bereit · Versuch 2"
+      }
+    },
+    {
+      "store": "saved_unavailable",
+      "saved": true,
+      "strings": {
+        "en": "Last observed worker ready · attempt 2",
+        "de": "Arbeitsstation zuletzt bereit · Versuch 2"
+      }
+    },
+    {
+      "store": "partial",
+      "saved": false,
+      "strings": {
+        "en": "Worker ready · attempt 2",
+        "de": "Arbeitsstation bereit · Versuch 2"
+      }
+    }
+  ]
+}

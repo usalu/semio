@@ -1,0 +1,3 @@
+# Runtime Wire Document Witness Build Recovery
+
+The wire-limits crate exposed an unused `GuestDocumentWitness::into_expected` projection to `semio_framework::kernel::ExpectedDocumentWitness`, which is not re-exported by that facade. The underlying kernel type has only version, lifetime and incarnation, whereas the stale projection also tried to set generation. No call sites of the projection were found. Removing it preserves the real generation-bearing guest observation and its equality admission checks without creating a lossy or duplicate witness. Rustfmt parsed the edited source; the integrated build is the compile gate.

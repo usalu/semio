@@ -5,6 +5,7 @@ import { type PanelTabNode, singleTreeLeaf, staticTreePanelDefinition } from "@s
 import { shellLabel, shellTabIcon } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { panelAnchorForGroup, panelTabDefinitionToNode, integrateAppSettingsPanelTabsIntoFrameworkBranch, partitionFrameworkHistoryPanelTab } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { flattenPanelTabNodes } from "../../🧱️built-node-stores/🟦️.ts";
+import type { UiInterpreterContext } from "../../../🗣️Interpreter/🧷️interpreter-context/🟦️.ts";
 import type { buildScopeState } from "../🔶️scope/🟦️.tsx";
 import type { useDocumentTransferRefState } from "../🔸️document-transfer-ref/🟦️.tsx";
 
@@ -22,20 +23,20 @@ export function fallbackArtifactPanelTab(): PanelTabNode {
 }
 
 /** 🟡 Builds workbenchLeftTabs, detailsRightTabs, appTabsForBottomAnchor, displayBottomLeftTabs of useDocumentTransferAndTabs. */
-export function useWorkbenchLeftTabsState({ session, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, uiTerminology, uiLocale, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, hostMode, hostAppId, treeWindowGeneration, frameworkSettingsTab }: Pick<ReturnType<typeof buildScopeState>, "session" | "focusedApp" | "focusedPanelBodyStores" | "onAction" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "treeWindowHost" | "panelTreeConfigCacheRef" | "hostMode" | "hostAppId" | "treeWindowGeneration" | "frameworkSettingsTab"> & Pick<ReturnType<typeof useDocumentTransferRefState>, "focusedBrowserActorPanels">) {
+export function useWorkbenchLeftTabsState({ session, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, uiTerminology, uiLocale, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, currentLocalDocumentOwner, onIntent, hostMode, hostAppId, treeWindowGeneration, frameworkSettingsTab }: Pick<ReturnType<typeof buildScopeState>, "session" | "focusedApp" | "focusedPanelBodyStores" | "onAction" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "treeWindowHost" | "panelTreeConfigCacheRef" | "hostMode" | "hostAppId" | "treeWindowGeneration" | "frameworkSettingsTab"> & Pick<ReturnType<typeof useDocumentTransferRefState>, "focusedBrowserActorPanels" | "currentLocalDocumentOwner"> & {readonly onIntent: UiInterpreterContext["onIntent"]}) {
   const workbenchLeftTabs = useMemo((): PanelTabNode[] => {
     if (!session || !focusedApp) return [];
-    const pluginLeftTabs = focusedApp.panelTabs.filter((tab) => panelAnchorForGroup(tab.group) === "top-left").map((tab, order) => panelTabDefinitionToNode(tab, tab.group, focusedPanelBodyStores, onAction, order, appLabelsOverlay, uiTerminology, uiLocale, treeWindowHost, panelTreeConfigCacheRef.current, focusedBrowserActorPanels));
+    const pluginLeftTabs = focusedApp.panelTabs.filter((tab) => panelAnchorForGroup(tab.group) === "top-left").map((tab, order) => panelTabDefinitionToNode(tab, tab.group, focusedPanelBodyStores, onAction, order, appLabelsOverlay, uiTerminology, uiLocale, treeWindowHost, panelTreeConfigCacheRef.current, focusedBrowserActorPanels, currentLocalDocumentOwner, onIntent));
     if (hostMode && focusedApp.id === hostAppId && pluginLeftTabs.length > 0) return pluginLeftTabs;
     const hasPluginArtifactTab = flattenPanelTabNodes(pluginLeftTabs).some((tab) => tab.id === FRAMEWORK_PANEL_TAB_ARTIFACT_ID);
     if (hasPluginArtifactTab) return pluginLeftTabs;
     return [fallbackArtifactPanelTab(), ...pluginLeftTabs];
-  }, [appLabelsOverlay, focusedBrowserActorPanels, onAction, focusedPanelBodyStores, session, focusedApp, hostMode, uiLocale, uiTerminology, hostAppId, treeWindowHost, treeWindowGeneration]);
+  }, [appLabelsOverlay, focusedBrowserActorPanels, currentLocalDocumentOwner, onIntent, onAction, focusedPanelBodyStores, session, focusedApp, hostMode, uiLocale, uiTerminology, hostAppId, treeWindowHost, treeWindowGeneration]);
 
   const detailsRightTabs = useMemo((): PanelTabNode[] => {
     if (!session || !focusedApp) return [];
-    return focusedApp.panelTabs.filter((tab) => panelAnchorForGroup(tab.group) === "top-right").map((tab, order) => panelTabDefinitionToNode(tab, tab.group, focusedPanelBodyStores, onAction, order, appLabelsOverlay, uiTerminology, uiLocale, treeWindowHost, panelTreeConfigCacheRef.current, focusedBrowserActorPanels));
-  }, [appLabelsOverlay, focusedBrowserActorPanels, onAction, focusedPanelBodyStores, session, focusedApp, uiTerminology, uiLocale, treeWindowHost, treeWindowGeneration]);
+    return focusedApp.panelTabs.filter((tab) => panelAnchorForGroup(tab.group) === "top-right").map((tab, order) => panelTabDefinitionToNode(tab, tab.group, focusedPanelBodyStores, onAction, order, appLabelsOverlay, uiTerminology, uiLocale, treeWindowHost, panelTreeConfigCacheRef.current, focusedBrowserActorPanels, currentLocalDocumentOwner, onIntent));
+  }, [appLabelsOverlay, focusedBrowserActorPanels, currentLocalDocumentOwner, onIntent, onAction, focusedPanelBodyStores, session, focusedApp, uiTerminology, uiLocale, treeWindowHost, treeWindowGeneration]);
 
   /**
    * 🧭️ The two bottom anchors' app-declared tabs — `PanelGroup::Display` → `bottom-left`,
@@ -53,9 +54,9 @@ export function useWorkbenchLeftTabsState({ session, focusedApp, focusedPanelBod
     (anchor: ReturnType<typeof panelAnchorForGroup>): PanelTabNode[] =>
       session && focusedApp
         ? partitionFrameworkHistoryPanelTab(focusedApp.panelTabs.filter((tab) => panelAnchorForGroup(tab.group) === anchor)).rest
-            .map((tab, order) => panelTabDefinitionToNode(tab, tab.group, focusedPanelBodyStores, onAction, order, appLabelsOverlay, uiTerminology, uiLocale, treeWindowHost, panelTreeConfigCacheRef.current, focusedBrowserActorPanels))
+            .map((tab, order) => panelTabDefinitionToNode(tab, tab.group, focusedPanelBodyStores, onAction, order, appLabelsOverlay, uiTerminology, uiLocale, treeWindowHost, panelTreeConfigCacheRef.current, focusedBrowserActorPanels, currentLocalDocumentOwner, onIntent))
         : [],
-    [appLabelsOverlay, focusedBrowserActorPanels, onAction, focusedPanelBodyStores, session, focusedApp, uiTerminology, uiLocale, treeWindowHost, treeWindowGeneration],
+    [appLabelsOverlay, focusedBrowserActorPanels, currentLocalDocumentOwner, onIntent, onAction, focusedPanelBodyStores, session, focusedApp, uiTerminology, uiLocale, treeWindowHost, treeWindowGeneration],
   );
   const displayBottomLeftTabs = useMemo(() => appTabsForBottomAnchor("bottom-left"), [appTabsForBottomAnchor]);
   const settingsBottomRightTabs = useMemo(() => appTabsForBottomAnchor("bottom-right"), [appTabsForBottomAnchor]);

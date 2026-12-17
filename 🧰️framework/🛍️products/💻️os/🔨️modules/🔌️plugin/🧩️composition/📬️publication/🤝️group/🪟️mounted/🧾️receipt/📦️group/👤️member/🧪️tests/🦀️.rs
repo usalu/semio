@@ -11,6 +11,10 @@ impl store::os_store::one_item_publication::ErasedMemberStoreOneItemPublication 
     fn prepared_operation_count(&self, inverse: bool) -> Option<usize> { Some(if inverse { self.inverse.len() } else { self.forward.len() }) }
     fn prepared_operation(&self, inverse: bool, index: usize) -> Option<&dyn std::any::Any> { (if inverse { &self.inverse } else { &self.forward }).get(index).map(|operation| operation as &dyn std::any::Any) }
     fn prepared_operation_metadata(&self, index: usize) -> Option<&protocol::MutationMeta> { self.metadata.get(index) }
+    fn prepared_operation_envelope_actor(&self, index: usize) -> Option<&str> {
+        self.forward.get(index)?;
+        Some(self.metadata.get(index).and_then(|meta| meta.author_id.as_ref().map(|author| author.0.as_str())).unwrap_or("unknown"))
+    }
     fn prepared_operation_schema_parts(&self, index: usize) -> Option<(&str, &str)> { self.schemas.get(index).map(|(entity,kind)| (entity.as_str(),kind.as_str())) }
     fn prepared_operation_wire_source(&self, inverse: bool, index: usize) -> Option<store::ArtifactPreparedOperationSource<'_>> { (if inverse { &self.inverse } else { &self.forward }).get(index).map(|body| store::ArtifactPreparedOperationSource::CanonicalJson { header: &[1,7], body }) }
     fn next_group_byte_demand(&self) -> usize { 0 }
@@ -24,7 +28,7 @@ impl store::os_store::one_item_publication::ErasedMemberStoreOneItemPublication 
     fn requires_receiving_close(&self) -> bool { false }
     fn receiving_close_demand(&self, _: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> { Ok(Default::default()) }
     fn pending_receiving_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { None }
-    fn close_receiving_native(&mut self, _: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>, _: usize, _: RetainedCloneGrant) -> semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> { semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 } }
+    fn close_receiving_native(&mut self, _: &mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>, _: usize, _: RetainedCloneGrant) -> semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> { semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 } }
     fn receiving_preparation_refusal(&self) -> Option<&semio_framework_value::OriginalReceivingPrimary> { None }
     fn close_original_step(&mut self, _: &mut semio_framework_value::OriginalRetirementCloseLoan<'_>, _: &mut RetainedAllocationEffect<'_>) -> Result<store::RetainedCloneStep, semio_framework_value::RetirementPollExit> { Ok(store::RetainedCloneStep::Progress(Default::default())) }
     fn close_step(&mut self, _: &mut RetainedAllocationEffect<'_>) -> Result<store::RetainedCloneStep, semio_framework_value::RetirementPollExit> { Ok(store::RetainedCloneStep::Progress(Default::default())) }

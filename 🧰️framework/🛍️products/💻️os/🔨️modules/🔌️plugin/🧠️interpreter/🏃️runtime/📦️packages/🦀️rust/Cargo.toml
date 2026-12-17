@@ -17,6 +17,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-plugin-interpreter-fixtures = { path = "../../../🧪️components/📦️packages/🦀️rust", optional = true }
 semio-plugin-interpreter-imports = { workspace = true }
 semio-framework = { workspace = true }
@@ -27,6 +28,7 @@ semio-framework-hash = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-pack-json-source = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/🎟️source/📦️packages/🦀️rust" }
 semio-framework-pack-json-float = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/🎯️float-writer/📦️packages/🦀️rust" }
 semio-plugin-guest-contract = { workspace = true }
 semio-plugin-interpreter = { workspace = true }

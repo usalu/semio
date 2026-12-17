@@ -13,7 +13,7 @@
 
 use super::ready::ReadyMatcher;
 use dashboard_launch::Ready;
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
@@ -417,15 +417,30 @@ fn segments(directory: &Path, stem: &str) -> Vec<(u64, u64)> {
     found
 }
 
-/// 🧹 Deletes every log file in `directory` whose session is not in `keep`.
-pub fn sweep_logs(directory: &Path, keep: &BTreeSet<String>) {
-    let Ok(entries) = std::fs::read_dir(directory) else { return };
+/// 🧹 Sweeps orphan logs and finds the latest segment of each retained session in one pass.
+pub fn sweep_logs<'a>(directory: &Path, keep: &'a BTreeSet<String>) -> BTreeMap<&'a str, (u64, u64)> {
+    let mut latest = BTreeMap::new();
+    let Ok(entries) = std::fs::read_dir(directory) else { return latest };
     for entry in entries.flatten() {
         let name = entry.file_name();
         let Some(name) = name.to_str() else { continue };
-        let stem = name.strip_suffix(".marks").or_else(|| name.strip_suffix(".log").and_then(|rest| rest.rsplit_once('.')).map(|(stem, _)| stem));
-        if stem.is_some_and(|stem| !keep.contains(stem)) { let _ = std::fs::remove_file(entry.path()); }
+        let (stem, segment) = if let Some(stem) = name.strip_suffix(".marks") {
+            (stem, None)
+        } else if let Some((stem, segment)) = name.strip_suffix(".log").and_then(|rest| rest.rsplit_once('.')) {
+            (stem, segment.parse::<u64>().ok())
+        } else {
+            continue;
+        };
+        let Some(stem) = keep.get(stem) else {
+            let _ = std::fs::remove_file(entry.path());
+            continue;
+        };
+        if let (Some(segment), Ok(metadata)) = (segment, std::fs::metadata(entry.path())) {
+            let last = latest.entry(stem.as_str()).or_insert((0, 0));
+            *last = (*last).max((segment, metadata.len()));
+        }
     }
+    latest
 }
 
 /// 📚 What one read of a session's output found.
@@ -464,9 +479,16 @@ impl SessionLog {
     }
 
     /// ♻️ The log an earlier daemon left for a session: files only, read when someone asks.
+    #[cfg(test)]
     pub fn restore(directory: &Path, session_id: &str) -> Self {
         let stem = log_stem(session_id);
-        let end = segments(directory, &stem).last().map_or(0, |(segment, length)| segment * SEGMENT_BYTES + length);
+        let last = segments(directory, &stem).last().copied();
+        Self::restore_scanned(directory, stem, last)
+    }
+
+    /// 📍 Restores the log from the directory scan without reading its contents.
+    pub fn restore_scanned(directory: &Path, stem: String, last: Option<(u64, u64)>) -> Self {
+        let end = last.map_or(0, |(segment, length)| segment * SEGMENT_BYTES + length);
         Self { directory: directory.to_path_buf(), stem, end, ring: VecDeque::new(), ring_start: end, hot: false, writer: None, unwritten: Vec::new(), reader: None, marks: VecDeque::new(), marks_loaded: false, tracker: Tracker::new(None), known: false, may_open_path: true }
     }
 
@@ -591,6 +613,7 @@ impl SessionLog {
         if self.hot && offset >= self.ring_start {
             let from = (offset - self.ring_start) as usize;
             let count = (self.ring.len() - from).min(limit);
+            out.reserve(count);
             let (front, back) = self.ring.as_slices();
             if from < front.len() {
                 let first = (front.len() - from).min(count);
@@ -650,20 +673,25 @@ impl LogReader {
         Self { directory: directory.to_path_buf(), stem, offset }
     }
 
-    /// 🪜️ Appends what the files hold beyond what was read so far and answers how much that was.
+    /// 🪜️ Appends one bounded chunk beyond what was read so far.
     pub fn read(&mut self, out: &mut Vec<u8>) -> std::io::Result<usize> {
-        let mut total = 0;
-        loop {
-            let retained = segments(&self.directory, &self.stem);
-            let Some((oldest, _)) = retained.first().copied() else { return Ok(total) };
-            if self.offset < oldest * SEGMENT_BYTES { self.offset = oldest * SEGMENT_BYTES; }
-            let segment = self.offset / SEGMENT_BYTES;
-            let Ok(mut file) = std::fs::File::open(segment_path(&self.directory, &self.stem, segment)) else { return Ok(total) };
-            file.seek(SeekFrom::Start(self.offset % SEGMENT_BYTES))?;
-            let count = file.take(SEGMENT_BYTES - self.offset % SEGMENT_BYTES).read_to_end(out)?;
-            self.offset += count as u64;
-            total += count;
-            if count == 0 || !self.offset.is_multiple_of(SEGMENT_BYTES) { return Ok(total); }
-        }
+        const CHUNK_BYTES: u64 = 64 * 1024;
+        let open = |offset| std::fs::File::open(segment_path(&self.directory, &self.stem, offset / SEGMENT_BYTES));
+        let mut file = match open(self.offset) {
+            Ok(file) => file,
+            Err(_) => {
+                let Some((oldest, _)) = segments(&self.directory, &self.stem).first().copied() else { return Ok(0) };
+                let floor = oldest * SEGMENT_BYTES;
+                if self.offset >= floor { return Ok(0); }
+                self.offset = floor;
+                let Ok(file) = open(self.offset) else { return Ok(0) };
+                file
+            }
+        };
+        let within_segment = self.offset % SEGMENT_BYTES;
+        file.seek(SeekFrom::Start(within_segment))?;
+        let count = file.take(CHUNK_BYTES.min(SEGMENT_BYTES - within_segment)).read_to_end(out)?;
+        self.offset += count as u64;
+        Ok(count)
     }
 }

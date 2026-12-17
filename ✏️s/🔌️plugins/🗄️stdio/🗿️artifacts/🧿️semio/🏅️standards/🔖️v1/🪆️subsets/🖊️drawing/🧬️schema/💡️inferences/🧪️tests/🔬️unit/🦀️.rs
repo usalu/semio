@@ -14,7 +14,7 @@ fn fixture() -> SemioDrawingSnapshot {
             id: "l0".into(),
             name: "base".into(),
             visible: true,
-            root: DrawNode::Group { transform: SemioTransform::identity(), children: vec![DrawNode::Text { value: "hi".into(), at: SemioPoint2 { x: 1.0, y: 1.0 }, style: None }] },
+            root: DrawNode::Group { transform: SemioTransform::identity(), children: vec![DrawNode::Text { metadata: None, value: "hi".into(), at: SemioPoint2 { x: 1.0, y: 1.0 }, style: None }] },
         }],
     }
 }

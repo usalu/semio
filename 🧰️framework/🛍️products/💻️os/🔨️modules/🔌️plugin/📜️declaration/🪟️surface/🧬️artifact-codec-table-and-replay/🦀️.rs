@@ -270,7 +270,7 @@ mod child_read_tests {
         let lease = registry.try_issue(owner.clone()).unwrap();
         let current = owner.clone();
         let foreign = Arc::new(Parent);
-        let read = SnapshotRead::new(owner, lease);
+        let read = SnapshotRead::new_captured(owner, lease, 7, [9; 32]);
         fn project(parent: &Parent) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
             semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(parent).map_err(|_| plugin_sdk_fault("invalid fixture"))
         }

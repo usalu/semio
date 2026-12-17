@@ -157,6 +157,10 @@ pub trait HookEnvironment {
     }
     /// 🖌️ Formats a file that a code edit just finished writing.
     fn format_file(&self, _path: &str) {}
+    /// 🌐️ The language (`en` or `de`) the user reads, or empty when none resolves.
+    fn language(&self) -> String {
+        String::new()
+    }
 }
 
 /// 🚫️ The environment that does nothing and knows nothing — the deterministic default.

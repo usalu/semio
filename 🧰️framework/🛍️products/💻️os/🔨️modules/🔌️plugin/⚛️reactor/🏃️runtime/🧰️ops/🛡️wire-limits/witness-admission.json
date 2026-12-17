@@ -1,0 +1,11 @@
+{
+  "expected":{"lifetime":{"activationGeneration":"3","instanceId":7,"guestLifetime":"4"},"incarnation":"5","generation":"12"},
+  "cases":[
+    {"name":"same owned document","activation":"3","instance":7,"guest":"4","incarnation":"5","generation":"12","admit":true},
+    {"name":"ordinary edit","activation":"3","instance":7,"guest":"4","incarnation":"5","generation":"13","admit":false},
+    {"name":"same bytes restored","activation":"3","instance":7,"guest":"4","incarnation":"6","generation":"12","admit":false},
+    {"name":"ABA replacement","activation":"3","instance":7,"guest":"4","incarnation":"7","generation":"12","admit":false},
+    {"name":"actor restarted","activation":"4","instance":7,"guest":"1","incarnation":"5","generation":"12","admit":false},
+    {"name":"other instance","activation":"3","instance":8,"guest":"4","incarnation":"5","generation":"12","admit":false}
+  ]
+}

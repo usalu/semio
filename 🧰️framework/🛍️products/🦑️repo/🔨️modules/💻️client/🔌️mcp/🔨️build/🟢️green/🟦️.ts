@@ -1,5 +1,5 @@
-import {createHash,randomUUID} from "node:crypto";
-import {readFileSync,lstatSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
 import {mkdir,rename,rm,writeFile} from "node:fs/promises";
 import {spawnSync} from "node:child_process";
 import {basename,dirname,join} from "node:path";
@@ -7,38 +7,29 @@ import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/
 import {createFleetRegistryV1,readFleetMachineV1,verifyFleetDocumentV1} from "../../../../📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {publishBuiltArtifactsV1,readBuiltArtifactsManifestV1,shareBuiltArtifactsV1,type BuiltArtifactsPublicationV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🟦️.ts";
 import {type FleetFetchContextV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
-import {GREEN_GENERATION_POLICY_V1 as P,greenPayloadArtifactsV1,greenPayloadIdentityV1,greenPayloadPresentV1,greenPublishV1,greenReceiptOfBuildV1,greenReceiptVerifiedV1,greenReceiptsV1,greenSelectV1,greenSignV1,greenTextV1,greenTripleV1,greenVerifiedV1,type GreenReceiptBodyV1,type GreenReceiptV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
+import {GREEN_GENERATION_POLICY_V1 as P,greenPayloadPresentV1,greenPublishV1,greenReceiptOfBuildV1,greenReceiptsV1,greenSelectV1,greenSignV1,greenTextV1,greenTripleV1,greenVerifiedV1,type GreenReceiptV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
 import {GREEN_CONTRACTS_V1,greenContractsV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts";
 import {type SetupHostV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🟦️.ts";
-import {nativeRepoLayoutV1,verifyNativeReleaseReceiptV1,type NativeReleaseReceiptV1} from "../../📥️installation/✅️verification/🟨️.mjs";
+import {nativeRepoLayoutV1} from "../../📥️installation/✅️verification/🟨️.mjs";
 import release from "../📦️release/🔣️.json" with {type:"json"};
 import generation from "../../📥️installation/🧬️schema/🧬️generation.json" with {type:"json"};
 
 const protocol=generation.$defs.Protocol.const,sha256=(path:string):string|undefined=>{try{return createHash("sha256").update(readFileSync(path)).digest("hex");}catch{return undefined;}};
 
-const isDigest=(value:unknown):value is string=>typeof value==="string"&&/^[a-f0-9]{64}$/u.test(value);
-
-/** 🧬️ The frontend and release digests of the active generation in the managed installation. */
-export function greenInstalledV1(home:string,environment:Readonly<Record<string,string|undefined>>=process.env,platform:NodeJS.Platform=process.platform):Readonly<{generation:string;binary:string;release?:string}>|undefined{
- try{
-  const root=nativeRepoLayoutV1(platform,home,environment.LOCALAPPDATA??"").root,id=JSON.parse(readFileSync(join(root,protocol.pointer),"utf8")).generation;
-  if(!isDigest(id))return undefined;
-  const pair=JSON.parse(readFileSync(join(root,protocol.directory,id,protocol.receipt),"utf8"));
-  return isDigest(pair.frontend)?{generation:id,binary:pair.frontend,...isDigest(pair.release)?{release:pair.release}:{}}:undefined;
- }catch{return undefined;}
+/** 🔐️ Verifies green receipts against the registered fleet's pinned cache-write keys. */
+export function greenRegistryVerifyV1(options:Readonly<{root:string;storeRoot?:string;environment?:Readonly<Record<string,string|undefined>>}>):(origin:string,text:string,signature:string)=>Promise<boolean>{
+ const machine=readFleetMachineV1(options.root),environment=options.environment??process.env,storeRoot=options.storeRoot||environment.SEMIO_FLEET_STORE_ROOT||machine?.storeRoot;
+ if(machine===undefined||!storeRoot)return async()=>false;
+ const registry=createFleetRegistryV1({storeRoot,group:machine.group,pinsPath:machinePathV1(options.root,".cache","f","identity","pins-green.json")});
+ return (origin,text,signature)=>verifyFleetDocumentV1(registry,origin,P.signatureRole as "cache-write",P.signatureLabel,text,signature);
 }
 
-function greenPayloadBound(base:string,receipt:Pick<GreenReceiptV1,"binary"|"release"|"dispatcher">,platform:string):boolean{
+/** 🧬️ The binary digest of the generation the installation activates now (the frontend its pair receipt records), `undefined` when none is installed or a record cannot be read. */
+export function greenInstalledV1(home:string,environment:Readonly<Record<string,string|undefined>>=process.env,platform:NodeJS.Platform=process.platform):Readonly<{generation:string;binary:string}>|undefined{
  try{
-  if(!greenPayloadArtifactsV1(receipt).every(artifact=>{
-   const path=join(base,artifact.name),file=lstatSync(path);
-   return file.isFile()&&file.size===artifact.bytes&&sha256(path)===artifact.sha256;
-  }))return false;
-  const text=readFileSync(join(base,receipt.release.name),"utf8");
-  if(!receipt.dispatcher)return !Object.hasOwn(JSON.parse(text),"dispatcher");
-  const {dispatcher}=verifyNativeReleaseReceiptV1(text,platform,receipt.binary.sha256,receipt.binary.bytes);
-  return dispatcher?.name===receipt.dispatcher.name&&dispatcher.sha256===receipt.dispatcher.sha256&&dispatcher.bytes===receipt.dispatcher.bytes;
- }catch{return false;}
+  const root=nativeRepoLayoutV1(platform,home,environment.LOCALAPPDATA??"").root,id=JSON.parse(readFileSync(join(root,protocol.pointer),"utf8")).generation,frontend=JSON.parse(readFileSync(join(root,protocol.directory,id,protocol.receipt),"utf8")).frontend;
+  return typeof id==="string"&&/^[a-f0-9]{64}$/u.test(id)&&typeof frontend==="string"&&/^[a-f0-9]{64}$/u.test(frontend)?{generation:id,binary:frontend}:undefined;
+ }catch{return undefined;}
 }
 
 /** 🔬️ The smoke of a staged binary: it prints its help and exits cleanly within the declared time. */
@@ -50,20 +41,15 @@ export function greenSmokeV1(binary:string):boolean{
 /** 🗂️ Where the contract record of a binary lives: beside the artifact folder, keyed by the digest of the binary, because the folder belongs to the artifact publication and holds nothing but its files. */
 function greenContractsRecordV1(binary:string,digest:string):string{return join(dirname(dirname(binary)),P.contractsDirectory,digest+".json");}
 
-async function writeGreenContractsV1(binary:string,digest:string,contracts:Readonly<Record<string,string>>):Promise<void>{
- const target=greenContractsRecordV1(binary,digest),temporary=`${target}.${randomUUID()}.tmp`;
- await mkdir(dirname(target),{recursive:true});
- try{await writeFile(temporary,JSON.stringify({version:1,binary:digest,contracts})+"\n");await rename(temporary,target);}finally{await rm(temporary,{force:true});}
-}
-
 /** 📝️ Records the contract digests of the source cut a binary was compiled from next to the binary, bound to its digest: the build knows its cut, a later publication must never ask the live tree, which moves on while an install runs. Returns whether the record was written (the binary embeds every contract file of the cut verbatim). Never throws.
  * @see ../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🟦️.ts */
 export async function recordGreenContractsV1(options:Readonly<{root:string;binary:string}>):Promise<boolean>{
  try{
   const bytes=readFileSync(options.binary),contracts=greenContractsV1(options.root,bytes);
   if(contracts===undefined)return false;
-  const digest=createHash("sha256").update(bytes).digest("hex");
-  await writeGreenContractsV1(options.binary,digest,contracts);
+  const digest=createHash("sha256").update(bytes).digest("hex"),target=greenContractsRecordV1(options.binary,digest),temporary=`${target}.${process.pid}.tmp`;
+  await mkdir(dirname(target),{recursive:true});await writeFile(temporary,JSON.stringify({version:1,binary:digest,contracts})+"\n");
+  await rename(temporary,target);
   return true;
  }catch{return false;}
 }
@@ -83,48 +69,37 @@ export function recordedGreenContractsV1(binary:string):Readonly<Record<string,s
 class RestoreOnlyV1 extends Error{}
 
 /** 🏁️ What the adoption did: `adopted` (a green payload now lies in the build output), `current` (the installed binary already is the newest green one; its payload lies in the build output), `build` (nothing usable: the caller compiles). */
-/** 🔍️ The check of a receipt signature against the fleet registry of the group store (role and label of the policy); without a fleet identity of this machine no signature verifies. */
-export function greenRegistryVerifyV1(context:Pick<FleetFetchContextV1,"root">):(origin:string,text:string,signature:string)=>Promise<boolean>{
- const machine=context.root===undefined?undefined:readFleetMachineV1(context.root);
- if(machine===undefined||machine.storeRoot===undefined)return async()=>false;
- const registry=createFleetRegistryV1({storeRoot:machine.storeRoot,group:machine.group,pinsPath:machinePathV1(context.root!,".cache","f","identity","pins-green.json")});
- return (origin,text,signature)=>verifyFleetDocumentV1(registry,origin,P.signatureRole as "cache-write",P.signatureLabel,text,signature);
-}
-
 export type GreenAdoptionV1=Readonly<{state:"adopted"|"current"|"build";receipt?:GreenReceiptV1;reason?:string}>;
 
 /** 🟢️ Takes the newest green generation of this host class instead of compiling the live tree: the receipts of the fleet are ranked by the selection rule, the payload of the first one that restores (every file checked against its digest and the manifest of its source cut) is staged aside, proven by the digests of its receipt and its smoke, and only then placed into the build output where the install finds it, so a failed adoption leaves the output and the installation untouched and the next receipt or the local compile follows.
  * @see ../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts */
-export async function adoptGreenRepoReleaseV1(options:Readonly<{binary:string;publication:BuiltArtifactsPublicationV1;context:FleetFetchContextV1;home:string;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1;nowMs?:number;stale?:boolean;check?:()=>void;smoke?:(binary:string)=>boolean;verify?:(origin:string,text:string,signature:string)=>Promise<boolean>}>):Promise<GreenAdoptionV1>{
+export async function adoptGreenRepoReleaseV1(options:Readonly<{binary:string;publication:BuiltArtifactsPublicationV1;context:FleetFetchContextV1;home:string;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1;nowMs?:number;stale?:boolean;check?:()=>void;smoke?:(binary:string)=>boolean}>):Promise<GreenAdoptionV1>{
  const environment=options.environment??process.env,say=options.say??((line:string)=>console.log(line)),check=options.check??(()=>{}),smoke=options.smoke??greenSmokeV1;
  const triple=greenTripleV1(options.host),root=options.context.root,output=dirname(options.binary);
  if(triple===undefined||options.context.storeRoot===undefined||root===undefined){const reason=triple===undefined?"no host class":"no fleet store";say(greenTextV1("build",{triple:triple??"?",reason},environment));return {state:"build",reason};}
  const contracts=greenContractsV1(root);
  if(contracts===undefined){const reason="noContracts";say(greenTextV1("build",{triple,reason},environment));return {state:"build",reason};}
  if(options.stale===true)say(greenTextV1("heal",{},environment));
- const receipts=greenReceiptsV1(options.context.storeRoot,triple),installed=greenInstalledV1(options.home,environment),verified=await greenVerifiedV1(options.verify??greenRegistryVerifyV1(options.context),receipts),decision=greenSelectV1({receipts,verified,triple,...installed===undefined?{}:{installedBinary:installed.binary,installedRelease:installed.release},...options.stale===true?{installedStale:true}:{},need:{contracts},nowMs:options.nowMs??Date.now()});
+ const receipts=greenReceiptsV1(options.context.storeRoot,triple),verified=await greenVerifiedV1(greenRegistryVerifyV1({root,storeRoot:options.context.storeRoot,environment}),receipts),installed=greenInstalledV1(options.home,environment),decision=greenSelectV1({receipts,verified,triple,...installed===undefined?{}:{installedBinary:installed.binary},...options.stale===true?{installedStale:true}:{},need:{contracts},nowMs:options.nowMs??Date.now()});
  if(decision.action==="build"){say(greenTextV1("build",{triple,reason:decision.reason!},environment));return {state:"build",reason:decision.reason!};}
  for(const [index,digest] of decision.order.entries()){
   check();
-  const receipt=receipts.find(row=>greenPayloadIdentityV1(row)===digest&&greenReceiptVerifiedV1(row,verified))!;
-  if(receipt.binary.name!==basename(options.binary)||receipt.release.name!==release.definitions.publication.const.filename
-    ||!await greenPayloadPresentV1(options.context,receipt,options.host))continue;
+  const receipt=receipts.find(row=>row.binary.sha256===digest)!;
+  if(!await greenPayloadPresentV1(options.context,receipt,options.host))continue;
   const closure=receipt.sourceClosure.slice(0,12),name=receipt.generation.slice(0,12),values={generation:name,triple,closure};
-  const platform=options.host?.platform??process.platform,artifacts=greenPayloadArtifactsV1(receipt).map(artifact=>artifact.name),executables=[receipt.binary.name,...receipt.dispatcher?[receipt.dispatcher.name]:[]];
-  const here=greenPayloadBound(output,receipt,platform);
+  const here=sha256(options.binary)===receipt.binary.sha256&&sha256(join(output,receipt.release.name))===receipt.release.sha256;
   const state=index===0&&decision.action==="current"?"current":"adopted";
-  if(here){await writeGreenContractsV1(options.binary,receipt.binary.sha256,receipt.contracts);say(greenTextV1(state==="current"?"current":"adopted",values,environment));return {state,receipt};}
+  if(here){say(greenTextV1(state==="current"?"current":"adopted",values,environment));return {state,receipt};}
   const staging=machinePathV1(root,...P.stagingDirectory,`${digest.slice(0,16)}-${process.pid}`);
   try{
    await rm(staging,{recursive:true,force:true});await mkdir(staging,{recursive:true});
-   const outcome=await shareBuiltArtifactsV1({kind:receipt.kind,name:receipt.name,sourceClosure:receipt.sourceClosure,identity:receipt.identity,base:staging,artifacts,executables,context:options.context,environment,say:()=>{},...options.host===undefined?{}:{host:options.host}},async()=>{throw new RestoreOnlyV1();}).catch(error=>{if(error instanceof RestoreOnlyV1)return undefined;throw error;});
+   const outcome=await shareBuiltArtifactsV1({kind:receipt.kind,name:receipt.name,sourceClosure:receipt.sourceClosure,identity:receipt.identity,base:staging,artifacts:[receipt.binary.name,receipt.release.name],executables:[receipt.binary.name],context:options.context,environment,say:()=>{},...options.host===undefined?{}:{host:options.host}},async()=>{throw new RestoreOnlyV1();}).catch(error=>{if(error instanceof RestoreOnlyV1)return undefined;throw error;});
    if(outcome?.source!=="restored")throw Error(greenTextV1("rejected",{...values,reason:"payload not restorable"},{SEMIO_LANGUAGE:"en"}));
-   if(!greenPayloadBound(staging,receipt,platform))throw Error("payload differs from its receipt");
+   if(sha256(join(staging,receipt.binary.name))!==receipt.binary.sha256||sha256(join(staging,receipt.release.name))!==receipt.release.sha256)throw Error("payload differs from its receipt");
    if(!smoke(join(staging,receipt.binary.name)))throw Error("smoke failed");
    check();
    await mkdir(output,{recursive:true});
-   await writeGreenContractsV1(options.binary,receipt.binary.sha256,receipt.contracts);
-   await publishBuiltArtifactsV1({from:staging,base:output,artifacts,publication:options.publication});
+   await publishBuiltArtifactsV1({from:staging,base:output,artifacts:[receipt.binary.name,receipt.release.name],publication:options.publication});
    say(greenTextV1(state==="current"?"current":"adopted",values,environment));
    return {state,receipt};
   }catch(error){
@@ -139,24 +114,21 @@ export async function adoptGreenRepoReleaseV1(options:Readonly<{binary:string;pu
 export type GreenPublicationOutcomeV1="published"|"adopted"|"unfleeted"|"refused";
 /** 🟢️ Publishes the generation an install activated, and says precisely what happened: `published` (this host built it for its class and put its receipt into the store), `adopted` (the store already holds a receipt of this very binary, so another host built and published it and this host installed it: nothing to publish), `unfleeted` (the machine belongs to no fleet: no host class or no fleet store) or `refused` (the build owes a receipt and cannot give it; `reason` says why). Only the host that built the binary publishes it.
  * @see ./🧪️tests/🟦️.ts */
-export async function publishGreenRepoReleaseV1(options:Readonly<{binary:string;context:FleetFetchContextV1;generation:string;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1;nowMs?:number;sign?:(body:GreenReceiptBodyV1)=>GreenReceiptV1|undefined}>):Promise<Readonly<{published:boolean;outcome:GreenPublicationOutcomeV1;reason?:string}>>{
+export async function publishGreenRepoReleaseV1(options:Readonly<{binary:string;context:FleetFetchContextV1;generation:string;environment?:Readonly<Record<string,string|undefined>>;say?:(line:string)=>void;host?:SetupHostV1;nowMs?:number}>):Promise<Readonly<{published:boolean;outcome:GreenPublicationOutcomeV1;reason?:string}>>{
  const environment=options.environment??process.env,say=options.say??((line:string)=>console.log(line));
  try{
   const triple=greenTripleV1(options.host),root=options.context.root,manifest=await readBuiltArtifactsManifestV1(dirname(options.binary));
   const stop=(reason:string)=>{say(greenTextV1("notPublished",{reason},environment));return {published:false,outcome:"refused" as const,reason};};
   if(triple===undefined||root===undefined||options.context.storeRoot===undefined){say(greenTextV1("unfleeted",{},environment));return {published:false,outcome:"unfleeted" as const,reason:triple===undefined?"no host class":"no fleet store"};}
   if(manifest===undefined||manifest.name!==P.name||manifest.artifacts[0]?.path!==basename(options.binary)||manifest.artifacts[1]?.path!==release.definitions.publication.const.filename)return stop("the build carries no built-artifacts manifest");
-  const receiptFile=JSON.parse(readFileSync(join(dirname(options.binary),release.definitions.publication.const.filename),"utf8")) as Pick<NativeReleaseReceiptV1,"toolchainIdentity"|"dispatcher">;
+  if(greenReceiptsV1(options.context.storeRoot,triple).some(row=>row.binary.sha256===manifest.artifacts[0]!.sha256)){say(greenTextV1("alreadyPublished",{generation:options.generation.slice(0,12),triple},environment));return {published:false,outcome:"adopted" as const,reason:"adopted"};}
+  const receiptFile=JSON.parse(readFileSync(join(dirname(options.binary),release.definitions.publication.const.filename),"utf8")) as {toolchainIdentity?:string};
   const contracts=recordedGreenContractsV1(options.binary);
   if(contracts===undefined)return stop("the build left no contract record of its source cut for this binary");
   const row=greenReceiptOfBuildV1({manifest,contracts,releaseReceipt:receiptFile,generation:options.generation,triple,publisher:readFleetMachineV1(root)?.originId??"unknown",nowMs:options.nowMs??Date.now(),smoke:{help:true,toolDispatch:true}});
-  if(row===undefined||!greenPayloadBound(dirname(options.binary),row,options.host?.platform??process.platform))return stop("the payload differs from the release receipt");
-  if(greenReceiptsV1(options.context.storeRoot,triple).some(existing=>greenPayloadIdentityV1(existing)===greenPayloadIdentityV1(row))){
-   say(greenTextV1("alreadyPublished",{generation:options.generation.slice(0,12),triple},environment));
-   return {published:false,outcome:"adopted",reason:"adopted"};
-  }
-  const signed=(options.sign??(body=>greenSignV1(root,body)))(row);
-  if(signed===undefined)return stop("this machine holds no fleet identity key to sign the receipt");
+  if(row===undefined)return stop("the receipt is not of the schema");
+  const signed=greenSignV1(root,row);
+  if(signed===undefined||signed.signature.origin!==row.publisher)return stop("the publisher has no matching signing identity");
   const result=await greenPublishV1(options.context,signed,options.host);
   say(greenTextV1(result.published?"published":"notPublished",{generation:options.generation.slice(0,12),triple,closure:row.sourceClosure.slice(0,12),reason:result.reason??""},environment));
   return {published:result.published,outcome:result.published?"published" as const:"refused" as const,...result.reason===undefined?{}:{reason:result.reason}};

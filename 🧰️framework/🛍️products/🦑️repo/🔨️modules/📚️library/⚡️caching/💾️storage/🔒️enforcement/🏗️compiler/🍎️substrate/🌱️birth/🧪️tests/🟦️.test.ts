@@ -12,15 +12,21 @@ import {nativeImageGrowRetryV1,nativeImageSparseAdmissionBytesV1,nativeImageSpar
 import substrate from "../../🧬️schema/🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import rows from "./🔣️.json" with {type:"json"};
+import resume from "./resume.json" with {type:"json"};
+import directoryCases from "./members.json" with {type:"json"};
 
 const source=ts.createSourceFile("birth.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true);
-const handlers=source.statements.filter(node=>ts.isFunctionDeclaration(node)&&node.name&&["freshDirectory","readBacking","stageDarwinRustCompilerSubstrateBirthV1"].includes(node.name.text));
-const script=ts.transpileModule(handlers.map(node=>node.getText(source).replace(/^export /u,"")).join("\n"),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+const handlers=source.statements.filter(node=>ts.isFunctionDeclaration(node)&&node.name&&["birthDirectoryContainsOnlyV1","freshDirectory","readBacking","rustBirthBindingV1","requireDarwinRustBirthAuthorityV1","stageDarwinRustCompilerSubstrateBirthBodyV1","stageDarwinRustCompilerSubstrateBirthV1"].includes(node.name.text));
+const authoritySource=ts.createSourceFile("authority.ts",readFileSync(new URL("../🎟️authority.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true);
+const authority=authoritySource.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="requireDarwinRustBirthAuthorityV1");if(!authority)throw Error("Current Darwin birth authority required");
+const script=ts.transpileModule([authority.getText(authoritySource),...handlers.map(node=>node.getText(source))].map(text=>text.replace(/^export /u,"")).join("\n"),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
 const workspace=join(process.cwd(),"virtual"),leaseDirectory=join(workspace,"leases"),directory=join(workspace,".cache","b","r");
 const invocation={},writer={},control={signal:new AbortController().signal};
 
-function trial(row:typeof rows[number]){
+function trial(row:typeof rows[number],emptyRoot=false){
  const maximumPhysicalBytes=row.gib*2**30,filesystemBytes=maximumPhysicalBytes-2**20;
+ const physicalRoot=join(directory,"m");let rootIdentity=3n;
+ const dir=(ino:bigint)=>({isDirectory:()=>true,isSymbolicLink:()=>false,dev:1n,ino});
  const ports={
   process:{platform:"darwin"},purpose:substrate.definitions.Protocol.const,protocol:schema.definitions.Protocol.const,schema,validateJsonSchemaSubset,
   dirname,join,createHash,nativeImageCommitmentAdmitV1,nativeImageCommitmentLayoutFitsV1,nativeImageCommitmentRequestCostBytesV1,nativeImageHdiutilProgramV1,nativeImageSeededCreateArgumentsV1,nativeImageGrowRetryV1,nativeImageSparseAdmissionBytesV1,nativeImageSparseGrowArgumentsV1,nativeImageSparseInitialBytesV1,
@@ -34,8 +40,8 @@ function trial(row:typeof rows[number]){
    if(row.foreign||actual!==writer||binding.directory!==leaseDirectory||binding.resource!=="native-fixed-image:"+directory)throw Error("wrong Rust writer");
   },
   nativeDirectoryProtocolV1:()=>({root:"m"}),
-  lstatSync:()=>row.published?{isDirectory:()=>true,isSymbolicLink:()=>false,dev:1n,ino:2n}:undefined,
-  readdirSync:()=>["image.json"],
+  lstatSync:(path:string)=>row.published?dir(2n):emptyRoot?dir(path===physicalRoot?rootIdentity:2n):undefined,
+  opendirSync:(path:string)=>{const entries=row.published?["image.json"]:path===physicalRoot?[]:["m"];return {readSync:()=>{const name=entries.shift();return name===undefined?null:{name};},closeSync:()=>{}};},
  };
  const birth=Function(...Object.keys(ports),script+"return stageDarwinRustCompilerSubstrateBirthV1;")(...Object.values(ports)) as (...args:unknown[])=>Promise<unknown>;
  const commands:{program:string;args:readonly string[]}[]=[];
@@ -56,7 +62,9 @@ function trial(row:typeof rows[number]){
   },
  };
  return {run:()=>birth(invocation,control,writer,host),commands,receipt:()=>receipt,accepted:()=>accepted,
-  substitute:()=>{if(backing)backing={...backing,identity:"1:3"};}};
+  substitute:()=>{if(backing)backing={...backing,identity:"1:3"};},
+  truncate:()=>{if(backing&&receipt){backing={...backing,filesystemBytes:nativeImageSparseInitialBytesV1(filesystemBytes)};receipt={...receipt,...{backing}};}},
+  replaceRoot:()=>{rootIdentity++;}};
 }
 
 test("fresh owner stages and safely resumes detached APFSX births within the admitted layout",async()=>{
@@ -79,4 +87,34 @@ test("fresh owner stages and safely resumes detached APFSX births within the adm
    t.substitute();await expect(t.run(),row.id).rejects.toThrow("Original detached Rust substrate changed");
   }
  }finally{db.close();}
+});
+
+for(const row of resume)test(row.id,async()=>{
+ const db=new Database(":memory:");
+ try{
+  const oracle=db.query("SELECT ?1='reservation' AND ?2='original' AS reuses");
+  const t=trial({id:row.id,gib:16,foreign:false,published:false,cancel:false,commands:2,state:"staged"},true);
+  await t.run();
+  if(row.size==="seed")t.truncate();
+  if(row.root==="replacement")t.replaceRoot();
+  expect(oracle.get(row.size,row.root)).toEqual({reuses:Number(row.reuses)});
+  if(row.reuses)await t.run();else await expect(t.run()).rejects.toThrow();
+  expect(t.commands.length).toBe(2);
+ }finally{db.close();}
+});
+
+
+test("directory census stays bounded and closes its handle",()=>{
+ using db=new Database(":memory:");
+ const oracle=db.query<{accepted:number},[string,string|null]>("SELECT NOT EXISTS(SELECT 1 FROM json_each(?1) WHERE ?2 IS NULL OR value<>?2) accepted");
+ for(const row of directoryCases){
+  let reads=0,closes=0;
+  const check=Function("opendirSync",script+"return birthDirectoryContainsOnlyV1;")((_path:string,options:{bufferSize:number})=>{
+   expect(options.bufferSize).toBe(1);
+   return {readSync:()=>{const name=row.entries[reads++];return name===undefined?null:{name};},closeSync:()=>{closes++;}};
+  });
+  expect(check("/fixture",row.member??undefined)).toBe(Boolean(oracle.get(JSON.stringify(row.entries),row.member)!.accepted));
+  expect(reads).toBe(row.maximumReads);
+  expect(closes).toBe(1);
+ }
 });

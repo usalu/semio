@@ -1,0 +1,7 @@
+[
+  {"id":"active-cancel","progress":2,"state":"cancelled","proposalState":"none","events":[["cancel-requested",3],["cancelled",4]],"accepted":true},
+  {"id":"after-offer","progress":2,"state":"cancelled","proposalState":"cancelled","events":[["cancel-requested",3],["cancelled",4]],"accepted":false},
+  {"id":"finished-first","progress":2,"state":"succeeded","proposalState":"offered","events":[],"accepted":false},
+  {"id":"no-terminal-event","progress":2,"state":"cancelled","proposalState":"none","events":[["cancel-requested",3]],"accepted":false},
+  {"id":"progress-after-cancel","progress":5,"state":"cancelled","proposalState":"none","events":[["cancel-requested",3],["cancelled",4]],"accepted":false}
+]

@@ -1,4 +1,5 @@
 """🚦 Check which service requirements and member identities each launch delivers."""
+from itertools import zip_longest
 from pathlib import Path
 import json
 import sqlite3
@@ -30,5 +31,5 @@ with sqlite3.connect(":memory:") as db:
     observed = [(name, channel, json.loads(required), json.loads(members))
                 for name, channel, required, members in db.execute(sql, (fixture_text, filters_projected_live_services))]
 expected = [(case["name"], case["expected"], [vectors["service"]], [vectors["launch"]]) for case in vectors["cases"]]
-assert observed == expected, [actual for actual, wanted in zip(observed, expected, strict=True) if actual != wanted]
+assert observed == expected, [actual for actual, wanted in zip_longest(observed, expected) if actual != wanted]
 print(f"SQLite reproduced all {len(expected)} service requirement wire cases.")

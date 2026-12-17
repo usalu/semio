@@ -265,7 +265,7 @@ fn rings_and_jumps_follow_the_shared_vectors() {
     }
     for row in fixture()["releaseVerdicts"].as_array().unwrap() {
         let ring: Vec<String> = row["ring"].as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect();
-        let held = held_stays_held(&ring, row["head"].as_str(), row["sha256"].as_str().unwrap(), row["base"].as_str());
+        let held = held_stays_held(&ring, row["head"].as_str(), row["sha256"].as_str().unwrap(), row["base"].as_str(), row["chain"].as_bool().unwrap());
         assert_eq!(if held { "hold" } else { "release" }, row["verdict"].as_str().unwrap(), "{}", row["name"]);
     }
     for row in fixture()["lineageRelations"].as_array().unwrap() {
@@ -396,7 +396,7 @@ fn an_unproven_revert_to_known_content_is_stale_by_the_shared_vectors() {
 fn probation_puts_and_the_retirement_watch_follow_the_shared_vectors() {
     for row in fixture()["probationPuts"].as_array().unwrap() {
         let record = row["retirement"].as_object().map(|each| (each["hlc"].as_str().unwrap(), each["retired"].as_bool().unwrap(), each["probationUntilMs"].as_u64()));
-        let verdict = probation_put_verdict(record, row["nowMs"].as_u64().unwrap(), row["hlc"].as_str().unwrap(), row["head"].as_str(), row["sha256"].as_str(), row["base"].as_str(), row["baseHeld"].as_bool().unwrap());
+        let verdict = probation_put_verdict(record, row["nowMs"].as_u64().unwrap(), row["hlc"].as_str().unwrap(), row["head"].as_str(), row["sha256"].as_str(), row["base"].as_str(), row["baseHeld"].as_bool().unwrap(), row["guarded"].as_bool().unwrap_or(false));
         assert_eq!((verdict.admit, verdict.reason), (row["admit"].as_bool().unwrap(), row["reason"].as_str().unwrap()), "{}", row["name"]);
     }
     for row in fixture()["breachAuthority"].as_array().unwrap() {
@@ -407,7 +407,7 @@ fn probation_puts_and_the_retirement_watch_follow_the_shared_vectors() {
         let record = &row["record"];
         let attestation = row["attestation"].as_object().map(|each| LiftEvidence { wall_ms: each["wallMs"].as_u64().unwrap(), incoming: each["incoming"].as_u64(), publish_code: each["publishCode"].as_u64(), sync: each["sync"].as_bool(), expected: each["expected"].as_u64(), daemon_digest: each["daemonDigest"].as_str().map(str::to_owned), stage: each["stage"].as_str().map(str::to_owned) });
         let head = LiftHead { expected: row["head"]["expected"].as_u64(), daemon_digest: row["head"]["daemonDigest"].as_str().map(str::to_owned) };
-        let verdict = retirement_watch(record["retired"].as_bool().unwrap(), record["autoLift"].as_bool().unwrap(), record["wallMs"].as_u64().unwrap(), attestation.as_ref(), &head, row["nowMs"].as_u64().unwrap());
+        let verdict = retirement_watch(record["retired"].as_bool().unwrap(), record["autoLift"].as_bool().unwrap(), record["breach"].as_bool().unwrap_or(false), record["wallMs"].as_u64().unwrap(), attestation.as_ref(), &head, row["nowMs"].as_u64().unwrap());
         for language in ["en", "de"] { assert!(lift_reason_text(row["reason"].as_str().unwrap(), language).is_some_and(|text| text.len() > 8), "{} {}", row["name"], language); }
         assert_eq!(verdict.map(|()| "lift").unwrap_or("keep"), row["expect"].as_str().unwrap(), "{}", row["name"]);
         assert_eq!(verdict.err().unwrap_or("ok"), row["reason"].as_str().unwrap(), "{}", row["name"]);

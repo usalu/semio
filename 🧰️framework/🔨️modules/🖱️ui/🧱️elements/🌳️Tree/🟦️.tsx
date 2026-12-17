@@ -6,7 +6,7 @@
 // #endregion 🧲️Header
 
 import type { TreeWindowRowExtent } from "@semio-tech/framework-manifest/ui-contract-and-canvas-types";
-import { retainTreeFocus } from "./🎯️focus/🟦️.ts";
+import { retainTreeFocus, retainTreeWindowFocus } from "./🎯️focus/🟦️.ts";
 
 /** 📏️ Re-exported from the UI contract because this element's whole window API is stated in it — a consumer of `TreeDataWindow`/`TreeWindowContainerMeasure` must be able to name the token without reaching past this module. */
 export type { TreeWindowRowExtent };
@@ -504,9 +504,18 @@ export const Tree = (({
     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "aria-expanded", "hidden"] });
     return () => observer.disconnect();
   }, [treeRootRef]);
+  const seekWindowRow = reactHostPort.useRef<ReturnType<typeof retainTreeWindowFocus>["seek"] | undefined>(undefined);
   reactHostPort.useLayoutEffect(() => {
     const root = treeRootRef.current;
-    return root ? retainTreeFocus(root) : undefined;
+    if (!root) return undefined;
+    const releaseFocus = retainTreeFocus(root);
+    const windowFocus = retainTreeWindowFocus(root);
+    seekWindowRow.current = windowFocus.seek;
+    return () => {
+      seekWindowRow.current = undefined;
+      windowFocus.dispose();
+      releaseFocus();
+    };
   }, [treeRootRef]);
 
   const orderedSections = direction === "up" ? [...orderedByPreference].reverse() : orderedByPreference;
@@ -521,6 +530,7 @@ export const Tree = (({
             data-slot="tree"
             tabIndex={-1}
             data-tree-presentation={presentation}
+            data-tree-direction={direction}
             role="tree"
             aria-label={label}
             aria-multiselectable={selectionMode === "multiple" ? true : undefined}
@@ -539,7 +549,7 @@ export const Tree = (({
             } as React.CSSProperties}
             onPointerOver={handleTreePointerOver}
             onPointerLeave={handleTreePointerLeave}
-            onKeyDown={(event) => { if (treeRootRef.current !== null) handleTreeKeyDownV1(treeRootRef.current, event.nativeEvent); }}
+            onKeyDown={(event) => { if (treeRootRef.current !== null) handleTreeKeyDownV1(treeRootRef.current, event.nativeEvent, seekWindowRow.current); }}
           >
             <TreeHoverPathRefreshContext.Provider value={refreshTreeHoverPath}>
               <TreeSelectionContext.Provider value={selectionStore}>

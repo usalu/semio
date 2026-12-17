@@ -20,7 +20,7 @@ const {gateClosureRowsV1,installGateClosureV1,gateClosureFileV1}=closure;
 const statfsFreeBytesSyncV1=reader?.statfsFreeBytesSyncV1??(path=>{const row=statfsSync(path);return Number(row.bavail)*Number(row.bsize);});
 
 /** 🔢️ Version of the installed boot program, which moves forward only after its own self-test. */
-export const bootVersionV1=45;
+export const bootVersionV1=47;
 
 /** 🪵️ The policy of the service log: every line carries its UTC time, and the log file that the service manager writes (`darwin`: `~/Library/Logs/semio-fleet-replica.log`) is cut by copy and truncate once it exceeds `maximumBytes` (the manager keeps its append handle), keeping `keep` older copies as `<file>.1` ... `<file>.<keep>`; checked every `intervalMilliseconds`. Declared in the entry schema (`Log`), pinned by its test.
  * @see ./🧬️schema/🔣️.json */
@@ -402,6 +402,13 @@ export function restoreGateV1({entry,environment=process.env,platform=process.pl
  return refreshGateV1({from:entry,environment,platform,entry,source});
 }
 
+/** 🧹️ Removes the `.refresh-<12 hex>` candidates of `directory` older than `olderThanMs` (a check that was killed never ran its cleanup); answers the number removed. */
+export function sweepRefreshCandidatesV1(directory,olderThanMs,nowMs=Date.now()){
+ let names;try{names=readdirSync(directory);}catch{return 0;}
+ let removed=0;for(const name of names){if(!/^\.refresh-[0-9a-f]{12}$/u.test(name))continue;const path=join(directory,name);try{if(nowMs-statSync(path).mtimeMs<olderThanMs)continue;rmSync(path,{recursive:true,force:true});removed++;}catch{}}
+ return removed;
+}
+
 /** 🚪️ Refreshes the installed copy of the fleet gate of this machine from the mesh module of the source this boot program is installed from (`<from>/../🧷️sidecars/🕸️mesh`): the gate is `mesh.mjs` with its schema `mesh-schema.json` in the mesh directory, and only a running daemon's `provision` ever rewrote them, so a silent machine kept its old gate for ever. The candidate is written to a private directory, must answer a local `status` and must still refuse the `shell` verb (the policy of the repository keeps it disabled), and only then replaces the schema and the program, each by one rename; keys, roster, `authorized_keys`, `known_hosts` and the service definition are never touched. Resolves to `{action:"refreshed"|"current"|"absent"|"no-source"|"refused",reason?}`; never throws.
  * @see ../🧷️sidecars/🕸️mesh/🟨️.mjs `meshProvisionV1` */
 export function refreshGateV1({from,environment=process.env,platform=process.platform,entry,source:explicit}){
@@ -420,7 +427,7 @@ export function refreshGateV1({from,environment=process.env,platform=process.pla
  if(policy.gateVersion!==gateVersion(program))return {action:"refused",reason:`the mesh program is gate version ${gateVersion(program)} and its schema names version ${policy.gateVersion??"none"}`};
  if(held!==undefined&&gateVersion(held)>gateVersion(program))return {action:"newer-kept"};
  if(held===body&&heldSchema===schemaBody&&companionsHeldV1(directory,companions)){putReaderV1(directory);sealGateV1(entry,source,sha(Buffer.from(`${body}\0${schemaBody}`)));return {action:"current"};}
- const candidate=join(directory,`.refresh-${randomBytes(6).toString("hex")}`),gateCheckMs=Number(environment.SEMIO_FLEET_ENTRY_GATE_CHECK_MS)>0?Number(environment.SEMIO_FLEET_ENTRY_GATE_CHECK_MS):120_000;
+ const gateCheckMs=Number(environment.SEMIO_FLEET_ENTRY_GATE_CHECK_MS)>0?Number(environment.SEMIO_FLEET_ENTRY_GATE_CHECK_MS):120_000;sweepRefreshCandidatesV1(directory,2*gateCheckMs);const candidate=join(directory,`.refresh-${randomBytes(6).toString("hex")}`);
  try{
   mkdirSync(candidate,{recursive:true});writeFileSync(join(candidate,"mesh.mjs"),body);writeFileSync(join(candidate,"mesh-schema.json"),schemaBody);putCompanionsV1(candidate,companions);putReaderV1(candidate);
   const ask=command=>{const run=spawnSync(process.execPath,[join(candidate,"mesh.mjs"),"gate","local"],{env:{...environment,SEMIO_FLEET_MESH_DIR:candidate,SSH_ORIGINAL_COMMAND:command},encoding:"utf8",timeout:gateCheckMs,windowsHide:true});let answer;try{answer=JSON.parse(run.stdout.trim().split("\n").filter(line=>line.startsWith("{")).pop());}catch{}return {status:run.status,answer,detail:`exit ${run.status??"none"}, signal ${run.signal??"none"}${run.error===undefined?"":`, ${String(run.error.message??run.error).slice(0,120)}`}${run.stderr?`, stderr ${String(run.stderr).trim().split("\n").slice(-2).join(" ").slice(0,200)}`:""}${answer===undefined?", no JSON answer":""}`};};

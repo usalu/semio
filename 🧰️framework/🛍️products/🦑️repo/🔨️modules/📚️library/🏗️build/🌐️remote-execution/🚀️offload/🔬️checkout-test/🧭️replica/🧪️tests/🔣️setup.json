@@ -1,0 +1,17 @@
+[
+  {"id":"current","ageMs":0,"allow":true},
+  {"id":"inside-bound","ageMs":599999,"allow":true},
+  {"id":"boundary-fresh-replica-heartbeat","ageMs":600000,"allow":false},
+  {"id":"future","ageMs":-1,"allow":false},
+  {"id":"missing-timestamp","ageMs":null,"allow":false},
+  {"id":"foreign-origin","ageMs":1000,"recordOrigin":"g1-other","allow":false},
+  {"id":"wrong-record-version","ageMs":1000,"version":2,"allow":false},
+  {"id":"working-matching-poll","ageMs":1000,"state":"running","ready":false,"allow":false},
+  {"id":"invalid-state","ageMs":1000,"state":"running","allow":false},
+  {"id":"stale-launcher","ageMs":1000,"refusal":"stale-launcher","allow":false},
+  {"id":"invalid-record-replay","ageMs":1000,"refusal":"status-invalid","allow":false},
+  {"id":"requested-withheld","ageMs":1000,"withheld":"tools","allow":false},
+  {"id":"different-capability-withheld","ageMs":1000,"withheld":"cargo","allow":true},
+  {"id":"wrong-platform","ageMs":1000,"platform":"linux","allow":false},
+  {"id":"refreshing-but-silent","ageMs":90000,"refreshing":true,"allow":false}
+]

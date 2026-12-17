@@ -480,7 +480,7 @@ func logRepoOperationHook(hctx HookContext, result interface{}, operation string
 	}
 	phase := "starting"
 	switch hctx.Event {
-	case HookAgentToolEnded, HookAgentToolPlanUpdatingEnded, HookAgentToolSearchEnded, HookAgentToolCodeEditEnded, HookAgentToolTestEnded, HookAgentToolBuildEnded, HookAgentToolTerminalEnded:
+	case HookAgentToolEnded, HookAgentToolPlanUpdatingEnded, HookAgentToolSearchEnded, HookAgentToolCodeEditEnded, HookAgentToolTestEnded, HookAgentToolBuildEnded, HookAgentToolTerminalEnded, HookAgentToolFailed:
 		phase = "ended"
 	}
 	metaPath := filepath.Join(logDir, "session.json")

@@ -1,0 +1,17 @@
+{
+  "document": "issued root",
+  "generation": 41,
+  "revisionByte": 13,
+  "cancelAfterTurns": [
+    0,
+    1,
+    2,
+    4,
+    8
+  ],
+  "deniedPreservesOwner": true,
+  "wrongSnapshotRefused": true,
+  "currentSourceSamePointer": true,
+  "supersededReadRefused": true,
+  "closeReturnsLease": true
+}

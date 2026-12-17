@@ -1,0 +1,36 @@
+[
+  {
+    "id": "raw",
+    "shape": {
+      "size": 4096
+    },
+    "accepted": true
+  },
+  {
+    "id": "asif",
+    "shape": {
+      "format": "asif"
+    },
+    "accepted": true
+  },
+  {
+    "id": "mixed",
+    "shape": {
+      "format": "asif",
+      "size": 4096
+    },
+    "accepted": false
+  },
+  {
+    "id": "missing",
+    "shape": {},
+    "accepted": false
+  },
+  {
+    "id": "foreign",
+    "shape": {
+      "format": "other"
+    },
+    "accepted": false
+  }
+]

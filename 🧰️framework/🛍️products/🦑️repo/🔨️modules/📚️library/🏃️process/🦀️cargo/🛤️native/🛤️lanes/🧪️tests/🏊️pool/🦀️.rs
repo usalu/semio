@@ -313,17 +313,13 @@ fn placement_retries_use_the_current_host_disk_sample() {
         let crates = vec!["b".to_owned()];
         let reads = std::cell::Cell::new(0);
         let samples: Vec<u64> = list(&row["freeBytes"]);
-        let publication = row.get("publication").map(list::<bool>);
-        let last_floor = std::cell::Cell::new(None);
         let observer = || {
             let at = reads.get();
             let free_bytes = samples[at];
             reads.set(at + 1);
             let verdict = lanes::room_verdict(number("wantedBytes"), number("heldBytes"), 0, capacity, Some(free_bytes), floor);
             assert_eq!(format!("{verdict:?}").to_lowercase(), row["verdicts"][at].as_str().unwrap(), "{id}");
-            let published = publication.as_ref().is_none_or(|rows| rows[at])
-                .then_some(lanes::HostDisk { free_bytes, floor_bytes: floor });
-            lanes::host_disk_for_placement(&last_floor, published, || Some(free_bytes))
+            Some(lanes::HostDisk { free_bytes, floor_bytes: floor })
         };
         let request = Acquire { capacity_bytes: capacity, quota_bytes: lanes::pool_quota_bytes(capacity, None), host: &observer, ..acquire(&crates) };
         let outcome = row["outcome"].as_str().unwrap();
@@ -555,4 +551,14 @@ fn the_wait_names_the_exact_numbers_in_both_languages_and_a_dead_holder_owes_not
     let (english, german) = lanes::bilingual(&crate::NATIVE["definitions"]["Messages"]["const"], "poolWaiting", &values);
     assert!(english.contains("14336 MiB are free on the disk, 10240 MiB of them stay free") && english.contains("the room is 4096 MiB") && english.contains("1 running lanes of the flavour hold 1024 MiB already") && english.contains("2048 MiB more"), "{english}");
     assert!(german.contains("14336 MiB sind auf der Platte frei, davon bleiben 10240 MiB") && german.contains("der Platz beträgt also 4096 MiB") && german.contains("1 laufende Lanes der Variante halten schon 1024 MiB") && german.contains("noch 2048 MiB schreiben"), "{german}");
+}
+#[test]
+fn placement_retains_the_published_floor_and_uses_conservative_free_space() {
+    let floor = std::cell::Cell::new(None);
+    assert_eq!(super::host_disk_for_placement(&floor, None, || Some(90)), None);
+    let published = super::HostDisk { free_bytes: 100, floor_bytes: 20 };
+    assert_eq!(super::host_disk_for_placement(&floor, Some(published), || Some(80)), Some(super::HostDisk { free_bytes: 80, floor_bytes: 20 }));
+    assert_eq!(super::host_disk_for_placement(&floor, Some(published), || Some(120)), Some(published));
+    assert_eq!(super::host_disk_for_placement(&floor, None, || Some(70)), Some(super::HostDisk { free_bytes: 70, floor_bytes: 20 }));
+    assert_eq!(super::host_disk_for_placement(&floor, None, || None), Some(super::HostDisk { free_bytes: 0, floor_bytes: 20 }));
 }

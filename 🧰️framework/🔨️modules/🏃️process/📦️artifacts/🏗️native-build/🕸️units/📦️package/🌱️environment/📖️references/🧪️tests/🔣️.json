@@ -142,6 +142,24 @@
         "TMPDIR": "per-invocation"
       },
       "refusal": "Transient or unowned"
+    },
+    {
+      "id": "archive-trace-runtime",
+      "source": "fn trace()->bool { std::env::var_os(\"SEMIO_ARCHIVE_GUEST_TRACE\").as_deref() == Some(std::ffi::OsStr::new(\"1\")) }",
+      "cfg": [],
+      "environment": {
+        "SEMIO_ARCHIVE_GUEST_TRACE": "1"
+      },
+      "expected": {}
+    },
+    {
+      "id": "archive-trace-compile-refused",
+      "source": "fn trace()->bool { option_env!(\"SEMIO_ARCHIVE_GUEST_TRACE\") == Some(\"1\") }",
+      "cfg": [],
+      "environment": {
+        "SEMIO_ARCHIVE_GUEST_TRACE": "1"
+      },
+      "refusal": "Transient or unowned"
     }
   ]
 }

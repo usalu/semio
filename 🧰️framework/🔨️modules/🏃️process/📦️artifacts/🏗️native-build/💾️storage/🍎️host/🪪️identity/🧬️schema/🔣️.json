@@ -1,0 +1,6 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$defs": {
+    "Protocol": {"const": {"commandMilliseconds": 10000, "maximumOutputBytes": 1048576, "maximumOutputLines": 16384, "maximumContainers": 128, "maximumVolumes": 1024}}
+  }
+}

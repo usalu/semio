@@ -280,7 +280,7 @@ pub fn instance_source() -> String {
                 else { definition.modes.first_mut().commands.push(command); }
             } else { definition.actions.retain(|candidate| candidate.id != id); definition.actions.push(action); }
             match case["proof"].as_str().unwrap() {
-                "wrong-owner" => rows[0].owner = semio_plugin_decl_app::tool_contract::ToolOwnerWitness::of::<CopyDrawApp>(),
+                "wrong-owner" => rows[0].owner = semio_plugin_decl_tool_records::ToolOwnerWitness::of::<CopyDrawApp>(),
                 "wrong-schema" => rows[0].artifact_schema = "wrong.schema",
                 "wrong-controller" => rows[0].controller_id = "foreign.controller",
                 "wrong-registry-controller" => definition.controller_id = "foreign.controller".into(),

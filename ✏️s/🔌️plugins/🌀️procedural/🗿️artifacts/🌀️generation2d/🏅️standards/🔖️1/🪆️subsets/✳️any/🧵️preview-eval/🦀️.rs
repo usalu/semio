@@ -24,6 +24,9 @@ use semio_ui_declaration::ui::{NodeGraphEdgeRecord, NodeGraphNodeRecord, NodeGra
 use semio_plugin::ArtifactInstanceOperationOwnerHandle;
 use semio_plugin::Effect;
 use semio_plugin::ExtensionInvocation;
+
+#[path = "📝️text/🦀️.rs"]
+pub mod text_read;
 use semio_plugin::Fault;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::ToolDefinition;
@@ -290,3 +293,7 @@ pub fn dag_host_snapshot_to_workflow(host_snapshot: &DagHostSnapshot) -> (Vec<No
         .collect();
     (nodes, edges)
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️cancellation/🦀️.rs"]
+mod cancellation_tests;

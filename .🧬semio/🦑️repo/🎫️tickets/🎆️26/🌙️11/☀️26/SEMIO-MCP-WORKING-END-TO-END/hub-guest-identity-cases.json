@@ -1,0 +1,7 @@
+[
+  {"document":"doc-a","instance":1,"guestInstance":1,"guestDocument":"doc-a","accepted":true},
+  {"document":"doc-a","instance":1,"guestInstance":1,"guestDocument":"doc-b","accepted":false},
+  {"document":"doc-a","instance":1,"guestInstance":2,"guestDocument":"doc-a","accepted":false},
+  {"document":"doc-a","instance":1,"guestInstance":1,"guestDocument":null,"accepted":false},
+  {"document":"doc-a","instance":1,"guestInstance":1,"guestDocument":"","accepted":false}
+]

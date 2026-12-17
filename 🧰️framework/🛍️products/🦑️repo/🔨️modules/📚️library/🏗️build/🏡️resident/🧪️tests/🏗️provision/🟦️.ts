@@ -68,6 +68,9 @@ describe("ensure the watcher",()=>{
   const{root,outputRoot}=harness();const phases:string[]=[];
   const compile=async({directory}:{directory:string})=>{
    expect(readFileSync(join(directory,"main.rs"),"utf8")).toBe(readFileSync(SOURCE,"utf8"));expect(existsSync(join(directory,"Cargo.toml"))).toBe(true);
+   const lock=readFileSync(join(directory,"Cargo.lock"),"utf8");
+   expect(lock).toMatch(/^version = 4$/mu);
+   expect(lock).toContain('[[package]]\nname = "semio-repo-watch"\nversion = "1.0.0"\n');
    const out=join(directory,"target","release");mkdirSync(out,{recursive:true});const path=join(out,"semio-repo-watch");writeFileSync(path,script("echo '"+frame+"'"));chmodSync(path,0o755);return path;
   };
   const first=await ensureWatcherV1({sourcePath:SOURCE,pinPath:PIN,outputRoot,writable:()=>true,locate:async()=>undefined,compile,progress:p=>phases.push(p)});

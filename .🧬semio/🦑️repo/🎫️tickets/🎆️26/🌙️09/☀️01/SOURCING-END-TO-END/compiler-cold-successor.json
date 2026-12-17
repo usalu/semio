@@ -1,0 +1,10 @@
+{
+  "sequence": [
+    "hasMissingMountedRustSettlementV1(canonical)",
+    "prepareColdMountedRustV1({canonical,leaseDirectory,control})",
+    "filesystemBytes:successor.filesystemBytes",
+    "maximumPhysicalBytes:successor.maximumPhysicalBytes",
+    "{backend:\"mounted-image\"}"
+  ],
+  "ordinaryOpen": "openNativePlatformStorageV1(options)"
+}

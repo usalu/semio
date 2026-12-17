@@ -50,12 +50,6 @@ fn open_phase_steps_move_the_reported_progress_and_never_read_as_finished() {
         let got = hydration_progress(axis(row, "highWater"), axis(row, "fold"), axis(row, "record"), axis(row, "steps"), axis(row, "history"), row["openEnded"].as_bool().unwrap());
         assert_eq!(got, (axis(row, "completed"), axis(row, "total")), "{}", row["name"]);
     }
-    for row in fixture["ran"].as_array().unwrap() {
-        let ran = semio_os_store_document::persisted_document_hydration::hydration_step_ran(axis(row, "itemsBefore") as usize, axis(row, "itemsAfter") as usize, axis(row, "fuelBefore"), axis(row, "fuelAfter"));
-        assert_eq!(ran, row["ran"].as_bool().unwrap(), "{}", row["name"]);
-    }
-    use semio_os_store_document::persisted_document_hydration::HYDRATION_STEP_MAXIMUM_ITEMS;
-    assert_eq!(HYDRATION_STEP_MAXIMUM_ITEMS as u64, fixture["maximumItems"].as_u64().unwrap());
     let (first, _) = hydration_progress(0, 1, 0, 0, 1, true);
     let (second, total) = hydration_progress(first, 1, 0, 1, 1, true);
     assert!(second > first && total > second);

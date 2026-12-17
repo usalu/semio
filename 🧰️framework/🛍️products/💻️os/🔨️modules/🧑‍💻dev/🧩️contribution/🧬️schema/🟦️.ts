@@ -3,6 +3,7 @@ import { parseDevLocalHubProviderV1, type DevLocalHubProviderV1 } from "../../�
 
 /** 🧪️ A prototype component an application's variants build in place of one plugin's production component. */
 export type DevPrototypeComponentV1 = { readonly version: 1; readonly pluginId: string; readonly componentPackageId: string; readonly productionPackage: string; readonly alternatePackage: string; readonly manifest: string; readonly outputName: string; readonly variants: readonly string[]; readonly apps: readonly string[] };
+export type PrototypeComponentV1 = DevPrototypeComponentV1;
 
 /** 🧩️ An application's explicit development entry points and service provider. */
 export type DevContribution = { readonly ownerRoot: string; readonly viteConfig: string; readonly browserEntry: string; readonly prototypeComponent?: DevPrototypeComponentV1; readonly browserSessionFactories?: readonly BrowserSessionFactoryContributionV1[]; readonly localHub?: DevLocalHubProviderV1 };
@@ -30,10 +31,20 @@ export function parseDevPrototypeComponentV1(value: unknown): DevPrototypeCompon
   const row = value as Record<string, unknown>;
   if (Object.keys(row).some((key) => !["version", "pluginId", "componentPackageId", "productionPackage", "alternatePackage", "manifest", "outputName", "variants", "apps"].includes(key))) throw new Error("Unknown prototype component field");
   if (row.version !== 1) throw new Error("Invalid prototype component version");
+  if (row.productionPackage === row.alternatePackage) throw new Error("Distinct prototype component packages required");
   const manifest = ownedDevPath(row.manifest);
   if (!/(?:^|\/)Cargo\.toml$/.test(manifest)) throw new Error("Invalid prototype component manifest");
   return Object.freeze({ version: 1, pluginId: text(row, "pluginId", /^[a-z][a-z0-9-]*$/), componentPackageId: text(row, "componentPackageId", /^semio:[a-z][a-z0-9-]*$/), productionPackage: text(row, "productionPackage", /^[a-z][a-z0-9_-]*$/), alternatePackage: text(row, "alternatePackage", /^[a-z][a-z0-9_-]*$/), manifest, outputName: text(row, "outputName", /^[a-z][a-z0-9_]*\.wasm$/), variants: names(row, "variants"), apps: names(row, "apps") });
 }
+
+/** 🎯️ Selects only the declared prototype app, variant, and plugin. */
+export function selectPrototypeComponentV1(value: unknown, request: Readonly<{mode:string;scope:string;plugin:string;variant:string;app:string}>): PrototypeComponentV1 | undefined {
+  const component = parsePrototypeComponentV1(value);
+  return request.mode === "prototype" && request.scope === "app" && request.plugin === component.pluginId && component.variants.includes(request.variant) && component.apps.includes(request.app) ? component : undefined;
+}
+
+/** 📋️ Validates the retained declaration before applying a component plan. */
+export function parsePrototypeComponentV1(value: unknown): PrototypeComponentV1 { return parseDevPrototypeComponentV1(value); }
 
 /** 🧬️ Validates contributions before a build, browser entry, or provider can be selected. */
 export function parseDevContribution(value: unknown): DevContribution {

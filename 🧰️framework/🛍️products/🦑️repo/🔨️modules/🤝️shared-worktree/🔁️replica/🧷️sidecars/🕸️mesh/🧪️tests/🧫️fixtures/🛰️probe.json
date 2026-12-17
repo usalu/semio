@@ -1,4 +1,9 @@
 {
+ "pingIdentity": [
+  {"caller": "g1-m03", "origin": "g1-m17", "expected": "g1-m17"},
+  {"caller": "g1-m03", "origin": null, "expected": null},
+  {"caller": "g1-m03", "origin": "", "expected": null}
+ ],
  "reason": [
   {
    "name": "login: the gate answered",

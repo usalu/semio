@@ -129,6 +129,8 @@
         "sourceTransientPollMilliseconds": 5000,
         "sourceChangeRetryFloorMilliseconds": 120000,
         "sourceChangeRetryCodes": ["stage-failed", "stale-launcher"],
+        "resourceBackoffCodes": ["memory-cancelled", "disk-guard", "image-full", "store-full", "case-capability"],
+        "capabilityRetryMilliseconds": 1800000,
         "treeStampDirectory": "heads",
         "tailCharacters": 300,
         "serverSuffix": "-server",
@@ -331,6 +333,7 @@
           "plan-grant-wait": "Stage {stage} could not get the memory its graph plan needs ({needed} MB) although this machine can give up to {ceiling} MB; it waits for memory to be free and tries again in {seconds} seconds.",
           "plan-fleet-wait": "Stage {stage} needs {needed} MB for its graph plan, more than the {ceiling} MB this machine can ever give it; it waits for a plan that a machine able to fund it publishes to the fleet ({peers}) and looks again in {seconds} seconds.",
           "plan-fleet-unfundable": "Stage {stage} needs {needed} MB for its graph plan, more than any fresh machine of the fleet can give (best {best} MB, this machine {ceiling} MB); it waits for a plan from the fleet exchange and looks again in {seconds} seconds; no ceiling was raised.",
+          "case-capability": "Stage {stage} needs a capability this host does not have ({ending}); the worker serves degraded without it and checks the stage again after the long back-off.",
           "source-transient": "Stage {stage} failed on a source file of the checkout that is missing or refused, or on a graph read whose service was replaced by newer code ({ending}), usually a peer's edit or landing in progress; it starts again {seconds} seconds after the next change of the replicated tree, or after the back-off if the tree does not change.",
           "store-full": "Stage {stage} cannot create files in {path}: the disk or the quota of the user is full ({errno}); free space there. Retrying with back-off.",
           "disk-short": "Stage {stage} needs {needed} {unit} free in {path} but only {available} {unit} are free ({resource}); free at least {missing} {unit} more there; the stage does not start until space is free there, checking again every minute.",
@@ -375,6 +378,7 @@
           "plan-grant-wait": "Stufe {stage} bekam den Speicher nicht, den ihr Graphplan braucht ({needed} MB), obwohl diese Maschine bis zu {ceiling} MB geben kann; sie wartet auf freien Speicher und versucht es in {seconds} Sekunden erneut.",
           "plan-fleet-wait": "Stufe {stage} braucht {needed} MB für ihren Graphplan, mehr als die {ceiling} MB, die diese Maschine ihr je geben kann; sie wartet auf einen Plan, den eine Maschine mit genug Speicher in die Flotte veröffentlicht ({peers}), und schaut in {seconds} Sekunden wieder nach.",
           "plan-fleet-unfundable": "Stufe {stage} braucht {needed} MB für ihren Graphplan, mehr als jede frische Maschine der Flotte geben kann (beste {best} MB, diese Maschine {ceiling} MB); sie wartet auf einen Plan aus dem Flottenaustausch und schaut in {seconds} Sekunden wieder nach; keine Obergrenze wurde angehoben.",
+          "case-capability": "Stufe {stage} braucht eine Fähigkeit, die dieser Host nicht hat ({ending}); der Arbeiter dient eingeschränkt ohne sie und prüft die Stufe nach der langen Wartezeit erneut.",
           "source-transient": "Stufe {stage} scheiterte an einer Quelldatei des Arbeitsbaums, die fehlt oder abgelehnt wurde, oder an einem Lesen des Graphen, dessen Dienst durch neueren Code ersetzt wurde ({ending}), meist die Änderung oder Landung eines Peers in Arbeit; sie startet {seconds} Sekunden nach der nächsten Änderung des replizierten Baums neu, oder nach der Wartezeit, wenn sich der Baum nicht ändert.",
           "store-full": "Stufe {stage} kann in {path} keine Dateien anlegen: der Datenträger oder die Quote des Benutzers ist voll ({errno}); dort Platz freigeben. Neuer Versuch mit Wartezeit.",
           "disk-short": "Stufe {stage} braucht {needed} {unit} frei in {path}, aber nur {available} {unit} sind frei ({resource}); gib dort mindestens {missing} {unit} mehr frei; die Stufe startet erst, wenn dort Platz frei ist, und prüft jede Minute neu.",
@@ -407,7 +411,7 @@
     },
     "Refusal": {
       "type": "object", "additionalProperties": false, "required": ["code", "en", "de"],
-      "properties": {"code": {"enum": ["human-running", "lease-held", "memory-low", "stage-failed", "provider-missing", "tooling-compiler", "stage-timeout", "stage-stalled", "stage-stall-exhausted", "stage-code-changed", "stage-code-stale", "stage-code-stale-waiting", "stage-step-overdue", "stage-holder-silent", "store-full", "source-transient", "disk-short", "disk-unmeasured", "disk-collecting", "disk-consumers", "disk-unfit", "loop-failed", "status-invalid", "spawn-failed", "interrupted", "memory-cancelled", "disk-guard", "image-full", "image-short", "image-small", "server", "release-build-running", "fleet-building", "plan-grant-wait", "plan-fleet-wait", "plan-fleet-unfundable", "stale-launcher", "replica-catching-up", "replica-stalled", "plan-busy", "consent-blocked"]}, "en": {"type": "string"}, "de": {"type": "string"}}
+      "properties": {"code": {"enum": ["human-running", "lease-held", "memory-low", "stage-failed", "provider-missing", "tooling-compiler", "stage-timeout", "stage-stalled", "stage-stall-exhausted", "stage-code-changed", "stage-code-stale", "stage-code-stale-waiting", "stage-step-overdue", "stage-holder-silent", "store-full", "case-capability", "source-transient", "disk-short", "disk-unmeasured", "disk-collecting", "disk-consumers", "disk-unfit", "loop-failed", "status-invalid", "spawn-failed", "interrupted", "memory-cancelled", "disk-guard", "image-full", "image-short", "image-small", "server", "release-build-running", "fleet-building", "plan-grant-wait", "plan-fleet-wait", "plan-fleet-unfundable", "stale-launcher", "replica-catching-up", "replica-stalled", "plan-busy", "consent-blocked"]}, "en": {"type": "string"}, "de": {"type": "string"}}
     },
     "Timings": {
       "description": "Per-stage timings of one worker in the store under `v1/origins/<origin>/ready-timings.json`: newest last. A drained physical stage has no attempt count in this supervisor. A null digest means no verified launch digest was available. An observed end bounds the duration when the wrapper receipt is unavailable.",
@@ -438,6 +442,42 @@
       }
     },
     "ConsentBlocked": {"type": "object", "additionalProperties": false, "required": ["version", "fault", "door", "cause", "step", "folder", "root", "place", "binary", "identity", "atMs", "exit", "en", "de", "userStep"], "properties": {"version": {"const": 1}, "fault": {"const": "consent-blocked"}, "door": {"enum": ["cli", "service", "sidecar", "worker-stage"]}, "cause": {"enum": ["denied", "timeout"]}, "step": {"enum": ["start", "read", "write"]}, "folder": {"type": "string"}, "root": {"type": "string"}, "place": {"type": "string"}, "binary": {"type": "string"}, "identity": {"enum": ["same", "changed", "unknown"]}, "signature": {"enum": ["stable", "certificate", "cdhash", "unsigned", "unknown"]}, "atMs": {"type": "integer"}, "exit": {"const": 4}, "en": {"type": "string"}, "de": {"type": "string"}, "userStep": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string"}, "de": {"type": "string"}}}}},
+    "DegradedPolicy": {
+      "description": "EN: A worker whose stage keeps failing but that still has a verified installed `repo` publishes ready with a typed `degraded` record and withholds only the capabilities that need the failed stage. DE: Ein Worker, dessen Stufe immer wieder scheitert, der aber noch ein geprüftes installiertes `repo` hat, meldet sich bereit mit einem typisierten Eintrag `degraded` und hält nur die Fähigkeiten zurück, die die gescheiterte Stufe brauchen.",
+      "const": {
+        "version": 1,
+        "attemptsBeforeDegraded": 3,
+        "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean"],
+        "codes": ["stage-failed", "source-transient", "stage-timeout", "stage-stall-exhausted", "spawn-failed", "case-capability"],
+        "immediateCodes": ["case-capability"],
+        "stages": {
+          "native": {"skips": ["repo-mcp", "tools", "workspace"], "withholds": ["cargo", "tools"]},
+          "repo-mcp": {"skips": ["tools", "workspace"], "withholds": ["cargo", "tools"]},
+          "dependencies": {"skips": ["workspace"], "withholds": ["graph", "typecheck", "test"]},
+          "tools": {"skips": ["workspace"], "withholds": ["tools"]},
+          "workspace": {"skips": [], "withholds": ["cargo"]}
+        },
+        "texts": {
+          "en": {"degraded": "Stage {stage} failed {attempts} times ({fault}); this worker stays ready with its installed repo, withholds {withheld} and retries the stage in the background.", "none": "no capability"},
+          "de": {"degraded": "Stufe {stage} schlug {attempts} Mal fehl ({fault}); dieser Worker bleibt mit seinem installierten repo bereit, hält {withheld} zurück und versucht die Stufe im Hintergrund erneut.", "none": "keine Fähigkeit"}
+        }
+      }
+    },
+    "Degraded": {
+      "description": "EN: The typed degraded readiness of a worker: the stage that failed, its first fault line, the capabilities no request may be given, the stages that wait for the failed one and when the background retry is due. DE: Die typisierte eingeschränkte Bereitschaft eines Workers: die gescheiterte Stufe, ihre erste Fehlerzeile, die Fähigkeiten, die keine Anfrage bekommen darf, die Stufen, die auf die gescheiterte warten, und wann der Hintergrundversuch fällig ist.",
+      "type": "object", "additionalProperties": false,
+      "required": ["stage", "fault", "attempts", "capabilitiesWithheld", "skippedStages", "nextAttemptMs", "en", "de"],
+      "properties": {
+        "stage": {"type": "string"},
+        "fault": {"type": ["string", "null"]},
+        "attempts": {"type": "integer", "minimum": 0},
+        "capabilitiesWithheld": {"type": "array", "items": {"enum": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean"]}},
+        "skippedStages": {"type": "array", "items": {"type": "string"}},
+        "nextAttemptMs": {"type": ["integer", "null"]},
+        "en": {"type": "string"},
+        "de": {"type": "string"}
+      }
+    },
     "Status": {
       "description": "What a worker says about its readiness, in the store of the fleet under `v1/origins/<origin>/ready.json`, replaced atomically.",
       "type": "object", "additionalProperties": false,
@@ -467,6 +507,7 @@
         "nextAttemptMs": {"type": ["integer", "null"]},
         "readyMs": {"type": ["integer", "null"]},
         "refreshing": {"type": "boolean"},
+        "degraded": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/Degraded"}]},
         "startedMs": {"type": "integer"},
         "updatedMs": {"type": "integer"},
         "beatMilliseconds": {"type": "integer", "minimum": 1}

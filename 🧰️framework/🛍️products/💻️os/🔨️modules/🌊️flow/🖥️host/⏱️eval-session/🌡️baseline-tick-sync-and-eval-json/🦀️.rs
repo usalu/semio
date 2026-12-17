@@ -243,6 +243,33 @@ impl FlowEvalSession {
         self.eval_json.as_ref().map_or("", |text| text.as_str())
     }
 
+    /// 📏️ Quotes the shared typed channels from an installed converged baseline.
+    pub fn eval_channels_lease_demand(&self) -> Result<semio_framework_value::RetirementDemand, ValueError> {
+        if self.closing || self.previous_snapshot.is_none() || self.previous_channels.is_none() { return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "converged evaluation channels are unavailable")); }
+        Ok(SharedOwner::<EvalChannels>::duplicate_demand())
+    }
+
+    /// ⛽️ Quotes the Work for retaining the actual typed baseline channels.
+    pub fn eval_channels_lease_work_demand(&self) -> Result<u64, ValueError> {
+        if self.closing || self.previous_snapshot.is_none() { return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "converged evaluation baseline is unavailable")); }
+        self.previous_channels.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::UnsupportedOwner, "converged evaluation channels are unavailable"))?.duplicate_work_demand()
+    }
+
+    /// 🔐️ Retains the exact installed typed baseline channels under the caller’s original effect.
+    pub fn retain_eval_channels_original(&self, output: &mut Option<SharedOwner<EvalChannels>>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkOutcome {
+        if output.is_some() { return semio_framework_value::RetainedWorkOutcome { result: Err(ValueError::invariant("evaluation channels lease recipient is occupied")), work: 0 }; }
+        let demand = match self.eval_channels_lease_demand() { Ok(demand) => demand, Err(error) => return semio_framework_value::RetainedWorkOutcome { result: Err(error), work: 0 } };
+        let work = match self.eval_channels_lease_work_demand() { Ok(work) => work, Err(error) => return semio_framework_value::RetainedWorkOutcome { result: Err(error), work: 0 } };
+        let remaining = match effect.remaining_work_units() { Ok(remaining) => remaining, Err(error) => return semio_framework_value::RetainedWorkOutcome { result: Err(error), work: 0 } };
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand) || remaining < work { return semio_framework_value::RetainedWorkOutcome { result: Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())), work: 0 }; }
+        self.previous_channels.as_ref().expect("funded baseline channels remain borrowed").duplicate_into(output, effect)
+    }
+
+    /// 🔍️ Checks that the held channels are still this session’s paired converged baseline.
+    pub fn owns_eval_channels(&self, source: &SharedOwner<EvalChannels>) -> bool {
+        !self.closing && self.previous_snapshot.is_some() && self.previous_channels.as_ref().is_some_and(|current| current.same_original(source))
+    }
+
     /// 🔗️ Leases this primary immutable evaluation allocation without copying its text.
     pub fn lease_eval_json(&self)->Option<SharedOwner<String>> {self.eval_json.as_ref().map(SharedOwner::alias)}
 

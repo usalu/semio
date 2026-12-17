@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "home": "/fixture/home",
+  "images": [
+    {"id": "overlay"},
+    {"id": "external", "backing": "{home}/cache/image.bin", "mount": "{home}/cache/mount"}
+  ],
+  "invalidImages": [
+    {"id": "overlay", "backing": "{home}/wrong", "mount": "{home}/wrong"},
+    {"id": "external", "backing": "{home}/only"},
+    {"id": "external", "backing": "x", "mount": "y", "extra": true}
+  ]
+}

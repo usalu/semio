@@ -100,6 +100,9 @@ export type SpaceArtifactCreationCatalogStatusV1 = Readonly<{
  * — plugin surfaces never talk to the network, and the shell never opens a directory socket on the
  * UI thread; see `🏪️store/👷️worker/🟦️.ts`'s `🔖️Directory` region. */
 export type BackboneWorkerRequest =
+  | { readonly kind: "canvas-original-open"; readonly documentId: string; readonly spaceId: string; readonly clientInstanceId: string; readonly operationId: string; readonly linkId: string }
+  | { readonly kind: "canvas-original-read"; readonly documentId: string; readonly spaceId: string; readonly clientInstanceId: string; readonly operationId: string; readonly offset: number; readonly length: number }
+  | { readonly kind: "canvas-original-cancel"; readonly documentId: string; readonly spaceId: string; readonly clientInstanceId: string; readonly operationId: string }
   | (BrowserActorActionRequestV1 & { readonly clientInstanceId: string })
   | BrowserActorViewStateRequest
   | ({ readonly kind: "open"; readonly clientInstanceId?: string } & ArtifactActorConfig)
@@ -181,6 +184,7 @@ export type ArtifactBootstrapWorkerEvent =
  * bounded, in-memory offline queue's length (contract-freeze §C6 "commands queue... and flush on
  * reconnect"). */
 export type BackboneWorkerResponse =
+  | { readonly kind: "canvas-original-reply"; readonly documentId: string; readonly clientInstanceId: string; readonly operationId: string; readonly status: "opened" | "page" | "closed" | "failed" | "progress"; readonly hash?: string; readonly length?: number; readonly offset?: number; readonly bytes?: readonly number[]; readonly verified?: number; readonly total?: number }
   | (BrowserActorActionResultV1 & { readonly clientInstanceId: string })
   | { readonly kind: "event"; readonly documentId: string; readonly clientInstanceId: string; readonly event: ArtifactEvent; readonly scope?: DocumentScope; readonly verifiedSurfaceId?: string }
   | ArtifactBootstrapWorkerEvent

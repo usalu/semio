@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "pointer": "none",
+      "expected": "new"
+    },
+    {
+      "pointer": "window",
+      "expected": "old"
+    },
+    {
+      "pointer": "outside",
+      "expected": "new"
+    }
+  ]
+}

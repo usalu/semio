@@ -19,6 +19,8 @@ pub const GENERATION2D_BOUNDED_TOOL_IDS: &[&str] = &[
     "selectGeneration",
     "flowEvalTick",
     "flowEvalResolve",
+    "flowDrawTextResolve",
+    "flowDrawTextScan",
     "nodeGraphEdit",
     "moveMediaNode",
     "addWidget",
@@ -161,6 +163,8 @@ pub(super) struct Generation2dFlowEvalWork {
     pub(super) tool_id: &'static str,
     pub(super) instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
     pub(super) consumed: bool,
+    pub(super) proof_captured: bool,
+    pub(super) proof_token: Option<export_input::ExportHopToken>,
     pub(super) receiver:Option<semio_os_flow::FlowEvaluationReplyReceiver>,
     pub(super) closing:bool,
 }
@@ -192,6 +196,9 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dFlowEva
         let output=std::mem::replace(&mut payload.output,semio_framework_value::DslValue::Null);match semio_os_flow::FlowEvaluationReplyReceiver::new(output,cx){Ok(receiver)=>{self.receiver=Some(receiver);Ok(true)},Err((error,source))=>{match source{semio_os_flow::FlowEvaluationReplyIntakeSource::Value(output)=>payload.output=output,semio_os_flow::FlowEvaluationReplyIntakeSource::Receiver(receiver)=>self.receiver=Some(receiver)}Err(error)}}
     }
     fn work_demands(&self,input:&ArtifactCommandInputs<'_,EditorApp<Generation2dPlayApp>>,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+        if !self.proof_captured && matches!(input.command, Generation2dCommand::FlowEvalTick(payload) if generation2d_preview_target(&payload.window_kind_id) == Some(PreviewEvalTarget::Document)) {
+            return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<export_input::ExportEvaluationProof>() + std::mem::size_of::<Option<export_input::ExportHopToken>>() + std::mem::size_of::<bool>(), depth: 1, ..Default::default() });
+        }
         if let Generation2dCommand::FlowEvalResolve(payload)=input.command{let receiver=self.receiver.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original evaluation reply was not donated"))?;let target=generation2d_preview_target(&payload.window_kind_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation window kind is unknown"))?;
             return self.instance_owner.inspect_original::<Generation2dInstanceOperationOwner,_>(|owner|match target{PreviewEvalTarget::Document=>owner.eval_session.as_ref(),PreviewEvalTarget::Generation=>owner.generation_session.as_ref()}.map_or_else(||Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original evaluation session is closing")),|session|receiver.next_demands(session,body,&payload.window_id)))?.unwrap_or(Ok(Default::default()))
         }command_work_step_demands::<EditorApp<Generation2dPlayApp>>()
@@ -206,6 +213,41 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dFlowEva
             if self.consumed||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original evaluation command work is terminal").into())}let target=generation2d_preview_target(&payload.window_kind_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation window kind is unknown"))?;let receiver=self.receiver.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original evaluation reply was not donated"))?;let address=semio_os_flow::FlowEvaluationReplyAddress{node_hash:payload.node_hash,window_id:&payload.window_id,window_kind_id:&payload.window_kind_id};
             let received=self.instance_owner.with_mut::<Generation2dInstanceOperationOwner,_>(|owner|{let(mut sessions,link)=owner.parts()?;let result=receiver.step(sessions.get_mut(target),&address,cx);link.wake();Ok(result)})??;
             if received{self.receiver=None;self.consumed=true;return Ok(ArtifactCommandWorkStep::Complete(Emit::default()))}return Ok(ArtifactCommandWorkStep::Progress{stage:"evaluationReceive",preview:br#"{"en":"Receiving evaluation output","de":"Auswertungsergebnis wird empfangen"}"#})
+        }
+        if !self.proof_captured && matches!(input.command, Generation2dCommand::FlowEvalTick(payload) if generation2d_preview_target(&payload.window_kind_id) == Some(PreviewEvalTarget::Document)) {
+            let grant = cx.retained_grant();
+            let copy = std::mem::size_of::<export_input::ExportEvaluationProof>() + std::mem::size_of::<Option<export_input::ExportHopToken>>() + std::mem::size_of::<bool>();
+            if cx.is_cancelled() || cx.should_yield() || grant.maximum_items == 0 || grant.maximum_copy_bytes < copy || grant.maximum_depth == 0 {
+                return Ok(ArtifactCommandWorkStep::Pending { stage: "flowEvalProof", preview: b"" });
+            }
+            let operation = input.operation;
+            let current = input.snapshot_read.source.is_some_and(|source| source.matches(cx))
+                && input.snapshot_read.original.and_then(|read| read.try_borrow().ok()).is_some_and(|read| {
+                    read.as_ref().is_some_and(|read| std::ptr::eq(read.get(), input.snapshot)
+                        && read.commit_authority_matches(operation.generation, operation.canonical_base_revision))
+                });
+            let context = input.context;
+            cx.consume_fuel(1);
+            cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
+            let captured = self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
+                owner.export_proof.invalidate();
+                if current {
+                    if let (Some(context), Some(identity)) = (context, owner.run_link.active_identity()) {
+                        if context.canonical_base_revision == identity.base_revision && operation.canonical_base_revision == identity.base_revision {
+                            let token = export_input::ExportHopToken { store: operation.generation, revision: identity.base_revision, run: (identity.id.run, identity.generation), hop: operation.operation_id };
+                            owner.export_proof.begin(token.store, token.revision, token.run, token.hop, !context.provisional().is_empty());
+                            return Ok(Some(token));
+                        }
+                    }
+                }
+                Ok(None)
+            });
+            match captured {
+                Ok(token) => { self.proof_token = token; self.proof_captured = true; },
+                Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => {},
+                Err(fault) => return Err(fault.into()),
+            }
+            return Ok(ArtifactCommandWorkStep::Pending { stage: "flowEvalProof", preview: b"" });
         }
         let original: Result<_, Fault> = (|| {
         if self.consumed {
@@ -232,13 +274,54 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dFlowEva
         })();
         original.map_err(semio_framework_job::OriginalTurnFailure::from)
     }
+    fn needs_after_publish(&self) -> bool { self.proof_token.is_some() }
+
+    fn after_publish(&mut self, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        let Some(token) = self.proof_token else { return Ok(true) };
+        let copy = std::mem::size_of::<export_input::ExportEvaluationProof>() + std::mem::size_of::<Option<export_input::ExportHopToken>>();
+        let grant = cx.retained_grant();
+        if cx.is_cancelled() || cx.should_yield() || grant.maximum_items == 0 || grant.maximum_copy_bytes < copy || grant.maximum_depth == 0 { return Ok(false); }
+        cx.consume_fuel(1);
+        cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
+        match self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
+            owner.export_proof.confirm(token.store, token.revision, token.run, token.hop);
+            owner.run_link.wake();
+            Ok(())
+        }) {
+            Ok(()) => { self.proof_token = None; Ok(true) },
+            Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => Ok(false),
+            Err(fault) => Err(fault.into()),
+        }
+    }
+
     fn begin_close(&mut self){self.closing=true;if let Some(receiver)=self.receiver.as_mut(){receiver.begin_close()}}
-    fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{self.begin_close();if let Some(receiver)=self.receiver.as_mut(){let step=receiver.close_step(cx)?;if receiver.terminal_is_empty(){self.receiver=None;}return Ok(if self.receiver.is_none(){semio_framework_job::InteractiveJobCloseStep::Complete{progress:step.progress()}}else{step})}Ok(semio_framework_job::InteractiveJobCloseStep::Complete{progress:Default::default()})}
-    fn next_close_copy_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{Ok(self.receiver.as_ref().map(|receiver|receiver.next_close_demands(0)).transpose()?.unwrap_or_default().copy_bytes)}
+    fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
+        self.begin_close();
+        if let Some(token) = self.proof_token {
+            let copy = std::mem::size_of::<export_input::ExportEvaluationProof>() + std::mem::size_of::<Option<export_input::ExportHopToken>>();
+            let grant = cx.retained_grant();
+            if cx.retirement_should_yield() || grant.maximum_items == 0 || grant.maximum_copy_bytes < copy || grant.maximum_depth == 0 { return Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress: Default::default() }); }
+            let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() };
+            cx.consume_fuel(1);
+            cx.consume_retained(progress)?;
+            return match self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
+                owner.export_proof.cancel(token.store, token.revision, token.run, token.hop);
+                owner.run_link.wake();
+                Ok(())
+            }) {
+                Ok(()) => { self.proof_token = None; Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress }) },
+                Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress }),
+                Err(fault) => Err(fault.into()),
+            };
+        }
+        if let Some(receiver)=self.receiver.as_mut(){let step=receiver.close_step(cx)?;if receiver.terminal_is_empty(){self.receiver=None;}return Ok(if self.receiver.is_none(){semio_framework_job::InteractiveJobCloseStep::Complete{progress:step.progress()}}else{step})}
+        Ok(semio_framework_job::InteractiveJobCloseStep::Complete{progress:Default::default()})
+    }
+    fn next_close_copy_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{if self.proof_token.is_some(){return Ok(std::mem::size_of::<export_input::ExportEvaluationProof>() + std::mem::size_of::<Option<export_input::ExportHopToken>>())}Ok(self.receiver.as_ref().map(|receiver|receiver.next_close_demands(0)).transpose()?.unwrap_or_default().copy_bytes)}
     fn next_close_capacity_byte_demand(&self,copy:usize)->Result<usize,semio_framework_value::ValueError>{Ok(self.receiver.as_ref().map(|receiver|receiver.next_close_demands(copy)).transpose()?.unwrap_or_default().capacity_bytes)}
     fn next_close_release_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{Ok(self.receiver.as_ref().map(|receiver|receiver.next_close_demands(0)).transpose()?.unwrap_or_default().release_bytes)}
-    fn next_close_depth_demand(&self)->Result<usize,semio_framework_value::ValueError>{Ok(self.receiver.as_ref().map(|receiver|receiver.next_close_demands(0)).transpose()?.unwrap_or_default().depth)}
-    fn terminal_is_empty(&self)->bool{self.closing&&self.receiver.is_none()}
+    fn next_close_depth_demand(&self)->Result<usize,semio_framework_value::ValueError>{if self.proof_token.is_some(){return Ok(1)}Ok(self.receiver.as_ref().map(|receiver|receiver.next_close_demands(0)).transpose()?.unwrap_or_default().depth)}
+    fn terminal_is_empty(&self)->bool{self.closing&&self.proof_token.is_none()&&self.receiver.is_none()}
 }
 
 /// 🪞️ The document a derived view evaluates while a continuous tool transaction is open (design §13, F-7): the committed
@@ -295,10 +378,15 @@ pub fn generation2d_flow_eval_hop(
                 link.wake();
                 return Ok(None);
             };
-            let Some((emit, publication)) = evaluated? else {
+            let Some((mut emit, publication)) = evaluated? else {
                 link.wake();
                 return Ok(None);
             };
+            if !session.eval_json().is_empty() && !session.window_tick_owed(&payload.window_id)
+                && !session.window_tick_is_armed(&payload.window_id) && session.window_extensions_in_flight(&payload.window_id) == 0
+            {
+                emit.effects.push(semio_s_artifact_procedural_2d_preview_eval::text_read::scan_effect(&payload.window_id, &payload.window_kind_id));
+            }
             link.note_evaluated(target, generation2d_preview_digest(target, committed.snapshot, cfg, provisional_generation));
             let transient = match (target, publication) {
                 (PreviewEvalTarget::Generation, semio_os_flow::FlowEvalPublication::Changed(preview_text)) => vec![SetGenerationPreview { preview_text }.into()],
@@ -421,6 +509,8 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for Generation2dBoundedCommandJob
         ArtifactToolPublicationContract { tool_id: "selectGeneration", lanes: &[ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "flowEvalTick", lanes: &[ArtifactToolPublicationLane::Transient] },
         ArtifactToolPublicationContract { tool_id: "flowEvalResolve", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "flowDrawTextResolve", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "flowDrawTextScan", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "nodeGraphEdit", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "moveMediaNode", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "addWidget", lanes: &[ArtifactToolPublicationLane::Artifact] },

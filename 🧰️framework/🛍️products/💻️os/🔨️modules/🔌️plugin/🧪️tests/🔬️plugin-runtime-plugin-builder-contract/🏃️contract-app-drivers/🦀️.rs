@@ -121,15 +121,7 @@ pub async fn settle_contract_app(app: &mut ContractApp,identity:&mut semio_os_ke
         artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta().instance_id, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), identity,cx).await.expect("registered fixture settles its addressed dispatch");
     }
 
-    /// 🪜️ The policy a contract app is mounted under: the requested one raised, axis by axis, to the interactive component floor that every driver here dispatches and settles under. A mounted app granted fewer items than one tool-job construction quotes can never build its producer, so the requested grant may only widen.
-    #[doc(hidden)]
-pub fn contract_mounted_policy(requested: semio_plugin_mounted_owner::MountedOwnerPolicyV1) -> semio_plugin_mounted_owner::MountedOwnerPolicyV1 {
-        let floor = semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy();
-        let raise = |requested: RetainedCloneGrant, floor: RetainedCloneGrant| RetainedCloneGrant { maximum_items: requested.maximum_items.max(floor.maximum_items), maximum_copy_bytes: requested.maximum_copy_bytes.max(floor.maximum_copy_bytes), maximum_capacity_bytes: requested.maximum_capacity_bytes.max(floor.maximum_capacity_bytes), maximum_release_bytes: requested.maximum_release_bytes.max(floor.maximum_release_bytes), maximum_depth: requested.maximum_depth.max(floor.maximum_depth) };
-        semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: raise(requested.preparation, floor.preparation), maintenance: raise(requested.maintenance, floor.maintenance), close: raise(requested.close, floor.close) }
-    }
-
-    #[doc(hidden)]
+#[doc(hidden)]
 pub async fn contract_app_under_test(mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> ContractApp {
         contract_app_with(migrated_contract_registry().await, mounted_policy, identity).await
     }
@@ -153,30 +145,7 @@ pub async fn contract_app(mounted_policy: semio_plugin_mounted_owner::MountedOwn
         contract_app_with(migrated_contract_registry().await, mounted_policy, identity).await
     }
 
-    /// 🧪️ [`contract_app`] without the self-closing wrapper — for the laws that MOVE the app into a
-    /// `PluginRuntime` cell or a `dyn_enum_close!` arm, or that drive it through `PluginApp`'s
-    /// generic surface (a generic bound never applies a `Deref` coercion). Those laws own the close
-    /// themselves, exactly as they did before.
-    #[doc(hidden)]
-pub async fn contract_app_raw(mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> VcsArtifactApp<TestApp> {
-        let mounted_policy = contract_mounted_policy(mounted_policy);
-        let mut app = Box::pin(VcsArtifactApp::with_registry(TestApp::<false>::default(), migrated_contract_registry().await, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), mounted_policy, identity)).await.expect("the reference snapshot births");
-        semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(&mut app, mounted_policy);
-        app.bind_instance_id(meta().instance_id).await;
-        app
-    }
-
-    /// 🧩️ [`contract_app_raw`] over the composed member roster.
-    #[doc(hidden)]
-pub async fn contract_composed_app_raw(mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> VcsArtifactApp<TestApp, TestMembers> {
-        let mounted_policy = contract_mounted_policy(mounted_policy);
-        let mut app = Box::pin(VcsArtifactApp::<TestApp, TestMembers>::with_registry(TestApp::<false>::default(), migrated_contract_registry().await, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), mounted_policy, identity)).await.expect("the reference snapshot births");
-        semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(&mut app, mounted_policy);
-        app.bind_instance_id(meta().instance_id).await;
-        app
-    }
-
-    /// 🧩️ [`ContractApp`] over the composed member roster — same three laws by construction.
+/// 🧩️ [`ContractApp`] over the composed member roster — same three laws by construction.
     #[doc(hidden)]
 pub struct ContractComposedApp(pub VcsArtifactApp<TestApp, TestMembers>, pub semio_plugin_mounted_owner::MountedOwnerPolicyV1);
 
@@ -222,6 +191,13 @@ pub struct ContractComposedApp(pub VcsArtifactApp<TestApp, TestMembers>, pub sem
             let before_edit_id = self.0.stores.test_last_edit_id();
             let before_tail = self.0.stores.test_edit_tail_lengths();
             let mut admitted = dispatch_original_typed_command(&mut self.0, &command, meta, identity, cx).await?;
+            if let semio_framework_value::DslValue::Object(fields) = &admitted.output {
+                let field = |name: &str| fields.iter().find_map(|(key, value)| match value { semio_framework_value::DslValue::String(value) if key == name => value.parse::<u64>().ok(), _ => None });
+                if let (Some(operation), Some(generation)) = (field("operationId"), field("generation")) {
+                    let pending = self.0.tools.latest_wins_commands.get_mut(operation).expect("receipt demand requires its admitted typed operation");
+                    assert!(pending.request_composed_result(meta.instance_id, operation, generation, cx)?, "receipt demand must be funded before the host drives publication");
+                }
+            }
             let mut receipt = artifact_app_laws::settle_registered_typed_operation(&mut self.0, meta.instance_id, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), identity,cx).await?;
             admitted.requested_effects.extend(receipt.effects);
             admitted.events.extend(receipt.events);

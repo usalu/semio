@@ -23,3 +23,8 @@ test("sealed imports exclude generated text and retain real dependencies and ass
   expect(()=>sealModulesV1(join(root,"invalid"),[entry],{attempts:1})).toThrow(/entry\.ts:1:/u);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("compiler wrapper module loads its declared exports",async()=>{
+ const wrapper=await import("../../📜️script.ts");
+ expect(typeof wrapper.runUnitCacheMainV1).toBe("function");
+});

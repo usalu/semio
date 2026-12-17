@@ -18,6 +18,7 @@ name = "semio_framework_io_control"
 path = "🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-value.workspace = true
 semio-framework-value-native-owned.workspace = true
 semio-framework-io-failure-owner = { path = "../../../⏱️failure-owner/📦️packages/🦀️rust" }

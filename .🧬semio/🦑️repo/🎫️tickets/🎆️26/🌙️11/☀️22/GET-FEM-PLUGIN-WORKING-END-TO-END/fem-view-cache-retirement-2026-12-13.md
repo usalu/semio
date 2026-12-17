@@ -33,3 +33,15 @@ The 12-11 04:33 version of the file (`.cache/f/lost/1797000304641-000000-g1-serv
 ## Verification
 
 `rebuild-and-verify-1213.sh c`: rebuild and publish, the three rows alone, then the full matrix into `🗑️generated/full-1213c`. Results: see `post-crash-reverification-2026-12-08.md`, section 2026-12-13.
+
+## Confirmed root cause (symbolized build, opt-level 0 for the cell's drop glue)
+
+The two `try_unwrap` fixes above were necessary but not enough: the panic remained after each rebuild. `symbolized-build.sh` with `SYM_EXTRA='profile.prototype.package.semio-hub-fem-component.opt-level=0'` and the same override for `semio-plugin-runtime-instances` keeps every drop-glue frame. Run through `matrix-v3/wasm-frames.mjs` (the name section of the published core module), the stack reads:
+
+`runtime_close_retire_cell` → `mem::drop(RuntimeAppCell<FemApps>)` → `Mutex<AppInstance>` → `SurfaceContexts` → `Option<([u8;32], Arc<ViewModel>)>` (**`view_cache`**) → `Arc<ViewModel>::drop_slow` → `OrderedMap` drop guard.
+
+The close pump (`cleanup-pumps` → `SurfaceContexts::close_original_step`) retired `displaced`, the slots and `view_state`, but never `view_cache`, and `original_terminal_is_empty` did not look at it. The cell therefore passed the drained check and was plain-dropped with a live cached view. That view is the one-entry command view cache added by the 12-11 rewrite.
+
+Fix (`⚛️reactor/🪟️surfaces/native.rs`): `close_original_unit` moves a cached view into `displaced` as `Displaced::Shared(ViewLease)`, a paid metadata step, and the next units retire it. `original_terminal_is_empty` also requires `view_cache.is_none()`.
+
+Also kept from the sub-agent: `TaskResumes` no longer clears queued `ActionMeta`s on cancel but retires them through the close ladder (`🎮️command/🎟️typed/🔁️resumes/🦀️.rs`, `🪜️maintenance-ladder/📥️staging/🔒️close-ladder/🦀️.rs`, `LadderRef.host_events` and its four constructors). Each of these was a real leak on its own.

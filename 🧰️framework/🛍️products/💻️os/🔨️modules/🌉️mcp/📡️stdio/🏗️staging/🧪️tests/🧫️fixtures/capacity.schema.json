@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "warmInitialize",
+    "beforeGrant",
+    "afterGrant",
+    "eofExit"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "warmInitialize": {
+      "const": true
+    },
+    "beforeGrant": {
+      "$ref": "#/$defs/counts"
+    },
+    "afterGrant": {
+      "$ref": "#/$defs/counts"
+    },
+    "eofExit": {
+      "const": 0
+    }
+  },
+  "$defs": {
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "publication",
+        "stage"
+      ],
+      "properties": {
+        "publication": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stage": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

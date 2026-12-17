@@ -1,12 +1,16 @@
 #!/bin/sh
+if [ -z "${RUSTUP_TOOLCHAIN:-}" ]; then
+    workspace_pin="$(dirname "$0")/../../../../../../../rust-toolchain.toml"
+    RUSTUP_TOOLCHAIN="$(sed -n 's/^channel = "\([^"]*\)"$/\1/p' "$workspace_pin")"
+    [ -n "$RUSTUP_TOOLCHAIN" ] || exit 1
+    export RUSTUP_TOOLCHAIN
+fi
+
 case "$3" in
   semio_hub_*_component)
     args="$(dirname "$0")/🗑️generated/$3.args"
     compiler=$1
     shift
-    if [ "$2" = semio_hub_wfc_component ]; then
-      set -- "$@" -Ccodegen-units=128 -Copt-level=0
-    fi
     printf '%s\n' "$@" -Zno-parallel-backend >"$args" || exit 1
     attempts=0
     while :; do

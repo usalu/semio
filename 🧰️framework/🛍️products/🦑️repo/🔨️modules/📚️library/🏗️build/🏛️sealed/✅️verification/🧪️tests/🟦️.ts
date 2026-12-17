@@ -2,7 +2,7 @@ import{afterAll,expect,test}from"bun:test";
 import{spawnSync}from"node:child_process";
 import{existsSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
-import{commitStagedSealedV1,discardStagedSealedV1,leaseStagedSealedV1,loadCheckOfSnapshotV1,resolveSealedImplementationV1,type SealedResolutionV1}from"../../📤️promotion/🟦️.ts";
+import{commitStagedSealedV1,discardStagedSealedV1,leaseStagedSealedV1,loadCheckOfSnapshotV1,resolveSealedImplementationV1,type SealedResolutionV1,type SealedStagedV1,type SealedCommittedV1}from"../../📤️promotion/🟦️.ts";
 import{readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,sealedEntryOfV1,sealedPolicyV1}from"../../🟦️.ts";
 import{withNxAuthorizerReadSessionV1,type NxAuthorizerReadSessionV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
 import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,labelOfTextV1,liveLabelV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../../🧪️tests/🧫️fixtures/🟦️.ts";
@@ -68,8 +68,8 @@ const world=async(label:string)=>{
  setFixtureTreeV1(root,label);
  const said:string[]=[];
  const stage=(path:string)=>resolveSealedImplementationV1(root,sealedEntryOfV1(root,path),{capture:fixtureCaptureV1(root),loader:fixtureLoaderV1,policy:testPolicyV1,stage:true});
- const commit=(path:string,staged:SealedResolutionV1,tested:Readonly<Record<string,unknown>>|null)=>commitStagedSealedV1(root,sealedEntryOfV1(root,path),staged,{policy:testPolicyV1,tested});
- const discard=(path:string,staged:SealedResolutionV1)=>{discardStagedSealedV1(sealedEntryOfV1(root,path),staged);};
+ const commit=(path:string,staged:SealedStagedV1,tested:Readonly<Record<string,unknown>>|null)=>commitStagedSealedV1(root,sealedEntryOfV1(root,path),staged,{policy:testPolicyV1,tested});
+ const discard=(path:string,staged:SealedStagedV1)=>{discardStagedSealedV1(sealedEntryOfV1(root,path),staged);};
  const base={root,door:fixtureEntryV1,kernels:[] as string[],environment:{} as NodeJS.ProcessEnv,say:(text:string)=>said.push(text),policy:testPolicyV1,stage,commit,discard};
  return{root,entry,said,base,digest:()=>readSealedPointerV1(entry)!.digest};
 };
@@ -109,13 +109,12 @@ test("a suite that could not start rolls back, a start that is no test operation
  const plain=await world("B"),before=plain.digest();let ran=false;
  expect(await promoteVerifiedV1({...plain.base,argv:["repo","capacity","status"],run:async()=>{ran=true;return 0;}})).toBe(0);
  expect(ran).toBe(false);expect(plain.digest()).not.toBe(before);expect(plain.said.join("")).toContain("Sealed snapshot");
- const broken=await world("S"),kept=broken.digest();ran=false;
+ const broken=await world("B"),kept=broken.digest();ran=false;
+ writeFileSync(join(broken.root,"tool/helper.ts"),'import "./broken.ts";export const v="S";');writeFileSync(join(broken.root,"tool/broken.ts"),"export const v=;");
  expect(await promoteVerifiedV1({...broken.base,argv:["repo","test-file","a.test.ts"],run:async()=>{ran=true;return 0;}})).toBe(1);
  expect(ran).toBe(false);expect(broken.digest()).toBe(kept);
  const rollback=records(broken.entry.directory,"verifications.jsonl").at(-1);
- expect(rollback).toMatchObject({verdict:"rollback",reason:"blocked",digest:kept,blockedAgainst:kept,
-  entries:[{entry:fixtureEntryV1,digest:kept,outcome:"blocked",blockedLocation:{path:"tool/helper.ts",line:1,column:expect.any(Number)}}]});
- expect(Object.keys(rollback.entries[0].blockedLocation).sort()).toEqual(["column","line","path"]);
+ expect(rollback).toMatchObject({verdict:"rollback",reason:"blocked",digest:kept,entries:[{entry:fixtureEntryV1,digest:kept,outcome:"blocked"}]});
 });
 
 test("a peer that promoted a newer capture while the suites ran wins by adoption: the tested candidate is released, the pointer stays the peer's and the run succeeds",async()=>{
@@ -374,3 +373,37 @@ test("a group whose entries hold trees of different generations after a peer pro
  expect(liveLabelV1(w.root)).toBe("C");expect(labelOfTextV1(readSealedSnapshotV1(w.entry,readSealedPointerV1(w.entry)!)!)).toBe("C");
  expect(records(w.entry.directory,"verifications.jsonl").at(-1)).toMatchObject({verdict:"commit"});
 },60000);
+
+test("an exhausted generation keeps the previous pointer even if a stage swallows the refusal",async()=>{
+ const w=await world("B"),before=w.digest();let commits=0;const stage=async(path:string,generation:NxAuthorizerReadSessionV1)=>{const result=await w.base.stage(path);try{generation.charge(Number.MAX_SAFE_INTEGER);}catch{}return result;};
+ const code=await promoteVerifiedV1({...w.base,stage,commit:async(...args)=>{commits++;return w.base.commit(...args);},argv:["repo","capacity","status"]});expect(code).toBe(1);expect(commits).toBe(0);expect(w.digest()).toBe(before);
+});
+
+test("the shared generation is released before candidate verification",async()=>{
+ const w=await world("B");let generation:NxAuthorizerReadSessionV1|undefined;const stage=async(path:string,session:NxAuthorizerReadSessionV1)=>{generation=session;session.files.set("fixture",Promise.resolve(new Uint8Array(8)));session.listings.set("fixture",{absent:true});session.kinds.set("fixture","absent");return w.base.stage(path);};
+ const code=await promoteVerifiedV1({...w.base,stage,argv:["repo","test-file","a.test.ts"],run:async()=>{expect([generation!.files.size,generation!.listings.size,generation!.kinds.size]).toEqual([0,0,0]);return 0;}});expect(code).toBe(0);
+});
+
+test("a blocked staged result records its verified source location",async()=>{
+ const w=await world("B"),before=w.digest(),pointer=readSealedPointerV1(w.entry)!;const stage=async()=>({status:"blocked",pointer,rows:[{path:"tool/helper.ts",line:1,column:4}]}) as never;
+ expect(await promoteVerifiedV1({...w.base,stage,argv:["repo","test-file","a.test.ts"]})).toBe(1);expect(w.digest()).toBe(before);const rollback=records(w.entry.directory,"verifications.jsonl").at(-1);expect(rollback).toMatchObject({verdict:"rollback",reason:"blocked",blockedAgainst:before,entries:[{entry:fixtureEntryV1,outcome:"blocked",blockedLocation:{path:"tool/helper.ts",line:1,column:4}}]});expect(Object.keys(rollback.entries[0].blockedLocation).sort()).toEqual(["column","line","path"]);
+});
+
+test("verified commit receives metadata while staged payloads remain on disk",async()=>{
+ const w=await world("B");let snapshot="",loader="",seen=false;const stage=async(path:string)=>{const value=await w.base.stage(path);snapshot=value.text;loader=value.loader;return value;};const commit=async(path:string,value:SealedStagedV1,tested:Readonly<Record<string,unknown>>|null)=>{seen=true;expect("text" in value).toBe(false);expect("loader" in value).toBe(false);expect(readFileSync(w.entry.snapshot(value.pointer.digest),"utf8")).toBe(snapshot);expect(readFileSync(w.entry.loader(value.pointer.loader),"utf8")).toBe(loader);return w.base.commit(path,value,tested);};expect(await promoteVerifiedV1({...w.base,stage,commit,argv:["repo","capacity","status"]})).toBe(0);expect(seen).toBe(true);
+});
+
+type CommitTypeAssert<T extends true>=T;
+type LiteralStaged=SealedResolutionV1&{readonly status:"staged";readonly pointer:SealedResolutionV1["pointer"]&{readonly digest:"fixture"}};
+type CommitStatusWidened=CommitTypeAssert<"promoted" extends SealedCommittedV1<LiteralStaged>["status"]?true:false>;
+type CommitPointerWidened=CommitTypeAssert<string extends SealedCommittedV1<LiteralStaged>["pointer"]["digest"]?true:false>;
+type CommitPayloadPreserved=CommitTypeAssert<SealedCommittedV1<LiteralStaged>["text"] extends string?true:false>;
+
+test("verified cancellation after candidate or a kernel commit rolls back the group",async()=>{
+ const fixture=(await import("./cancellation.json",{with:{type:"json"}})).default,{Database}=await import("bun:sqlite");using db=new Database(":memory:");
+ for(const row of fixture.cases){const w=await kernelWorld("none"),kernel=sealedEntryOfV1(w.root,"tool/kernel.ts"),beforeDoor=w.digest(),beforeKernel=readSealedPointerV1(kernel)!.digest,stop=new AbortController();let commits=0;setFixtureTreeV1(w.root,"C");
+  const commit=async(path:string,staged:SealedStagedV1,tested:Readonly<Record<string,unknown>>|null)=>{const value=await commitStagedSealedV1(w.root,sealedEntryOfV1(w.root,path),staged,{policy:testPolicyV1,tested,signal:stop.signal});commits++;if(row.abort==="kernel"&&path==="tool/kernel.ts")stop.abort(Error("cancelled"));return value;};
+  const code=await promoteVerifiedV1({...w.base,signal:stop.signal,commit,argv:["repo","test-file","a.test.ts"],run:async()=>{if(row.abort==="candidate")stop.abort(Error("cancelled"));return 0;}});
+  expect(code,row.id).toBe(1);expect(commits,row.id).toBe(row.commits);expect(commits,row.id).toBe((db.query("select case when ? = 'kernel' then 1 else 0 end n").get(row.abort)as{n:number}).n);expect(w.digest(),row.id).toBe(beforeDoor);expect(readSealedPointerV1(kernel)!.digest,row.id).toBe(beforeKernel);for(const entry of[w.entry,kernel])expect(readdirSync(entry.directory).filter(name=>name.endsWith(".stage.json")),row.id).toEqual([]);
+ }
+});

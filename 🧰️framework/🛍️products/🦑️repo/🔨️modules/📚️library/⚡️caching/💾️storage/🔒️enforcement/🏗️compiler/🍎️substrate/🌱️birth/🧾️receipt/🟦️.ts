@@ -72,9 +72,9 @@ export async function selectFundedDarwinSubstrateV1(
 }
 
 /** 📌️ Captures staged receipt and file identity under both the live funding row and its exact sibling writer.
- * Physical file identity here does not grant mount authority or attest a filesystem. */
+ * Mounted observation allows live allocation to move within the original funded cap. */
 export async function captureFundedDarwinSubstrateReceiptV1(
- reservation:NativeStorageReservationV1,issuance:ResourceLeaseControl,control:ResourceLeaseControl,writer:ResourceLeaseWriterProofV1,request:CaptureV1,
+ reservation:NativeStorageReservationV1,issuance:ResourceLeaseControl,control:ResourceLeaseControl,writer:ResourceLeaseWriterProofV1,request:CaptureV1,attachment:"detached"|"mounted"="detached",
 ):Promise<Readonly<{receiptSha256:string;backingIdentity:string;allocation:string}>>{
  const {child,selection,observe}=bindFundedSubstrate(reservation,issuance,control,writer,request),{directory,intent}=request;
  if(!/^[a-f0-9]{64}$/u.test(intent))throw Error("Exact staged Darwin substrate receipt required");
@@ -90,8 +90,10 @@ export async function captureFundedDarwinSubstrateReceiptV1(
   if(validateJsonSchemaSubset(birth.definitions.Receipt,receipt,birth).length||receipt.state!=="staged"||receipt.intent!==intent)
    throw Error("Exact staged Darwin substrate receipt required");
   const before=lstatSync(image,{bigint:true}),stamp=backingStamp(before),backingIdentity=before.dev+":"+before.ino;
-  if(receipt.backing.identity!==backingIdentity||receipt.backing.filesystemBytes!==child.filesystemBytes||BigInt(receipt.backing.allocatedBytes)!==before.blocks*512n
-   ||BigInt(receipt.backing.allocatedBytes)>BigInt(child.maximumPhysicalBytes)||backingIdentity.split(":")[0]!==identity.split(":")[0])throw Error("Staged Darwin substrate backing identity changed");
+  const allocated=before.blocks*512n,staged=BigInt(receipt.backing.allocatedBytes),maximum=BigInt(child.maximumPhysicalBytes);
+  if(receipt.backing.identity!==backingIdentity||receipt.backing.filesystemBytes!==child.filesystemBytes
+   ||(attachment!=="mounted"&&staged!==allocated)||staged>maximum||allocated>maximum
+   ||backingIdentity.split(":")[0]!==identity.split(":")[0])throw Error("Staged Darwin substrate backing identity changed");
   const file=openSync(image,constants.O_RDONLY|(constants.O_NOFOLLOW??0));
   try{
    if(backingStamp(fstatSync(file,{bigint:true}))!==stamp)throw Error("Staged Darwin substrate backing changed");

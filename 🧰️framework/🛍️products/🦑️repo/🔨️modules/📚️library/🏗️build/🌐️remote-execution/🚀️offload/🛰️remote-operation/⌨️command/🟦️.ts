@@ -11,6 +11,9 @@ import {cleanRemoteRootsV1} from "../🧼️clean/🟦️.ts";
 import {REMOTE_OPERATION_POLICY_V1,remoteFaultV1,remoteOperationProblemV1,remoteProgressLineV1,remoteOperationBothV1,remoteOperationTextV1,remoteOperationTableV1,resolveRemoteOperationV1,type RemoteArgumentValueV1,type RemoteNativeSourceRequestV1,type RemoteTargetV1} from "../📐️policy/🟦️.ts";
 import {openRemoteRunningV1,remoteRunningDirectoryV1} from "../📋️registry/🟦️.ts";
 import nativeArguments from "./🧬️native-arguments.json" with {type:"json"};
+import {automaticRemoteTargetV1,remoteRunLocalFallbackEnabledV1,splitRemoteRunControlsV1} from "./🚩️controls/🟦️.ts";
+import {localOutputTailV1,runLocalV1,type RemoteLocalRunV1} from "./🏠️local/🟦️.ts";
+export type {RemoteLocalRunV1} from "./🏠️local/🟦️.ts";
 import remoteSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {observeProcessLinesV1} from "../../../../../../../../../🔨️modules/🏃️process/📥️capture/📄️lines/🟦️.ts";
 import type {TestFileResultV1} from "../../../../🔬️test-file/🟦️.ts";
@@ -20,15 +23,20 @@ export type RemoteRunArgumentsV1=Readonly<{id:string;target:RemoteTargetV1;platf
 
 /** 🧷️ Reads `run --on <worker|any> [--platform <os-arch>] [--capability <name>] [--headroom <MB>] [--memory <MB>] [--seconds <n>] <operation> [<word>...] [--<flag>[=<value>]]...` against the catalogue: the longest leading words that name an operation are its id, every `--flag` must be declared by that operation, bare words fill its one positional argument; nothing else is accepted (the validation proper is `resolveRemoteOperationV1`). */
 export function remoteRunArgumentsV1(args:readonly string[],table:ReturnType<typeof remoteOperationTableV1>=remoteOperationTableV1()):RemoteRunArgumentsV1{
- const syntax=():never=>{throw Error(remoteOperationBothV1("error.syntax"));},rest:string[]=[],literal:string[]=[];
+ const syntax=():never=>{throw Error(remoteOperationBothV1("error.syntax"));};
+ const {options,operands:rest,literal}=splitRemoteRunControlsV1(args);
  let platform:CheckoutExecutionPlatformV1|undefined,on:string|undefined,capability:string|undefined,headroom:number|undefined,memory:number|undefined,seconds:number|undefined;
  const number=(text:string|undefined):number=>{const value=Number(text);return Number.isSafeInteger(value)&&value>0?value:syntax();};
- for(let at=1;at<args.length;at++){
-  if(args[at]==="--"){literal.push(...args.slice(at+1));break;}
-  const argument=args[at]!,[name,inline]=argument.startsWith("--")?[argument.split("=")[0]!,argument.includes("=")?argument.slice(argument.indexOf("=")+1):undefined]:[argument,undefined];
-  if(name==="--language"){if(inline===undefined)at++;continue;}
-  const value=():string|undefined=>inline??args[++at];
-  if(name==="--on")on=value();else if(name==="--platform"){const requested=value();if(requested===undefined||!checkoutExecutionPlatformIsV1(requested))throw Error(remoteOperationBothV1("error.platform",{value:requested??"",platforms:checkoutSchema.definitions.ExecutionPlatform.enum.join(", ")}));platform=requested;}else if(name==="--capability")capability=value();else if(name==="--headroom")headroom=number(value());else if(name==="--memory")memory=number(value());else if(name==="--seconds")seconds=number(value());else rest.push(argument);
+ for(const {control,value} of options){
+  if(control==="target")on=value;
+  else if(control==="platform"){
+   if(value===undefined||!checkoutExecutionPlatformIsV1(value))throw Error(remoteOperationBothV1("error.platform",{value:value??"",platforms:checkoutSchema.definitions.ExecutionPlatform.enum.join(", ")}));
+   platform=value;
+  }
+  else if(control==="capability")capability=value;
+  else if(control==="headroom")headroom=number(value);
+  else if(control==="memory")memory=number(value);
+  else if(control==="seconds")seconds=number(value);
  }
  if(on===undefined||on==="")throw Error(remoteOperationBothV1("error.target"));
  const words:string[]=[];let index=0;
@@ -47,7 +55,7 @@ export function remoteRunArgumentsV1(args:readonly string[],table:ReturnType<typ
   const resolved=resolveRemoteOperationV1(table,id,values);
   if(resolved.ok&&resolved.row.spec.seconds>row.spec.seconds)seconds=resolved.row.spec.seconds;
  }
- return Object.freeze({id,target:on==="any"?{kind:"any" as const,capability:capability??row.spec.capability,headroomMegabytes:headroom??row.spec.memoryMegabytes}:{kind:"worker" as const,name:on},arguments:values,...platform===undefined?{}:{platform},...seconds===undefined?{}:{seconds},...memory===undefined?{}:{memoryMegabytes:memory}});
+ return Object.freeze({id,target:on===automaticRemoteTargetV1?{kind:"any" as const,capability:capability??row.spec.capability,headroomMegabytes:headroom??row.spec.memoryMegabytes}:{kind:"worker" as const,name:on},arguments:values,...platform===undefined?{}:{platform},...seconds===undefined?{}:{seconds},...memory===undefined?{}:{memoryMegabytes:memory}});
 }
 
 /** 🧭 Reads the launcher-bound native dashboard form, deferring every other shape to the catalogue parser. */
@@ -61,14 +69,14 @@ export async function nativeDashboardArgumentsV1(args:readonly string[],environm
  let parsed:unknown;try{parsed=JSON.parse(line);}catch{return;}
  if(typeof parsed!=="object"||parsed===null||Array.isArray(parsed))return;
  const row=parsed as Record<string,unknown>,worker=args[1]!.slice(5);
- if(Object.keys(row).sort().join(",")!=="path,version,worker"||row.version!==1||!worker||worker==="any"||row.worker!==worker||row.path!==args[4])return;
+ if(Object.keys(row).sort().join(",")!=="path,version,worker"||row.version!==1||!worker||worker===automaticRemoteTargetV1||row.worker!==worker||row.path!==args[4])return;
  const arguments_={paths:[args[4]!]};
  const resolved=resolveRemoteOperationV1(remoteOperationTableV1(),"test-file",arguments_);
  return {id:"test-file",target:{kind:"worker",name:worker},arguments:arguments_,...resolved.ok&&resolved.row.spec.seconds>remoteOperationTableV1().get("test-file")!.spec.seconds?{seconds:resolved.row.spec.seconds}:{}};
 }
 
 /** 🎛️ What `repo fleet run` touches besides the checkout; tests replace them. */
-export type RemoteRunCommandPortsV1=Readonly<{ports?:RemoteOperationPortsV1;now?:()=>number;signal?:AbortSignal;registry?:string;scratch?:string;progress?:(line:string)=>void}>;
+export type RemoteRunCommandPortsV1=Readonly<{local?:RemoteLocalRunV1;ports?:RemoteOperationPortsV1;now?:()=>number;signal?:AbortSignal;registry?:string;scratch?:string;progress?:(line:string)=>void}>;
 
 /** ▶️ Runs `repo fleet run`: ships the operation to the worker (progress with rate and eta on stderr-style lines through `write`, Ctrl-C cancels the worker's whole process tree), records itself for `repo fleet status` while it runs, prints the worker's structured result or the typed bilingual fault, adopts a sealed generation by digest. Exit codes: 0 done, 1 the operation failed on the worker, 2 refused, cancelled or no worker. */
 export async function runFleetRunCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void,own:RemoteRunCommandPortsV1={}):Promise<number>{
@@ -115,6 +123,26 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
    onAccepted:worker=>{registry.worker(worker);progressLine(remoteOperationTextV1(language,"line.accepted",{operation:parsed.id,worker}));},
    onLogUploadRefused:(notice,worker)=>progressLine(`${worker}: ${notice.trimEnd()}`),
    onProgress:(progress,worker)=>{registry.progress(progress);progressLine(remoteProgressLineV1(language,parsed.id,worker,progress));}});
+  if(outcome.kind==="fault"&&parsed.target.kind==="any"&&(REMOTE_OPERATION_POLICY_V1.fallback.faults as readonly string[]).includes(outcome.fault.code)&&remoteRunLocalFallbackEnabledV1(environment)&&!controller.signal.aborted){
+   const resolved=resolveRemoteOperationV1(remoteOperationTableV1(),parsed.id,parsed.arguments);
+   if(resolved.ok){
+    diagnosticLine(remoteOperationTextV1(language,"line.fallback-local",{operation:parsed.id,reason:outcome.fault[language]}));
+    const began=Date.now(),ran=await(own.local??runLocalV1)(resolved.argv,{root,environment,signal:controller.signal}),seconds=Math.round((Date.now()-began)/1000);
+    if(controller.signal.aborted){
+     const fault=remoteFaultV1("cancelled",{operation:parsed.id});
+     write(wire?JSON.stringify({version:1,operation:parsed.id,kind:"fault",fault}):fault[language]);
+     return 2;
+    }
+    const tail={stdout:localOutputTailV1(ran.stdout),stderr:localOutputTailV1(ran.stderr)};
+    if(wire){write(JSON.stringify({version:1,operation:parsed.id,kind:"done",worker:REMOTE_OPERATION_POLICY_V1.fallback.worker,seconds,result:{version:1,kind:"operation",origin:REMOTE_OPERATION_POLICY_V1.fallback.worker,operation:parsed.id,status:ran.exitCode===0?"done":"failed",exitCode:ran.exitCode,seconds,tail}}));return 0;}
+    if(ran.truncated||tail.stdout.length<ran.stdout.length||tail.stderr.length<ran.stderr.length){
+     diagnosticLine(remoteOperationTextV1(language,"line.fallback-output-truncated",{maximum:REMOTE_OPERATION_POLICY_V1.limits.maximumTailCharacters}));
+    }
+    if(tail.stdout!=="")write(tail.stdout.trimEnd());
+    if(tail.stderr!=="")diagnosticLine(tail.stderr.trimEnd());
+    return ran.exitCode===0?0:1;
+   }
+  }
   if(wire)write(JSON.stringify({version:1,operation:parsed.id,...outcome}));
   if(outcome.kind==="fault"){if(!wire)write(outcome.fault[language]);return outcome.fault.code==="failed"||outcome.fault.code==="result-identity"?1:2;}
   if(wire)return 0;

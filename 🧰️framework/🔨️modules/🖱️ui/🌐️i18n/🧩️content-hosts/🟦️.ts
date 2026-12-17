@@ -21,6 +21,11 @@ export const contentHostsDe = {
   },
   host: {
     emptyScene: { label: { normal: "Keine Szene", beginner: "Keine Szene" } },
+    diffProgress: { label: { normal: "Text wird verglichen…", beginner: "Text wird verglichen…" } },
+    diffCancelled: { label: { normal: "Vergleich abgebrochen.", beginner: "Vergleich abgebrochen." } },
+    diffRetry: { label: { normal: "Erneut vergleichen", beginner: "Erneut vergleichen" } },
+    diffBudgetExhausted: { label: { normal: "Dieser Vergleich überschreitet das verfügbare Arbeitsbudget.", beginner: "Dieser Vergleich überschreitet das verfügbare Arbeitsbudget." } },
+    diffInvalidText: { label: { normal: "Der Text kann wegen ungültiger Zeichen nicht verglichen werden.", beginner: "Der Text kann wegen ungültiger Zeichen nicht verglichen werden." } },
     viewport3d: { label: { normal: "3D-Ansicht", beginner: "3D-Ansicht" } },
     inputDraftConflict: { label: { normal: "Diese Änderung konnte nicht übernommen werden. Dein Entwurf bleibt erhalten. Verwirf ihn oder drücke Escape, um den aktuellen Wert zu verwenden.", beginner: "Diese Änderung konnte nicht übernommen werden. Dein Entwurf bleibt erhalten. Verwirf ihn oder drücke Escape, um den aktuellen Wert zu verwenden." } },
     inputDraftDiscard: { label: { normal: "Entwurf verwerfen", beginner: "Entwurf verwerfen" } },
@@ -186,6 +191,11 @@ export const contentHostsEn = {
   },
   host: {
     emptyScene: { label: { normal: "No scene", beginner: "No scene" } },
+    diffProgress: { label: { normal: "Comparing text…", beginner: "Comparing text…" } },
+    diffCancelled: { label: { normal: "Comparison cancelled.", beginner: "Comparison cancelled." } },
+    diffRetry: { label: { normal: "Compare again", beginner: "Compare again" } },
+    diffBudgetExhausted: { label: { normal: "This comparison exceeds the available work budget.", beginner: "This comparison exceeds the available work budget." } },
+    diffInvalidText: { label: { normal: "The text cannot be compared because it contains invalid characters.", beginner: "The text cannot be compared because it contains invalid characters." } },
     viewport3d: { label: { normal: "3D view", beginner: "3D view" } },
     inputDraftConflict: { label: { normal: "This edit could not be applied. Your draft is preserved. Discard it or press Escape to use the current value.", beginner: "This edit could not be applied. Your draft is preserved. Discard it or press Escape to use the current value." } },
     inputDraftDiscard: { label: { normal: "Discard draft", beginner: "Discard draft" } },

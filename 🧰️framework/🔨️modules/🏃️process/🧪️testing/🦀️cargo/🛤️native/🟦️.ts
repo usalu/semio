@@ -41,10 +41,10 @@ export function nativeCargoEnvironmentV1(parent:Readonly<Record<string,string|un
 }
 
 /** 🚀️ Runs one `repo cargo` command (the Rust verb `repo cargo`, found as `SEMIO_REPO_BINARY` or `repo`) in `cwd` with the output of the child passed through, and fails with the exact status or signal of a failed child. */
-export function runNativeCargoWordsV1(label:string,words:readonly string[],cwd:string,environment:Readonly<Record<string,string|undefined>>,options:Readonly<{signal?:AbortSignal;stream?:boolean;maximumMilliseconds?:number}>={}):Promise<void>{
+export function runNativeCargoWordsV1(label:string,words:readonly string[],cwd:string,environment:Readonly<Record<string,string|undefined>>,options:Readonly<{signal?:AbortSignal;stream?:boolean;maximumMilliseconds?:number;files?:Readonly<{stdout:number;stderr:number}>}>={}):Promise<void>{
  const merged={...process.env,...environment},workspace=merged.SEMIO_WORKSPACE_ROOT||workspaceRootOfProcessV1(merged),env=nativeCargoEnvironmentV1(process.env,environment,workspace),limit=options.maximumMilliseconds??0,timer=limit>0?AbortSignal.timeout(limit):undefined,signals=[options.signal,timer].filter((signal):signal is AbortSignal=>signal!==undefined),signal=signals.length>1?AbortSignal.any(signals):signals[0];
  return new Promise((finish,fail)=>{
-  const child=spawn(env.SEMIO_REPO_BINARY??"repo",[...words],{cwd,env,stdio:options.stream===false?["ignore","ignore","inherit"]:"inherit",windowsHide:true,killSignal:"SIGINT",...signal?{signal}:{}});
+  const child=spawn(env.SEMIO_REPO_BINARY??"repo",[...words],{cwd,env,stdio:options.files?["ignore",options.files.stdout,options.files.stderr]:options.stream===false?["ignore","ignore","inherit"]:"inherit",windowsHide:true,killSignal:"SIGINT",...signal?{signal}:{}});
   let failed=false;child.on("error",error=>{failed=true;fail(error);});
   child.on("close",(status,received)=>{if(!failed)status===0&&received===null?finish():fail(new OwnedCommandFailure(label,{version:1,status,signal:received}));});
  });

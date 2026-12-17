@@ -114,6 +114,10 @@ import type { OriginalMediaExchange } from "../🚚️handle-turn-drive/original
 
 export type PluginWasmHandle = {
   readonly openOriginalMediaIngress?: (instanceId: number, issued: unknown) => OriginalMediaExchange;
+  /** 🤝️ Delivers one host outcome of an attributed document effect to its guest; `true` once the guest's exact receipt page is acknowledged. */
+  readonly acknowledgeHostDocumentOutcome?: (instanceId: number, receipt: Uint8Array) => Promise<boolean>;
+  /** 🛑️ The cancellation signal of one adopted attributed document effect, refused once its activation retired. */
+  readonly hostDocumentCancellationSignal?: (instanceId: number, operation: bigint, generation: bigint, sequence: number, attempt: number) => AbortSignal;
   readonly pluginId: string;
   readonly manifest: PluginManifest;
   readonly createApp: (appId: string) => Promise<number>;

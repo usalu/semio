@@ -390,7 +390,10 @@ pub fn take_link_pin(source:&mut semio_framework_dsl_record::FieldValue)->Result
 fn link_pin_is_well_typed(value:&semio_framework_dsl_record::FieldValue)->bool{
     use semio_framework_dsl_record::FieldValue;
     let FieldValue::Record(record)=value else{return false};
-    validate_link_pin_record(record).is_ok()&&record.fields.iter().all(|(id,field)|matches!((id,field),(_,FieldValue::Absent)|(0,FieldValue::Enum(_))|(1|2|4,FieldValue::Text(_))|(3,FieldValue::UInt(_))))
+    if record.fields.len()>5{return false}
+    let fields:&[u16]=match record.get(0){Some(FieldValue::Enum(0))=>&[0],Some(FieldValue::Enum(1))=>&[0,1],Some(FieldValue::Enum(2))=>&[0,2,3,4],_=>return false};
+    fields.iter().all(|id|!matches!(record.get(*id),None|Some(FieldValue::Absent)))
+        &&record.fields.iter().all(|(id,field)|*id<=4&&(matches!(field,FieldValue::Absent)||fields.contains(id)&&matches!((id,field),(0,FieldValue::Enum(_))|(1|2|4,FieldValue::Text(_))|(3,FieldValue::UInt(_)))))
 }
 /// 🚚️ Target, pin and role move out of the link record only after every part validated, so a refusal leaves the source whole.
 pub fn take_artifact_link(source:&mut Option<semio_framework_dsl_record::FieldValue>)->Result<ArtifactLink,ValueError>{
@@ -409,3 +412,4 @@ pub fn take_artifact_link(source:&mut Option<semio_framework_dsl_record::FieldVa
 fn link_pin_take(source:&mut Option<semio_framework_dsl_record::FieldValue>)->Result<LinkPin,ValueError>{take_link_pin(source.as_mut().ok_or_else(semio_framework_dsl_record::receiving::owned::invalid)?)}
 semio_framework_dsl_record::dsl_owned_scalar_receiving!(move LinkPin,link_pin_take);
 semio_framework_dsl_record::dsl_owned_scalar_receiving!(move ArtifactLink,take_artifact_link);
+

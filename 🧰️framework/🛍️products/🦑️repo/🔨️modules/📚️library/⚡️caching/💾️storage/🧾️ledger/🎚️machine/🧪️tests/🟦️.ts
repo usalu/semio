@@ -1,6 +1,8 @@
 /** 🎚️ Tests for ledger machine. */
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
+import {Database} from "bun:sqlite";
+import platformProjection from "../../../🔒️enforcement/📦️budget/🧪️tests/🧫️fixtures/platform-projection.json" with {type:"json"};
 import {spawnSync} from "node:child_process";
 import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -145,7 +147,7 @@ test("the machine footprint counts the host allocation of an image, never less t
 
 test("the quota of an image that admits build commands never exceeds the image minus the kept-free floor and the largest command reservation of the headroom policy",()=>{
  const reserve=admission.definitions.Policy.const,image=67*GIB,room=image-Math.max(reserve.floorMinimumBytes,Math.floor(image*reserve.floorBasisPoints/10000))-Math.floor(image*reserve.maximumShareBasisPoints/10000);
- const uses:MachineUseV1[]=declared.stores.map(store=>({id:store.id,usedBytes:store.id==="rust"?Math.floor(50.6*GIB):GIB,envelopeBytes:store.id==="rust"?image:store.loose?null:4*GIB,evictableBytes:null}));
+ const uses:MachineUseV1[]=declared.stores.map(store=>({id:store.id,usedBytes:store.id==="rust"?Math.floor(50.6*GIB):GIB,envelopeBytes:store.id==="rust"?image:store.loose?null:Math.max(store.floorBytes,4*GIB),evictableBytes:null}));
  for(const totalBytes of[400*GIB,declared.defaultTotalBytes]){
   const plan=planMachineBudgetV1({totalBytes,hostFreeBytes:null,uses}),rust=plan.stores.find(row=>row.id==="rust")!;
   expect(rust.quotaBytes).toBe(room);expect(rust.quotaBytes).toBeLessThan(image-reserve.floorMinimumBytes);expect(rust.contentLimitBytes).toBeLessThan(rust.quotaBytes);expect(rust.excessBytes).toBeGreaterThan(0);
@@ -164,7 +166,7 @@ test("the effective total is bounded by a share of the host volume",()=>{
  expect(machineHostCapV1(declared,null)).toBe(Infinity);expect(machineHostCapV1({...declared,hostSharePercent:undefined},disk)).toBe(Infinity);expect(machineHostCapV1(declared,100*1048576)).toBe(declared.alignBytes);
  const huge=planMachineBudgetV1({totalBytes:declared.defaultTotalBytes,hostFreeBytes:200*GIB,hostTotalBytes:disk,uses});
  expect(huge.effectiveTotalBytes).toBe(Math.max(declared.stores.reduce((sum,store)=>sum+store.floorBytes,0),Math.min(declared.defaultTotalBytes,cap)));expect(huge.effectiveTotalBytes).toBeLessThanOrEqual(cap);
- expect(planMachineBudgetV1({totalBytes:declared.defaultTotalBytes,hostFreeBytes:200*GIB,uses}).effectiveTotalBytes).toBe(declared.defaultTotalBytes);
+ expect(planMachineBudgetV1({totalBytes:declared.defaultTotalBytes,hostFreeBytes:declared.defaultTotalBytes+declared.hostReserveBytes!,uses}).effectiveTotalBytes).toBe(declared.defaultTotalBytes);
 });
 
 test("the host free floor is a share of the volume bounded by the declared bytes",()=>{
@@ -172,7 +174,10 @@ test("the host free floor is a share of the volume bounded by the declared bytes
  for(const[total,expected]of[[60*10**9,Math.floor(60*10**9*declared.hostFreeFloorPercent!/100/declared.alignBytes)*declared.alignBytes],[400*10**9,declared.hostFreeFloorBytes],[2**40,declared.hostFreeFloorBytes],[GIB,declared.alignBytes]]as const)expect(machineHostFloorV1(declared,total),String(total)).toBe(expected);
  expect(machineHostFloorV1(declared,null)).toBe(declared.hostFreeFloorBytes);expect(machineHostFloorV1(declared,undefined)).toBe(declared.hostFreeFloorBytes);expect(machineHostFloorV1({...declared,hostFreeFloorPercent:undefined},60*10**9)).toBe(declared.hostFreeFloorBytes);
  const uses=declared.stores.map(store=>({id:store.id,usedBytes:3*GIB,envelopeBytes:store.loose?null:6*GIB,evictableBytes:null}));
- expect(planMachineBudgetV1({totalBytes:60*GIB,hostFreeBytes:6*GIB,hostTotalBytes:60*10**9,uses}).pressureBytes).toBe(0);
+ const smallVolume=60*10**9;
+ const smallReserve=machineHostReserveV1(declared,smallVolume);
+ expect(planMachineBudgetV1({totalBytes:60*GIB,hostFreeBytes:smallReserve,hostTotalBytes:smallVolume,uses}).pressureBytes).toBe(0);
+ expect(planMachineBudgetV1({totalBytes:60*GIB,hostFreeBytes:smallReserve-1,hostTotalBytes:smallVolume,uses}).pressureBytes).toBe(1);
  expect(planMachineBudgetV1({totalBytes:60*GIB,hostFreeBytes:6*GIB,hostTotalBytes:400*10**9,uses}).pressureBytes).toBe(declared.hostReserveBytes!-6*GIB);
 });
 
@@ -206,4 +211,19 @@ test("fixtures: with little free space on the volume every store is capped below
   expect(plan.stores.reduce((sum,store)=>sum+store.quotaBytes,0),row.name).toBeLessThanOrEqual(Math.max(floors,plan.effectiveTotalBytes)+declared.alignBytes);
   expect(plan.evictBytes+plan.blockedBytes,row.name).toBeGreaterThan(0);
  }
+});
+
+test("the compiler parent and its machine quota project only on Darwin",()=>{
+ const db=new Database(":memory:");
+ try{
+  for(const sample of platformProjection){
+   const platform=sample.platform==="macos"?"darwin":sample.platform==="windows"?"win32":"linux";
+   const actual=readMachinePolicyV1(policy,budgetPolicy.partitions,platform);
+   const oracle=db.query("SELECT count(*) stores,sum(json_extract(value,'$.weightBasisPoints')) weights FROM json_each(?)").get(JSON.stringify(actual.stores)) as {stores:number;weights:number};
+   expect(oracle.stores).toBe(sample.partitionCount+1);
+   expect(oracle.weights).toBe(10000);
+   expect(actual.stores.some(store=>store.partition==="darwinCompilerParent")).toBe(sample.includesParent);
+   expect(actual.stores.find(store=>store.loose)?.weightBasisPoints).toBe(sample.includesParent?1763:2213);
+  }
+ }finally{db.close();}
 });

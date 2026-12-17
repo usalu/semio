@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","required":["name","kind","args","supported","provider"],"properties":{"name":{"type":"string"},"kind":{"type":["string","null"]},"args":{"type":"array","items":{"type":"string"}},"supported":{"type":"boolean"},"provider":{"type":"boolean"},"fleetReader":{"type":"boolean"}},"additionalProperties":false}

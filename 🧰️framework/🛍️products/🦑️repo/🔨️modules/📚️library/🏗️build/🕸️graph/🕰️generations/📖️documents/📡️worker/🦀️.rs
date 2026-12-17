@@ -51,7 +51,12 @@ fn run(cancelled: &dyn Fn()->bool) -> Result<(),i32> {
         .map_err(|_| if cancelled() { 130 } else if interrupted() { 75 } else { 2 })?;
     let text = |key:&str|row[key].as_str().unwrap();
     let bytes = |key: &str| row[key].as_f64().map(|number| number as u64).ok_or(2);
-    let request = GraphStoreRequest {backend:GraphStoreBackend::Directory,
+    let backend = match text("backend") {
+        "directory" => GraphStoreBackend::Directory,
+        "mounted" => GraphStoreBackend::Mounted,
+        _ => return Err(2),
+    };
+    let request = GraphStoreRequest {backend,
         image:Path::new(text("image")),namespace:Path::new(text("namespace")),capacity_bytes:bytes("capacityBytes")?,
         filesystem_bytes:bytes("filesystemBytes")?,artifact_bytes:bytes("artifactBytes")?};
     let input=&row["implementation"];

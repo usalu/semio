@@ -1,0 +1,8 @@
+# name	free-bytes	frame-bytes	fail-index	admitted
+partial	7	5,5	-	false
+exact	10	5,5	-	true
+short	9	5,5	-	false
+recovery	10	5,5	-	true
+frame-error	10	5,5	1	false
+single	5	5	-	true
+empty	0	-	-	true

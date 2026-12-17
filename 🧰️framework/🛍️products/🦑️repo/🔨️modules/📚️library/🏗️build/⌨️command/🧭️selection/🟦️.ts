@@ -22,7 +22,7 @@ function selection(args: readonly string[], environment: Readonly<Record<string,
  else if (pinnedGraphQueryV1(selected,environment)) kind = "graph-pinned";
  else if (sealedCurrentReadV1(selected, parsed.graphPolicy===undefined?environment:{...environment,SEMIO_BUILD_GRAPH_POLICY:parsed.graphPolicy})) kind = "graph-current";
  else if (verb === "cache" && ledger.has(subcommand) && !head.includes("--tasks")) kind = "cache-ledger";
- return {kind, verb};
+ return {kind, verb, selected};
 }
 
 function readsGraph({kind, verb}: ReturnType<typeof selection>): boolean {
@@ -38,7 +38,31 @@ export function repositoryCommandKernelKeyV1(entry: string): string {
 /** 🧭️ Selects the captured build implementation before opening its import graph. */
 export function repositoryCommandKernelV1(args: readonly string[], environment: Readonly<Record<string,string|undefined>> = process.env): Readonly<{kind: Kernel; entry: string}> {
  const {kind} = selection(args, environment);
- return Object.freeze({kind, entry: fileURLToPath(new URL("../" + schema.properties.kernels.const[kind], import.meta.url))});
+ return Object.freeze({kind, entry: kernelEntry(kind)});
+}
+
+function kernelEntry(kind: Kernel): string {
+ return fileURLToPath(new URL("../" + schema.properties.kernels.const[kind], import.meta.url));
+}
+
+function hasExplicitRemoteTargetV1(args: readonly string[]): boolean {
+ const rule = schema.properties.nesting.const.namedFleetRun;
+ let target: string | undefined;
+ for (let at=2; at<args.length && args[at]!=="--"; at++){
+  const argument=args[at]!,equals=argument.indexOf("="),option=equals<0?argument:argument.slice(0,equals);
+  if(!rule.options.includes(option))continue;
+  const value=equals<0?args[++at]:argument.slice(equals+1);
+  if(option===rule.targetOption)target=value;
+ }
+ return target!==undefined&&target!==""&&target!==rule.automaticTarget&&!target.startsWith("-");
+}
+
+/** 🧩️ Selects the kernel closure a sealed invocation may use. A named fleet run has no local command fallback. */
+export function repositoryCommandPartitionPlanV1(args: readonly string[], environment: Readonly<Record<string,string|undefined>> = process.env) {
+ const {kind, selected} = selection(args, environment), rule = schema.properties.nesting.const.namedFleetRun;
+ const namedFleetRun = kind === rule.kernel && selected[0] === rule.command && selected[1] === rule.subcommand
+  && hasExplicitRemoteTargetV1(selected);
+ return {entry: kernelEntry(kind), requiresAllKernels: repositoryCommandKindNestsV1(kind) && !namedFleetRun, namedFleetRun};
 }
 
 /** 🕸️ Reports whether this invocation reads the project graph. */

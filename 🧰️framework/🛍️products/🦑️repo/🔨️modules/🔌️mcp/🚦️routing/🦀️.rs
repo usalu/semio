@@ -4,6 +4,8 @@
 
 use super::*;
 
+mod request_value;
+
 //#region 🚦️Routing
 
 /// 🤝️ Settles the handshake latch on every path an `initialize` dispatch can leave by, including the
@@ -30,6 +32,14 @@ impl Session {
     }
 
     pub(super) fn dispatch_decoded(&self, payload: &[u8], decoded: Result<Request, (String, RpcError)>) -> Result<Option<String>, Error> {
+        self.dispatch_request(payload, decoded, None, false)
+    }
+
+    pub(super) fn dispatch_wire(&self, payload: &[u8], decoded: Result<Request, (String, RpcError)>, registered: Option<Context>) -> Result<Option<String>, Error> {
+        self.dispatch_request(payload, decoded, registered, true)
+    }
+
+    fn dispatch_request(&self, payload: &[u8], decoded: Result<Request, (String, RpcError)>, registered: Option<Context>, report_unavailable: bool) -> Result<Option<String>, Error> {
         let mut request = match decoded {
             Ok(request) => request,
             Err((id_raw, error)) => return Ok(Some(self.encode_error(&id_raw, &error))),
@@ -45,12 +55,11 @@ impl Session {
             None
         };
         let key = id.key();
-        let context = match self.begin(&key) {
+        let context = match registered.map_or_else(|| self.begin(&key), Ok) {
             Ok(context) => context,
             Err(error) => {
                 let response = self.encode_error(&request.id_raw, &error);
-                self.commit_exchange(&key, payload, &response)?;
-                return Ok(Some(response));
+                return self.record_response(&request.id_raw, &key, payload, response, report_unavailable).map(Some);
             }
         };
         let outcome = self.route(&context, &mut request);
@@ -59,8 +68,7 @@ impl Session {
             Ok(result) => self.encode_result(&request.id_raw, &result),
             Err(error) => self.encode_error(&request.id_raw, &error),
         };
-        self.commit_exchange(&key, payload, &response)?;
-        Ok(Some(response))
+        self.record_response(&request.id_raw, &key, payload, response, report_unavailable).map(Some)
     }
 
     fn route(&self, context: &Context, request: &mut Request) -> Result<J, RpcError> {
@@ -237,7 +245,7 @@ impl Session {
             }
             _ => {}
         }
-        self.server.log.commit_compacted(&[EventInput::new("notification.received", &self.peer, self.generation, compact(payload))])
+        self.server.log.commit_compacted([EventInput::new("notification.received", &self.peer, self.generation, compact(payload))])
     }
 
     pub(super) fn decode_request(&self, payload: &[u8]) -> Result<Request, (String, RpcError)> {
@@ -250,13 +258,14 @@ impl Session {
             Err(_) => return Err((null(), RpcError::new(CODE_PARSE_ERROR, "parse error"))),
             Ok(()) => {}
         }
-        let mut stream = serde_json::Deserializer::from_slice(payload).into_iter::<serde_json::Value>();
-        let Some(Ok(document)) = stream.next() else {
-            return Err((null(), RpcError::new(CODE_PARSE_ERROR, "parse error")));
-        };
-        if stream.next().is_some() {
-            return Err((null(), RpcError::new(CODE_INVALID_REQUEST, "trailing data")));
-        }
+        let document = request_value::decode(payload).map_err(|error| {
+            let (code, message) = match error {
+                request_value::DecodeError::Syntax => (CODE_PARSE_ERROR, "parse error"),
+                request_value::DecodeError::TrailingData => (CODE_INVALID_REQUEST, "trailing data"),
+                request_value::DecodeError::DuplicateMember => (CODE_INVALID_REQUEST, "duplicate request member"),
+            };
+            (null(), RpcError::new(code, message))
+        })?;
         let serde_json::Value::Object(mut members) = document else {
             return Err((null(), RpcError::new(CODE_INVALID_REQUEST, "invalid request")));
         };
@@ -304,12 +313,18 @@ impl Session {
         rpc_frame(id_raw, "error", &RpcError::new(CODE_PAYLOAD_TOO_LARGE, "response too large").json())
     }
 
-    fn commit_exchange(&self, key: &str, request: &[u8], response: &str) -> Result<(), Error> {
+    fn record_response(&self, id_raw: &str, key: &str, request: &[u8], response: String, report_unavailable: bool) -> Result<String, Error> {
         let mut received = EventInput::new("request.received", &self.peer, self.generation, compact(request));
         received.request_id = key.to_string();
         let mut sent = EventInput::new("response.sent", &self.peer, self.generation, compact(response.as_bytes()));
         sent.request_id = key.to_string();
-        self.server.log.commit_compacted(&[received, sent])
+        match self.server.log.commit_compacted([received, sent]) {
+            Ok(()) => Ok(response),
+            Err(_) if report_unavailable => Ok(self.encode_error(id_raw, &RpcError::new(
+                CODE_INTERNAL_ERROR, "request outcome unavailable because the event log commit failed",
+            ))),
+            Err(error) => Err(error),
+        }
     }
 
     pub(super) fn reject(&self, payload: &[u8], decoded: Result<Request, (String, RpcError)>, rejection: RpcError) -> Result<String, Error> {
@@ -319,8 +334,7 @@ impl Session {
         };
         let key = request.id.map(|id| id.key()).unwrap_or_default();
         let response = self.encode_error(&request.id_raw, &rejection);
-        self.commit_exchange(&key, payload, &response)?;
-        Ok(response)
+        self.record_response(&request.id_raw, &key, payload, response, true)
     }
 }
 

@@ -23422,7 +23422,7 @@
      "suspendedSeconds": 0,
      "canSuspend": false,
      "canCancel": true,
-     "grantMegabytes": 2556
+     "grantMegabytes": 1536
     },
     {
      "id": "80.64e4dc75",
@@ -23462,7 +23462,7 @@
      "scope": "tree",
      "signal": "SIGTERM",
      "lastResort": true,
-     "grantMegabytes": 2556
+     "grantMegabytes": 1536
     }
    ]
   },
@@ -23560,7 +23560,7 @@
    ]
   },
   {
-   "name": "nested grants: a stage child holds a grant below the grant of its root (the gate credits it the unused part of the grant of its root): it is covered by its own reservation and that unused part, and the root carries only itself",
+   "name": "nested grants: a separately booked stage holds only its own reservation and the root carries only itself",
    "nowMs": 1795800000000,
    "rows": [
     {
@@ -23634,7 +23634,7 @@
      "suspendedSeconds": 0,
      "canSuspend": false,
      "canCancel": true,
-     "grantMegabytes": 1589
+     "grantMegabytes": 369
     },
     {
      "id": "80.64e4dc75",

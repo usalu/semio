@@ -75,10 +75,10 @@ export function offloadSysrootV1(root:string,inner:readonly string[],environment
  return text;
 }
 
-/** 🎯️ The target triples a sysroot carries libraries for. */
+/** 🎯️ The target triples a sysroot carries libraries for: a directory below `lib/rustlib` counts only when its `lib` holds the compiled `core` library (`libcore-<hash>.rlib`), so a half installed or emptied target is never advertised and no unit is sent to a worker that cannot build it. */
 export function sysrootTargetsV1(sysroot:string):readonly string[]{
  const base=join(sysroot,"lib","rustlib");
- try{return readdirSync(base).filter(name=>{try{return statSync(join(base,name)).isDirectory()&&existsSync(join(base,name,"lib"));}catch{return false;}}).sort();}catch{return[];}
+ try{return readdirSync(base).filter(name=>{try{return statSync(join(base,name)).isDirectory()&&readdirSync(join(base,name,"lib")).some(file=>/^(?:lib)?core-[0-9a-f]+\.rlib$/u.test(file));}catch{return false;}}).sort();}catch{return[];}
 }
 
 /** 🔭️ Probes the compiler pinned by `cwd` and offers the executable in the reported sysroot for its host triple. The target libraries determine the target properties. */

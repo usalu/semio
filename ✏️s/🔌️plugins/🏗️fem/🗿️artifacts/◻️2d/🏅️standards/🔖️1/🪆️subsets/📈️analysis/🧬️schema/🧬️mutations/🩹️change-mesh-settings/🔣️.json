@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/🩹️change-mesh-settings",
+  "semanticKind": "change-mesh-settings",
+  "displayName": "Change Mesh Settings",
+  "emoji": "🩹",
+  "aggregateVariant": "ChangeMeshSettings",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "change-mesh-settings",
+  "binaryTag": null,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

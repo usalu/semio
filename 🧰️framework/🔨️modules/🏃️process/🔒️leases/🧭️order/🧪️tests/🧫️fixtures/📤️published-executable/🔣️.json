@@ -11,7 +11,7 @@
     },
     {
      "op": "acquire",
-     "resource": "cargo-preparation:/home/u/.lv/o/3f08/o-701bb4d8820a/w",
+     "resource": "cargo-preparation:/home/u/.l/3f08/o-701bb4d8820a/w",
      "mode": "exclusive"
     },
     {
@@ -62,7 +62,7 @@
    "steps": [
     {
      "op": "acquire",
-     "resource": "cargo-preparation:/home/u/.lv/o/3f08/o-701bb4d8820a/w",
+     "resource": "cargo-preparation:/home/u/.l/3f08/o-701bb4d8820a/w",
      "mode": "exclusive"
     },
     {

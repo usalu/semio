@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "plugs": {
+    "g1-server": {
+      "device": "shellyplugmg3-083af2d66674",
+      "switch": 0,
+      "label": "ueli-mac-studio-m1-max-32gb-512gb-01"
+    },
+    "g1-m05": {
+      "device": "shellyplugmg3-083af2d66420",
+      "switch": 0,
+      "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01"
+    },
+    "g1-m04": {
+      "device": "shellyplugmg3-b81f3f53aa58",
+      "switch": 0,
+      "label": "ueli-workstation-linux-steam-machine-16gb-512gb-01"
+    },
+    "g1-m01": {
+      "device": "shellypstripg4-d885acf15258",
+      "switch": 0,
+      "label": "ueli-workstation-mac-mini-m6-pro-16gb-256gb-01"
+    },
+    "g1-m18": {
+      "device": "shellypstripg4-d885acec7c04",
+      "switch": 1,
+      "label": "ueli-workstation-mac-mini-m4-pro-32gb-256gb-14",
+      "evidence": {
+        "method": "correlation",
+        "atMs": 1797526738986,
+        "r": 0.86,
+        "secondR": 0.16,
+        "samples": 1166
+      }
+    },
+    "g1-m12": {
+      "device": "shellypstripg4-e8f60a63969c",
+      "switch": 2,
+      "label": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-07",
+      "evidence": {
+        "method": "correlation",
+        "atMs": 1797526739146,
+        "r": 0.66,
+        "secondR": 0.13,
+        "samples": 132
+      }
+    },
+    "g1-m03": {
+      "device": "shellypstripg4-e8f60a6396c8",
+      "switch": 2,
+      "label": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-03",
+      "evidence": {
+        "method": "correlation",
+        "atMs": 1797526739490,
+        "r": 0.61,
+        "secondR": 0.15,
+        "samples": 1161
+      }
+    },
+    "g1-m07": {
+      "device": "shellypstripg4-e8f60a6396c8",
+      "switch": 1,
+      "label": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-02",
+      "evidence": {
+        "method": "correlation",
+        "atMs": 1797526739599,
+        "r": 0.58,
+        "secondR": 0.19,
+        "samples": 1167
+      }
+    },
+    "g1-m02": {
+      "device": "shellypstripg4-e8f60a6396c8",
+      "switch": 0,
+      "label": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-01",
+      "evidence": {
+        "method": "correlation",
+        "atMs": 1797526739720,
+        "r": 0.58,
+        "secondR": 0.05,
+        "samples": 1144
+      }
+    },
+    "g1-m11": {
+      "device": "shellypstripg4-d885acec7c04",
+      "switch": 0,
+      "label": "ueli-workstation-mac-mini-m4-pro-32gb-256gb-13",
+      "evidence": {
+        "method": "correlation",
+        "atMs": 1797526740864,
+        "r": 0.57,
+        "secondR": 0.1,
+        "samples": 1161
+      }
+    },
+    "g1-m10": {
+      "device": "shellypstripg4-e8f60a63969c",
+      "switch": 1,
+      "label": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-06",
+      "evidence": {
+        "method": "correlation",
+        "atMs": 1797526740993,
+        "r": 0.56,
+        "secondR": 0.1,
+        "samples": 1124
+      }
+    },
+    "g1-m14": {
+      "device": "shellypstripg4-d885acec7c04",
+      "switch": 2,
+      "label": "ueli-workstation-mac-mini-m4-pro-32gb-256gb-15",
+      "evidence": {
+        "method": "correlation",
+        "atMs": 1797526741125,
+        "r": 0.55,
+        "secondR": 0.15,
+        "samples": 1114
+      }
+    },
+    "g1-m13": {
+      "device": "shellypstripg4-d885aced6718",
+      "switch": 0,
+      "label": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-09",
+      "evidence": {
+        "method": "correlation",
+        "atMs": 1797526741362,
+        "r": 0.55,
+        "secondR": 0.08,
+        "samples": 1143
+      }
+    },
+    "g1-m16": {
+      "device": "shellypstripg4-d885aced6718",
+      "switch": 3,
+      "label": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-12",
+      "evidence": {
+        "method": "correlation",
+        "atMs": 1797526741492,
+        "r": 0.53,
+        "secondR": 0.1,
+        "samples": 1152
+      }
+    },
+    "g1-m15": {
+      "device": "shellypstripg4-d885aced6718",
+      "switch": 2,
+      "label": "ueli-workstation-mac-mini-m4-pro-16gb-256gb-11",
+      "evidence": {
+        "method": "correlation",
+        "atMs": 1797526741609,
+        "r": 0.38,
+        "secondR": 0.18,
+        "samples": 1155
+      }
+    },
+    "g1-m20": {
+      "device": "shellypstripg4-d885acec7c04",
+      "switch": 3,
+      "label": "ueli-workstation-mac-mini-m4-pro-32gb-256gb-16",
+      "evidence": {
+        "method": "correlation",
+        "atMs": 1797526741723,
+        "r": 0.34,
+        "secondR": 0.11,
+        "samples": 1141
+      }
+    }
+  }
+}

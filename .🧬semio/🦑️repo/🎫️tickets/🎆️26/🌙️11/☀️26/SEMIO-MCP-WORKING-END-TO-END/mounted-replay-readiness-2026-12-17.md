@@ -1,0 +1,7 @@
+# Mounted replay readiness
+
+Read-only process inventory showed the stock `semio-os-mcp` stdio process and a ticket-owned headless component journey, but no identifiable native WGPU renderer, Vite server, or Chromium. Current tool inventory exposes no Semio stock connector, so no mounted topology or capture can be authenticated from it. Process absence by name is not proof of all possible remote hosts. No UI was touched.
+
+The quickest potential browser replay is the existing Note probe once a genuine admitted Note dev server, gateway binary/environment, isolated folder and shared `S_AGENT_BRIDGE_DIR` exist, with two already-mounted selectable Note windows. `note-two-window-readiness.md` does not establish a running server or two windows. This React shell is separate evidence from native WGPU.
+
+Native `wgpu-window-live.mjs` requires a genuine current WGPU renderer and GPU/display, admitted Note component/actor and catalog/session, two committed selectable windows, and an authenticated mounted MCP HTTP endpoint with `ui.observe` and `ui.control`. It consumes `SEMIO_WGPU_MCP_URL` and `SEMIO_WGPU_MCP_TOKEN`; `wgpu-native-bridge-bootstrap.md` identifies the missing native supervised scoped bridge handoff. The script changes focus and restores it, so it is incompatible with the present no-focus instruction unless run in a disposable isolated session; it does not create windows or change selection. Existing test-host fixtures and syntax checks do not prove a mounted host. No build or live replay was started.

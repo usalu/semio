@@ -1,0 +1,14 @@
+{
+  "starts": [
+    { "version": 1, "id": "00000000000000000000000000000001", "atMs": 1000, "pid": 42, "peer": "g1-m02", "verb": "status" },
+    { "version": 1, "id": "00000000000000000000000000000002", "atMs": 2000, "pid": 43, "peer": "g1-m03", "verb": "collect" },
+    { "version": 1, "id": "00000000000000000000000000000003", "atMs": 3000, "pid": 44, "peer": "g1-m04", "verb": "status" }
+  ],
+  "completed": [
+    { "atMs": 500, "peer": "g1-m01", "verb": "ping", "ok": true },
+    { "id": "00000000000000000000000000000001", "atMs": 1000, "peer": "g1-m02", "verb": "status", "ok": true },
+    { "atMs": 1500, "peer": "g1-m04", "command": "rejected input", "ok": false }
+  ],
+  "livePids": [42, 43],
+  "expected": ["interrupted", "running", "refused", "succeeded", "succeeded"]
+}

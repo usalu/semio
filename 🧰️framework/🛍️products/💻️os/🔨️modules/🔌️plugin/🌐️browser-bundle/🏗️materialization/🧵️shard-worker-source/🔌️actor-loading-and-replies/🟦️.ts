@@ -9,7 +9,7 @@ const driveYieldWaiters = [];
 if (driveYieldChannel) driveYieldChannel.port1.onmessage = () => { const resolve = driveYieldWaiters.shift(); if (resolve) resolve(); };
 
 function driveYield() {
-  if (!driveYieldChannel) return Promise.resolve();
+  if (!driveYieldChannel) return new Promise((resolve) => setTimeout(resolve, 0));
   return new Promise((resolve) => { driveYieldWaiters.push(resolve); driveYieldChannel.port2.postMessage(0); });
 }
 

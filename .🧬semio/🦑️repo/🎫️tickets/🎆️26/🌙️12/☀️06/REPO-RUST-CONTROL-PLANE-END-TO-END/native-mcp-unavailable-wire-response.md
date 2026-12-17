@@ -1,0 +1,7 @@
+# Native MCP Unavailable Wire Response
+
+The native stdio worker previously discarded wire responses when the event log could not append the request and its response. A client with an accepted request could wait indefinitely after the handler finished. The router now returns a bounded JSON-RPC internal error with the original ID and states that the request outcome is unavailable because the event log commit failed. The handler response stays behind its event commit boundary. Direct in-process dispatch still returns the underlying error. The same wire path reports an append failure for direct task queries and queue or duplicate rejections.
+
+The neutral `event-log-unavailable.json` fixture caps the log at four records and sends an ordinary tool call after initialization. The first bounded proof `20261217T051954286Z-3221-fmesf2` reproduced the silent failure. An initial verification attempt hit the fixture's single-handler initialization queue limit, so the final fixture uses two handlers to isolate the log failure. Repo capacity run `20261217T052053446Z-4039-mecvey` exited 0 with a 384 MB reservation. Python independently decoded the exact same-ID error, verified that no tool result was sent, and passed the normal remote-cache stdio and Ajv regression. The Rust fixture checked that the event log stayed at its configured limit.
+
+This change does not add log rotation or replay a request whose outcome is unavailable.

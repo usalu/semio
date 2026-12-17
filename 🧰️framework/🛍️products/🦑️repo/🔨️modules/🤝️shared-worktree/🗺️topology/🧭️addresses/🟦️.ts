@@ -109,11 +109,11 @@ export function fleetHostLabelV1(hostname:string):string|null{
 
 const labelBase=(label:string):string=>label.replace(/-[0-9]+$/u,"");
 
-/** 🚦️ The conflict gate of the DNS-SD advertisement: a machine advertises only when its host name label is usable and no other origin published the same label or the same label with the numeric suffix that macOS appends when it renames a conflicting name (`name-2`). A host name `semio-<other origin>` that belongs to another origin (`namedAs`) keeps it silent too. Otherwise it stays silent and the origins it clashes with are named. Origins that are alive (their `ready.json` is younger than ten minutes) but have not published a set yet are `unverified`: their host name is not known, so the machine stays silent until they have. */
+/** 🚦️ The DNS-SD gate of a machine: it always advertises, because the host name it advertises is derived from its origin (`fleetAdvertiseHostV1`, a proxy registration) and never from the operating system host name, which two machines may share. `duplicates` (origins that published the same operating system label, or the label with the numeric suffix that macOS appends when it renames a conflicting name, `name-2`) and `namedAs` (a host name `semio-<other origin>` of another origin) only report that the operating system name is no identity; they never silence the machine, and `unverified` origins are not waited for. */
 export function fleetAdvertiseGateV1(input:Readonly<{origin:string;hostLabel:string|null;others:readonly Readonly<{origin:string;hostLabel:string|null}>[];unverified?:readonly string[]}>):FleetAdvertiseStateV1{
- if(input.hostLabel===null)return {enabled:false,duplicates:[],namedAs:null};
+ if(input.hostLabel===null)return {enabled:true,duplicates:[],namedAs:null};
  const claimed=/^semio-([a-z][a-z0-9-]{0,63})$/u.exec(input.hostLabel)?.[1],namedAs=claimed!==undefined&&claimed!==input.origin?claimed:null,base=labelBase(input.hostLabel),duplicates=input.others.filter(other=>other.origin!==input.origin&&other.hostLabel!==null&&labelBase(other.hostLabel)===base).map(other=>other.origin).sort();
- return {enabled:duplicates.length===0&&namedAs===null&&(input.unverified??[]).length===0,duplicates,namedAs};
+ return {enabled:true,duplicates,namedAs};
 }
 
 /** 🔎️ Every address a machine can be reached by: all interfaces, IPv4 and IPv6, with loopback, link-local and internal rows left out, ordered by interface name and address so the same interfaces always give the same set. */
@@ -360,17 +360,21 @@ export const readFleetAddressMirrorV1=async(root:string,origin:string):Promise<F
 export type FleetServiceRolesV1=Readonly<Record<string,number>>;
 
 /** 📡️ One DNS-SD advertisement: the instance (the origin id), the service type, the port and the TXT records (`name`, `group`, `roles` and one `<role>=<port>` per role). */
-export type FleetServiceRecordV1=Readonly<{instance:string;type:string;port:number;txt:readonly string[]}>;
+export type FleetServiceRecordV1=Readonly<{instance:string;type:string;port:number;txt:readonly string[];host?:string;address?:string}>;
+
+/** 🏷️ The host name a machine advertises, `semio-<origin>`: derived from the origin id, never from the operating system host name, so no two machines clash and no `repo fleet hostname apply` is needed. */
+export const fleetAdvertiseHostV1=(origin:string):string=>`semio-${origin}`;
 
 /** 🏗️ Builds the DNS-SD advertisement of a machine from its origin, its group and its roles; the service port is the first non-zero role port in role order. */
-export function fleetServiceRecordV1(input:Readonly<{origin:string;group:string;roles:FleetServiceRolesV1}>):FleetServiceRecordV1{
- const entries=Object.entries(input.roles).sort(([left],[right])=>left.localeCompare(right));
+export function fleetServiceRecordV1(input:Readonly<{origin:string;group:string;roles:FleetServiceRolesV1;addresses?:readonly string[]}>):FleetServiceRecordV1{
+ const entries=Object.entries(input.roles).sort(([left],[right])=>left.localeCompare(right)),address=(input.addresses??[]).find(row=>quad(row)!==undefined&&!fleetLoopbackV1(row)&&!fleetLinkLocalV1(row));
  if(entries.length===0||entries.some(([role,port])=>!/^[a-z][a-z0-9-]{0,31}$/u.test(role)||!Number.isInteger(port)||port<0||port>65535))throw Error("Declared fleet roles with ports required");
- return {instance:input.origin,type:FLEET_SERVICE_TYPE_V1,port:entries.find(([,port])=>port>0)?.[1]??0,txt:[`origin=${input.origin}`,`name=${fleetNameV1(input.origin)}`,`group=${input.group}`,`roles=${entries.map(([role])=>role).join(",")}`,...entries.map(([role,port])=>`${role}=${port}`)]};
+ return {instance:input.origin,type:FLEET_SERVICE_TYPE_V1,port:entries.find(([,port])=>port>0)?.[1]??0,txt:[`origin=${input.origin}`,`name=${fleetNameV1(input.origin)}`,`group=${input.group}`,`roles=${entries.map(([role])=>role).join(",")}`,...entries.map(([role,port])=>`${role}=${port}`)],...address===undefined?{}:{host:fleetAdvertiseHostV1(input.origin),address}};
 }
 
 /** 🛠️ The platform tool and arguments that advertise a record without elevated rights: `dns-sd -R` (Bonjour on macOS, `dns-sd.exe` on Windows) or `avahi-publish -s` (Linux). */
 export function fleetAdvertiseCommandV1(record:FleetServiceRecordV1,platform:NodeJS.Platform=process.platform):Readonly<{command:string;args:readonly string[]}>{
+ if(platform!=="linux"&&record.host!==undefined&&record.address!==undefined)return {command:platform==="win32"?"dns-sd.exe":"dns-sd",args:["-P",record.instance,record.type,"local",String(record.port),record.host,record.address,...record.txt]};
  return platform==="linux"?{command:"avahi-publish",args:["-s",record.instance,record.type,String(record.port),...record.txt]}:{command:platform==="win32"?"dns-sd.exe":"dns-sd",args:["-R",record.instance,record.type,"local",String(record.port),...record.txt]};
 }
 
@@ -387,23 +391,26 @@ const runTool=(command:string,args:readonly string[],signal:AbortSignal,onStart:
 });
 
 /** 📣️ Keeps the DNS-SD advertisement of this machine in step with the conflict gate: while `enabled()` says yes (checked every 15 s) the platform tool runs, when it says no the tool is stopped and the machine is silent. A missing tool (no avahi, no Bonjour) is reported once, in the chosen language, and the machine relies on the addresses published in the store. It never advertises in a test run or with `SEMIO_FLEET_DISCOVERY=off`, ends with the signal and never throws. */
-export async function advertiseFleetServiceV1(input:Readonly<{record:FleetServiceRecordV1;signal:AbortSignal;language:FleetAddressLanguageV1;report:(line:string)=>void;enabled:()=>Promise<boolean>;platform?:NodeJS.Platform;run?:(command:string,args:readonly string[],signal:AbortSignal,onStart:()=>void)=>Promise<number>;wait?:(milliseconds:number,signal:AbortSignal)=>Promise<void>}>):Promise<void>{
- const tool=fleetAdvertiseCommandV1(input.record,input.platform),run=input.run??runTool,wait=input.wait??sleepUnlessAborted;
- let child:{stop:AbortController;done:Promise<number>}|undefined,warned=false;
+export async function advertiseFleetServiceV1(input:Readonly<{record:FleetServiceRecordV1|(()=>Promise<FleetServiceRecordV1>);signal:AbortSignal;language:FleetAddressLanguageV1;report:(line:string)=>void;enabled:()=>Promise<boolean>;platform?:NodeJS.Platform;run?:(command:string,args:readonly string[],signal:AbortSignal,onStart:()=>void)=>Promise<number>;wait?:(milliseconds:number,signal:AbortSignal)=>Promise<void>}>):Promise<void>{
+ const run=input.run??runTool,wait=input.wait??sleepUnlessAborted;
+ let child:{stop:AbortController;done:Promise<number>;key:string}|undefined,warned=false;
  const stop=async():Promise<void>=>{const old=child;child=undefined;if(old!==undefined){old.stop.abort();await old.done.catch(()=>0);}};
  try{
   while(!input.signal.aborted){
-   const enabled=await input.enabled().catch(()=>false);
+   const enabled=await input.enabled().catch(()=>false),record=typeof input.record==="function"?await input.record().catch(()=>undefined):input.record;
+   if(record===undefined){await wait(15_000,input.signal);continue;}
+   const tool=fleetAdvertiseCommandV1(record,input.platform),key=JSON.stringify(tool);
+   if(enabled&&child!==undefined&&child.key!==key){await stop();input.report(fleetAddressTextV1(input.language,"mdns.stopped",{instance:record.instance}));}
    if(enabled&&child===undefined){
-    const own=new AbortController(),release=followAbort(own,input.signal),done=run(tool.command,tool.args,own.signal,()=>input.report(fleetAddressTextV1(input.language,"mdns.advertising",{instance:input.record.instance,type:input.record.type,port:input.record.port,tool:tool.command}))).finally(release).then(code=>{
+    const own=new AbortController(),release=followAbort(own,input.signal),done=run(tool.command,tool.args,own.signal,()=>input.report(fleetAddressTextV1(input.language,"mdns.advertising",{instance:record.instance,type:record.type,port:record.port,tool:tool.command}))).finally(release).then(code=>{
      if(child?.stop===own)child=undefined;
      if(own.signal.aborted||input.signal.aborted)return code;
      if(code===-1){if(!warned)input.report(fleetAddressTextV1(input.language,"mdns.unavailable",{tool:tool.command}));warned=true;}
      else input.report(fleetAddressTextV1(input.language,"mdns.ended",{tool:tool.command,code,seconds:15}));
      return code;
     });
-    child={stop:own,done};
-   }else if(!enabled&&child!==undefined){await stop();input.report(fleetAddressTextV1(input.language,"mdns.stopped",{instance:input.record.instance}));}
+    child={stop:own,done,key};
+   }else if(!enabled&&child!==undefined){await stop();input.report(fleetAddressTextV1(input.language,"mdns.stopped",{instance:record.instance}));}
    await wait(15_000,input.signal);
   }
  }finally{await stop();}

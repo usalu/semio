@@ -1,0 +1,5 @@
+# Projection Package Source Gap
+
+The requested `semio-plugin-decl-projection` Cargo manifest is absent. Its source directory contains `root.rs`, which reexports `semio_plugin_original_job_ownership::projection::*`, and an implementation `🦀️.rs` that uses `crate::ArtifactReservedJob` and is authored as an owner module rather than an independent root. The existing original-job-ownership crate and its manifest exist, but its current crate root does not expose a `projection` module. The app manifest depends on the missing projection crate, and the job root expects nine projection exports.
+
+The implementation references `../projection-payload.rs`, `../projection-producer.rs`, `../projection-birth.rs` and `../projection-mailbox.rs`; all four are absent, and a bounded declaration/job filename search found no copies. The existing `📸️projection/🧪️tests/owner.test.ts` and neutral fixture specify the intended canonical-owner wiring, but do not by themselves establish complete implementation or compilation. A manifest and reexport alone would not close the missing module sources. No Rust edit or build was performed.

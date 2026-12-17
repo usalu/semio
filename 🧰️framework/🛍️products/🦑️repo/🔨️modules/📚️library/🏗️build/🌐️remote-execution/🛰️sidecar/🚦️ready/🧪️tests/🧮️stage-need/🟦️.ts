@@ -6,7 +6,7 @@ import{spawnSync}from"node:child_process";
 import{READY_POLICY_V1 as P,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,readyJobsV1,readyStageNeedLearnedMegabytesV1,readyStageNeedMegabytesV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1}from"../../🟦️.ts";
 import cases from"./🔣️.json"with{type:"json"};
 
-/** 🧮️ Contract: the start gate of a stage needs the floor plus the measured peak of the whole tree of that stage (the entitlement learned from its completed runs), the loop asks the gate about the stage it is about to start, a wait under a warden hold is not ended by the ordinary wait limit but by the longer hold limit, and the free-memory wait still ends under the stage's own capacity gate.
+/** 🧮️ Contract: the start gate of a stage needs the floor plus the measured peak of the whole tree of that stage (the entitlement learned from its completed runs), the loop asks the gate about the stage it is about to start, a wait for a warden hold or free memory never expires into a stage launch.
  * @see ../../🟦️.ts */
 const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const oracle=JSON.parse(spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py")],{encoding:"utf8"}).stdout) as number[];
@@ -41,17 +41,24 @@ test("the loop asks the memory gate about the stage it is about to start",async(
  expect(asked.length).toBeGreaterThan(0);expect(asked[0]).toBe("native");
 });
 
-test("a wait under a warden hold outlasts the ordinary wait limit and ends at the hold limit, a wait for free memory ends at the ordinary limit",async()=>{
+test("a memory wait never launches a stage after either watchdog limit",async()=>{
  const poll=P.memoryPollMilliseconds,ordinary=Math.floor(P.memoryWaitMaximumMilliseconds/poll),hold=Math.floor(P.memoryHoldWaitMaximumMilliseconds/poll);
  const held=world(()=>({availableMegabytes:8000,ok:false,floorMegabytes:1310,heldByWarden:true}),ordinary+10);
  await runReadyV1(held.ports,held.controller.signal);
  expect(held.calls,"a warden hold is not waited out after the ordinary limit").toEqual([]);
  const long=world(()=>({availableMegabytes:8000,ok:false,floorMegabytes:1310,heldByWarden:true}),hold+10);
  await runReadyV1(long.ports,long.controller.signal);
- expect(long.calls[0],"the hold limit ends the wait").toBe("native");
+ expect(long.calls,"the hold limit does not authorize launch").toEqual([]);
  const free=world(()=>({availableMegabytes:1377,ok:false,floorMegabytes:5944,needMegabytes:4634}),ordinary+10);
  await runReadyV1(free.ports,free.controller.signal);
- expect(free.calls[0]).toBe("native");
+ expect(free.calls,"the ordinary limit does not authorize launch").toEqual([]);
+});
+
+test("a stage starts when a sustained memory wait clears",async()=>{
+ let samples=0;
+ const w=world(()=>({availableMegabytes:++samples>=3?8192:1000,ok:samples>=3,floorMegabytes:2000}),5);
+ await runReadyV1(w.ports,w.controller.signal);
+ expect(w.calls[0]).toBe("native");
 });
 
 test("a need learned on a bigger machine is clamped to what a 16, 32 and 64 GB host admits, and the stage runs with the jobs that need pays for",()=>{

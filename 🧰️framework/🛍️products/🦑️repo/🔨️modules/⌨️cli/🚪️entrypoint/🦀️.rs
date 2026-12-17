@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 fn main() -> std::process::ExitCode {
+    semio_framework_repo_cli::open_files::raise();
     let process: Vec<OsString> = std::env::args_os().collect();
     #[cfg(unix)]
     if repo_cli::compiler_wrapper(&process) { return repo_cli::run_compiler_wrapper(); }
@@ -73,11 +74,15 @@ fn repository(mut original: Vec<OsString>) {
     if unicode {
         if let Some(code) = entrypoint::run_native_verify(&argv, gated.as_deref()) { finish(code); }
     }
+    let local_query = unicode && unicode_root && entrypoint::is_local_native_query(&argv);
+    if local_query {
+        if let Some(code) = entrypoint::run_native_build(&argv) { finish(code); }
+    }
     if let Some(root) = gated.as_ref() { let _ = profile::phase("mesh.ensure",None,|| repo_cli::mesh_ensure::ensure(root)); }
     if unicode {
         if let Some(code) = repo_cli::install_flight(&argv) { finish(code); }
     }
-    if unicode && unicode_root {
+    if unicode && unicode_root && !local_query {
         if let Some(code) = entrypoint::run_native_build(&argv) {
             finish(code);
         }
@@ -150,9 +155,10 @@ fn front(original: &[OsString], executable: PathBuf) -> Option<i32> {
 }
 
 fn dispatch_private_worker(original: &[OsString]) {
-    if original.first().is_some_and(|arg|arg==semio_framework_repo_scheduler_identity::worker::ARGUMENT) {
-        let Some(stop)=repo_cli::observe_cache_verification_cancellation() else{finish(2);};
-        finish(semio_framework_repo_scheduler_identity::worker::run(&original[1..],&stop));
+    use semio_framework_repo_scheduler_identity::worker as scheduler_identity;
+    if original.first().is_some_and(|argument| argument == scheduler_identity::ARGUMENT) {
+        let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };
+        std::process::exit(scheduler_identity::run(&original[1..], &stop));
     }
     #[cfg(any(unix,windows))]
     if original.len() == 1 && original[0] == "--copy-snapshot-files-v2" {

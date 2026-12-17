@@ -15,7 +15,9 @@ async fn a_refused_reload_returns_its_error_and_retires_the_candidate_it_consume
     let mut rejected = create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "refused-reload", DemoSnapshot { n: Some(9) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
     let orphan = vec![semio_os_spr::EditMessages { edit_id: "edit-that-never-existed".to_string(), messages: vec![semio_os_spr::MutationMessage::info("mutation.cascade", "orphan")] }];
     rejected.edit_messages = ArtifactEditMessageLedger::try_from_entries(orphan).unwrap_or_else(|_| panic!("one exact orphan message entry is admitted by the fixed ledger"));
-    let error = store.reset(rejected).await.expect_err("a message ledger naming an edit the history never recorded must be refused");
+    let committed = std::cell::Cell::new(false);
+    let error = store.reset_with_root_commit(rejected, || committed.set(true)).await.expect_err("a message ledger naming an edit the history never recorded must be refused");
+    assert!(!committed.get(), "a refused candidate never reaches the root commit");
     assert!(format!("{error:?}").contains("invalid message ledger"), "the caller reads the refusal itself: {error:?}");
     assert_eq!(store.snapshot_ref().n, Some(3), "the live store survives a refused reload unchanged");
     close_demo_artifact_store(&mut store);

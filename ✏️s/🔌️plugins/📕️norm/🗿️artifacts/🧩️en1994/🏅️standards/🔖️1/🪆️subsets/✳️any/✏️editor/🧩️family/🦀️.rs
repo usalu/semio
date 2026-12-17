@@ -62,6 +62,8 @@ impl semio_s_plugin_norm_compliance::NormFamily for En1994Family {
     }
 }
 
+semio_s_plugin_norm_compliance::norm_evaluation_family!(En1994Family, semio_s_artifact_norm_en1994_inferences);
+
 pub type Host = NormHost<En1994Family>;
 //#endregion 🧩️ComplianceFamily
 

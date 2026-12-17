@@ -134,6 +134,28 @@ fn a_sealed_fleet_answers_inside_the_envelope_with_the_signed_request_inside() {
 }
 
 #[test]
+fn a_scheduler_observation_uses_one_signed_status_get() {
+    let root = scratch("scheduler-observation");
+    let store = root.join("store");
+    register(&store, "g1-server", &SERVER_SEED);
+    let peer = peer(0, 1, 200);
+    let context = context(&root, &store);
+    let fetcher = fetching(&context, &root, &peer.url);
+    let status = format!("{}/status", peer.url);
+    assert!(matches!(fetcher.execution_observation(&status, 1024),
+        Err(semio_framework_repo_fleet_http::Failure::Unavailable(_))));
+    std::fs::write(fetcher.directory.join("submit.key"), pkcs8(&MEMBER_SEED)).expect("submit role key");
+    let fetcher = fetching(&context, &root, &peer.url);
+    assert_eq!(fetcher.execution_observation(&status, 1024).expect("scheduler response").status, 200);
+    peer.answered.join().expect("peer");
+    let seen = peer.seen.lock().expect("seen");
+    assert_eq!(seen.len(), 1);
+    assert_eq!((seen[0].method.as_str(), seen[0].target.as_str(), seen[0].body.len()), ("GET", "/status", 0));
+    assert!(seen[0].headers.iter().any(|(name, value)| name == "authorization" && value.starts_with("Semio-Fleet o=g1-m01 r=submit a=execution ")));
+    std::fs::remove_dir_all(&root).expect("cleanup");
+}
+
+#[test]
 fn a_skewed_clock_is_corrected_once_from_the_clock_of_the_server() {
     let root = scratch("skew");
     let store = root.join("store");

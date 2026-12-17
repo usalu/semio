@@ -7,7 +7,7 @@ import {extname,join} from "node:path";
 
 const sourceDirectory=join(import.meta.dirname,"..","..");
 
-const shimDirectory=(name:string):{home:string;entry:string;worktree:string;launcherLog:string;bunLog:string;run:(launcherBody:string|null,milliseconds?:number,marker?:"good"|"stale"|"none")=>Promise<{code:number|null;output:string;launcherCalls:string[];bunCalls:string[]}>}=>{
+const shimDirectory=(name:string):{home:string;entry:string;worktree:string;launcherLog:string;bunLog:string;run:(launcherBody:string|null,milliseconds?:number,marker?:"good"|"stale"|"none",options?:{environment?:Record<string,string>;version?:string})=>Promise<{code:number|null;output:string;launcherCalls:string[];bunCalls:string[]}>}=>{
  const home=mkdtempSync(join(tmpdir(),`shim-${name}-`)),entry=join(home,"entry"),worktree=join(home,"Documents","semio"),bin=join(home,".local","bin"),launcherPath=join(home,".local","share","semio","launcher","bin","repo"),cache=join(home,"Library","Caches","semio","runtimes","bun","aa");
  for(const directory of [entry,worktree,bin,join(home,".local","share","semio","launcher","bin"),cache])mkdirSync(directory,{recursive:true});
  const launcherLog=join(home,"launcher.log"),bunLog=join(home,"bun.log");
@@ -16,13 +16,13 @@ const shimDirectory=(name:string):{home:string;entry:string;worktree:string;laun
  writeFileSync(join(cache,"bun"),`#!/bin/sh\necho "$@" >> ${bunLog}\nexit 1\n`,{mode:0o755});
  writeFileSync(join(entry,"boot.mjs"),"// boot\n");writeFileSync(join(entry,"worktree"),worktree+"\n");
  copyFileSync(join(sourceDirectory,readdirSync(sourceDirectory).find(file=>extname(file)===".sh")!),join(entry,"boot.sh"));
- const run=async(launcherBody:string|null,milliseconds=3500,marker:"good"|"stale"|"none"="good")=>{
+ const run=async(launcherBody:string|null,milliseconds=3500,marker:"good"|"stale"|"none"="good",options:{environment?:Record<string,string>;version?:string}={})=>{
   rmSync(launcherLog,{force:true});rmSync(bunLog,{force:true});
-  if(launcherBody===null)rmSync(launcherPath,{force:true});else writeFileSync(launcherPath,`#!/bin/sh\necho "root=$SEMIO_WORKSPACE_ROOT $@" >> ${launcherLog}\n${launcherBody}\n`,{mode:0o755});
+  if(launcherBody===null)rmSync(launcherPath,{force:true});else writeFileSync(launcherPath,`#!/bin/sh\nif [ "$1" = --version ]; then echo ${JSON.stringify(options.version??"")}; exit 0; fi\necho "root=$SEMIO_WORKSPACE_ROOT $@" >> ${launcherLog}\n${launcherBody}\n`,{mode:0o755});
   const access=join(home,"Library","Application Support","semio","access",createHash("sha256").update(readFileSync(join(entry,"worktree"),"utf8").trim()).digest("hex").slice(0,12));
   rmSync(access,{recursive:true,force:true});
   if(marker!=="none"&&launcherBody!==null){mkdirSync(access,{recursive:true});writeFileSync(join(access,"launcher.json"),JSON.stringify({version:1,sha256:marker==="good"?createHash("sha256").update(readFileSync(launcherPath)).digest("hex"):"0".repeat(64)}));}
-  const proc=Bun.spawn(["sh",join(entry,"boot.sh"),"run"],{stdout:"pipe",stderr:"pipe",cwd:"/",env:{PATH:"/usr/bin:/bin",HOME:home,SEMIO_BOOT_WATCHDOG_SECONDS:"2"}});
+  const proc=Bun.spawn(["sh",join(entry,"boot.sh"),"run"],{stdout:"pipe",stderr:"pipe",cwd:"/",env:{PATH:"/usr/bin:/bin",HOME:home,SEMIO_BOOT_WATCHDOG_SECONDS:"2",...options.environment}});
   await Bun.sleep(milliseconds);
   proc.kill("SIGTERM");const code=await Promise.race([proc.exited,Bun.sleep(8000).then(()=>null)]);
   const read=(file:string):string[]=>existsSync(file)?readFileSync(file,"utf8").split("\n").filter(Boolean):[];
@@ -122,5 +122,22 @@ test("a boot program that ends with 75 is started again by the shim itself with 
   expect(result.output).toContain("asked to be started again");expect(result.output).toContain("startet");
   const stopped=await box.run("exit 0",1500);
   expect(stopped.code).toBe(0);expect(stopped.launcherCalls.length).toBe(1);
+ }finally{rmSync(box.home,{recursive:true,force:true});}
+},30_000);
+
+test("a seed launcher whose runtime path vanished with a rebuilt cache partition gets the runtime back from the user runtime cache before the start, only when the receipt of the cache names the same digest",async()=>{
+ const box=shimDirectory("reseed");
+ try{
+  const digest="b".repeat(64),seeded=join(box.worktree,".cache","b","t","m","bun",digest,"bun"),version=`repo launcher 1.1.0 (contract 1), seed, runtime ${seeded}, root ${box.worktree}`,cached=join(box.home,"Library","Caches","semio","runtimes","bun",digest);
+  mkdirSync(cached,{recursive:true});writeFileSync(join(cached,"bun"),"#!/bin/sh\nexit 0\n",{mode:0o755});
+  const unproved=await box.run("exit 1",1500,"good",{version});
+  expect(existsSync(seeded)).toBe(false);expect(unproved.output).not.toContain("was restored");
+  writeFileSync(join(cached,".toolchain.json"),JSON.stringify({archive:digest}));
+  const restored=await box.run("exit 1",1500,"good",{version});
+  expect(existsSync(seeded)).toBe(true);expect(readFileSync(seeded,"utf8")).toBe(readFileSync(join(cached,"bun"),"utf8"));
+  expect(restored.output).toContain("was missing at");expect(restored.output).toContain("wurde aus");expect(restored.output).toContain("wiederhergestellt");
+  rmSync(seeded);writeFileSync(join(cached,".toolchain.json"),JSON.stringify({archive:"c".repeat(64)}));
+  const other=await box.run("exit 1",1500,"good",{version});
+  expect(existsSync(seeded)).toBe(false);expect(other.output).not.toContain("was restored");
  }finally{rmSync(box.home,{recursive:true,force:true});}
 },30_000);

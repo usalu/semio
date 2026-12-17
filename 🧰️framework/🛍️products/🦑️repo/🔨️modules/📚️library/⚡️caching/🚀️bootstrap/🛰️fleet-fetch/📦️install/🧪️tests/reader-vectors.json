@@ -1,0 +1,7 @@
+[
+  {"mode":"read","pack":"valid","restored":true,"published":false},
+  {"mode":"read","pack":"tampered","restored":false,"published":false},
+  {"mode":"read","pack":"missing","restored":false,"published":false},
+  {"mode":"off","pack":"valid","restored":false,"published":false},
+  {"mode":"on","pack":"missing","restored":false,"published":true}
+]

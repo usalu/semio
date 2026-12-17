@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-os-space-sqlite-cells = { path = "../../../../🪐️space/🪶️sqlite/📦️packages/🦀️rust" }
 semio-os-spr = { path = "../../../../📡️spr/📦️packages/🦀️rust" }
 semio-os-store-space-schema = { path = "../../../🧬️schema/📦️packages/🦀️rust" }

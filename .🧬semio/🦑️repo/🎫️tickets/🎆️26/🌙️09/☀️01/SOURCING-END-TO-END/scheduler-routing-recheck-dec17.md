@@ -1,0 +1,9 @@
+# Two-Cut Scheduler Routing Recheck
+
+The held c121 product cut predates scheduler-cut parsing and cannot serve as the live two-cut operator. The current tool owner now routes an explicit paired request directly through separately held product and scheduler source authorities; ordinary single-cut child behavior remains. The closed Hub request schema and parser again preserve both exact digests. The focused parser and routing suite passed 3 tests and 24 assertions in `20261217T080019326Z-30685-bctg6n`.
+
+The live host artifact producer and component driver had lost their retained scheduler source selection. Their exact product source remains unchanged while scheduler preparation uses the held scheduler root and its own snapshot law. Source-extracted host and component regressions plus cold scheduler lifetime fixture passed 4 tests and 22 assertions in `20261217T081043416Z-38418-hmh3td`; both complete live modules imported in `20261217T080952402Z-37776-jc1q5i`. This proves focused routing, not native execution.
+
+After subsequent source drift, the host producer had again lost this selection: `hub-artifact-scheduler.test.ts` failed in `20261217T092812243Z-8548-7rmcgx`. The host producer now selects through the existing invocation-bound retained scheduler custody at its actual scheduler preparation call, and applies the scheduler cut's independent snapshot-only law while preserving product source and product preparation law. Its no-scope host and product behavior remains the existing selection. The fixture and full live host/component imports passed together, 2 tests and 9 assertions, `20261217T092952973Z-9862-sur44v`; this does not prove a native build.
+
+A tentative diagnosis that the scheduler cold-build consumer returned the wrong value was incorrect: the compiler capacity owner intentionally consumes a returned async continuation after capacity release. Its original implementation was restored, and the fixture now models that actual lifetime.

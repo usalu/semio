@@ -1,7 +1,7 @@
 //! 🧪️ Actual original evaluation receiving preserves typed Dictionary source/cache custody against independent Serde.
 use super::*;
 use crate::effect::{bare,bare_retiring};
-use semio_os_flow_host_session::evaluation_receiving::*;
+use semio_os_flow_host_receiving::evaluation_receiving::*;
 use semio_framework_value::RetirementDemand;
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 use semio_framework_value::{DslValue, Number};

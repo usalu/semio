@@ -1,5 +1,6 @@
 import {converse,type NativeReclaimRunV1} from "../../../🧹️gc/🦀️native/🟦️.ts";
 import {laneMessageV1} from "../../../🚪️launch/🟦️.ts";
+import hostDiskPolicy from "../../../../../../🏗️build/🌡️host-capacity/🧹️disk-watermark/🔣️.json" with {type:"json"};
 import type {CacheTargetPlanV1} from "../../../../../💾️storage/🧾️ledger/🟦️.ts";
 
 const GIB=1024**3,gib=(bytes:number):string=>(bytes/GIB).toFixed(1),shown=3;
@@ -20,7 +21,7 @@ export function summarizeHostFreeReliefV1(plans:readonly Pick<CacheTargetPlanV1,
 export function hostFreeReliefPortV1(options:Readonly<{workspace?:string;run?:NativeReclaimRunV1}>={}):LaneHostFreeReliefPortV1{
  return async request=>{
   request.signal?.throwIfAborted();
-  const lines:string[]=[],finished=await(options.run??converse)({directory:options.workspace??process.cwd(),args:["cache","gc","--reclaim="+Math.max(1,Math.floor(request.deficitBytes)),"--json","--language=en"],signal:request.signal,onOutput:line=>{lines.push(line);},onReport:()=>{}});
+  const lines:string[]=[],finished=await(options.run??converse)({directory:options.workspace??process.cwd(),args:["cache","gc","--reclaim="+Math.max(1,Math.floor(request.deficitBytes)),"--area="+hostDiskPolicy.workerAreas.join(","),"--json","--language=en"],environment:{SEMIO_CACHE_BACKGROUND:"1"},signal:request.signal,onOutput:line=>{lines.push(line);},onReport:()=>{}});
   request.signal?.throwIfAborted();
   if(finished.code===130)throw new DOMException("reclaim cancelled","AbortError");
   if(finished.code!==0)throw Error("repo cache gc exited with "+finished.code);

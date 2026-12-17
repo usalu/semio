@@ -1,4 +1,8 @@
 import { expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
+import Ajv from "ajv";
+import preflightCases from "./preflight.json" with { type: "json" };
+import preflightSchema from "../🧬️schema/current-graph-preflight.json" with { type: "json" };
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { conformanceArgumentsV1, renderConformanceListV1, renderConformancePlanV1 } from "../../📐️conformance/⌨️command/🟦️.ts";
@@ -16,6 +20,17 @@ import vectors from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import { resolveLanguageV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import type { ConformanceSetV1 } from "../../📐️conformance/🟦️.ts";
 import type { BenchSloSetV1 } from "../../📏️incremental/🏎️bench/🟦️.ts";
+
+test("native graph preflight reasons match SQLite's ordered decision", () => {
+  expect(new Ajv().validate(preflightSchema, preflightCases)).toBe(true);
+  const db = new Database(":memory:");
+  try {
+    const decision = db.query("SELECT CASE WHEN NOT ?1 THEN 'authority' WHEN NOT ?2 THEN 'worker-contract' WHEN NOT ?3 THEN 'language' WHEN NOT ?4 THEN 'storage-backend' ELSE NULL END AS reason");
+    for (const row of preflightCases) {
+      expect((decision.get(...row.checks.map(Number)) as {reason:string|null}).reason).toBe(row.reason);
+    }
+  } finally { db.close(); }
+});
 
 test("the TypeScript parser and renderers reproduce the native query fixture bytes", () => {
   const observed = vectors.render.map((row) => {

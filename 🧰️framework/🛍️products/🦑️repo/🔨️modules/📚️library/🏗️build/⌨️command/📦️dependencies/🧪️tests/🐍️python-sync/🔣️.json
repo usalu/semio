@@ -7,5 +7,14 @@
     {"name": "scoped sync", "mode": "sync", "selection": "scope", "missing": true, "due": false},
     {"name": "lock all", "mode": "lock", "selection": "all", "missing": true, "due": false},
     {"name": "lock of one scope", "mode": "lock", "selection": "scope", "missing": true, "due": false}
+  ],
+  "ensureCapacity": [
+    {"name": "present", "before": false, "grant": "queued", "after": false, "trace": ["check", "inspect"], "outcome": "ok"},
+    {"name": "still missing", "before": true, "grant": "queued", "after": true, "trace": ["check", "inspect", "queued", "check", "inspect", "sync"], "outcome": "ok"},
+    {"name": "peer finished while waiting", "before": true, "grant": "queued", "after": false, "trace": ["check", "inspect", "queued", "check", "inspect"], "outcome": "ok"},
+    {"name": "inherited", "before": true, "grant": "inherited", "after": true, "trace": ["check", "inspect", "inherited", "check", "inspect", "sync"], "outcome": "ok"},
+    {"name": "refused", "before": true, "grant": "refused", "after": true, "trace": ["check", "inspect", "refused"], "outcome": "refused"},
+    {"name": "cancelled while queued", "before": true, "grant": "cancelled", "after": true, "trace": ["check", "inspect", "cancelled"], "outcome": "cancelled"},
+    {"name": "cancelled at grant handoff", "before": true, "grant": "cancel-at-grant", "after": true, "trace": ["check", "inspect", "cancel-at-grant", "check"], "outcome": "cancelled"}
   ]
 }

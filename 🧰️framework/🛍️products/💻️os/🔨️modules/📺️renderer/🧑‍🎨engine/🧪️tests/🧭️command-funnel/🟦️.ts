@@ -166,6 +166,7 @@ for (const row of [{ origin: "tick", level: "debug" }, { origin: "gesture", leve
 it("does not borrow a camera view declaration from another window", async () => {
   const h = harness();
   h.app.windowKinds.push({ id: "other", actions: [{ id: "setCamera", kind: "mutation", semantics: {} }] });
+  h.setMounted(["main", "preview", "other"]);
   h.activeWindowIdRef.current = "other";
   const release = h.loadGate.begin("p", 1);
   h.handleAction.mockResolvedValueOnce({ ...output, output: { operationId: "9", generation: "1" } } as never);

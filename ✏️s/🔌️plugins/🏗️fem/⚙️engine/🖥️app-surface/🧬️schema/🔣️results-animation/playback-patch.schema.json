@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FemPlaybackPatch",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "speed": { "type": ["number", "null"] },
+    "loopMode": { "enum": ["loop", "pingPong", "once", null] },
+    "waveform": { "enum": ["ramp", "sine", null] }
+  }
+}

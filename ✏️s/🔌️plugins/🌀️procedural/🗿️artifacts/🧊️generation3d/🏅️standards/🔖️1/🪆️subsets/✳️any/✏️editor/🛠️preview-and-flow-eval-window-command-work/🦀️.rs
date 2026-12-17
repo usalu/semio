@@ -151,14 +151,17 @@ pub(super) struct Generation3dFlowEvalWindowWork {
     pub(super) tessellate: preview_eval::PreviewTessellateReceive,
     pub(super) evaluation:preview_eval::PreviewEvalReceive,
     tick: preview_eval::MountedPreviewTick,
+    proof_captured: bool,
+    proof_token: Option<semio_s_artifact_procedural_retained_source::export_input::ExportHopToken>,
     pub(super) complete: bool,
     pub(super) closing: bool,
 }
 
 impl Generation3dFlowEvalWindowWork {
-    pub fn new(tool_id: &'static str, instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self { Self { tool_id, instance_owner, tessellate: preview_eval::PreviewTessellateReceive::new(),evaluation:preview_eval::PreviewEvalReceive::new(), tick: Default::default(), complete: false, closing: false } }
+    pub fn new(tool_id: &'static str, instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self { Self { tool_id, instance_owner, tessellate: preview_eval::PreviewTessellateReceive::new(),evaluation:preview_eval::PreviewEvalReceive::new(), tick: Default::default(), proof_captured: false, proof_token: None, complete: false, closing: false } }
 
     fn close_demands(&self, copy: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if self.proof_token.is_some() { return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<semio_s_artifact_procedural_retained_source::export_input::ExportEvaluationProof>() + std::mem::size_of::<Option<semio_s_artifact_procedural_retained_source::export_input::ExportHopToken>>(), depth: 1, ..Default::default() }); }
         if !self.tick.terminal_is_empty() {
             return self.tick.close_demands(copy);
         }
@@ -214,6 +217,9 @@ impl ArtifactCommandWork<EditorApp<Generation3dPlayApp>> for Generation3dFlowEva
     }
 
     fn work_demands(&self,input:&ArtifactCommandInputs<'_,EditorApp<Generation3dPlayApp>>,maximum_copy_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+        if !self.proof_captured && matches!(input.command, Generation3dCommand::FlowEvalTick(payload) if payload.window_kind_id == edit_preview::GENERATION_3D_PLAY_WINDOW_PREVIEW) {
+            return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<semio_s_artifact_procedural_retained_source::export_input::ExportEvaluationProof>() + std::mem::size_of::<Option<semio_s_artifact_procedural_retained_source::export_input::ExportHopToken>>() + std::mem::size_of::<bool>(), depth: 1, ..Default::default() });
+        }
         if let Generation3dCommand::FlowTessellateResolve(payload)=input.command{return self.instance_owner.inspect_original::<Generation3dInstanceOperationOwner,_>(|owner|owner.eval_session.as_ref().map_or_else(||Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview session is closing")),|session|self.tessellate.demands(payload,session,maximum_copy_bytes)))?.unwrap_or(Ok(Default::default()))}
         if let Generation3dCommand::FlowEvalResolve(payload)=input.command{return self.instance_owner.inspect_original::<Generation3dInstanceOperationOwner,_>(|owner|owner.eval_session.as_ref().map_or_else(||Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview session is closing")),|session|self.evaluation.demands(payload,session,maximum_copy_bytes)))?.unwrap_or(Ok(Default::default()))}
         self.instance_owner.inspect_original::<Generation3dInstanceOperationOwner, _>(|owner| {
@@ -236,6 +242,39 @@ impl ArtifactCommandWork<EditorApp<Generation3dPlayApp>> for Generation3dFlowEva
             if self.complete||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview command work is terminal").into())}
             if self.evaluation.is_folded(){if let Some(ui_scope)=self.evaluation.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dInstanceOperationOwner,_>(|owner|owner.with_session_waking(|session|self.evaluation.step(payload,session,cx)))??;}
             return Ok(ArtifactCommandWorkStep::Progress{stage:"previewReceive",preview:br#"{"en":"Receiving evaluation output","de":"Auswertungsergebnis wird empfangen"}"#})
+        }
+        if !self.proof_captured && matches!(input.command, Generation3dCommand::FlowEvalTick(payload) if payload.window_kind_id == edit_preview::GENERATION_3D_PLAY_WINDOW_PREVIEW) {
+            use preview_eval::PreviewEvalRunOwner as _;
+            use semio_s_artifact_procedural_retained_source::export_input::{ExportEvaluationProof, ExportHopToken};
+            let grant = cx.retained_grant();
+            let copy = size_of::<ExportEvaluationProof>() + size_of::<Option<ExportHopToken>>() + size_of::<bool>();
+            if cx.is_cancelled() || cx.should_yield() || grant.maximum_items == 0 || grant.maximum_copy_bytes < copy || grant.maximum_depth == 0 { return Ok(ArtifactCommandWorkStep::Pending { stage: "flowEvalProof", preview: b"" }); }
+            let operation = input.operation;
+            let current = input.snapshot_read.source.is_some_and(|source| source.matches(cx))
+                && input.snapshot_read.original.and_then(|read| read.try_borrow().ok()).is_some_and(|read| read.as_ref().is_some_and(|read| std::ptr::eq(read.get(), input.snapshot) && read.commit_authority_matches(operation.generation, operation.canonical_base_revision)));
+            let context = input.context;
+            cx.consume_fuel(1);
+            cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
+            let captured = self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| {
+                let identity = owner.preview_eval_parts().and_then(|(_, link)| link.active_identity());
+                owner.export_proof.invalidate();
+                if current {
+                    if let (Some(context), Some(identity)) = (context, identity) {
+                        if context.canonical_base_revision == identity.base_revision && operation.canonical_base_revision == identity.base_revision {
+                            let token = ExportHopToken { store: operation.generation, revision: identity.base_revision, run: (identity.id.run, identity.generation), hop: operation.operation_id };
+                            owner.export_proof.begin(token.store, token.revision, token.run, token.hop, !context.provisional().is_empty() || !owner.gumball.is_empty());
+                            return Ok(Some(token));
+                        }
+                    }
+                }
+                Ok(None)
+            });
+            match captured {
+                Ok(token) => { self.proof_token = token; self.proof_captured = true; },
+                Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => {},
+                Err(fault) => return Err(fault.into()),
+            }
+            return Ok(ArtifactCommandWorkStep::Pending { stage: "flowEvalProof", preview: b"" });
         }
         let pending = || ArtifactCommandWorkStep::Pending{stage:"previewEvaluate",preview:br#"{"en":"Evaluating preview","de":"Vorschau wird ausgewertet"}"#};
         if cx.is_cancelled() || cx.should_yield() { return Ok(pending()); }
@@ -295,13 +334,56 @@ impl ArtifactCommandWork<EditorApp<Generation3dPlayApp>> for Generation3dFlowEva
         })
     }
 
+    fn needs_after_publish(&self) -> bool { self.proof_token.is_some() }
+
+    fn after_publish(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        use preview_eval::PreviewEvalRunOwner as _;
+        use semio_s_artifact_procedural_retained_source::export_input::{ExportEvaluationProof, ExportHopToken};
+        let Some(token) = self.proof_token else { return Ok(true) };
+        let copy = size_of::<ExportEvaluationProof>() + size_of::<Option<ExportHopToken>>();
+        let grant = cx.retained_grant();
+        if cx.is_cancelled() || cx.should_yield() || grant.maximum_items == 0 || grant.maximum_copy_bytes < copy || grant.maximum_depth == 0 { return Ok(false); }
+        cx.consume_fuel(1);
+        cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
+        match self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| {
+            owner.export_proof.confirm(token.store, token.revision, token.run, token.hop);
+            if let Some((_, link)) = owner.preview_eval_parts() { link.wake(); }
+            Ok(())
+        }) {
+            Ok(()) => { self.proof_token = None; Ok(true) },
+            Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => Ok(false),
+            Err(fault) => Err(fault.into()),
+        }
+    }
+
     fn begin_close(&mut self){self.closing=true;self.tessellate.begin_close();self.evaluation.begin_close();}
-    fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{self.begin_close();if !self.tick.terminal_is_empty(){self.tick.close_step(cx)}else if !self.tessellate.terminal_is_empty(){self.tessellate.close_step(cx)}else{self.evaluation.close_step(cx)}}
+    fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
+        self.begin_close();
+        if let Some(token) = self.proof_token {
+            use preview_eval::PreviewEvalRunOwner as _;
+            use semio_s_artifact_procedural_retained_source::export_input::{ExportEvaluationProof, ExportHopToken};
+            let copy = size_of::<ExportEvaluationProof>() + size_of::<Option<ExportHopToken>>();
+            let grant = cx.retained_grant();
+            if cx.retirement_should_yield() || grant.maximum_items == 0 || grant.maximum_copy_bytes < copy || grant.maximum_depth == 0 { return Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress: Default::default() }); }
+            let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() };
+            cx.consume_fuel(1); cx.consume_retained(progress)?;
+            return match self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| {
+                owner.export_proof.cancel(token.store, token.revision, token.run, token.hop);
+                if let Some((_, link)) = owner.preview_eval_parts() { link.wake(); }
+                Ok(())
+            }) {
+                Ok(()) => { self.proof_token = None; Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress }) },
+                Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress }),
+                Err(fault) => Err(fault.into()),
+            };
+        }
+        if !self.tick.terminal_is_empty(){self.tick.close_step(cx)}else if !self.tessellate.terminal_is_empty(){self.tessellate.close_step(cx)}else{self.evaluation.close_step(cx)}
+    }
     fn next_close_copy_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{Ok(self.close_demands(0)?.copy_bytes)}
     fn next_close_capacity_byte_demand(&self,copy:usize)->Result<usize,semio_framework_value::ValueError>{Ok(self.close_demands(copy)?.capacity_bytes)}
     fn next_close_release_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{Ok(self.close_demands(0)?.release_bytes)}
     fn next_close_depth_demand(&self)->Result<usize,semio_framework_value::ValueError>{Ok(self.close_demands(0)?.depth)}
-    fn terminal_is_empty(&self)->bool{self.closing&&self.tick.terminal_is_empty()&&self.tessellate.terminal_is_empty()&&self.evaluation.terminal_is_empty()}
+    fn terminal_is_empty(&self)->bool{self.closing&&self.proof_token.is_none()&&self.tick.terminal_is_empty()&&self.tessellate.terminal_is_empty()&&self.evaluation.terminal_is_empty()}
 }
 
 /// 🪄️ with every open press's and typing run's provisional leaves (the framework's, as of admission) and every open gumball

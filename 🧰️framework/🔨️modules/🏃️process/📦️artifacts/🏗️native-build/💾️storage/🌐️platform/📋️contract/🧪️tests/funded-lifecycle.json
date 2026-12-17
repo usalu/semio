@@ -1,0 +1,38 @@
+[
+  {
+    "case": "ordinary directory open",
+    "supported": false,
+    "lifecycle": "absent",
+    "route": "ordinary"
+  },
+  {
+    "case": "ordinary mounted open",
+    "supported": true,
+    "lifecycle": "absent",
+    "route": "ordinary"
+  },
+  {
+    "case": "exact mounted lifecycle",
+    "supported": true,
+    "lifecycle": "valid",
+    "route": "verified"
+  },
+  {
+    "case": "directory cannot discard lifecycle",
+    "supported": false,
+    "lifecycle": "valid",
+    "route": "refused"
+  },
+  {
+    "case": "mounted verification requires stage",
+    "supported": true,
+    "lifecycle": "no-stage",
+    "route": "refused"
+  },
+  {
+    "case": "staging requires mounted verification at this gateway",
+    "supported": true,
+    "lifecycle": "no-verifier",
+    "route": "refused"
+  }
+]

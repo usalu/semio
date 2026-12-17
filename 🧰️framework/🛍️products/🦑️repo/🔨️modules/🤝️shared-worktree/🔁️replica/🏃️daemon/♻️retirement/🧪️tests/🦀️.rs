@@ -76,5 +76,15 @@ fn a_breach_retires_the_origin_again_once_and_the_record_reads_like_the_one_of_t
     assert_eq!(read_retirement(&store, "m14").unwrap()["retired"].as_bool(), Some(false));
     let real = semio_framework_replica_lock::wall_ms();
     assert!(retire_after_breach(&store, "server", "m14", "c.txt", &hlc(healed, "m14"), real));
-    assert_eq!(read_retirement(&store, "m14").unwrap()["autoLift"].as_bool(), None, "a second breach within the window stays retired for a person");
+    assert_eq!(read_retirement(&store, "m14").unwrap()["autoLift"].as_bool(), None, "a second breach within the window is a strike, not an arm");
+    let level = Some(semio_framework_replica_tiers::minimum_publish_code());
+    let struck = read_retirement(&store, "m14").unwrap()["wallMs"].as_u64().unwrap();
+    let early = struck + retirement_policy("minimumRetiredMilliseconds") + 10;
+    attest(&store, "server", early, 0, level);
+    attest(&store, "m14", early, 0, level);
+    assert!(lift_drained(&store, "server", early).is_empty(), "a strike is kept for the struck minimum, which is longer than the minimum");
+    let late = struck + retirement_policy("struckMinimumRetiredMilliseconds") + 10;
+    attest(&store, "server", late, 0, level);
+    attest(&store, "m14", late, 0, level);
+    assert_eq!(lift_drained(&store, "server", late), vec!["m14".to_owned()], "a strike is lifted by the fleet after its cooldown, no person needed");
 }

@@ -1,0 +1,10 @@
+[
+  {"name":"same declaration","source":"exact","backend":null,"cancel":false,"result":"directory"},
+  {"name":"contract has changed in place","source":"changed","backend":null,"cancel":false,"result":"storage-contract-changed"},
+  {"name":"contract has fewer bytes","source":"short","backend":null,"cancel":false,"result":"storage-contract-changed"},
+  {"name":"contract exceeds the embedded size","source":"long","backend":null,"cancel":false,"result":"storage-contract-changed"},
+  {"name":"contract is missing","source":"missing","backend":null,"cancel":false,"result":"storage-contract-unavailable"},
+  {"name":"contract is not a regular file","source":"directory","backend":null,"cancel":false,"result":"storage-contract-unavailable"},
+  {"name":"explicit backend unavailable","source":"exact","backend":"private-invalid-backend","cancel":false,"result":"storage-backend-unavailable"},
+  {"name":"interrupted while reading","source":"exact","backend":null,"cancel":true,"result":"cancelled"}
+]

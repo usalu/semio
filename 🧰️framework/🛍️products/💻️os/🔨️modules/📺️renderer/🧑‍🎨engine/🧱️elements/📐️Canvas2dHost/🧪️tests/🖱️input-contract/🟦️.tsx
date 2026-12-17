@@ -10,6 +10,7 @@ import cameraOwnership from "../🧫️fixtures/🖱️input-contract/📷️own
 import surfaceBehavior from "@semio-tech/framework-os/modules/renderer/engine/testing/fixtures/surface-behavior.json";
 
 import Ajv2020 from "ajv/dist/2020";
+import boundaryRelease from "../🧫️fixtures/🖱️input-contract/boundary-release.json" with { type: "json" };
 import pointerRoster from "../🧫️fixtures/🖱️input-contract/🎛️roster.json" with { type: "json" };
 import { resolveCanvas2dWindowInput } from "../../📷️camera-owner/🟦️.ts";
 
@@ -21,7 +22,7 @@ import { mountedHost, canvasInputSessions, settle, bounds, type HostAction } fro
 import { Canvas2dHost } from "../../🟦️.tsx";
 import { wheelCameraAtScreen } from "../../📷️camera-math/🟦️.ts";
 import { CAMERA_SYNC_DEBOUNCE_MS } from "../../🟢️shared/🟦️.tsx";
-import { allowsCanvas2dCameraSync, Canvas2dCameraSyncContext } from "../../📷️camera-owner/🟦️.ts";
+import { awaitCameraPublication, CameraPublicationScopeContext, allowsCanvas2dCameraSync, Canvas2dCameraSyncContext } from "../../📷️camera-owner/🟦️.ts";
 
 describe("🖱️ Canvas2d mounted input contract", () => {
   it("uses only the addressed window's allowed canvas inputs", () => {
@@ -48,6 +49,63 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     vi.unstubAllGlobals();
   });
 
+  it.each(boundaryRelease.cases)("routes $id through the shared view release", async (row) => {
+    const actions: HostAction[] = [];
+    const view = render(createElement(Canvas2dHost, {
+      node: { type: "componentScene", surfaceId: row.id, controllerId: "owner", componentKind: "canvas-2d", canvas2d: { cameraX: 0, cameraY: 0, zoom: 1, layersJson: JSON.stringify([{ role: "meta", utility: row.utility }]) } },
+      onAction: (action: HostAction) => { actions.push(action); },
+    } as never));
+    const canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
+    canvas.getBoundingClientRect = () => bounds;
+    fireEvent.pointerDown(canvas, { clientX: boundaryRelease.down[0], clientY: boundaryRelease.down[1], button: 0 });
+    if (row.cancelled) fireEvent.pointerCancel(canvas);
+    else fireEvent.pointerUp(canvas, { clientX: boundaryRelease.up[0], clientY: boundaryRelease.up[1] });
+    await settle();
+    expect(actions.at(-1)).toMatchObject({ action: row.action, args: { cancelled: row.cancelled } });
+  });
+  it("cancels the focused canvas gesture on Escape", async () => {
+    const { actions, canvas } = mountedHost();
+    fireEvent.pointerDown(canvas, { clientX: fixture.pointer.down.x, clientY: fixture.pointer.down.y, button: 0 });
+    fireEvent.keyDown(canvas.parentElement!, { key: "Escape" });
+    fireEvent.pointerUp(canvas, { clientX: fixture.pointer.down.x, clientY: fixture.pointer.down.y });
+    await settle();
+    expect(actions.map(({ action }) => action)).toEqual(["canvasPointerDown", "canvasPointerUp"]);
+    expect(actions[1]?.args?.cancelled).toBe(true);
+  });
+  it("cancels a boundary drag before a shell Escape capture", async () => {
+    const actions: HostAction[] = [];
+    const view = render(createElement(Canvas2dHost, {
+      node: { type: "componentScene", surfaceId: "boundary", controllerId: "owner", componentKind: "canvas-2d", canvas2d: { cameraX: 0, cameraY: 0, zoom: 1, layersJson: JSON.stringify([{ role: "meta", utility: "editBoundary" }]) } },
+      onAction: (action: HostAction) => { actions.push(action); },
+    } as never));
+    const canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
+    canvas.getBoundingClientRect = () => bounds;
+    const shell = vi.fn((event: KeyboardEvent) => event.stopPropagation());
+    document.addEventListener("keydown", shell, true);
+    try {
+      fireEvent.pointerDown(canvas, { clientX: 30, clientY: 30, button: 0 });
+      fireEvent.keyDown(canvas.parentElement!, { key: "Escape" });
+      fireEvent.pointerUp(canvas, { clientX: 50, clientY: 30 });
+      await settle();
+      expect(shell).not.toHaveBeenCalled();
+      expect(actions.filter(row => row.action === "canvasPointerUp")).toMatchObject([{ args: { cancelled: true } }]);
+    } finally { document.removeEventListener("keydown", shell, true); }
+  });
+  it("cancels a region draft with Escape between clicks", async () => {
+    const actions: HostAction[] = [];
+    const view = render(createElement(Canvas2dHost, {
+      node: { type: "componentScene", surfaceId: "region-draft", controllerId: "owner", componentKind: "canvas-2d", canvas2d: { cameraX: 0, cameraY: 0, zoom: 1, layersJson: JSON.stringify([{ role: "meta", utility: "drawRegion" }]) } },
+      onAction: (action: HostAction) => { actions.push(action); },
+    } as never));
+    const canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
+    canvas.getBoundingClientRect = () => bounds;
+    fireEvent.pointerDown(canvas, { clientX: 30, clientY: 30, button: 0 });
+    fireEvent.pointerUp(canvas, { clientX: 30, clientY: 30 });
+    await settle();
+    fireEvent.keyDown(canvas.parentElement!, { key: "Escape" });
+    await settle();
+    expect(actions.at(-1)).toMatchObject({ action: "canvasPointerUp", args: { cancelled: true } });
+  });
   it("preserves all four modifiers and publishes one cancelled terminal action", async () => {
     const { actions, canvas } = mountedHost();
     fireEvent.pointerDown(canvas, {
@@ -674,6 +732,53 @@ it("keeps camera publication within the mounted window's declared view actions",
   }
 });
 
+it("flushes a pending camera and waits for its published pose", async () => {
+  vi.useFakeTimers();
+  try {
+    const actions: HostAction[] = [];
+    const host = (x: number, y: number, zoom: number) => createElement(CameraPublicationScopeContext.Provider, { value: "camera-test" }, createElement(Canvas2dHost, {
+      node: { type: "componentScene", surfaceId: "camera-test", controllerId: "owner", componentKind: "canvas-2d", canvas2d: { cameraX: x, cameraY: y, zoom, layersJson: "[]" } },
+      onAction: (action: HostAction) => { actions.push(action); return Promise.resolve({ kind: "applied", commit: { revision: "1" } }); },
+    } as never));
+    const view = render(host(0, 0, 1));
+    const canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
+    canvas.getBoundingClientRect = () => bounds;
+    canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 50, clientY: 50, deltaY: -1 }));
+    let completed = false;
+    const barrier = awaitCameraPublication("camera-test").then(() => { completed = true; });
+    await Promise.resolve();
+    expect(actions.filter(action => action.action === "setCamera")).toHaveLength(1);
+    expect(completed).toBe(false);
+    const camera = actions[0]!.args!.camera as { x: number; y: number; zoom: number };
+    view.rerender(host(camera.x, camera.y, camera.zoom));
+    await barrier;
+    expect(completed).toBe(true);
+    view.unmount();
+  } finally { cleanup(); vi.useRealTimers(); }
+});
+it("releases a camera barrier on refusal, no-op and unmount", async () => {
+  vi.useFakeTimers();
+  try {
+    const host = (key: string, onAction: () => Promise<unknown>) => createElement(CameraPublicationScopeContext.Provider, { value: key }, createElement(Canvas2dHost, {
+      node: { type: "componentScene", surfaceId: key, controllerId: "owner", componentKind: "canvas-2d", canvas2d: { cameraX: 0, cameraY: 0, zoom: 1, layersJson: "[]" } }, onAction,
+    } as never));
+    const view = render(host("refused", () => Promise.resolve({ kind: "refused" })));
+    let canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
+    canvas.getBoundingClientRect = () => bounds;
+    canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 50, clientY: 50, deltaY: -1 }));
+    await awaitCameraPublication("refused");
+    view.rerender(host("noop", () => Promise.resolve({ kind: "applied" })));
+    canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
+    canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 50, clientY: 50, deltaY: -1 }));
+    await awaitCameraPublication("noop");
+    view.rerender(host("unmount", () => new Promise(() => {})));
+    canvas = view.container.querySelector('[data-testid="canvas-input"]') as HTMLCanvasElement;
+    canvas.dispatchEvent(new WheelEvent("wheel", { bubbles: true, clientX: 50, clientY: 50, deltaY: -1 }));
+    const pending = awaitCameraPublication("unmount");
+    view.unmount();
+    await pending;
+  } finally { cleanup(); vi.useRealTimers(); }
+});
 it("does not queue an undeclared camera and accepts later authored views, including after an owner switch", async () => {
   vi.useFakeTimers();
   try {

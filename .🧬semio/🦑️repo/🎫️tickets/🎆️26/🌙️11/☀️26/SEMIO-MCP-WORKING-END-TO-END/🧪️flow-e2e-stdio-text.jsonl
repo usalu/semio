@@ -1,0 +1,7 @@
+{"name":"context_resolve","arguments":{"locale":"en"},"expect":"ok"}
+{"name":"artifact_create","arguments":{"artifactId":"e2e-txt-${run}","kind":"s.stdio.txt"},"expect":"ok"}
+{"name":"artifact_open","arguments":{"artifactId":"e2e-txt-${run}"},"expect":"ok"}
+{"name":"artifact_validate","arguments":{"artifactId":"e2e-txt-${run}"},"expect":"ok"}
+{"name":"artifact_snapshot","arguments":{"artifactId":"e2e-txt-${run}"},"expect":"ok"}
+{"name":"artifact_export","arguments":{"artifactId":"e2e-txt-${run}","format":"artifact:native"},"expect":"ok"}
+{"name":"artifact_export","arguments":{"artifactId":"e2e-txt-${run}","format":"artifact:out"},"expect":"ok"}

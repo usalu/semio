@@ -1,4 +1,5 @@
 //! 🧪️ The generic `Mutation<S>` structural edit prepares insert, remove, replace and multi-row removal over documents of any size, restores the base through its ordered inverse rows and conserves custody through every cancellation frontier.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 #[path="../../../../../../../🔨️modules/🌱️value/📽️projection/👁️post/🧪️testing/🦀️.rs"]
 mod post_fixture;
 use post_fixture::PostFixture;
@@ -274,7 +275,7 @@ impl Receiver {
         }
         panic!("original receiving scope did not open within its bounded fixture turns")
     }
-    fn recover(&mut self, grant:RetainedCloneGrant, demand:RetirementDemand, run:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>)->Result<RetainedCloneStep,ValueError>{
+    fn recover(&mut self, grant:RetainedCloneGrant, demand:RetirementDemand, run:impl FnOnce(&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>)->Result<RetainedCloneStep,ValueError>{
         let scope=RetainedCloneGrant{maximum_items:grant.maximum_items.max(256),maximum_copy_bytes:grant.maximum_copy_bytes.max(16<<20),maximum_capacity_bytes:grant.maximum_capacity_bytes.max(1<<20),maximum_release_bytes:grant.maximum_release_bytes.max(1<<20),maximum_depth:grant.maximum_depth.max(128)};
         let mut run=Some(run);let mut output=None;
         for _ in 0..RECEIVER_OPEN_TURNS {
@@ -284,7 +285,7 @@ impl Receiver {
         }
         Err(ValueError::new(ValueRefusalKind::WorkLimit,format!("original native retirement scope did not open: demand {demand:?}, scope {scope:?}, remaining fuel {}, stock {:?}",self.caller.fuel_remaining(),self.caller.remaining_grant())))
     }
-    fn retire(&mut self, grant: semio_framework_value::retained_clone::RetainedCloneGrant, run: impl for<'a,'b,'c,'d,'e> FnOnce(&'a mut semio_framework_value::RetainedAllocationEffect<'b>, &'c mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'d,'e>) -> semio_framework_value::OriginalRetirementPoll) -> Result<semio_framework_value::retained_clone::RetainedCloneStep, ValueError> {
+    fn retire(&mut self, grant: semio_framework_value::retained_clone::RetainedCloneGrant, run: impl for<'a,'b,'c,'d,'e> FnOnce(&'a mut semio_framework_value::RetainedAllocationEffect<'b>, &'c mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'d,'e>) -> semio_framework_value::OriginalRetirementPoll) -> Result<semio_framework_value::retained_clone::RetainedCloneStep, ValueError> {
         let mut output = None;
         self.caller.turn_with_decoder(grant,&mut self.owner,|cx|cx.with_original_work_loan(effect::CPU,u64::MAX,|cx|cx.with_original_retirement(|cx|{
             let turn = cx.with_original_effect(grant,|cx,effect|cx.with_native_retirement(|control|Ok::<_,ValueError>(run(effect,control))))?;
@@ -648,7 +649,7 @@ fn paged_invalid_edit_receipt_retires_returned_inverse_with_original_issuer() {
         fn has_pending_receiving_recovery(&self)->bool{false}
         fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{None}
         fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{None}
-        fn finish_receiving_recovery(&mut self,_:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"invalid receipt edit never retains a pending receiving frame").into()),work:0}}
+        fn finish_receiving_recovery(&mut self,_:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"invalid receipt edit never retains a pending receiving frame").into()),work:0}}
         fn begin_close(&mut self){}
         fn close_demands(&self,_:&Arc<dyn semio_framework_value::ArtifactOwnedValueRetirementFactory<DocumentMutation>>,_:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{Ok(Default::default())}
         fn close_work_demand(&self,_:&Arc<dyn semio_framework_value::ArtifactOwnedValueRetirementFactory<DocumentMutation>>,_:usize)->Result<u64,ValueError>{Ok(0)}

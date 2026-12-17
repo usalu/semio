@@ -1,0 +1,7 @@
+{
+  "regionId": "r1",
+  "edge": 3,
+  "fixed": "tx",
+  "springTy": 750000,
+  "dialog": "addEdgeSupportOnRegion"
+}

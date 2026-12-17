@@ -1,0 +1,7 @@
+# Native admission wire digest
+
+The canonical build admitted within a 4,096 MB reservation captured 187,067 files and a 1,789 MiB immutable source cut in 112 seconds. It refused cut `f26a303cf3aa` before compilation because the running broker computed `437500c3daf4` while the selected scheduler manifest declared `94b7e8bc0ac6`.
+
+The old source cut `b87193a78a43` contained a matching older schema and manifest. Both the failed cut and live checkout contained the current conditional wording for the `HeadroomV1` growth branch and the earlier manifest hash. The current schema still requires a waiting reply for growth and excludes a fleet-only refusal in the same reply. Both the existing TypeScript digest and a separate Python canonical-JSON calculation yielded `437500c3daf43a463e4dec841044c4bab76debae118a5d730fc32c6ad2e91b66`.
+
+I synchronized the manifest and protocol fixture to the current authored schema. The comparison fixture now names the digest it computes after removing both growth constraints instead of treating that computed schema as a historical deployment. The runtime compatibility check still reads the selected manifest and refuses any differing digest. The focused suite reproduced three failures before the repair and passed all 18 tests with 36 assertions afterward, including Ajv's growth, wait and fleet-only response checks. The installer retry uses the same admitted 4,096 MB route.

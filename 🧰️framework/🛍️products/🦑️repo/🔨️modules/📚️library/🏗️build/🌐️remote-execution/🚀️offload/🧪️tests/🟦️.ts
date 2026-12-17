@@ -417,7 +417,10 @@ test("a unit Cargo compiles in its package directory (absolute source, working d
  const lonely=chain("package-cwd-lonely"),base=join(lonely.root,"pk"),home=join(base,"m","packages","rust");
  mkdirSync(home,{recursive:true});writeFileSync(join(home,"Cargo.toml"),"[package]\nname = \"c\"\n");writeFileSync(join(home,"shim.rs"),"#[path = \"../../lib.rs\"]\nmod component;\n");writeFileSync(join(base,"m","lib.rs"),"pub fn c()->u32{1}\n");
  const uncovered=planOffloadV1({args:[...lonely.arguments("c",["b"]).filter((argument,index,all)=>!argument.startsWith("--remap-path-prefix")&&all[index-1]!=="--remap-path-prefix").map(argument=>argument==="pk/c/src/lib.rs"?join(home,"shim.rs"):argument),`--remap-path-prefix=${home}=.`],environment:{...lonely.environment("c"),CARGO_MANIFEST_DIR:home},cwd:home});
- expect("declined" in uncovered&&uncovered.declined,"a module directory the remaps do not cover would be recorded with this machine's path").toBe("unmapped-path");
+ if("declined" in uncovered)throw Error(uncovered.detail);
+ expect(uncovered.mapped,"a module directory no remap covers gets the stable virtual root, never this machine's path").toContain("module-dir");
+ expect(uncovered.environment.SEMIO_REMAPS.split("\n").some(row=>row.endsWith("="+OFFLOAD_POLICY_V1.virtual.stableModule))).toBe(true);
+ expect(JSON.stringify([uncovered.arguments,uncovered.environment]).includes(lonely.base)).toBe(false);
  const shallow=chain("package-cwd-shallow"),manifest=join(shallow.root,"pk","c");
  const declined=planOffloadV1({args:shallow.arguments("c",["b"]).map(argument=>argument==="pk/c/src/lib.rs"?"/tmp/outside/lib.rs":argument),environment:{...shallow.environment("c"),CARGO_MANIFEST_DIR:manifest},cwd:manifest});
  expect("declined" in declined&&declined.declined).toBe("unmapped-path");
@@ -654,4 +657,38 @@ test("a pinned fall-back counts its inner cause as its own reason, an unpinned o
  expect(readOffloadReasonCountersV1(root)).toEqual({infrastructure:2,"no-idle-machine":1,cheap:1,deadline:1});
  expect(readOffloadReasonCountersV1(root)).not.toHaveProperty("pin-failed");
  expect(readOffloadCountersV1(root)).toMatchObject({fellBack:3});
+});
+
+
+test("a working directory and a module directory that no remap covers map to the stable virtual roots, identical in two checkouts, and a package path in an environment variable maps to its virtual path",()=>{
+ const planned=(label:string,extra:Record<string,string>={})=>{
+  const checkout=chain(label),args=checkout.arguments("c",["b"]).filter((argument,index,all)=>!argument.startsWith("--remap-path-prefix")&&all[index-1]!=="--remap-path-prefix");
+  const result=planOffloadV1({args,environment:{...checkout.environment("c"),...extra,...Object.fromEntries(Object.entries(extra).map(([name,value])=>[name,value.replace("@root",checkout.root)]))},cwd:checkout.root});
+  if("declined" in result)throw Error(result.declined+" "+result.detail);
+  return{checkout,result};
+ };
+ const left=planned("stable-left"),right=planned("stable-right");
+ expect(left.result.mapped).toContain("working-dir");
+ expect(left.result.environment.SEMIO_CWD_NAME).toBe(OFFLOAD_POLICY_V1.virtual.stableWorking);
+ expect(left.result.environment).toEqual(right.result.environment);expect(left.result.arguments).toEqual(right.result.arguments);
+ const command=offloadRustcCommandV1(left.result,"aarch64-apple-darwin");
+ expect(command.arguments).toContain(`--remap-path-prefix=${OFFLOAD_POLICY_V1.root.placeholder}=${OFFLOAD_POLICY_V1.virtual.stableWorking}`);
+ expect(JSON.stringify(command).includes(left.checkout.base)).toBe(false);
+ const mapped=planned("stable-env",{CARGO_X_PKG_DIR:"@root/pk/c"});
+ expect(mapped.result.mapped).toContain("environment");expect(mapped.result.environment.SEMIO_REL_CARGO_X_PKG_DIR).toBe("pk/c");expect(mapped.result.environment.SEMIO_ABSOLUTE.split(" ")).toContain("CARGO_X_PKG_DIR");
+});
+
+test("rustc itself records the stable working name for any checkout: the same crate compiled in two directories with --remap-path-prefix=<directory>=<stable name> gives identical metadata with none of the directories in it",()=>{
+ const outputs=["left","right"].map(label=>{
+  const root=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),`offload-remap-${label}-`)));
+  try{
+   mkdirSync(join(root,"src"));writeFileSync(join(root,"src","lib.rs"),"pub fn f()->&'static str{file!()}\n");
+   const done=spawnSync("rustc",["--crate-type=lib","--crate-name=remapped","--emit=metadata","--out-dir","out",`--remap-path-prefix=${root}=${OFFLOAD_POLICY_V1.virtual.stableWorking}`,"src/lib.rs"],{cwd:root,encoding:"utf8",env:testRustEnvironmentV1()});
+   expect(done.status,done.stderr).toBe(0);
+   const bytes=readFileSync(join(root,"out","libremapped.rmeta"));
+   expect(bytes.includes(Buffer.from(root))).toBe(false);
+   return bytes.toString("latin1");
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+ expect(outputs[0]).toBe(outputs[1]);
 });

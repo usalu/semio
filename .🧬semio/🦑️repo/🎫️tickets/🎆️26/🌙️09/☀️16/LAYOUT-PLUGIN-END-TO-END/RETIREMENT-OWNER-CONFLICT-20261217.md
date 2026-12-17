@@ -1,0 +1,13 @@
+# Native decoder retirement ownership conflict
+
+The BIM ticket `26/11/26/GET-BIM-PLUGIN-WORKING-END-TO-END/native-decoder-retirement-ownership.md` records a deliberate removal of the standalone package on the basis that retirement belonged to the native decoder module. It reports an earlier compiled step artifact, but those historical source bytes are not the current topology.
+
+The live native decoder root does not mount `🛬️decode/♻️retirement/🦀️.rs`; that source currently imports `semio_framework_value_native_decoding` as a separate crate and uses decoder internals. Current live source contains 174 Rust files referring to the standalone retirement crate and 133 Cargo manifests declaring its dependency. Replacing only the job context imports or restoring only the manifest cannot converge both approaches. A single-owner change must account for these consumers, actual module visibility, package dependencies and potential cycles, and must be compiled against a stable shared cut. No structural source change was made during this investigation. The repeatedly removed package manifest was not restored again.
+
+## Decoder ownership graph and source proof
+
+The standalone package's eight non-decoder production dependencies are already direct dependencies of the native decoder; its ninth dependency is the native decoder itself. Mounting its source under the decoder therefore adds no package edge. Similarly, replacing a consumer's direct retirement dependency with the decoder preserves an already-existing transitive reachability edge. Of the 133 referencing manifests examined, 120 lack a direct decoder dependency and 13 already have one. The current source scan found 175 Rust files and 225 references, including 101 test-bearing files. Usage includes grouped imports and fully qualified signatures for the retirement control, with-retirement and close traits, and continuation, frame and pause types.
+
+The decoder already exports generic `crate::retirement`; a distinct native module name avoids a collision. The retirement source and its close child currently refer to the decoder as an external crate, and need crate/parent paths when mounted; the decoder root already exposes the generic retirement names and decoder funding referred to as `crate::...`. Public control, trait and continuation items must be explicitly reexported, and the standalone continuation integration test must be registered under its new owner. The 7a1e4fc220ed BIM capture was not found in the local 3f08 store.
+
+A compiler must verify visibility, implementation coherence and all mounted test paths before changing the broad shared consumer graph. This proof has not been run while the concurrent governed build is active. No migration or source changes were made.

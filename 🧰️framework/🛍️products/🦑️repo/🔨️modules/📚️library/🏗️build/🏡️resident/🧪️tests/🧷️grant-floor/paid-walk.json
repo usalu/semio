@@ -1,0 +1,21 @@
+[
+  {
+    "paid": true,
+    "megabytes": 2340,
+    "disabled": true
+  },
+  {
+    "paid": true,
+    "megabytes": 0,
+    "disabled": false
+  },
+  {
+    "paid": false,
+    "megabytes": 2340,
+    "disabled": false
+  },
+  {
+    "megabytes": 2340,
+    "disabled": false
+  }
+]

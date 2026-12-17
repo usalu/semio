@@ -1,0 +1,42 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "platform",
+      "backend",
+      "existing",
+      "sensitive",
+      "accepted"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "platform": {
+        "enum": [
+          "darwin",
+          "linux",
+          "win32"
+        ]
+      },
+      "backend": {
+        "enum": [
+          "directory-partition",
+          "mounted-image"
+        ]
+      },
+      "existing": {
+        "type": "string"
+      },
+      "sensitive": {
+        "type": "boolean"
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

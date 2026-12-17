@@ -245,7 +245,7 @@ impl ArtifactEditor for Vdi3805PlayApp {
 
 //#region 🪄️LiveRender
 fn render_body(body_key: &str, doc: &ArtifactView<'_, Vdi3805Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, picked: &[String], frame: &semio_s_plugin_norm_app_surface::LaneFrame) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    let live = semio_s_plugin_norm_app_surface::LiveView::<Vdi3805Family>::with_lanes(doc.snapshot.clone(), semio_s_plugin_norm_results_config::current::<ChecksWindowConfigOwner>(cfg).selected_check_id.as_deref(), picked, &frame.transient, &semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref()));
+    let live = semio_s_plugin_norm_app_surface::LiveView::<Vdi3805Family>::with_mounted_lanes(doc, view_state, semio_s_plugin_norm_results_config::current::<ChecksWindowConfigOwner>(cfg).selected_check_id.as_deref(), picked, &frame.transient);
     let host = &live.host;
     let selection = &live.selection;
     let selected = live.inspected_check();
@@ -358,6 +358,8 @@ impl semio_s_plugin_norm_compliance::NormFamily for Vdi3805Family {
     }
 }
 
+semio_s_plugin_norm_compliance::norm_evaluation_family!(Vdi3805Family, semio_s_artifact_norm_vdi3805_inferences);
+
 pub type Host = NormHost<Vdi3805Family>;
 //#endregion 🧩️ComplianceFamily
 
@@ -443,7 +445,7 @@ pub fn create_vdi3805_app() -> semio_plugin::AppDefinition {
             .command(
                 semio_plugin::CommandDefinition::new_catalog("evaluateUnits", LocalizedLabel::native("Evaluate Units", "Einheiten auswerten"), "document", semio_plugin::ActionKind::View)
                     .with_args(vec![
-                        semio_plugin::ActionArgDef::any("units", LocalizedLabel::native("Units", "Einheiten")),
+                        semio_plugin::ActionArgDef::text_list("units", LocalizedLabel::native("Units", "Einheiten")),
                         semio_plugin::ActionArgDef::text("reason", LocalizedLabel::native("Reason", "Anlass")),
                     ]),
             )

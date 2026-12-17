@@ -31,11 +31,12 @@ impl PendingLease {
  }
 }
 
+struct PendingKeyedClose { key:ToolOperationKey, source:(semio_framework_job::OperationId,semio_framework_job::Generation,usize), parts:crate::CancellationLeaseParts }
 #[doc(hidden)]
-pub struct ToolCancellationIssuer{admission:ManuallyDrop<Admission>,issued:ManuallyDrop<Option<ToolCancellationHandle>>,pending:ManuallyDrop<Option<PendingLease>>,pending_close:ManuallyDrop<Option<crate::CancellationLeaseParts>>,renew_cancel:ManuallyDrop<Option<semio_framework_job::CancelToken>>,renew_claim:ManuallyDrop<Option<PublicationClaimHandle>>,renew_source:Option<(semio_framework_job::OperationId,semio_framework_job::Generation,usize)>,renew_swapped:bool,renew_unready:u32,cleanup_index:Option<usize>,closing:bool}
+pub struct ToolCancellationIssuer{admission:ManuallyDrop<Admission>,issued:ManuallyDrop<Option<ToolCancellationHandle>>,pending:ManuallyDrop<Option<PendingLease>>,pending_close:ManuallyDrop<Option<crate::CancellationLeaseParts>>,pending_keyed_close:ManuallyDrop<Option<PendingKeyedClose>>,renew_cancel:ManuallyDrop<Option<semio_framework_job::CancelToken>>,renew_claim:ManuallyDrop<Option<PublicationClaimHandle>>,renew_source:Option<(semio_framework_job::OperationId,semio_framework_job::Generation,usize)>,renew_swapped:bool,renew_unready:u32,cleanup_index:Option<usize>,closing:bool}
 impl ToolCancellationIssuer{
  #[doc(hidden)]
- pub const fn empty()->Self{Self{admission:ManuallyDrop::new(Admission::empty()),issued:ManuallyDrop::new(None),pending:ManuallyDrop::new(None),pending_close:ManuallyDrop::new(None),renew_cancel:ManuallyDrop::new(None),renew_claim:ManuallyDrop::new(None),renew_source:None,renew_swapped:false,renew_unready:0,cleanup_index:None,closing:false}}
+ pub const fn empty()->Self{Self{admission:ManuallyDrop::new(Admission::empty()),issued:ManuallyDrop::new(None),pending:ManuallyDrop::new(None),pending_close:ManuallyDrop::new(None),pending_keyed_close:ManuallyDrop::new(None),renew_cancel:ManuallyDrop::new(None),renew_claim:ManuallyDrop::new(None),renew_source:None,renew_swapped:false,renew_unready:0,cleanup_index:None,closing:false}}
  #[doc(hidden)]
  pub fn ready(&self)->bool{self.issued.is_some()}
  #[doc(hidden)]
@@ -83,7 +84,7 @@ impl ToolCancellationIssuer{
  }
  fn begin_original(&mut self,key:&ToolOperationKey,keyed:bool,cx:&mut StepContext<'_>)->Result<Option<ToolCancellationLease>,OriginalTurnFailure>{
   {let denied=cx.retained_grant();if denied.maximum_items==0||denied.maximum_depth==0{return Ok(None)}}
-  if self.closing||!self.ready()||self.pending_close.is_some()||cx.should_yield()||cx.is_cancelled(){return Ok(None)}
+  if self.closing||!self.ready()||self.pending_close.is_some()||self.pending_keyed_close.is_some()||cx.should_yield()||cx.is_cancelled(){return Ok(None)}
   let source=(cx.operation(),cx.generation(),cx.original_source_parent()?.source_identity()?);
   if let Some(pending)=self.pending.as_ref(){if pending.key!=*key||pending.keyed!=keyed{return Ok(None)}if pending.source!=source{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"pending cancellation lease belongs to another original source").into())}}
   let canonical=self.issued.as_ref().unwrap();let grant=cx.retained_grant();
@@ -138,7 +139,7 @@ impl ToolCancellationIssuer{
   self.renew_scope_generation_once(cx)
  }
  fn renew_scope_generation_once(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
-  if self.closing||!self.ready()||self.pending.is_some()||cx.should_yield()||cx.is_cancelled(){return Ok(false)}
+  if self.closing||!self.ready()||self.pending.is_some()||self.pending_keyed_close.is_some()||cx.should_yield()||cx.is_cancelled(){return Ok(false)}
   let source=(cx.operation(),cx.generation(),cx.original_source_parent()?.source_identity()?);let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_depth==0{return Ok(false)}
   if let Some(original)=self.renew_source{if original!=source{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"cancellation renewal belongs to another original source").into())}}
   else{if self.pending_close.is_some()||grant.maximum_copy_bytes<size_of::<(semio_framework_job::OperationId,semio_framework_job::Generation,usize)>(){return Ok(false)}self.renew_source=Some(source);self.cancel_scope_generation();cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<(semio_framework_job::OperationId,semio_framework_job::Generation,usize)>(),..Default::default()})?;cx.consume_fuel(1);return Ok(false)}
@@ -160,6 +161,7 @@ impl ToolCancellationIssuer{
   if self.closing{return Some("the cancellation issuer is closing")}
   let Some(canonical)=self.issued.as_ref()else{return Some("the cancellation issuer is not ready")};
   if self.pending.is_some(){return Some("a cancellation lease birth is pending")}
+  if self.pending_keyed_close.is_some(){return Some("a keyed cancellation lease birth is retiring")}
   if self.renew_swapped{return None}
   if Arc::strong_count(&canonical.state)!=1||Arc::strong_count(&canonical.app_generation)!=1||Arc::strong_count(&canonical.active)!=1{return Some("a live tool lease still aliases the cancellation registry")}
   let Ok(state)=canonical.state.try_lock()else{return None};
@@ -167,11 +169,11 @@ impl ToolCancellationIssuer{
   None
  }
  /// 🧹️ A live slot or an already detached lease can require maintenance.
- pub fn has_cleanup_work(&self)->bool{self.pending_close.is_some()||self.active_operation_count()>0}
+ pub fn has_cleanup_work(&self)->bool{self.pending_close.is_some()||self.pending_keyed_close.is_some()||self.active_operation_count()>0}
 
  /// 🪢️ Live cleanup waits while the lease's original source or another registry handle retains custody.
  pub fn live_cleanup_awaits_custody(&self) -> bool {
-  self.has_cleanup_work() && (self.pending.is_some() || self.renew_swapped
+  self.has_cleanup_work() && (self.pending.is_some() || self.pending_keyed_close.is_some() || self.renew_swapped
    || self.pending_close.is_none() && self.issued.as_ref().is_some_and(|handle| !Self::owns_cleanup_registry(handle)))
  }
 
@@ -188,7 +190,7 @@ impl ToolCancellationIssuer{
  }
  #[doc(hidden)]
  pub fn cleanup_slot(&mut self,index:usize,cx:&mut StepContext<'_>,finished_only:bool)->Result<bool,OriginalTurnFailure>{
-  if self.pending.is_some()||self.renew_swapped{return Ok(false)}if self.cleanup_index.is_some_and(|selected|selected!=index){return Ok(false)}
+  if self.pending.is_some()||self.pending_keyed_close.is_some()||self.renew_swapped{return Ok(false)}if self.cleanup_index.is_some_and(|selected|selected!=index){return Ok(false)}
   if !self.ready(){return Ok(true)}if if finished_only{cx.should_yield()}else{cx.retirement_should_yield()}{return Ok(false)}let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_depth==0{return Ok(false)}
   if let Some(parts)=self.pending_close.as_mut(){
    if !parts.terminal_is_empty(){let parent=self.admission.source.as_ref().unwrap().cancellation()?;let demand=parts.retirement_demands(self.issued.as_ref().unwrap(),parent,grant.maximum_copy_bytes)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|parts.close_step(self.issued.as_ref().unwrap(),parent,effect))?;return Ok(false)}
@@ -205,6 +207,33 @@ impl ToolCancellationIssuer{
   *self.pending_close=Some(crate::CancellationLeaseParts::unpublished(None,[Some(token),document_token,None],[Some(publication_claim),document_claim,None,None],(index>=TOOL_CANCELLATION_SLOTS).then_some(document_id)));self.cleanup_index=Some(index);
   cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(false)
  }
+ /// 📏️ Quotes retirement only for the exact unpublished keyed operation.
+ #[doc(hidden)]
+ pub fn pending_keyed_retirement_demands(&self,key:&ToolOperationKey,body:usize)->Result<Option<RetirementDemand>,ValueError>{
+  if self.pending.as_ref().is_some_and(|p|p.keyed&&p.key==*key){return Ok(Some(RetirementDemand{copy_bytes:size_of::<PendingLease>()+size_of::<PendingKeyedClose>(),depth:1,..Default::default()}))}
+  let Some(close)=self.pending_keyed_close.as_ref().filter(|close|close.key==*key)else{return Ok(None)};
+  if close.parts.terminal_is_empty(){return Ok(Some(RetirementDemand{copy_bytes:size_of::<PendingKeyedClose>(),depth:1,..Default::default()}))}
+  let canonical=self.issued.as_ref().ok_or_else(||ValueError::invariant("keyed close lost canonical issuer"))?;
+  let parent=self.admission.source.as_ref().ok_or_else(||ValueError::invariant("keyed close lost original source"))?.cancellation()?;
+  close.parts.retirement_demands(canonical,parent,body).map(Some)
+ }
+ /// ♻️ Returns a pending keyed birth through its own original source without cancelling siblings.
+ #[doc(hidden)]
+ pub fn close_pending_keyed(&mut self,key:&ToolOperationKey,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  let Some(demand)=self.pending_keyed_retirement_demands(key,cx.retained_grant().maximum_copy_bytes)? else{return Ok(true)};
+  let source=(cx.operation(),cx.generation(),cx.original_source_parent()?.source_identity()?);
+  let expected=self.pending.as_ref().filter(|p|p.keyed&&p.key==*key).map(|p|p.source).or_else(||self.pending_keyed_close.as_ref().filter(|p|p.key==*key).map(|p|p.source)).ok_or_else(||ValueError::invariant("keyed close lost its original source"))?;
+  if source!=expected{return Err(ValueError::invariant("keyed cancellation close belongs to another original source").into())}
+  if let Some(original)=self.admission.source.as_ref(){original.validate_retirement_context(cx)?}
+  let grant=cx.retained_grant();if cx.retirement_should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Ok(false)}
+  if let Some(close)=self.pending_keyed_close.as_mut(){
+   if !close.parts.terminal_is_empty(){let parent=self.admission.source.as_ref().ok_or_else(||ValueError::invariant("keyed close lost original source"))?.cancellation()?;let canonical=self.issued.as_ref().ok_or_else(||ValueError::invariant("keyed close lost canonical issuer"))?;semio_framework_job::close_original_effect_step(cx,demand,|effect|close.parts.close_step(canonical,parent,effect))?;return Ok(false)}
+   self.pending_keyed_close.take();cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(true)
+  }
+  if self.pending_close.is_some()||self.renew_source.is_some()||self.cleanup_index.is_some(){return Ok(false)}
+  let pending=self.pending.take().ok_or_else(||ValueError::invariant("keyed close lost pending birth"))?;let close=PendingKeyedClose{key:pending.key.clone(),source:pending.source,parts:pending.into_parts()};*self.pending_keyed_close=Some(close);
+  cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);Ok(false)
+ }
  #[doc(hidden)]
  pub fn scope_generation(&self)->u64{self.issued.as_ref().map_or(0,ToolCancellationHandle::scope_generation)}
  #[doc(hidden)]
@@ -212,11 +241,12 @@ impl ToolCancellationIssuer{
  #[doc(hidden)]
  pub fn cancel_scope_generation(&self){if let Some(issued)=self.issued.as_ref(){issued.cancel_scope_generation()}}
  #[doc(hidden)]
- pub fn terminal_is_empty(&self)->bool{let source=&*self.admission;self.pending.is_none()&&self.pending_close.is_none()&&self.renew_cancel.is_none()&&self.renew_claim.is_none()&&self.issued.is_none()&&source.source.is_none()&&source.slots.is_none()&&source.operations.is_none()&&source.documents.is_none()&&source.cancel.is_none()&&source.claim.is_none()&&source.generation.is_none()&&source.active.is_none()&&source.state.is_none()&&source.cancel_close.is_none()&&source.claim_close.is_none()}
+ pub fn terminal_is_empty(&self)->bool{let source=&*self.admission;self.pending.is_none()&&self.pending_close.is_none()&&self.pending_keyed_close.is_none()&&self.renew_cancel.is_none()&&self.renew_claim.is_none()&&self.issued.is_none()&&source.source.is_none()&&source.slots.is_none()&&source.operations.is_none()&&source.documents.is_none()&&source.cancel.is_none()&&source.claim.is_none()&&source.generation.is_none()&&source.active.is_none()&&source.state.is_none()&&source.cancel_close.is_none()&&source.claim_close.is_none()}
  #[doc(hidden)]
  pub fn retirement_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
   let one=RetirementDemand{depth:1,..Default::default()};let source=&*self.admission;
   if !self.closing{return Ok(RetirementDemand{copy_bytes:size_of::<bool>(),..one})}
+  if let Some(close)=self.pending_keyed_close.as_ref(){if close.parts.terminal_is_empty(){return Ok(RetirementDemand{copy_bytes:size_of::<PendingKeyedClose>(),..one})}return close.parts.retirement_demands(self.issued.as_ref().ok_or_else(||ValueError::invariant("keyed close lost canonical issuer"))?,source.source.as_ref().ok_or_else(||ValueError::invariant("keyed close lost original source"))?.cancellation()?,body)}
   if self.pending.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<PendingLease>(),..one})}
   if let Some(parts)=self.pending_close.as_ref(){return parts.retirement_demands(self.issued.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"pending lease close lost canonical issuer"))?,self.admission.source.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"pending cancellation close lost original creation source"))?.cancellation()?,body)}
   if self.renew_cancel.is_some()||self.renew_claim.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<semio_framework_job::CancelToken>()+size_of::<PublicationClaimHandle>(),..one})}
@@ -241,6 +271,7 @@ impl ToolCancellationIssuer{
   if cx.should_yield(){return Ok(InteractiveJobCloseStep::Pending{progress:Default::default()})}
   let demand=self.retirement_demands(cx.retained_grant().maximum_copy_bytes)?;let grant=cx.retained_grant();
   if grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Ok(InteractiveJobCloseStep::Pending{progress:Default::default()})}
+  if self.closing {if let Some(close)=self.pending_keyed_close.as_mut(){if !close.parts.terminal_is_empty(){let original=self.admission.source.as_ref().unwrap().cancellation()?;return semio_framework_job::close_original_effect_step(cx,demand,|effect|close.parts.close_step(self.issued.as_ref().unwrap(),original,effect))}self.pending_keyed_close.take();let progress=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};cx.consume_retained(progress)?;cx.consume_fuel(1);return Ok(InteractiveJobCloseStep::Pending{progress})}}
   if self.closing&&self.pending.is_none(){if let Some(parts)=self.pending_close.as_mut(){if !parts.terminal_is_empty(){let original=self.admission.source.as_ref().unwrap().cancellation()?;return semio_framework_job::close_original_effect_step(cx,demand,|effect|parts.close_step(self.issued.as_ref().unwrap(),original,effect))}}}
   let mut progress=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()};let source=&mut*self.admission;
   if !self.closing{self.closing=true;if let Some(handle)=self.issued.as_ref(){handle.cancel_scope_generation()}}

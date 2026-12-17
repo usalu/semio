@@ -41,6 +41,13 @@ async fn documentless_app_identity_abi_returns_authoritative_null_without_revisi
     runtime.instances.borrow_mut().insert_admitted(instance_id, std::sync::Arc::new(
         semio_plugin_reactor_lifecycle::life_app_cell::RuntimeAppCell::new(
             AppInstance { id: instance_id, app, surface_contexts: Default::default() }, policy)));
+    let observed = std::cell::Cell::new(false);
+    let capture = semio_plugin_runtime_ops::ops_wire_limits::capture_guest_document_observation(&runtime, instance_id, |_| {
+        observed.set(true);
+        Ok(())
+    });
+    assert!(capture.is_err());
+    assert!(!observed.get(), "an instance without live lifecycle custody cannot issue a document observation");
     let encoded = protocol::encode_app_command(&protocol::AppCommand::ReadDocumentIdentity { seq }).await.unwrap();
     let expected_command: Vec<u8> = serde_json::from_value(row["commandBytes"].clone()).unwrap();
     assert_eq!(encoded.front_page().unwrap().as_slice(), expected_command);

@@ -75,7 +75,8 @@ impl<T:RetireOwned+Sync,R:RetireOwned+Sync> NativeSharedSlots<T,R>{
   let binding=control.with_original_work_and_construction(|work,_|work.binding_identity())?;
   let mut context=Context{source,work:binding,operation:Operation::Advance};
   self.authority.as_ref().ok_or_else(invalid)?.producer().validate_context(&context)?;
-  control.receive_original_effect_retaining_work_with(demand,work,&mut self.effect,self.authority.as_mut().ok_or_else(invalid)?,|_,effect,authority,action,_|authority.drive(&mut context,effect,action))
+  if control.cancel_unstarted_recovery(&mut self.effect)?==Some(false){return Ok(NativeReceivingEffectState::Pending{work:0})}
+  control.receive_original_effect_retaining_work_with(demand,work,&mut self.effect,self.authority.as_mut().ok_or_else(invalid)?,|_,effect,authority,action,_|if action.is_none(){Ok(false)}else{authority.drive(&mut context,effect,action)})
  }
  
  /// 📥️ Holds the complete native step and every Source refusal until its funded local return.

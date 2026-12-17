@@ -118,12 +118,14 @@ def safety(host, subjects, swap_sustained, pending, quiet=None):
     relief = sum(weight(s) for s in everyone)
     cleared = relief >= reach
     helpless = reach - relief if depth == 2 and not cleared and all(inside(s) for s in everyone) else 0
-    eligible = everyone if cleared else [s for s in everyone if not inside(s)]
+    danger_line = min(POLICY["dangerMaximumMegabytes"], max(POLICY["dangerMinimumMegabytes"], total * POLICY["dangerBasisPoints"] // 10000))
+    critical_paging = host["pressure"] == "critical" and host["availableMegabytes"] < guard_line and (host.get("swapOutMegabytesPerSecond") or 0) >= POLICY["memoryChurnMegabytesPerSecond"]
+    dire = exhausted_now or host["availableMegabytes"] < danger_line or critical_paging
+    eligible = everyone if cleared or critical_paging else [s for s in everyone if not inside(s)]
     deficit = min(reach, sum(weight(s) for s in eligible)) if depth == 2 else 0
     suspend = []
     freed = sum(pending.values())
     chosen = []
-    dire = exhausted_now or host["availableMegabytes"] < min(POLICY["dangerMaximumMegabytes"], max(POLICY["dangerMinimumMegabytes"], total * POLICY["dangerBasisPoints"] // 10000))
     if depth == 2:
         taken = {entry[0] for entry in chosen}
         rest = [s for s in eligible if s["id"] not in taken]

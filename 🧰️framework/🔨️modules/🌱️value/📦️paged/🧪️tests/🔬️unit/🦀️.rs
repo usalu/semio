@@ -129,3 +129,23 @@ fn known_utf8_length_bounds_the_chunk_header_backing() {
         }
     }
 }
+
+#[test]
+fn paged_byte_spans_match_contiguous_oracle() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📖️byte-spans.json")).unwrap();
+    let length = fixture["length"].as_u64().unwrap() as usize;
+    let input: Vec<u8> = (0..length).map(|index| (index % 251) as u8).collect();
+    let bytes = PagedBytes::<8192>::try_from_slice(&input).unwrap();
+    for value in fixture["offsets"].as_array().unwrap() {
+        let offset = value.as_u64().unwrap() as usize;
+        let mut cursor = offset;
+        let mut actual = Vec::new();
+        while let Some(span) = bytes.contiguous_at(cursor) {
+            assert!(!span.is_empty());
+            assert_eq!(span, &input[cursor..cursor + span.len()]);
+            actual.extend_from_slice(span);
+            cursor += span.len();
+        }
+        assert_eq!(actual, input.get(offset..).unwrap_or_default());
+    }
+}

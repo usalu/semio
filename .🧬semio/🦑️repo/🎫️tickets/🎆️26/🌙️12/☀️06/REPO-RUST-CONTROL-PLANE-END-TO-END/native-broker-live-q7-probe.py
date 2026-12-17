@@ -124,7 +124,11 @@ search.update(pinned(path).parent for path in direct.values())
 if "--ready" in sys.argv[5:]:
     print(f"broker dependency closure ready with {len(parts)} emitted files")
     raise SystemExit(0)
-assert len(sys.argv) == 5
+test = "tests::socket::heartbeat_keeps_an_admitted_booking_and_malformed_heartbeat_releases_it"
+if len(sys.argv) == 6 and sys.argv[5].startswith("--test="):
+    test = sys.argv[5].removeprefix("--test=")
+else:
+    assert len(sys.argv) == 5
 linker = target_lib.parent / "bin/rust-lld"
 with tempfile.TemporaryDirectory(prefix="bh-", dir=ticket / "🗑️generated") as temporary:
     private = Path(temporary)
@@ -141,7 +145,6 @@ with tempfile.TemporaryDirectory(prefix="bh-", dir=ticket / "🗑️generated") 
                "-Zunstable-options", "-Clinker-flavor=darwin-lld", "-Clinker=" + str(linker),
                *paths({aliases}), *arguments(broker, closed, {})]
     subprocess.run(options, check=True, env=env)
-    test = "tests::socket::heartbeat_keeps_an_admitted_booking_and_malformed_heartbeat_releases_it"
     listed = subprocess.check_output([executable, "--list"], text=True, env=env)
     assert test + ": test" in listed, listed
     result = subprocess.run([executable, test, "--exact", "--nocapture"], check=True, text=True, capture_output=True, env=env)

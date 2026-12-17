@@ -29,22 +29,28 @@ const UNITS:Readonly<Record<string,number>>={"":1,B:1,K:1024,KIB:1024,M:1024**2,
 const ceilDiv=(value:bigint,divisor:bigint):bigint=>(value+divisor-1n)/divisor;
 
 /** 📋️ Validates the machine budget policy: closed schema, unique stores, weights that add up to the whole, floors that fit the default total and partitions that exist. */
-export function readMachinePolicyV1(value:unknown,partitions:Readonly<Record<string,unknown>>=budgetPolicy.partitions):MachinePolicyV1{
+export function readMachinePolicyV1(value:unknown,partitions:Readonly<Record<string,unknown>>=budgetPolicy.partitions,platform=process.platform):MachinePolicyV1{
  const errors=validateJsonSchemaSubset(schema,value);if(errors.length)refuse("machine.policy.schema",{reason:String(errors[0])});
  const document=value as MachinePolicyV1,ids=new Set<string>(),owned=new Set<string>();let weights=0,floors=0,loose=0;
  for(const store of document.stores){
   if(ids.has(store.id))refuse("machine.policy.store",{id:store.id});ids.add(store.id);
   if((store.partition===undefined)===(store.loose===undefined))refuse("machine.policy.storeKind",{id:store.id});
-  if(store.partition!==undefined){if(!Object.hasOwn(partitions,store.partition)||owned.has(store.partition))refuse("machine.policy.partition",{partition:store.partition});owned.add(store.partition);}else loose++;
+  if(store.partition!==undefined){if((!Object.hasOwn(partitions,store.partition)&&store.partition!=="darwinCompilerParent")||owned.has(store.partition))refuse("machine.policy.partition",{partition:store.partition});owned.add(store.partition);}else loose++;
   weights+=store.weightBasisPoints;floors+=store.floorBytes;
  }
  const targets=new Set<string>();
- for(const target of document.dedupe){if(targets.has(target.id))refuse("machine.policy.target",{id:target.id});targets.add(target.id);if(!owned.has(target.partition)||target.directory?.split("/").some(part=>part==="."||part===".."))refuse("machine.policy.targetShape",{id:target.id});}
+ for(const target of document.dedupe){if(targets.has(target.id))refuse("machine.policy.target",{id:target.id});targets.add(target.id);if(!owned.has(target.partition)||!Object.hasOwn(partitions,target.partition)||target.directory?.split("/").some(part=>part==="."||part===".."))refuse("machine.policy.targetShape",{id:target.id});}
  if(weights!==10000)refuse("machine.policy.weights",{weights});
  if(loose>1)refuse("machine.policy.loose");
  for(const partition of Object.keys(partitions))if(!owned.has(partition))refuse("machine.policy.orphan",{partition});
  if(floors>document.defaultTotalBytes||(document.hostReserveBytes??document.hostFreeFloorBytes)<document.hostFreeFloorBytes)refuse("machine.policy.floors");
- return Object.freeze(document);
+ const compilerParent=document.stores.find(store=>store.partition==="darwinCompilerParent");
+ if(!compilerParent)return Object.freeze(document);
+ if(loose!==1)refuse("machine.policy.loose");
+ if(platform==="darwin"&&Object.hasOwn(partitions,"darwinCompilerParent"))return Object.freeze(document);
+ const stores=document.stores.filter(store=>store!==compilerParent).map(store=>store.loose?Object.freeze({...store,weightBasisPoints:store.weightBasisPoints+compilerParent.weightBasisPoints}):store);
+ return Object.freeze({...document,stores:Object.freeze(stores)});
+
 }
 
 let memo:MachinePolicyV1|undefined;

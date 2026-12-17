@@ -1,0 +1,406 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fleet machine storage",
+  "$defs": {
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "observedAtMs",
+        "totalBytes",
+        "cacheBytes",
+        "sourceBytes",
+        "stateBytes",
+        "partial",
+        "categories",
+        "partitions",
+        "plugins"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "observedAtMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "totalBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cacheBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sourceBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stateBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "bytes",
+              "files",
+              "clearable",
+              "label"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z-]{0,39}$"
+              },
+              "kind": {
+                "enum": [
+                  "cache",
+                  "source",
+                  "state"
+                ]
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "files": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "clearable": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[a-z][a-z-]{0,39}$"
+              },
+              "label": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        },
+        "partitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "path",
+              "bytes",
+              "limitBytes"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z-]{0,39}$"
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^\\.cache/b/"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "limitBytes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "plugins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/plugin"
+          }
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "description",
+        "mechanism"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z-]{0,39}$"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "mechanism": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "category"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "mesh-collect"
+                },
+                "category": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "areas"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "cache-gc"
+                },
+                "areas": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "plugin-outputs"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "required": [
+        "target",
+        "bytes",
+        "exact",
+        "partial"
+      ],
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exact": {
+          "type": "boolean"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "partial": {
+          "type": "boolean"
+        }
+      }
+    },
+    "clear": {
+      "type": "object",
+      "required": [
+        "target",
+        "freedBytes",
+        "cancelled",
+        "log",
+        "volumeDeltaBytes"
+      ],
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "freedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cancelled": {
+          "type": "boolean"
+        },
+        "log": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "scope": {
+          "type": "string"
+        },
+        "volumeDeltaBytes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "fleet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "machines"
+      ],
+      "properties": {
+        "machines": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "atMs",
+              "storage"
+            ],
+            "properties": {
+              "atMs": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "storage": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "totalBytes",
+                  "cacheBytes"
+                ],
+                "properties": {
+                  "totalBytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "cacheBytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "disk": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "freeBytes",
+                  "totalBytes"
+                ],
+                "properties": {
+                  "freeBytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "totalBytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "policy": {
+      "const": {
+        "unusedDays": 14
+      }
+    },
+    "plugin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "bytes",
+        "exclusiveDependencyBytes",
+        "lastUsedMs",
+        "held",
+        "unused"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exclusiveDependencyBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lastUsedMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "held": {
+          "type": "boolean"
+        },
+        "unused": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -41,6 +41,14 @@ pub struct Refusal {
     pub de: String,
 }
 
+/// 🩹️ The degraded readiness a worker publishes: the failed stage and the capabilities no request may be given.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Degraded {
+    pub stage: String,
+    pub capabilities_withheld: Vec<String>,
+}
+
 /// 💓️ Fleet liveness based on both status and replica heartbeat age.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -59,10 +67,14 @@ pub struct Worker {
     pub stage_count: u64,
     pub attempts: u64,
     pub record_age_seconds: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub record_updated_ms: Option<u64>,
     pub heartbeat_age_seconds: Option<f64>,
     pub refusal: Option<Refusal>,
     pub fault: Option<String>,
     pub recent: Option<Recent>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub degraded: Option<Degraded>,
 }
 
 /// 📄️ Reads a bounded record from a regular file, even if it grows while being read.
@@ -86,6 +98,11 @@ fn readiness(origin: &str, status: &Value, heartbeat: Option<f64>, now: u64) -> 
     let policy = policy();
     let heartbeat_age = heartbeat.map(|value| age(now, value));
     let record_age = status["updatedMs"].as_f64().filter(|value| value.is_finite()).map(|value| age(now, value));
+    let record_updated_ms = (status["version"].as_f64() == Some(1.0) && status["origin"].as_str() == Some(origin))
+        .then(|| status["updatedMs"].as_f64())
+        .flatten()
+        .filter(|value| value.fract() == 0.0 && (1.0..=9_007_199_254_740_991.0).contains(value))
+        .map(|value| value as u64);
     let offline = policy["offlineMilliseconds"].as_f64().expect("offline age");
     let state = status["state"].as_str();
     let ready = status["ready"].as_bool();
@@ -113,9 +130,19 @@ fn readiness(origin: &str, status: &Value, heartbeat: Option<f64>, now: u64) -> 
         origin: origin.into(), platform: status["platform"].as_str().map(str::to_owned), liveness,
         recorded: record_age.and(state).map(str::to_owned), stage: status["stage"].as_str().map(str::to_owned),
         stage_index: count("stageIndex"), stage_count: count("stageCount"), attempts: count("attempts"),
-        record_age_seconds: record_age.map(seconds), heartbeat_age_seconds: heartbeat_age.map(seconds), refusal,
+        record_age_seconds: record_age.map(seconds), record_updated_ms, heartbeat_age_seconds: heartbeat_age.map(seconds), refusal,
         fault: status["fault"].as_str().filter(|text| !text.is_empty()).map(str::to_owned), recent: None,
+        degraded: degraded(&status["degraded"]),
     }
+}
+
+fn degraded(record: &Value) -> Option<Degraded> {
+    let stage = record["stage"].as_str()?;
+    let known = SCHEMA["definitions"]["DegradedPolicy"]["const"]["capabilities"].as_array()?;
+    let withheld = record["capabilitiesWithheld"].as_array()?.iter().filter_map(Value::as_str)
+        .filter(|name| known.iter().any(|capability| capability == name))
+        .map(str::to_owned).collect();
+    Some(Degraded { stage: stage.to_owned(), capabilities_withheld: withheld })
 }
 
 fn recent(timings: &Value, stage: &str, now: u64) -> Option<Recent> {

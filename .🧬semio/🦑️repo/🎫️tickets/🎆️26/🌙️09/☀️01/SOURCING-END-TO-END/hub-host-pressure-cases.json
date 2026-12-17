@@ -1,0 +1,7 @@
+[
+  {"expected":true,"enabled":true,"free":100,"hard":101,"eligible":true},
+  {"expected":true,"enabled":true,"free":101,"hard":101,"eligible":false},
+  {"expected":true,"enabled":true,"free":102,"hard":101,"eligible":false},
+  {"expected":false,"enabled":true,"free":100,"hard":101,"eligible":false},
+  {"expected":true,"enabled":false,"free":100,"hard":101,"eligible":false}
+]

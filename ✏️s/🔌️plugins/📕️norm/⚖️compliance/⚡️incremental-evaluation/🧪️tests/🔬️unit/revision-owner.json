@@ -1,1 +1,18 @@
-{"revisions":[17,42],"units":3,"documentClones":0,"overlapObserved":[17,42,42,42]}
+{
+  "revisions": [
+    17,
+    42
+  ],
+  "units": 3,
+  "documentClones": 0,
+  "overlapObserved": [
+    17,
+    42,
+    42,
+    42
+  ],
+  "progress": {
+    "supersededPermille": 900,
+    "currentPermille": 0
+  }
+}

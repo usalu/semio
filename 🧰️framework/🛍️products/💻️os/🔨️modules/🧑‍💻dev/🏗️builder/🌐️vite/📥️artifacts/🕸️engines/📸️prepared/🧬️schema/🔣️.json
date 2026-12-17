@@ -20,6 +20,9 @@
           "grid3d",
           "wfc3d"
         ],
+        "scopedRoutes": [
+          {"variant": "s", "sourceCutComponent": "xlsx"}
+        ],
         "renderer": "react",
         "profile": "prototype",
         "facet": "renderer",

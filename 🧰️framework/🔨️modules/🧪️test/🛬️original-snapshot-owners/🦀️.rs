@@ -4,6 +4,7 @@
 //!
 //! @see 🏪️store `NativeSnapshotDecodeOwner` / `NativeSnapshotEncodeOwner`, `SqliteSnapshotControl::install_native_retirement_recipient`.
 
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_os_kernel::io::io_mechanism::{io_run_with_snapshot_control, IoRunControl};
 use semio_os_kernel::io_schema::{IoError, IoPayload, IoResult, IoRoute};
 use semio_os_kernel::os_store::serialization::{ArtifactSqliteSnapshotCodec, ArtifactSqliteSnapshotHost, ArtifactSqliteSnapshotTurn, SnapshotReceivingOutcome, SnapshotReceivingOutput};

@@ -25,6 +25,7 @@ path = "../../🦀️.rs"
 artifact-app-testing = ["semio-framework-job/testkit"]
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-plugin-retained-work = { path = "../../🔖️checkpoint-and-work-contract/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-pack-json-source-sink = { path = "../../../../../../../🔨️modules/🎒️pack/🔤️json/🛫️encode/🫳️borrowed/📦️packages/🦀️rust" }

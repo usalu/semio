@@ -1,0 +1,5 @@
+# Compiler Substrate Case Admission
+
+The compiler store imported a nonexistent `admitDarwinRustCompilerCaseModeV1` export. The caller now checks the existing Darwin substrate case-mode contract directly: Darwin requires a sensitive directory, while other platforms retain the native observed mode, before the existing sensitive Darwin custody proof. This removes the missing import without adding an alias.
+
+The actual live compiler owner imported successfully via `repo compiler-import-check.ts` (exit 0). The focused test and language-neutral platform/mode vectors use a SQLite independent oracle. The first managed attempt could not execute this file because pinned uv was absent; after provisioning, run `20261217T094530209Z-16861-6sqgqj` passed 1 test and 7 assertions on snapshot `329d5d59e42a`, with all 394 used files unchanged in the live tree. The same initial focused run `20261217T094339997Z-14541-lex0up` passed the birth tests (3 tests, 7 assertions) and resident-server tests (11 tests, 107 assertions).

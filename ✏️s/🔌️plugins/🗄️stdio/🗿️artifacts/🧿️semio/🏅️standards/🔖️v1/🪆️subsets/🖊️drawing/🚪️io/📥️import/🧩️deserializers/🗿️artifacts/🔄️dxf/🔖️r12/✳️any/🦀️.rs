@@ -73,7 +73,7 @@ fn draw_node_from_entity(e: &DxfEntity) -> Option<DrawNode> {
             }
             Some(DrawNode::Path { segments, style: None })
         }
-        DxfEntity::Text(DxfText { position, value, .. }) => Some(DrawNode::Text { value: value.clone(), at: SemioPoint2 { x: position[0], y: position[1] }, style: None }),
+        DxfEntity::Text(DxfText { position, value, .. }) => Some(DrawNode::Text { metadata: None, value: value.clone(), at: SemioPoint2 { x: position[0], y: position[1] }, style: None }),
         DxfEntity::Solid(DxfSolid { points, .. }) => Some(DrawNode::Path {
             segments: vec![
                 PathSegment::MoveTo { to: SemioPoint2 { x: points[0][0], y: points[0][1] } },

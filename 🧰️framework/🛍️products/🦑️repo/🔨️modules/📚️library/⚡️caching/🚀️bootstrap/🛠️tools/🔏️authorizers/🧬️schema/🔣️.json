@@ -12,6 +12,7 @@
     "resolutions"
   ],
   "$defs": {
+    "VerifiedGenerationBudget": {"description": "Maximum retained first-observation file bytes across a verified promotion generation.", "const": {"maximumBytes": 536870912}},
     "GenerationDigestManifestPolicy": {
       "description": "Bounds the serialized authorizer source and compiler digest manifests emitted as Nx SDK generation metadata, independently of the individual file bytes in the source closure.",
       "const": {
@@ -761,22 +762,12 @@
       "const": [
         {
           "owner": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts",
-          "count": 3,
-          "covers": "table"
-        },
-        {
-          "owner": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🛡️guard/🟦️.ts",
-          "count": 1,
+          "count": 2,
           "covers": "table"
         },
         {
           "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts",
           "count": 2,
-          "covers": "data"
-        },
-        {
-          "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts",
-          "count": 1,
           "covers": "data"
         },
         {
@@ -966,7 +957,7 @@
         }
       }
     },
-    "SourceReadAhead": { "const": { "concurrency": 24, "reportFiles": 16, "maximumChangedFiles": 64 }, "description": "Bounded read-ahead of one capture walk: at most `concurrency` source files are open at once; the walk reports its progress every `reportFiles` files; a memo whose files changed in at most `maximumChangedFiles` of them (each keeping its import shape) is re-proven by re-reading only those." },
+    "SourceReadAhead": { "const": { "concurrency": 24, "reportFiles": 16, "maximumChangedFiles": 64 }, "description": "Bounded read-ahead of one capture walk: at most `concurrency` source files are open at once and speculative reads use that same bound for all unread results; the walk reports its progress every `reportFiles` files; a memo whose files changed in at most `maximumChangedFiles` of them (each keeping its import shape) is re-proven by re-reading only those." },
     "SourceMembershipRetry": { "const": { "attempts": 6 }, "description": "A path that vanishes, is replaced or changes between the moment a capture lists or resolves it and the moment it reads it is a membership change of the live tree, not a failure: the walk starts again from the entry through `retryOnConcurrentEditV1` of the `read` profile, so it pauses 10, 40, 160, 640 and 2560 ms between walks while the replica settles (at most `attempts` walks in all) and only a path that is still gone after the last walk refuses the capture with the filesystem error." },
     "SourceCensusPolicy": { "const": { "maximumFiles": 65536, "maximumSourceBytes": 268435456, "progressFiles": 16 } },
     "SourceClosureFamily": { "const": {

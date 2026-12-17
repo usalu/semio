@@ -22,6 +22,7 @@ pub fn step_reactor_close(ingress:std::pin::Pin<&turn::ReactorTurnState>,cx:&mut
             state.command_ingress_complete = turn::close_command_ingress_step(ingress,state.key,cx)?;
             false
         } else if !state.requests_complete {
+            if !state.app_retired { return Ok(true); }
             state.requests_complete = REGISTRY.with(|registry| registry.cancel_instance_step(&mut state.request_cursor) == requests::RequestCloseStep::Complete);
             false
         } else if !state.resumes_complete {

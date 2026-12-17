@@ -917,7 +917,7 @@ impl MeshOperatorJob {
         let empty=RetainedCloneProgress::default();if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(empty))}let d=self.close_demand(grant.maximum_copy_bytes)?;if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Ok(RetainedCloneStep::Progress(empty))}
         if !self.cancelled{Self::spend(effect)?;self.cancel();return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..empty}))}
         if let Some(owner)=self.retirement.as_mut(){let step=owner.step(effect)?;if owner.terminal_is_empty(){self.retirement=None}return Ok(RetainedCloneStep::Progress(step.progress()))}
-        if let Some(error)=self.fault.take(){Self::spend(effect)?;self.retirement=Some(MeshRetirement::Fault(error));return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..empty}))}
+        if self.fault.is_some(){if effect.remaining_work_units()?<1{return Ok(RetainedCloneStep::Progress(empty))}Self::spend(effect)?;let error=self.fault.take().unwrap();self.retirement=Some(MeshRetirement::Fault(error));return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..empty}))}
         if let Some(state)=self.preparation.as_mut(){
             if !state.input_retirement.terminal_is_empty(){return settled(state.input_retirement.close_step(body,effect))}
             if state.input.is_some(){let progress=Self::push_input(&mut state.input_retirement,&mut state.input,effect)?;return Ok(RetainedCloneStep::Progress(progress))}
@@ -972,7 +972,7 @@ impl MeshOperatorJob {
         Ok(metadata)
     }
     pub fn terminal_is_empty(&self)->bool {
-        self.job.is_none() && self.surface.is_none() && self.brep_job.is_none() && self.import.is_none() && self.preparation.is_none() && self.retirement.is_none() && self.pending_output.is_none() && self.pending_input.is_none() && self.output.is_none() && self.value_retirement.terminal_is_empty()
+        self.job.is_none() && self.surface.is_none() && self.brep_job.is_none() && self.import.is_none() && self.preparation.is_none() && self.retirement.is_none() && self.pending_output.is_none() && self.pending_input.is_none() && self.output.is_none() && self.fault.is_none() && self.value_retirement.terminal_is_empty()
     }
     pub fn attach_input(&mut self,input:Dictionary,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,(ValueError,Dictionary)> {
         if grant.maximum_items==0 {return Err((ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"mesh input transfer requires one admitted item"),input));}

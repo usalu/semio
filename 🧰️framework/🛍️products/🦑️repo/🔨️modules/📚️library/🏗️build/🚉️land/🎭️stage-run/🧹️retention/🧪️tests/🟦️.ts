@@ -54,7 +54,7 @@ test("the kernel lock of a running stage is seen as held by file lock, never by 
  expect(stageOverlayLockStateV1(overlay+".lock")).toBe("free");
  expect(stageOverlayHolderV1(overlay)).toBeUndefined();
  const second=preparePersistentPhysicalLockV1(overlay+".lock");
- try{expect(second.tryLock()).toBe(true);expect(stageOverlayLockStateV1(overlay+".lock")).toBe("held");}finally{second.close();}
+ try{expect(second.tryLock("exclusive")).toBe(true);expect(stageOverlayLockStateV1(overlay+".lock")).toBe("held");}finally{second.close();}
  writeFileSync(join(directory,"st-other-ffffff.lock"),"");
  expect(stageOverlayLockStateV1(join(directory,"st-other-ffffff.lock"))).toBe("free");
 }));

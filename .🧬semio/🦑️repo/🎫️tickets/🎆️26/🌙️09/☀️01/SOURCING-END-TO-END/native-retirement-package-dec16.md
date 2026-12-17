@@ -1,0 +1,12 @@
+# Native Retirement Package Boundary
+
+The authored retirement subtree contains real source, tests, schemas and project metadata, but not a standalone Cargo package. Its root Rust source starts with `super::{NativeDecodeControl, NativeDecodeProgress, allocation}` and accesses private state of the enclosing decoder. The current decoder root mounts only its retirement continuation child, not that root source. The expected `NativeDecodeWithRetirement` is referenced by the recipient continuation and IO tests but no definition was found in the framework Rust sources. Other replication and job consumers also import types from the absent standalone package.
+
+Consequently a manifest pointing at this module would neither provide the expected crate API nor establish its ownership, and no manifest or compatibility stub was created. A coherent repair must reconcile the decoder/retirement source and private types, define the actual crate boundary and dependencies, then run its existing neutral retirement and original-custody tests. The retained ddb Hub path does not depend on inventing that API.
+
+
+## Decoder-owned reconnection, 17 December
+
+The retirement implementation contains inherent `impl NativeDecodeControl` and uses the decoder’s internal allocation, work and recipient fields. It is now mounted in its actual decoder owner and re-exports its three existing controls. The consumers use the already-declared `native_owned::native_decoding` owner; two Cargo declarations of the absent standalone package and two unused references to a nonexistent extension trait were removed. The standalone project metadata remains and needs graph-owner reconciliation.
+
+The focused SQLite-backed structural check `retirement-owner-test.py` failed five ownership/wiring checks in run `20261217T003131410Z-13464-sjqh7p` and passed all six in `20261217T003213350Z-13848-vkd7f8`. This establishes structural wiring only, not Rust correctness. Focused `repo test-rust --no-merge --language=en -- semio_framework_value_native_decoding::native_continuation::native_local_original_decode_recipient_survives_detachment` failed before compilation in run `20261217T003303444Z-14304-k2uuwi` because the workspace references a missing host-capacity decision protocol Cargo manifest. No Rust test ran. The existing continuation integration test also references earlier decoder continuation methods and requires contract reconciliation before its result can establish current custody semantics.

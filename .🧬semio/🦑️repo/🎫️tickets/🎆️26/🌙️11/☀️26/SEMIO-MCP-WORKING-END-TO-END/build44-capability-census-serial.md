@@ -1,0 +1,7 @@
+# Build44 official SDK capability census
+
+The official SDK client completed all 5,181 descriptions using the preserved Build44 executable with SHA-256 `598f2885c2818e8e3010db7bc7797e85894f9ab51d5553057d84b4e7805a2f9a`. It enumerated 52 pages, confirmed catalog hash `3414f7857e7ddefcf6c40814a14b0a532a28a5dd27485274cbf8081dd4b5ae3d`, verified IDs and exact owners across the descriptor and text-search surfaces, checked the owner filters and cross-scope cursor rejection, and found 29 tools and zero definition examples.
+
+The serial run took 6.863 s to start, 3.740 s for the resource and search census, 363.912 s for descriptions, and 4.732 s for the owner and cursor checks. The WFC library build was active on the same host. Build38 described all entries in batches of eight in 346.772 s. The shorter 128-entry Build44 trial showed 4.649 s serial and 8.023 s with a width of eight. These are different load windows, and the full runs used different executable hashes. They establish no isolated concurrency speedup. Capture repeated full runs for the same executable under a controlled host load before tuning the RPC parallelism.
+
+The capability kind counts were 2,425 mutation, 1,952 view, 602 job, 84 shell, 81 query, 27 history, four UI, three clipboard and three meta. These are discovery and description checks. Command success still requires the corresponding real plugin, actor and artifact scope.

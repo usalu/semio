@@ -51,3 +51,6 @@ export function usePluginSurfaceActions(): UiInterpreterContext["requestContextM
   return useContext(PluginSurfaceActionsContext);
 }
 //#endregion 🔖️UiInterpreter
+
+/** 🪪️ Resolves menu authority only while the originating panel owner remains current. */
+export const PanelMenuOwnerContext = createContext<((owner: LocalDocumentOwnerV1 | null | undefined) => { readonly controllerId: string; readonly active: () => boolean } | null) | undefined>(undefined);

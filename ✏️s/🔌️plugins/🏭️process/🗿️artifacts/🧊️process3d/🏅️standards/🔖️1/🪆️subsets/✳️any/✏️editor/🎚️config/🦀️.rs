@@ -60,6 +60,8 @@ pub struct Process3dConfig {
     pub utility_request: String,
     /// 🎯️ Counts committed requests; the shell applies each revision once.
     pub utility_request_revision: u32,
+    /// 🔬️ The piece the viewer isolates (every other piece hidden), `None` = all pieces shown. VIEW state, never history.
+    pub isolated_piece: Option<String>,
 }
 
 //#region 🔖️ArtifactCodec
@@ -153,6 +155,7 @@ impl Default for Process3dConfig {
             utility_request_window_id: String::new(),
             utility_request: String::new(),
             utility_request_revision: 0,
+            isolated_piece: None,
         }
     }
 }
@@ -164,6 +167,13 @@ impl store::ConfigRecord for Process3dConfig {}
 #[value(rename_all = "camelCase", default)]
 pub struct Process3dOptionalCursor {
     pub value: Option<usize>,
+}
+
+/// 🧱️ Carries an optional piece id as a present slot, so clearing it stays distinct from leaving it untouched on every wire.
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue)]
+#[value(rename_all = "camelCase", default)]
+pub struct Process3dOptionalPiece {
+    pub value: Option<String>,
 }
 
 /// 🔺️ Sparse field delta over [`Process3dConfig`]: every present slot is the new value of exactly that field.
@@ -198,6 +208,8 @@ pub struct Process3dConfigDiff {
     pub utility_request: Option<String>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub utility_request_revision: Option<u32>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub isolated_piece: Option<Process3dOptionalPiece>,
 }
 
 impl protocol::MutationDiff<Process3dConfig> for Process3dConfigDiff {}
@@ -246,6 +258,9 @@ impl protocol::ColdMutationDiff<Process3dConfig> for Process3dConfigDiff {
         if other.utility_request_revision.is_some() {
             self.utility_request_revision = other.utility_request_revision;
         }
+        if other.isolated_piece.is_some() {
+            self.isolated_piece = other.isolated_piece;
+        }
     }
 
     fn apply(&self, unpublished: &mut Process3dConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -293,6 +308,9 @@ impl protocol::ColdMutationDiff<Process3dConfig> for Process3dConfigDiff {
         if let Some(value) = &self.utility_request_revision {
             next.utility_request_revision = *value;
         }
+        if let Some(value) = &self.isolated_piece {
+            next.isolated_piece = value.value.clone();
+        }
         *unpublished = next;
         Ok(())
     }
@@ -300,7 +318,7 @@ impl protocol::ColdMutationDiff<Process3dConfig> for Process3dConfigDiff {
 
 impl protocol::DiffAlgebra<Process3dConfig> for Process3dConfigDiff {
     fn is_empty(&self) -> bool {
-        self.engagement_input.is_none() && self.camera_position.is_none() && self.camera_target.is_none() && self.camera_fov.is_none() && self.sun_enabled.is_none() && self.sun_azimuth.is_none() && self.sun_elevation.is_none() && self.sun_intensity.is_none() && self.sun_color.is_none() && self.contributions_json.is_none() && self.resolved_up_to.is_none() && self.utility_request_window_id.is_none() && self.utility_request.is_none() && self.utility_request_revision.is_none()
+        self.engagement_input.is_none() && self.camera_position.is_none() && self.camera_target.is_none() && self.camera_fov.is_none() && self.sun_enabled.is_none() && self.sun_azimuth.is_none() && self.sun_elevation.is_none() && self.sun_intensity.is_none() && self.sun_color.is_none() && self.contributions_json.is_none() && self.resolved_up_to.is_none() && self.utility_request_window_id.is_none() && self.utility_request.is_none() && self.utility_request_revision.is_none() && self.isolated_piece.is_none()
     }
 }
 
@@ -321,6 +339,7 @@ impl protocol::ColdDiffAlgebra<Process3dConfig> for Process3dConfigDiff {
             utility_request_window_id: self.utility_request_window_id.as_ref().map(|_| base.utility_request_window_id.clone()),
             utility_request: self.utility_request.as_ref().map(|_| base.utility_request.clone()),
             utility_request_revision: self.utility_request_revision.as_ref().map(|_| base.utility_request_revision),
+            isolated_piece: self.isolated_piece.as_ref().map(|_| Process3dOptionalPiece { value: base.isolated_piece.clone() }),
         }
     }
 }
@@ -364,11 +383,37 @@ pub struct Process3dConfigSetContributions {
     pub json: String,
 }
 
+/// 🧱️ Payload of [`Process3dConfigMutation::AddContributions`]: the next bounded delivery unit of a contribution run opened by `SetContributions`.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub struct Process3dConfigAddContributions {
+    pub json: String,
+}
+
+/// 🧱️ Appends the entries of one delivery unit (a JSON array) to the installed roster (a JSON array): textual, so the cost is the unit's size and never a re-parse of the roster.
+pub fn extend_contributions_json(base: &str, unit: &str) -> String {
+    let (base, unit) = (base.trim(), unit.trim());
+    let (Some(head), Some(tail)) = (base.strip_suffix(']'), unit.strip_prefix('[')) else { return unit.to_owned() };
+    if tail.trim_start().starts_with(']') { return base.to_owned() }
+    let mut merged = String::with_capacity(head.len() + tail.len() + 1);
+    merged.push_str(head);
+    if !head.trim_end().ends_with('[') { merged.push(','); }
+    merged.push_str(tail);
+    merged
+}
+
 /// 🌃️ Payload of [`Process3dConfigMutation::SetCursor`].
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 pub struct Process3dConfigSetCursor {
     pub value: Option<usize>,
+}
+
+/// 🔬️ Payload of [`Process3dConfigMutation::SetIsolated`]: the piece to isolate, `None` shows every piece again.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub struct Process3dConfigSetIsolated {
+    pub value: Option<String>,
 }
 
 /// 🎯️ Payload of [`Process3dConfigMutation::SetUtilityRequest`]: the placement commit asks `window_id` to switch to `utility`; `revision` makes the request apply once.
@@ -399,6 +444,10 @@ pub enum Process3dConfigMutation {
     SetCursor(Process3dConfigSetCursor),
     #[dsl(key = "utility-request")]
     SetUtilityRequest(Process3dConfigSetUtilityRequest),
+    #[dsl(key = "isolated")]
+    SetIsolated(Process3dConfigSetIsolated),
+    #[dsl(key = "add-contributions")]
+    AddContributions(Process3dConfigAddContributions),
 }
 
 //#region 🔖️OpCodec
@@ -556,6 +605,38 @@ impl Mutation<Process3dConfig> for Process3dConfigMutation {
             composition: protocol::MutationComposition::Atomic,
             required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
         },
+        protocol::MutationLeafDescriptor {
+            schema_version: 1,
+            owner: "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🔬️set-isolated",
+            semantic_kind: "set-isolated",
+            display_name: "Set Isolated Piece",
+            emoji: "🔬️",
+            aggregate_variant: "SetIsolated",
+            payload_schema: "🧬️schema/🔣️.json",
+            text_opcode: None,
+            binary_tag: None,
+            invertibility: protocol::MutationInvertibility::ExplicitMutation,
+            diff_participation: protocol::MutationDiffParticipation::Detect,
+            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
+            composition: protocol::MutationComposition::Atomic,
+            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+        },
+        protocol::MutationLeafDescriptor {
+            schema_version: 1,
+            owner: "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧱️add-contributions",
+            semantic_kind: "add-contributions",
+            display_name: "Add Contributions",
+            emoji: "🧱️",
+            aggregate_variant: "AddContributions",
+            payload_schema: "🧬️schema/🔣️.json",
+            text_opcode: None,
+            binary_tag: None,
+            invertibility: protocol::MutationInvertibility::ExplicitMutation,
+            diff_participation: protocol::MutationDiffParticipation::Detect,
+            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
+            composition: protocol::MutationComposition::Atomic,
+            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
+        },
     ];
 
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
@@ -566,6 +647,8 @@ impl Mutation<Process3dConfig> for Process3dConfigMutation {
             Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ .. }) => &Self::DESCRIPTORS[3],
             Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ .. }) => &Self::DESCRIPTORS[4],
             Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ .. }) => &Self::DESCRIPTORS[5],
+            Process3dConfigMutation::SetIsolated(Process3dConfigSetIsolated{ .. }) => &Self::DESCRIPTORS[6],
+            Process3dConfigMutation::AddContributions(Process3dConfigAddContributions{ .. }) => &Self::DESCRIPTORS[7],
         }
     }
 }
@@ -590,6 +673,10 @@ impl protocol::ColdMutation<Process3dConfig> for Process3dConfigMutation {
                 ..Default::default()
             },
             Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json }) => Process3dConfigDiff { contributions_json: (base.contributions_json != *json).then(|| json.clone()), ..Default::default() },
+            Process3dConfigMutation::AddContributions(Process3dConfigAddContributions{ json }) => {
+                let merged = extend_contributions_json(&base.contributions_json, json);
+                Process3dConfigDiff { contributions_json: (base.contributions_json != merged).then_some(merged), ..Default::default() }
+            }
             Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value }) => Process3dConfigDiff { resolved_up_to: (base.resolved_up_to != *value).then(|| Process3dOptionalCursor { value: *value }), ..Default::default() },
             Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id, utility, revision }) => Process3dConfigDiff {
                 utility_request_window_id: (base.utility_request_window_id != *window_id).then(|| window_id.clone()),
@@ -597,6 +684,7 @@ impl protocol::ColdMutation<Process3dConfig> for Process3dConfigMutation {
                 utility_request_revision: (base.utility_request_revision != *revision).then_some(*revision),
                 ..Default::default()
             },
+            Process3dConfigMutation::SetIsolated(Process3dConfigSetIsolated{ value }) => Process3dConfigDiff { isolated_piece: (base.isolated_piece != *value).then(|| Process3dOptionalPiece { value: value.clone() }), ..Default::default() },
         })
     }
     fn inverse(&self, base: &Process3dConfig) -> Result<Vec<Self>, semio_framework_value::ValueError> {
@@ -605,8 +693,10 @@ impl protocol::ColdMutation<Process3dConfig> for Process3dConfigMutation {
             Process3dConfigMutation::SetCamera(Process3dConfigSetCamera{ .. }) => Process3dConfigMutation::SetCamera(Process3dConfigSetCamera{ position: base.camera_position, target: base.camera_target, fov: base.camera_fov }),
             Process3dConfigMutation::SetSun(Process3dConfigSetSun{ .. }) => Process3dConfigMutation::SetSun(Process3dConfigSetSun{ enabled: base.sun_enabled, azimuth: base.sun_azimuth, elevation: base.sun_elevation, intensity: base.sun_intensity, color: base.sun_color.clone() }),
             Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ .. }) => Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json: base.contributions_json.clone() }),
+            Process3dConfigMutation::AddContributions(Process3dConfigAddContributions{ .. }) => Process3dConfigMutation::SetContributions(Process3dConfigSetContributions{ json: base.contributions_json.clone() }),
             Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ .. }) => Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value: base.resolved_up_to }),
             Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ .. }) => Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id: base.utility_request_window_id.clone(), utility: base.utility_request.clone(), revision: base.utility_request_revision }),
+            Process3dConfigMutation::SetIsolated(Process3dConfigSetIsolated{ .. }) => Process3dConfigMutation::SetIsolated(Process3dConfigSetIsolated{ value: base.isolated_piece.clone() }),
         }])
     }
 }
@@ -631,5 +721,6 @@ mod law_tests {
         protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&Process3dConfigMutation::SetSun(Process3dConfigSetSun{ enabled: true, azimuth: 10.0, elevation: 20.0, intensity: 0.5, color: "#fff".into() }), &base).await;
         protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&Process3dConfigMutation::SetCursor(Process3dConfigSetCursor{ value: Some(2) }), &base).await;
         protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&Process3dConfigMutation::SetUtilityRequest(Process3dConfigSetUtilityRequest{ window_id: "w".into(), utility: "select".into(), revision: 1 }), &base).await;
+        protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&Process3dConfigMutation::SetIsolated(Process3dConfigSetIsolated{ value: Some("stock".into()) }), &base).await;
     }
 }

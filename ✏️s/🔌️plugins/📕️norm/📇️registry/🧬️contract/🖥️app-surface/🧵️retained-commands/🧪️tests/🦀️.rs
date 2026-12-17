@@ -33,3 +33,14 @@ fn the_editor_tool_ids_are_the_retained_ids_then_the_live_ids_with_matching_cont
     }
 }
 
+
+#[test]
+fn cancel_evaluation_uses_the_originating_window_owner() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("cancel-owner.json")).unwrap();
+    for row in rows {
+        let verb = row["verb"].as_str().unwrap();
+        let request = crate::cancel_evaluation_request(verb, row["window"].as_str());
+        assert_eq!(crate::norm_requires_current_snapshot(verb), row["requiresCurrentSnapshot"].as_bool().unwrap(), "{row}");
+        assert_eq!(request.as_ref().map(semio_s_plugin_norm_compliance::LiveRequest::owner), row["owner"].as_str(), "{row}");
+    }
+}

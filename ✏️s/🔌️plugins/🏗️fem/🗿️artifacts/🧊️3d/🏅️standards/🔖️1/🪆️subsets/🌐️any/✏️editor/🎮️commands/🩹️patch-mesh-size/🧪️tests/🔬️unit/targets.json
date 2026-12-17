@@ -1,0 +1,22 @@
+{
+  "unchanged": {
+    "kind": "node",
+    "id": "n00_g"
+  },
+  "missing": {
+    "kind": "solid",
+    "id": "missing"
+  },
+  "foreign": {
+    "kind": "face",
+    "id": "missing"
+  },
+  "point": {
+    "kind": "point",
+    "at": [
+      1,
+      2,
+      3
+    ]
+  }
+}

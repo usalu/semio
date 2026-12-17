@@ -12,7 +12,7 @@ import {mergeHostGrantLadderV1,type HostGrantLadderV1} from "../../🧗️ladder
 import {leaseFileBusyV1} from "../../../../🔒️leases/🪟️windows/🟦️.ts";
 import {requireMaterializedPathV1,type ResourceLeaseControl} from "../../../../🔒️leases/🎛️control/🟦️.ts";
 import {ownsObservedTreeV1} from "../../📏️decision/👁️observation/🟦️.ts";
-import {agedHostSampleV1,applyHostTopMarksV1,evaluateHostCapacityV1,foreignHostGrantV1,hostBootAnchorV1,hostGrantFormatV1,hostCapacityErrorV1,isCurrentFormatHostGrantV1,isCurrentHostGrantV1,isHostCapacityV1,requireHostCapacityV1,withUnmanagedHostV1,type HostBootAnchorV1,type HostCapacityPolicyV1,type HostGrantStatsV1,type HostEvaluationV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
+import {applyHostTopMarksV1,evaluateHostCapacityV1,foreignHostGrantV1,hostBootAnchorV1,hostGrantFormatV1,hostCapacityErrorV1,isCurrentFormatHostGrantV1,isCurrentHostGrantV1,isHostCapacityV1,requireHostCapacityV1,unavailableHostSampleV1,withUnmanagedHostV1,type HostBootAnchorV1,type HostCapacityPolicyV1,type HostGrantStatsV1,type HostEvaluationV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 import {currentHostProbeV1,readHostSampleV1,type HostSampleRecordV1} from "../../📡️sampling/🟦️.ts";
 import {hostDeclarationKeyV1} from "../../🪞️profile/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
@@ -171,9 +171,16 @@ export function readGrants(directory:string,now:number,policy:HostCapacityPolicy
   if(isCurrentHostGrantV1({grant,expectedId:id,pidAlive:currentOwner(grant),nowMs:now,bootAtMs:boot,modifiedAtMs},policy))rows.push(withGrantStatsV1(directory,grant));
   else if(reclaim)reclaimStale(path,modifiedAtMs);
  }
- const owner=(grant:HostGrantV1)=>`${grant.bootAtMs}:${grant.pid}:${grant.startMs}`;
- const explicit=new Set(rows.filter(grant=>grant.operation!=="unadmitted-run"&&grant.lentSinceMs===undefined&&grant.foreign===undefined).map(owner));
- return rows.filter(grant=>grant.operation!=="unadmitted-run"||grant.foreign!==undefined||!explicit.has(owner(grant)));
+  return retainChargedHostGrantsV1(rows,startOf);
+}
+
+/** 🪞️ Charges an adopted row only when no exact, positively observed explicit owner covers it. */
+export function retainChargedHostGrantsV1(rows:readonly HostGrantV1[],startOf:(pid:number)=>number|undefined):HostGrantV1[]{
+ const owner=(grant:HostGrantV1):string|undefined=>Number.isSafeInteger(grant.bootAtMs)&&grant.bootAtMs>0&&Number.isSafeInteger(grant.pid)&&grant.pid>0&&Number.isSafeInteger(grant.startMs)&&grant.startMs>0?`${grant.bootAtMs}:${grant.pid}:${grant.startMs}`:undefined;
+ const starts=new Map<number,number|undefined>();
+ const live=(grant:HostGrantV1):boolean=>{if(!starts.has(grant.pid)){try{starts.set(grant.pid,startOf(grant.pid));}catch{starts.set(grant.pid,undefined);}}return starts.get(grant.pid)===grant.startMs;};
+ const explicit=new Set(rows.filter(grant=>grant.operation!=="unadmitted-run"&&grant.lentSinceMs===undefined&&grant.foreign===undefined&&owner(grant)!==undefined&&live(grant)).map(owner));
+ return rows.filter(grant=>grant.operation!=="unadmitted-run"||grant.foreign!==undefined||grant.lentSinceMs!==undefined||owner(grant)===undefined||!explicit.has(owner(grant)));
 }
 
 export type HostTopMarkV1=Readonly<{target:string;atMs:number}>;
@@ -234,7 +241,7 @@ export async function currentSample(directory:string,policy:HostCapacityPolicyV1
  if(cached&&(prior!.declared??"")===declared&&now()>=cached.atMs&&now()-cached.atMs<=policy.wait.sampleMaximumAgeMilliseconds)return cached;
  const known=cached&&(prior!.declared??"")===declared?cached:undefined,previous=cached?{atMs:cached.atMs,swappedOutMegabytes:prior!.swappedOutMegabytes}:undefined;
  const record=await(async()=>ports.sample?ports.sample(previous):readHostSampleV1(policy,currentHostProbeV1(control.signal),previous,now,environment))().catch((error:unknown)=>{if(known===undefined||control.signal.aborted)throw error;return undefined;});
- if(record===undefined)return agedHostSampleV1(known!,now());
+ if(record===undefined)return unavailableHostSampleV1(known!);
  requireHostCapacityV1<HostSampleV1>("Host",record.host);
  if(persist)try{writeJson(path,{...record,declared});}catch{}
  return record.host;

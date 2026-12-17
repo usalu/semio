@@ -1,0 +1,36 @@
+[
+  {
+    "name": "carried rotation",
+    "patch": {
+      "edgeEndNodeId": "n2"
+    },
+    "accepted": false
+  },
+  {
+    "name": "explicit rotational release",
+    "patch": {
+      "edgeEndNodeId": "n2",
+      "rz": false
+    },
+    "accepted": true
+  },
+  {
+    "name": "carried point stiffness",
+    "pointSpring": 12,
+    "patch": {
+      "edgeEndNodeId": "n2",
+      "rz": false
+    },
+    "accepted": false
+  },
+  {
+    "name": "explicit distributed stiffness",
+    "pointSpring": 12,
+    "patch": {
+      "edgeEndNodeId": "n2",
+      "rz": false,
+      "springTx": 3
+    },
+    "accepted": true
+  }
+]

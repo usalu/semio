@@ -12,11 +12,12 @@
   "$defs": {
     "Created": {
       "type": "object",
-      "required": ["artifactId", "kind", "jobId", "status"],
+      "required": ["artifactId", "kind", "jobId", "jobHandle", "status"],
       "properties": {
         "artifactId": { "type": "string", "minLength": 1 },
         "kind": { "const": "os.agent.probe/v1" },
         "jobId": { "type": "string", "minLength": 1 },
+        "jobHandle": { "type": "string", "minLength": 1 },
         "status": { "const": "SUCCEEDED" }
       }
     },

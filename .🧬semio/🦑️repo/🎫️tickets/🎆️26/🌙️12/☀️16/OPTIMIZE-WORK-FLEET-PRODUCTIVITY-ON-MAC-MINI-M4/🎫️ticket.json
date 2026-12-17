@@ -1,9 +1,9 @@
 {
   "title": "Optimize Work Fleet Productivity on Mac Mini M4",
   "emoji": "🚜",
-  "status": "open",
+  "status": "closed",
   "description": "Optimize the work fleet system end to end and remove all blockers so the fleet is as productive as possible, tuned for the current topology (mainly Mac mini M4 with 16 GB RAM and 256 GB storage): disk, memory, swap, warden, install and stage failures, offload refusals.",
-  "summary": "Tuned warden tick cost, local worker jobs, remote op memory minimums and disk budgets for 16 GB / 256 GB Mac minis; see capacity-tuning.md.",
+  "summary": "Diagnosed wedged replica daemons (seeded launcher runtime removed by partition rebirth, boot shim looped on ENOENT); recovered m02, m03, m15 and m04; shim runtime reseed, healer wedge ladder, worker-replica-wedged finding; m12 needs an operator. See wedged-replica-daemons.md.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2842"
   },
@@ -67,6 +67,71 @@
       "checkpoint": "53df9fd9c7c05b6679f11f6bc7221720c148dcc3",
       "prompt": "Continue fleet optimization: verify repo-cli build, mesh host keys, follow-ups from promotion, retirement and provisioning work.",
       "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-17 08:45:56",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "95907161be5b4d1e8f4c4cca88cc8cc2a9cdf03e",
+      "summary": "Diagnosed wedged replica daemons (seeded launcher runtime removed by partition rebirth, boot shim looped on ENOENT); recovered m02, m03, m15 and m04; shim runtime reseed, healer wedge ladder, worker-replica-wedged finding; m12 needs an operator. See wedged-replica-daemons.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🍎️launcher-first/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.d.mts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧪️tests/🐍️oracle/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧪️tests/🧾️failure-text.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧮️aggregate/🔎️findings/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧬️schema/🗜️runtime/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧪️tests/🧫️fixtures/🩹️heals.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/wedged-replica-daemons.md"
+        }
+      ]
     }
   ]
 }

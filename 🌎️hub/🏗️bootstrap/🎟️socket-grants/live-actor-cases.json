@@ -1,0 +1,6 @@
+[
+  {"changedActor":false,"revoked":false,"register":true,"live":true},
+  {"changedActor":true,"revoked":false,"register":false,"live":false},
+  {"changedActor":false,"revoked":true,"register":true,"live":false},
+  {"changedActor":true,"revoked":true,"register":false,"live":false}
+]

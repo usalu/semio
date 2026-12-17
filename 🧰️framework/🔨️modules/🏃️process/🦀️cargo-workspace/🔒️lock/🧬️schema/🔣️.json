@@ -89,7 +89,8 @@
           "failed to get `([^`]+)` as a dependency"
         ],
         "diagnosticCharacters": 8192,
-        "diagnosticLines": 64
+        "diagnosticLines": 64,
+        "offlineArchiveMarker": "failed to download `[^`\\n]+`[\\s\\S]*attempting to make an HTTP request, but --offline was specified"
       }
     },
     "Messages": {

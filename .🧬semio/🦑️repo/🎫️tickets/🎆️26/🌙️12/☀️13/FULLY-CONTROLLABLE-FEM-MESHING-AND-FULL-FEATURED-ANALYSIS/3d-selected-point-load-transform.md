@@ -1,0 +1,5 @@
+# 3D Selected Point Load Transform
+
+A directly selected point load now remains an independent gumball target unless its host solid is also selected, in which case it appears once in the existing attached-load roster. The pivot includes each independent point location. The mutation checks distinct selected and attached rosters, guards stale or mismatched identities and non-finite results, and changes only the point coordinates. Existing inverse generation derives exact `ChangeLoad` rows from the central diff.
+
+The JSON schema and TypeScript, GraphQL and protobuf declarations expose optional `selectedPointLoadIds`; protobuf uses tag 17 and inverse row admission reserves one row per selected target. Rust source parsed with rustfmt, all three binding formats parsed with their actual libraries, and NumPy independently confirmed the neutral point translation fixture. Rust tests now cover point-only move, unchanged solid and force, stale selection refusal and exact undo, plus gumball pivot and solid deduplication; native execution is pending. The v69 integrated build typechecked the separate drawing typography receiver and drawing snapshot without errors.

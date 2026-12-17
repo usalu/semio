@@ -1,0 +1,7 @@
+# Admission build signature review
+
+The instance command context has two direct `dispatch_action` callers: plugin-app implementation and member action-dispatch. Both now supply original-fault and commit-witness arguments. Its single direct `dispatch_command` caller likewise supplies both. Extension `X::dispatch_action` is a distinct trait method and retains its separate signature. The guest `document_incarnation()` returns the inner `.value()` as `u64`, matching the witness field. This source inspection found no concrete arity or conversion mismatch; it does not prove behavioral correctness or all target configurations.
+
+The stdio39 log has compiled `semio-plugin` and moved on to the stdio binary-editor and registry, so the selected WASI dependency closure passed those earlier interfaces. That is not evidence for native/browser feature combinations, tests, final link, or current changes made after a crate was compiled.
+
+The narrowly scoped Rust package is root-workspace `semio-plugin-instance-app`; its optional `artifact-app-testing` feature propagates test support to instance collaborators. A managed check of that package, then its relevant law tests with the testing feature, is the focused next compile rather than the native MCP gateway. Exact retained-cache freshness and managed target admission remain to be checked before invoking. Root `Cargo.lock` and `🌎️hub/Cargo.lock` are separate resolution scopes, and both currently contain instance-app and instance-dispatch entries; success in one does not verify the other. No build was started.

@@ -16,6 +16,10 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-value-snapshot-read = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
+semio-framework-pack-json = { workspace = true }
+semio-framework-pack-json-native-input = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🪪️native-input/📦️packages/🦀️rust" }
+semio-framework-value-native-owned = { workspace = true }
 serde = { workspace = true, optional = true }
 semio-os-kernel = { workspace = true }
 semio-framework-schema = { workspace = true }
@@ -32,6 +36,10 @@ semio-s-plugin-norm-compliance = { workspace = true }
 test-support = ["dep:serde", "semio-s-artifact-norm-din4108-model/test-support", "semio-s-plugin-norm-compliance/test-support"]
 
 [dev-dependencies]
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
+semio-framework-value-testing-admission = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }
+semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-s-plugin-norm-app-surface = { workspace = true }

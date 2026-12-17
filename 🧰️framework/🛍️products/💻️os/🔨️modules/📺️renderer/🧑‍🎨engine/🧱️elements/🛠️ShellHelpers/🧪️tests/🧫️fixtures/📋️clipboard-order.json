@@ -11,5 +11,6 @@
     "previousUtility": "preview-pan",
     "expectedKind": "main",
     "expectedUtility": null
-  }
+  },
+  "pasteShortcut": {"listenerOrders":[["app","command"],["command","app"]],"nativeText":"native text","admissions":["app"]}
 }

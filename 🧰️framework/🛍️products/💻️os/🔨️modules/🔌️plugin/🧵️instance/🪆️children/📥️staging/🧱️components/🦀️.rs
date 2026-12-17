@@ -17,6 +17,22 @@ use protocol::OpText;
 use semio_plugin_reactor_app::PluginApp;
 use semio_ui_contract::*;
 
+/// 🔢️ Computes the next same-instance document incarnation without wrapping.
+pub fn next_document_incarnation(current:u64)->Option<u64>{current.checked_add(1)}
+
+#[cfg(test)]
+mod document_incarnation_tests {
+    #[test]
+    fn checked_replacement_matches_neutral_vectors(){
+        let rows:serde_json::Value=serde_json::from_str(include_str!("document-incarnation.json")).unwrap();
+        for row in rows.as_array().unwrap(){
+            let current=row["current"].as_str().unwrap().parse::<u64>().unwrap();
+            let actual=super::next_document_incarnation(current).map(|value|value.to_string());
+            assert_eq!(actual.as_deref(),row["next"].as_str());
+        }
+    }
+}
+
 /// 🏕️ Child composition: the live owned children, their private groups, content roots and retirement registries.
 pub struct ChildComposition<M: SpaceMember + MemberFactory> {
     /// 🧩️ UNIFIED-COMPOSABLE-ARTIFACT-SYSTEM (C1): every owned child's LIVE store, keyed by
@@ -29,6 +45,7 @@ pub struct ChildComposition<M: SpaceMember + MemberFactory> {
     pub private_child_groups: ArtifactFixedRegistry<Box<MountedPrivateChildGroup<M>>>,
     pub child_content_root: ManuallyDrop<ChildContentView>,
     pub child_content_generation: u64,
+    pub document_incarnation: u64,
     pub child_content_retirements: ArtifactFixedRegistry<ChildContentRetirement>,
     pub child_member_retirements: ArtifactFixedRegistry<ChildMemberRetirement<M>>,
     pub child_member_retirement_generation: u64,
@@ -51,6 +68,8 @@ pub struct ChildComposition<M: SpaceMember + MemberFactory> {
 }
 
 impl<M: SpaceMember + MemberFactory + 'static> ChildComposition<M> {
+    /// 🔢️ Quotes the next document identity before its publication.
+    pub fn next_document_incarnation(&self)->Option<u64>{next_document_incarnation(self.document_incarnation)}
     /// 📏️ Quotes this component frame and its fixed original backing; input roots remain separately admitted.
     pub fn birth_demands()->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_plugin_ownership::bounded_ownership::original_component_birth::<Self>(&[semio_plugin_ownership::bounded_ownership::original_registry_backing::<Self,_>(|owner|&owner.private_child_groups,64)?,semio_plugin_ownership::bounded_ownership::original_registry_backing::<Self,_>(|owner|&owner.child_content_retirements,64)?,semio_plugin_ownership::bounded_ownership::original_registry_backing::<Self,_>(|owner|&owner.child_member_retirements,64)?,semio_plugin_child::ChildMemberRegistry::<M>::birth_demands()?.capacity_bytes,CompositionCoordinator::birth_demands().capacity_bytes])}
 
@@ -63,6 +82,7 @@ impl<M: SpaceMember + MemberFactory + 'static> ChildComposition<M> {
         std::ptr::addr_of_mut!((*target).private_child_groups).write(if backing{ArtifactFixedRegistry::new()}else{ArtifactFixedRegistry::unallocated(64)});
         std::ptr::addr_of_mut!((*target).child_content_root).write(ManuallyDrop::new(ChildContentView::EMPTY));
         std::ptr::addr_of_mut!((*target).child_content_generation).write(0);
+        std::ptr::addr_of_mut!((*target).document_incarnation).write(0);
         std::ptr::addr_of_mut!((*target).child_content_retirements).write(if backing{ArtifactFixedRegistry::new()}else{ArtifactFixedRegistry::unallocated(64)});
         std::ptr::addr_of_mut!((*target).child_member_retirements).write(if backing{ArtifactFixedRegistry::new()}else{ArtifactFixedRegistry::unallocated(64)});
         std::ptr::addr_of_mut!((*target).child_member_retirement_generation).write(0);
@@ -81,6 +101,7 @@ impl<M: SpaceMember + MemberFactory + 'static> ChildComposition<M> {
             private_child_groups: ArtifactFixedRegistry::new(),
             child_content_root: ManuallyDrop::new(ChildContentView::EMPTY),
             child_content_generation: 0,
+            document_incarnation: 0,
             child_content_retirements: ArtifactFixedRegistry::new(),
             child_member_retirements: ArtifactFixedRegistry::new(),
             child_member_retirement_generation: 0,

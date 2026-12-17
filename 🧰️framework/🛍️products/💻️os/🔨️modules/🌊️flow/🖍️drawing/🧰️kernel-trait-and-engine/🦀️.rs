@@ -48,7 +48,7 @@ pub trait DrawingKernel {
     // #endregion Trace
 
     // #region Text
-    fn text(&mut self, x: f64, y: f64, content: &str, size: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
+    fn text(&mut self, x: f64, y: f64, content: &str, size: f64, family: DrawingFontFamily) -> Result<DrawingHandle, semio_framework_2d::DrawingError>;
     // #endregion Text
 
     // #region Clip

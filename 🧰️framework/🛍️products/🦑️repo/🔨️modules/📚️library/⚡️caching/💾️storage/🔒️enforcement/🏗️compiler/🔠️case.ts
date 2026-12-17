@@ -1,0 +1,20 @@
+import {lstat,realpath} from "node:fs/promises";
+import {dirname} from "node:path";
+import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {probeNativeDirectoryCaseSensitivityV1,nativeDirectoryProtocolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
+import {repositoryPartitionBaseDirectoryV1} from "../📦️budget/🟦️.ts";
+import {nativeStorageBackendOfDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📋️contract/🟦️.ts";
+import substrate from "./🍎️substrate/🧬️schema/🔣️.json" with {type:"json"};
+
+/** 🔠️ Refuses an incompatible Darwin compiler backing before capturing compiler inputs. */
+export async function requireRepositoryCompilerCaseV1(workspace:string,control:ResourceLeaseControl,platform:string=process.platform):Promise<void>{
+ checkResourceLeaseControl(control);if(platform!=="darwin")return;
+ let directory=repositoryPartitionBaseDirectoryV1(workspace,"rust");const backend=nativeStorageBackendOfDirectoryV1(directory,{platform}).id;checkResourceLeaseControl(control);if(backend===substrate.definitions.Protocol.const.mountedBackend)return;if(backend!==substrate.definitions.Protocol.const.directoryBackend)throw Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);
+ for(;;){
+  checkResourceLeaseControl(control);
+  let entry;try{entry=await lstat(directory);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;const parent=dirname(directory);if(parent===directory)throw error;directory=parent;continue;}
+  const physical=await realpath(directory),resolved=entry.isSymbolicLink()?await lstat(physical):entry;if(!resolved.isDirectory())throw Error("Compiler backing parent must be a directory");directory=physical;break;
+ }
+ checkResourceLeaseControl(control);const sensitive=probeNativeDirectoryCaseSensitivityV1(directory);checkResourceLeaseControl(control);
+ if(!sensitive)throw Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);
+}

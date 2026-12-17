@@ -2,6 +2,7 @@
 from hashlib import file_digest
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -12,12 +13,15 @@ spec = importlib.util.spec_from_file_location("public_qualification", path)
 suite = importlib.util.module_from_spec(spec)
 sys.dont_write_bytecode = True
 spec.loader.exec_module(suite)
-stable = Path(sys.argv[1]).resolve(strict=True)
+launcher = Path(sys.argv[1])
+if not launcher.is_absolute():
+    sys.exit("Qualification requires an absolute launcher path")
+stable = launcher.resolve(strict=True)
 store = Path.home() / ".local/share/semio/repo"
 generation = sys.argv[2]
 current = store / "current.json"
 dispatch = store / "dispatch-native.json"
-frontend = store / "g" / generation / "repo"
+frontend = store / "g" / generation / ("repo.exe" if os.name == "nt" else "repo")
 
 startup_probes = [argument.partition("=")[2] for argument in sys.argv[3:] if argument.startswith("--startup-probe=")]
 startup_budgets = [argument.partition("=")[2] for argument in sys.argv[3:] if argument.startswith("--startup-p95-us=")]
@@ -56,7 +60,10 @@ def startup_meets_budget(report, budget):
 
 
 before = {path: identity(path) for path in watched}
-assert json.loads(current.read_bytes())["generation"] == generation
+binding = json.loads(dispatch.read_bytes())
+if (json.loads(current.read_bytes())["generation"] != generation
+        or binding["generation"] != generation or binding["digest"] != before[stable][-1]):
+    sys.exit("Launcher and generation must match the installed dispatch record")
 print(json.dumps({"generation": generation, "frontend": before[frontend][-1], "dispatcher": before[stable][-1]}), flush=True)
 with ThreadPoolExecutor(max_workers=2) as executor:
     jobs = {name: executor.submit(suite.run, stable, name) for name in suite.SUITES}

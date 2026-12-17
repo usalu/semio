@@ -212,3 +212,25 @@ fn fixes_the_autofixable_breachs_of_a_scope_and_keeps_the_rest() {
     assert_eq!(context.events()[0]["payload"], json!(["a/"]));
     assert_eq!(context.events()[1]["payload"], json!([null]));
 }
+
+fn carries(actual: &Json, expected: &Json) -> bool {
+    match (actual, expected) {
+        (Json::Object(have), Json::Object(want)) => want.iter().all(|(name, item)| have.get(name).is_some_and(|value| carries(value, item))),
+        (Json::Array(have), Json::Array(want)) => have.len() == want.len() && have.iter().zip(want).all(|(value, item)| carries(value, item)),
+        (value, item) => value == item,
+    }
+}
+
+#[test]
+fn blocker_script_reports_deduplicates_ranks_triages_and_resolves() {
+    let script: Json = serde_json::from_str(include_str!("../🧫️fixtures/🚧️blocker-roundtrip/🔣️.json")).expect("script");
+    let context = RecordingContext::from_json(&json!({})).expect("records");
+    let executor = Executor::new(&context);
+    for step in script["steps"].as_array().expect("steps") {
+        let variables = step["variables"].as_object().cloned().unwrap_or_default();
+        let data = executor.execute(step["source"].as_str().expect("source"), &variables).unwrap_or_else(|error| panic!("{}: {error}", step["id"]));
+        assert!(carries(&data, &step["expect"]), "{}: {data} does not carry {}", step["id"], step["expect"]);
+    }
+    let kinds: Vec<_> = context.events().iter().map(|event| event["kind"].clone()).collect();
+    assert_eq!(kinds, vec![json!("blocker.report"), json!("blocker.report"), json!("blocker.report"), json!("blocker.triage"), json!("blocker.resolve")]);
+}

@@ -7300,5 +7300,39 @@
     64,
     128,
     512
+  ],
+  "workBoundaries": [
+    {
+      "name": "segment-work-denied",
+      "source": [
+        255,
+        216,
+        255,
+        224,
+        0,
+        2,
+        0
+      ],
+      "work": 1,
+      "items": 1,
+      "expectError": false,
+      "expectItems": 0
+    },
+    {
+      "name": "failure-after-progress",
+      "source": [
+        255,
+        216,
+        255,
+        224,
+        0,
+        2,
+        0
+      ],
+      "work": 16,
+      "items": 2,
+      "expectError": true,
+      "expectItems": 2
+    }
   ]
 }

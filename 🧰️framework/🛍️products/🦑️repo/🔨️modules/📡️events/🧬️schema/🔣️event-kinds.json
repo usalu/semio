@@ -284,6 +284,22 @@
     {
       "constant": "EventPolicyCheckEnded",
       "kind": "policy.check.ended"
+    },
+    {
+      "constant": "EventBlockerReport",
+      "kind": "blocker.report"
+    },
+    {
+      "constant": "EventBlockerConfirm",
+      "kind": "blocker.confirm"
+    },
+    {
+      "constant": "EventBlockerTriage",
+      "kind": "blocker.triage"
+    },
+    {
+      "constant": "EventBlockerResolve",
+      "kind": "blocker.resolve"
     }
   ]
 }

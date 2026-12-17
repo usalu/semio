@@ -1,0 +1,14 @@
+[
+  {"case":"running_ready","status":"running","probe":true,"address":true,"gate":false,"code":null,"expected":["ready","ready","wait","ready"]},
+  {"case":"stopping_old_address","status":"stopping","probe":true,"address":true,"gate":false,"code":null,"expected":["ready","wait","wait","wait"]},
+  {"case":"pending_old_address","status":"pending","probe":true,"address":true,"gate":false,"code":null,"expected":["ready","wait","wait","wait"]},
+  {"case":"running_unready","status":"running","probe":true,"address":false,"gate":false,"code":null,"expected":["ready","wait","wait","wait"]},
+  {"case":"running_without_probe","status":"running","probe":false,"address":false,"gate":false,"code":null,"expected":["ready","ready","wait","ready"]},
+  {"case":"stopping_without_probe","status":"stopping","probe":false,"address":false,"gate":false,"code":null,"expected":["ready","wait","wait","wait"]},
+  {"case":"clean_exit_without_probe","status":"exited","probe":false,"address":false,"gate":false,"code":0,"expected":["ready","ready","ready","ended"]},
+  {"case":"clean_exit_with_probe","status":"exited","probe":true,"address":false,"gate":false,"code":0,"expected":["ready","ended","ready","ended"]},
+  {"case":"gate_runs","status":"running","probe":false,"address":false,"gate":true,"code":null,"expected":["ready","ready","wait","wait"]},
+  {"case":"gate_exits_successfully","status":"exited","probe":false,"address":false,"gate":true,"code":0,"expected":["ready","ready","ready","ready"]},
+  {"case":"gate_exits_unsuccessfully","status":"exited","probe":false,"address":false,"gate":true,"code":4,"expected":["ready","ended","ready","ended"]},
+  {"case":"failed_service","status":"failed","probe":true,"address":false,"gate":false,"code":2,"expected":["ended","ended","ended","ended"]}
+]

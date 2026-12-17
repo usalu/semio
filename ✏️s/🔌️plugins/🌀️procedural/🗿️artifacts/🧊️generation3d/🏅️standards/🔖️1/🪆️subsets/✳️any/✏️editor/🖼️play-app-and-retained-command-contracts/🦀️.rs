@@ -9,28 +9,6 @@ use super::*;
 #[derive(Default)]
 pub struct Generation3dPlayApp;
 
-/// 🎥️ Parses the flow-graph camera out of `command_from_action`'s JSON args' nested `{viewport: {x, y, zoom}}`
-/// object (`nodeGraphViewportActionArgs`, `🧱️elements/🕸️NodeGraph/🟦️.tsx`). An ABSENT `viewport` decodes to
-/// the identity camera, because `ActionDefinition::new("nodeGraphViewport", …)` declares no args and every
-/// declared action must bridge from its own id under the shell's staged args alone — the same contract
-/// `parse_preview_camera_json` keeps for `setCamera`. A PRESENT but malformed one still faults: a camera the
-/// graph cannot express must never be silently replaced by one it can.
-pub(super) fn parse_flow_viewport(args: &semio_framework_value::DslValue) -> Result<semio_os_kernel::Viewport2d, Fault> {
-    let Some(value) = args.get("viewport").cloned() else { return Ok(semio_os_kernel::Viewport2d::default()) };
-    semio_framework_value::FromValue::from_value(value).map_err(|error| Fault::from(format!("invalid nodeGraphViewport viewport: {error}")))
-}
-
-/// 🎥️ Parses the 3D preview camera out of `command_from_action`'s JSON args; falls back to the default
-/// camera on any malformed/missing `camera` object.
-pub(super) fn parse_preview_camera_json(args: &semio_framework_value::DslValue) -> semio_s_artifact_procedural_3d_editor_config::Generation3dPreviewCamera {
-    if let Some(camera) = args.get("camera") {
-        if let Ok(parsed) = <semio_s_artifact_procedural_3d_editor_config::Generation3dPreviewCamera as semio_framework_value::FromValue>::from_value(camera.clone()) {
-            return parsed;
-        }
-    }
-    semio_s_artifact_procedural_3d_editor_config::Generation3dPreviewCamera::default()
-}
-
 /// 🕸️ Every node's visible port ids (`{nodeId}@{portId}`), read from the SAME
 /// `dag_host_snapshot_to_workflow` projection the node-graph window paints — so an interaction target and a
 /// graph pick can never drift apart.
@@ -48,51 +26,7 @@ pub(super) fn generation3d_addressed_preview_eval(window: &semio_plugin::WindowT
     }
 }
 
-/// 🧱️ Every window body of the generation3d editor, rendered against one already-resolved set of
-/// `graph` marks. Shared by `render` (marks-free) and `render_with_request_context` (live marks) so
-/// there is exactly one body-key match in the app.
-pub fn generation3d_render_body(
-    body_key: &str,
-    document: &Generation3dSnapshot,
-    config: &Generation3dConfig,
-    preview_eval_text: Option<&str>,
-    view_state: &semio_plugin::ViewModel,
-    marks: &PreviewInteractionMarks,
-    session: &FlowEvalSession,
-    run: Option<semio_plugin::ToolRunPollView<'_>>,
-    hover_groups: &mut Option<semio_s_artifact_procedural_3d_preview_eval::PreviewHoverGroups>,
-) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    let labels = generation3d_labels(view_state);
-    let active_utility = view_state.active_utility_id.as_deref().unwrap_or("move");
-    let selected_generation_id = config.selected_generation_id.as_deref();
-    if semio_framework_job::runtime_diagnostics_enabled() {
-    }
-    let node = match body_key {
-        flow_window::GENERATION_3D_PLAY_BODY_MAIN => flow_window::render(document, config, session, marks, labels),
-        edit_preview::GENERATION_3D_PLAY_BODY_PREVIEW => edit_preview::render(document, config, preview_eval_text, session, run, active_utility, marks, labels, &semio_plugin::TreeWindows::for_body(view_state, body_key), view_state.locale, hover_groups),
-        generations::GENERATION_3D_PLAY_BODY_GENERATIONS => generations::render(
-            &document.generation,
-            selected_generation_id,
-            view_state.locale,
-            view_state.terminology,
-            &semio_plugin::TreeWindows::for_body(view_state, generations::GENERATION_3D_PLAY_BODY_GENERATIONS),
-        ),
-        form::GENERATION_3D_PLAY_BODY_GENERATE_FORM => form::render(&document.host_snapshot, &document.generation, selected_generation_id, view_state, labels),
-        generate_preview::GENERATION_3D_PLAY_BODY_GENERATE_PREVIEW => generate_preview::render(&document.host_snapshot, &document.generation, selected_generation_id, preview_eval_text, config, labels, active_utility, marks, session, run, &semio_plugin::TreeWindows::for_body(view_state, body_key), view_state.locale, hover_groups),
-        artifact_panel::GENERATION_3D_PLAY_BODY_ARTIFACT => artifact_panel::render(document, config, session, labels, &semio_plugin::TreeWindows::for_body(view_state, artifact_panel::GENERATION_3D_PLAY_BODY_ARTIFACT)),
-        catalogue_panel::GENERATION_3D_PLAY_BODY_CATALOGUE => catalogue_panel::render(labels, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::GENERATION_3D_PLAY_BODY_CATALOGUE)),
-        inspection_panel::GENERATION_3D_PLAY_BODY_INSPECTION => {
-            let evaluation = session.eval_json();
-            let selected = marks.graph_selection_ids();
-            let component_output = marks.hovered.is_empty().then(|| marks.hovered_graph_target()).flatten()
-                .and_then(|target| Some(format!("{}@{}", target.node_id?, target.port_id?)));
-            let hover = semio_s_artifact_procedural_3d_preview_eval::PreviewChannelHover::new(&document.host_snapshot, &marks.hovered, component_output);
-            inspection_panel::render(&document.host_snapshot, &selected, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::GENERATION_3D_PLAY_BODY_INSPECTION), view_state.locale, view_state.terminology, &|id| export_meshes_from_session(document, config, session, Some(id)).ok(), evaluation, session.status_json(), marks.source_revision.as_deref(), &|port| hover.matches(port))
-        },
-        _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.unknown-body", "fixed UI unknown-body admission failed")),
-    }?;
-    Ok(semio_plugin::built_to_component_tree(node))
-}
+pub use semio_s_artifact_procedural_3d_editor_panels::generation3d_render_body;
 
 //#region 🧵️RetainedCommands
 /// 🧾️ Every gen3d GESTURE tool id, in `Generation3dCommand` declaration order. Together with
@@ -145,6 +79,8 @@ pub const GENERATION3D_RETAINED_TOOL_IDS: &[&str] = &[
 /// the 8 KiB gesture quota without widening 24 unrelated routes with it
 /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END, `📓️preview-mesh-delivery-2026-09-12.md`).
 pub const GENERATION3D_FLOW_EVAL_TOOL_IDS: &[&str] = &["flowEvalTick", "flowEvalResolve", "flowTessellateResolve", "flowEvalRelease", "flowTessellateCancelResolve"];
+pub const GENERATION3D_FLOW_RESPONSE_TOOL_IDS: &[&str] = preview_eval::response_wire::RESPONSE_TOOL_IDS;
+pub const GENERATION3D_FLOW_CONTROL_TOOL_IDS: &[&str] = &["flowEvalTick", "flowEvalRelease", "flowTessellateCancelResolve"];
 
 /// 🪟️ The chain routes that are ADDRESSED AT A PREVIEW WINDOW and therefore share one publication
 /// layer ([`Generation3dFlowEvalWindowWork`]): the dispatched hop and the two extension folds that

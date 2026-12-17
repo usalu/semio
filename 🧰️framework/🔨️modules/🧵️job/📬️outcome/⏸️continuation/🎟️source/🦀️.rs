@@ -28,6 +28,12 @@ impl semio_framework_job_return_budget::OriginalReturnOrigin for OriginalReturnS
  fn succeeded(self,granted:RetainedCloneGrant,fuel:u64)->Self{Self{granted,fuel,spent:P::default(),work:0,..self}}
 }
 pub type OriginalReturnBudget=semio_framework_job_return_budget::OriginalReturnBudget<OriginalReturnSourceInput>;
+pub type OriginalSourceStockSlot=semio_framework_job_return_budget::OriginalStockSlot<OriginalReturnSourceInput>;
+pub type OriginalSourceStockSlotBirth=semio_framework_job_return_budget::OriginalStockSlotBirth<OriginalReturnSourceInput>;
+/// 📏️ Quotes the decoder slot moved while settling a returned stock loan.
+pub fn original_scope_return_finish_demand()->semio_framework_value_retained_clone::RetirementDemand{
+ semio_framework_value_retained_clone::RetirementDemand{copy_bytes:std::mem::size_of::<Option<semio_framework_job_return_budget::OriginalReturnScopeLoan<OriginalReturnSourceInput>>>(),depth:1,..Default::default()}
+}
 pub type OriginalReturnBudgetReference<'a>=semio_framework_job_return_budget::OriginalReturnBudgetReference<'a,OriginalReturnSourceInput>;
 use semio_framework_job_return_budget::OriginalReturnDelivery;
 /// 🔒️ Only context can capture this origin or mint a genuine claimed return.

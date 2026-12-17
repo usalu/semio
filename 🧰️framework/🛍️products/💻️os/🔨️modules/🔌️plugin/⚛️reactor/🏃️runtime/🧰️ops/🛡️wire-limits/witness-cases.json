@@ -1,0 +1,11 @@
+{
+  "lifetime": {"activationGeneration":"3","instanceId":7,"guestLifetime":"4"},
+  "cases": [
+    {"name":"same live owner","live":true,"request":7,"allocation":11,"ownerAllocation":11,"incarnation":"2","generation":"12","accept":true},
+    {"name":"closing owner","live":false,"request":7,"allocation":11,"ownerAllocation":11,"incarnation":"2","accept":false},
+    {"name":"wrong instance","live":true,"request":8,"allocation":11,"ownerAllocation":11,"incarnation":"2","accept":false},
+    {"name":"replacement allocation","live":true,"request":7,"allocation":12,"ownerAllocation":11,"incarnation":"2","accept":false},
+    {"name":"null allocation","live":true,"request":7,"allocation":0,"ownerAllocation":0,"incarnation":"2","accept":false},
+    {"name":"missing incarnation","live":true,"request":7,"allocation":11,"ownerAllocation":11,"incarnation":null,"accept":false}
+  ]
+}

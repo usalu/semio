@@ -5,6 +5,27 @@ use semio_framework_process_identity::{process_is_absent, process_start};
 use serde_json::Value;
 use std::{path::PathBuf, process::Stdio};
 
+const CHILD_TEST: &str = "native_supervisor::tests::disposable_serve_custody_child";
+
+/// 🧪️ Names the disposable child test that the launched test supervisors re-execute.
+pub(in super::super) fn child_test_name() -> &'static str { CHILD_TEST }
+
+/// 🧹️ A private scratch directory that is removed when dropped.
+pub(in super::super) struct Scratch(pub(in super::super) PathBuf);
+
+impl Scratch {
+    pub(in super::super) fn new() -> Self {
+        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let path = std::env::temp_dir().canonicalize().unwrap().join(format!("serve-ingress-{}-{nonce}", std::process::id()));
+        std::fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+}
+
 #[test]
 fn disposable_serve_custody_child() {
     if std::env::var_os("SEMIO_TEST_SERVE_CUSTODY_CHILD").is_some() {
@@ -20,7 +41,7 @@ fn native_supervisor_mints_only_while_an_owned_child_is_alive() {
         let mode = row["mode"].as_str().unwrap();
         let name = row["name"].as_str().unwrap();
         let mut command = Command::new(&executable);
-        command.args(["--exact", "native_supervisor::tests::disposable_serve_custody_child"])
+        command.args(["--exact", CHILD_TEST])
             .env("SEMIO_TEST_SERVE_CUSTODY_CHILD", "1")
             .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         let published = Cell::new(0);
@@ -65,11 +86,11 @@ fn the_private_supervisor_publishes_journal_and_protected_custody() {
         let name = row["name"].as_str().unwrap();
         let directory = scratch.join(name);
         let mut command = if mode == "missing" { Command::new(scratch.join("no-such-executable")) } else { Command::new(&executable) };
-        command.args(["--exact", "native_supervisor::tests::disposable_serve_custody_child"])
+        command.args(["--exact", CHILD_TEST])
             .env("SEMIO_TEST_SERVE_CUSTODY_CHILD", "1")
             .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         let cancelled = Cell::new(mode == "preempt");
-        let result = run_journaled(&directory, name, command, &||cancelled.get().then_some(Stop::Interrupt), |_| {
+        let result = run_journaled(&directory, name, command, &||cancelled.get().then_some(Stop::Interrupt), None, |_| {
             cancelled.set(mode == "cancel");
             if mode == "reject" { Err(io::Error::other("reporter unavailable")) } else { Ok(()) }
         });
@@ -95,7 +116,7 @@ fn the_private_supervisor_publishes_journal_and_protected_custody() {
                 assert_eq!(std::fs::metadata(custody).unwrap().permissions().mode() & 0o777, 0o600);
             }
         }
-        let occupied = run_journaled(&directory, name, Command::new(&executable), &||None, |_| panic!("existing journal was reused"));
+        let occupied = run_journaled(&directory, name, Command::new(&executable), &||None, None, |_| panic!("existing journal was reused"));
         assert!(occupied.is_err());
     }
 }

@@ -44,7 +44,7 @@ test("neutral current platform stops the accepted physical body before child set
       return cleanup;
      },
      requireNativeStorageChildCleanupV1:(actual:unknown)=>{expect(actual).toBe(cleanup);return request;},
-     withNativePlatformChildStorageV1:async(_parent:unknown,_options:unknown,run:(image:unknown)=>Promise<unknown>)=>run({withExclusiveMaintenance:async(_request:unknown,body:(port:unknown,custody:unknown)=>Promise<unknown>)=>{await body({},writer);return{acquired:true};}}),
+     withNativePlatformFundedRetirementChildV1:async(_parent:unknown,_options:unknown,_cleanup:unknown,_request:unknown,_enrollment:unknown,run:(image:unknown)=>Promise<unknown>)=>run({withExclusiveMaintenance:async(_request:unknown,body:(port:unknown,custody:unknown)=>Promise<unknown>)=>{await body({},writer);return{acquired:true};}}),
      nativePlatformImageBackendV1:()=>"fixture",
      nativeStorageOperationsV1:()=>({retireFundedChild:async()=>{if(row.mode==="retirement-failed"){events.push("physical-refused");throw physicalFailure;}rmdirSync(directory);events.push("physical-retired");}}),
      settleAbsentNativeStorageChildV1:async(actual:unknown,enrollment:Parameters<typeof routing.checkAcceptedPhysicalCleanupV1>[0])=>{
@@ -57,7 +57,7 @@ test("neutral current platform stops the accepted physical body before child set
       if(existsSync(directory)){events.push("success-refused");throw Error("physical child remains");}
       expect(()=>lstatSync(directory)).toThrow();events.push("success-settled");settlement="successful";held=0;
      },
-     withNativeStorageCleanupV1:async()=>{throw Error("Unexpected retained-reader branch");},
+     withNativeStorageCleanupV1:async()=>{events.push("charge-retained");},
     };
     const retire=(await loadProductFunctionsV1(path,["retireNativePlatformFundedChildStorageV1"],ports)).retireNativePlatformFundedChildStorageV1 as(...args:unknown[])=>Promise<void>;
     try{await retire(parent,reservation,control,control,invocation);}catch(error){caught=error;}

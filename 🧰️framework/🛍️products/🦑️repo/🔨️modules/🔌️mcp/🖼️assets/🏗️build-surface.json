@@ -485,7 +485,7 @@
       "positional": [
         { "name": "action", "enum": ["reach", "call", "probe"], "description": { "en": "reach: the reach matrix of this machine (one row per origin with cause and fix); call: run one gate verb on one peer over the fleet SSH mesh (origin and verb required); probe: call ping (else status) on every roster peer at once and return one verdict per peer.", "de": "reach: die Erreichbarkeitsmatrix dieser Maschine (eine Zeile je Origin mit Ursache und Abhilfe); call: führt ein Gate-Verb auf einem Peer über das SSH-Netz der Flotte aus (Origin und Verb erforderlich); probe: ruft ping (sonst status) bei jedem Peer des Verzeichnisses gleichzeitig auf und liefert ein Urteil je Peer." } },
         { "name": "origin", "optional": true, "pattern": "^[a-z0-9][a-z0-9-]{0,39}$", "description": { "en": "Peer origin id (for example g1-m08); only with action call.", "de": "Origin-Kennung des Peers (zum Beispiel g1-m08); nur mit action call." } },
-        { "name": "verb", "optional": true, "enum": ["ping", "status", "stopped", "resume", "restart-replica", "rebaseline", "sync-on", "sync-off", "adopt", "collect", "reap", "end-orphans", "log"], "description": { "en": "Gate verb of the closed mesh verb set; only with action call. resume takes process ids, rebaseline the cancel word or nothing, adopt a sha256 digest; a shell does not exist.", "de": "Gate-Verb der geschlossenen Verbmenge des Netzes; nur mit action call. resume nimmt Prozess-Ids, rebaseline das Abbruchwort oder nichts, adopt einen sha256-Digest; eine Shell gibt es nicht." } },
+        { "name": "verb", "optional": true, "enum": ["ping", "status", "stopped", "resume", "restart-replica", "rebaseline", "sync-on", "sync-off", "adopt", "collect", "reap", "end-orphans", "log", "listing", "sweep-lost", "read"], "description": { "en": "Gate verb of the closed mesh verb set; only with action call. resume takes process ids, rebaseline the cancel word or nothing, adopt a sha256 digest; a shell does not exist.", "de": "Gate-Verb der geschlossenen Verbmenge des Netzes; nur mit action call. resume nimmt Prozess-Ids, rebaseline das Abbruchwort oder nichts, adopt einen sha256-Digest; eine Shell gibt es nicht." } },
         { "name": "args", "optional": true, "argv": true, "description": { "en": "Arguments of the verb (process ids, cancel word or digest); only with action call.", "de": "Argumente des Verbs (Prozess-Ids, Abbruchwort oder Digest); nur mit action call." } }
       ]
     },
@@ -498,7 +498,7 @@
     },
     { "operation": "cache", "subcommand": "status", "kind": "query", "bind": { "--json": true } },
     { "operation": "cache", "subcommand": "verify", "kind": "query", "bind": { "--json": true } },
-    { "operation": "remote-cache", "subcommand": "status", "kind": "query", "flags": [] },
+    { "operation": "remote-cache", "subcommand": "status", "kind": "query", "flags": ["--json"], "bind": { "--json": true } },
     {
       "operation": "remote-cache",
       "subcommand": "evidence",

@@ -8,7 +8,8 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {readHostCapacityPolicyV1,withHostCapacityV1,newHostCapacityIdV1,requestHostRebuildCapacityV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
-import {createGrantGrowthPortV1,growthHostV1,readFleetGrowthHostsV1} from "../../🟦️.ts";
+import {createGrantGrowthPortV1,fixedRetainedGrowthParentV1,growthHostV1,readFleetGrowthHostsV1} from "../../🟦️.ts";
+import borrow from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📜️receipt/🤝️borrow/🧪️tests/borrowable-parent.json" with {type:"json"};
 import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(realpathSync(tmpdir()),"unit-growth-"));roots.push(root);return root;};
@@ -19,6 +20,16 @@ const grants=(directory:string)=>existsSync(join(directory,"grants"))?readdirSyn
 const queue=(directory:string)=>existsSync(join(directory,"queue"))?readdirSync(join(directory,"queue")):[];
 const eventually=async(check:()=>boolean)=>{const started=Date.now();while(!check()&&Date.now()-started<3000)await new Promise(done=>setTimeout(done,10));return check();};
 const ask=(over:Partial<Parameters<ReturnType<typeof createGrantGrowthPortV1>["acquire"]>[0]>={})=>({unit:"big",extraMegabytes:3364,signal:new AbortController().signal,waitMilliseconds:5000,write:()=>{},...over});
+
+test("only an issued ancestral fixed-retained parent skips legacy rebooking",()=>{
+ const db=new Database(":memory:");try{for(const entry of borrow.cases){
+  const row=Object.fromEntries(Object.entries({...borrow.base,...entry.patch,pid:42}).filter(([,value])=>value!==null));
+  const expected=db.query("select coalesce(json_extract(?1,'$.rebuildScopeMode') = 'fixed-retained' and json_extract(?1,'$.rebuildScope') = json_extract(?1,'$.id') and ?2 = 1, 0) as allowed").get(JSON.stringify(row),Number(entry.borrowable)) as {allowed:number};
+  expect(fixedRetainedGrowthParentV1(row,JSON.stringify(row.plan),[42]),entry.name).toBe(expected.allowed===1);
+  expect(fixedRetainedGrowthParentV1(row,"{}",[42]),entry.name).toBe(false);
+  expect(fixedRetainedGrowthParentV1(row,JSON.stringify(row.plan),[43]),entry.name).toBe(false);
+ }}finally{db.close();}
+});
 
 test("the difference is booked as a supplementary grant of its own size and given back on release",async()=>{
  const directory=fresh(),sample=async()=>({host:host(),swappedOutMegabytes:0}),port=createGrantGrowthPortV1({environment:{LANG:"en_US.UTF-8"},directory,policy:fast,sample});

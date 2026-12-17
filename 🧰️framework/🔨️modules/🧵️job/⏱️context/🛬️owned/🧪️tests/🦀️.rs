@@ -1,4 +1,4 @@
-use super::{G, StepContext, adaptive_receiving_work, unquoted_receiving_grant, unquoted_receiving_work};
+use super::{G, Outcome, StepContext, adaptive_receiving_work, held_scope_headroom, original_receiving_scope_headroom, unquoted_receiving_grant, unquoted_receiving_work};
 
 #[test]
 fn unquoted_decoder_leaves_lifetime_stock_for_other_owners() {
@@ -56,4 +56,13 @@ fn adaptive_scope_offers_only_real_held_and_fresh_work() {
         let n=|key:&str|case[key].as_u64().unwrap();
         assert_eq!(adaptive_receiving_work(n("maximum"),n("turn"),n("free"),case["held"].as_u64()),n("offered"));
     }
+}
+
+/// 🪙️ A depleted held scope tops up one setup item and one control, half of the first claim's two setups and two controls, so its quote can never fill the whole turn grant and starve its own control.
+#[test]
+fn a_depleted_held_scope_needs_one_setup_and_one_control_not_the_first_claim() {
+    let first = original_receiving_scope_headroom();
+    let held = held_scope_headroom(Outcome::<()>::placement());
+    assert_eq!(held.0, (first.0 - 2) / 2 + 1);
+    assert!(held.0 > 0 && held.0 < first.0 && held.1 > 0 && held.1 < first.1 && held.2 > 0 && held.2 < first.2);
 }

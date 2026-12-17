@@ -9,6 +9,10 @@ use semio_framework::kernel::{CommandIngressStatus, CommandPageCursor, CommandPa
 
 /// 🍽️ The consecutive turns a retained generic command stays unapplied before the live cleanup repeats its step inside every turn: what the command waits for may only be freed by maintenance, and a maintenance step is a whole job session of about 46 turns.
 const COMMAND_MAINTENANCE_WAIT_TURNS:u32=8;
+const COMMAND_COMMIT_WITNESS_NEGOTIATED:bool=false;
+
+/// 🧾️ Validates generic command metadata without treating presence metadata as a witness.
+fn generic_command_commit_witness(kind:u8,metadata:u32,negotiated:bool)->Option<bool>{match (kind,metadata,negotiated){(28,_,_)=>None,(_,0,_)=>Some(false),(1,1,true)=>Some(true),_=>None}}
 
 thread_local!{
     static COMMAND_PENDING_TURNS:std::cell::Cell<(u32,u64,u32)>=const{std::cell::Cell::new((0,0,0))};
@@ -48,7 +52,7 @@ fn command_page_invalid<PA: PluginApp>(runtime: &PluginRuntime<PA>, cursor: &Com
         || (cursor.kind != 28
             && (page.is_empty()
                 || cursor.item_count != 0
-                || cursor.metadata != 0
+                || generic_command_commit_witness(cursor.kind,cursor.metadata,COMMAND_COMMIT_WITNESS_NEGOTIATED).is_none()
                 || (cursor.page_index == 0 && cursor.kind != page.as_slice()[0])
                 || (cursor.page_index.checked_add(1).is_some_and(|next| next < cursor.page_count) && page.len() != semio_framework::kernel::COMMAND_PAGE_MAXIMUM_BYTES)))
 }
@@ -303,7 +307,7 @@ impl CommandIngressTurn<'_> {
         self.status=CommandIngressStatus::PageAccepted(cursor.clone());
         if cursor.page_index.checked_add(1)!=Some(cursor.page_count){return Ok(())}
         let Some(CommandIngressOwner::GenericAssembly{pages,..})=self.loan.take_state()else{unreachable!()};
-        match semio_framework::kernel::PagedCommand::try_from_pages(pages){Ok(command)=>self.loan.put_state(Some(CommandIngressOwner::Generic{cursor:cursor.clone(),command:Some((cursor.seq,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Encoded(command))),exchange:Some(semio_plugin_runtime_ops::ops_ingress::OriginalCommandExchangeState::empty()),exchange_close:None,output:None,output_close:None})),Err((fault,pages))=>{self.loan.put_state(Some(CommandIngressOwner::GenericAssembly{cursor:cursor.clone(),pages}));self.status=CommandIngressStatus::Fault{cursor,fault:semio_framework_diagnostic::encode_fault_bytes(&fault)};return Ok(())}}
+        match semio_framework::kernel::PagedCommand::try_from_pages(pages){Ok(command)=>{let mut exchange=semio_plugin_runtime_ops::ops_ingress::OriginalCommandExchangeState::empty();exchange.commit_witness=generic_command_commit_witness(cursor.kind,cursor.metadata,COMMAND_COMMIT_WITNESS_NEGOTIATED).expect("validated generic metadata remains immutable across pages");self.loan.put_state(Some(CommandIngressOwner::Generic{cursor:cursor.clone(),command:Some((cursor.seq,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Encoded(command))),exchange:Some(exchange),exchange_close:None,output:None,output_close:None}))},Err((fault,pages))=>{self.loan.put_state(Some(CommandIngressOwner::GenericAssembly{cursor:cursor.clone(),pages}));self.status=CommandIngressStatus::Fault{cursor,fault:semio_framework_diagnostic::encode_fault_bytes(&fault)};return Ok(())}}
         self.exchange_generic(runtime,effects,identity,cx).await
     }
 
@@ -316,6 +320,15 @@ impl CommandIngressTurn<'_> {
 #[cfg(test)]
 mod maintenance_wait_tests {
     use super::*;
+
+    #[test]
+    fn generic_commit_witness_requires_the_exact_negotiated_kind_and_immutable_fragments() {
+        let rows:serde_json::Value=serde_json::from_str(include_str!("🧪️metadata-cases.json")).unwrap();
+        for row in rows.as_array().unwrap(){let kind=row["kind"].as_u64().unwrap() as u8;let metadata=row["metadata"].as_u64().unwrap() as u32;let negotiated=row["negotiated"].as_bool().unwrap();let value=generic_command_commit_witness(kind,metadata,negotiated);assert_eq!(value.is_some(),row["accepted"].as_bool().unwrap(),"{row}");assert_eq!(value.unwrap_or(false),row["witness"].as_bool().unwrap(),"{row}");}
+        assert_eq!(generic_command_commit_witness(1,1,COMMAND_COMMIT_WITNESS_NEGOTIATED),None);
+        let first=CommandPageCursor{owner:1,generation:2,command_index:0,command_count:1,instance:3,seq:4,kind:1,page_index:0,page_count:2,item_count:0,metadata:1};
+        let mut next=first.clone();next.page_index=1;assert!(same_command_cursor(&first,&next));next.metadata=0;assert!(!same_command_cursor(&first,&next));next.metadata=1;next.kind=4;assert!(!same_command_cursor(&first,&next));
+    }
 
     /// 🍽️ LAW: a retained generic command that ends [`COMMAND_MAINTENANCE_WAIT_TURNS`] consecutive turns unapplied makes the live cleanup repeat its step; another command or the completion restarts the count.
     #[test]

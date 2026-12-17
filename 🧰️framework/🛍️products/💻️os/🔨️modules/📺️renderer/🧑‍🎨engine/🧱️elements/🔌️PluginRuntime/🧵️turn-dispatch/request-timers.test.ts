@@ -78,6 +78,7 @@ test("an unowned future response faults the actor", async () => {
 
 test("a failing beside-ingress operation settles its own caller and releases the lane", async () => {
   const { runBesideCommandIngressV1, serializeCommandIngressForActor } = await import("./🟦️.ts");
+  const wake = () => {};
   for (const row of ingressCases) {
     const actor = "test-command-ingress-" + row.refusal;
     const ready = Promise.withResolvers<void>();
@@ -92,8 +93,8 @@ test("a failing beside-ingress operation settles its own caller and releases the
     const refused = runBesideCommandIngressV1(actor, () => {
       if (row.refusal === "throw") throw fault;
       return Promise.reject(fault);
-    });
-    const recovery = runBesideCommandIngressV1(actor, async () => "recovered");
+    }, wake);
+    const recovery = runBesideCommandIngressV1(actor, async () => "recovered", wake);
     expect(refused).not.toBeNull();
     expect(recovery).not.toBeNull();
     const refusal = refused!.then(() => null, (error: unknown) => error);
@@ -101,7 +102,7 @@ test("a failing beside-ingress operation settles its own caller and releases the
     expect(await holder).toBe("holder");
     expect(await refusal).toBe(fault);
     expect(await recovery).toBe("recovered");
-    expect(runBesideCommandIngressV1(actor, async () => "idle")).toBeNull();
+    expect(runBesideCommandIngressV1(actor, async () => "idle", wake)).toBeNull();
   }
 });
 

@@ -857,7 +857,11 @@
             "move.starting",
             "move.ended",
             "policy.check.starting",
-            "policy.check.ended"
+            "policy.check.ended",
+            "blocker.report",
+            "blocker.confirm",
+            "blocker.triage",
+            "blocker.resolve"
           ]
         },
         "source": {

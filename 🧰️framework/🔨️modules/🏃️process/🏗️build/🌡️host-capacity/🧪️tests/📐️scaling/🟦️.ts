@@ -19,10 +19,10 @@ test("Cold request sizes are clamped to a share of the room above the floor and 
   expect(request.perJobMegabytes,label).toBe(row.expect.perJobMegabytes);
   expect(request.envelopePerJobMegabytes??null,label).toBe(row.expect.envelopePerJobMegabytes);
   const room=row.totalMegabytes-hostFloorMegabytesV1(policy,{totalMegabytes:row.totalMegabytes}),least=request.minimumMegabytes??request.fixedMegabytes+request.perJobMegabytes;
-  expect(least,label+" fits the share").toBeLessThanOrEqual(Math.max(request.minimumMegabytes??0,Math.floor(room*policy.estimates.maximumShareBasisPoints/10000)));
+  if(request.mandatoryPlan)expect(least,label+" preserves the declared profile").toBe(request.fixedMegabytes+request.perJobMegabytes);else expect(least,label+" fits the share").toBeLessThanOrEqual(Math.max(request.minimumMegabytes??0,Math.floor(room*policy.estimates.maximumShareBasisPoints/10000)));
  }
  const end=(total:number)=>sizeHostRequestV1(policy,{id:"aaaaaaaa1",operation:"run",kinds:["test"],targets:["test-e2e-fleet"],host:{totalMegabytes:total}})!;
- expect(end(8192).fixedMegabytes+end(8192).perJobMegabytes).toBeLessThan(end(65536).fixedMegabytes+end(65536).perJobMegabytes);
+ expect(end(8192).fixedMegabytes+end(8192).perJobMegabytes).toBe(end(65536).fixedMegabytes+end(65536).perJobMegabytes);
  expect(sizeHostRequestV1(policy,{id:"aaaaaaaa1",operation:"run",kinds:["test"],targets:["test-e2e-fleet"]})).toMatchObject({fixedMegabytes:1536,perJobMegabytes:6144});
 });
 

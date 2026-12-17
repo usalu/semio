@@ -8,7 +8,7 @@ import schema from "../../../../🦀️cargo/🗃️unit-cache/🧬️schema/�
 import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 /** 🎯️ Authenticated factory facts select a real persistent compiler path; this digest issues no authority. */
-export type CompilerProductIntentV1=Readonly<{version:1;root:string;manifest:string;mode:"prototype"|"release";command:string;producer:"artifact"|"descriptor-emitter";arguments:readonly string[];toolchain:string;sourceCutDigest?:string}>;
+export type CompilerProductIntentV1=Readonly<{version:1;root:string;manifest:string;mode:"prototype"|"release";command:string;producer:"artifact"|"descriptor-emitter";arguments:readonly string[];toolchain:string;sourceCutDigest?:string;sourceRoot?:string}>;
 
 /** 🔑️ Bounded compiler arguments select the lane while the caller retains Cargo's execution options. */
 export async function compilerProductKeyV1(intent:CompilerProductIntentV1,control:ResourceLeaseControl):Promise<string>{
@@ -21,6 +21,7 @@ export async function compilerProductKeyV1(intent:CompilerProductIntentV1,contro
  const hash=createHash("sha256");hash.update("semio.cargo.product/v1\n");
  for(const value of[captured.version,captured.root,captured.manifest,captured.mode,captured.command,captured.producer,captured.toolchain,...productArguments]){checkResourceLeaseControl(control);hash.update(JSON.stringify(value));hash.update("\n");await setImmediate();}
  if(captured.sourceCutDigest!==undefined){hash.update("semio.cargo.source-cut/v1\n");hash.update(captured.sourceCutDigest);hash.update("\n");}
+ if(captured.sourceRoot!==undefined){hash.update("semio.cargo.source-root/v1\n");hash.update(JSON.stringify(captured.sourceRoot));hash.update("\n");}
  checkResourceLeaseControl(control);return hash.digest("hex");
 }
 

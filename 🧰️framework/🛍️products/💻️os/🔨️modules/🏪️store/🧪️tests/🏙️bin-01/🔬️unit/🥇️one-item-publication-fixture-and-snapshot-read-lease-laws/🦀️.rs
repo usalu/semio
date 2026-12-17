@@ -174,6 +174,9 @@ fn snapshot_commit_authority_rejects_stale_generation_and_revision() {
     let second = [9; 32];
     assert!(registry.publish_authority(4, first));
     assert!(registry.authority_matches(4, first));
+    let owner = Arc::new(1usize);
+    let unbound = semio_framework_value_snapshot_read::SnapshotRead::new(owner.clone(), registry.try_issue(owner).unwrap());
+    assert!(!unbound.commit_authority_matches(4, first));
     assert!(!registry.authority_matches(5, first));
     assert!(!registry.authority_matches(4, second));
     assert!(registry.publish_authority(5, second));

@@ -1,0 +1,20 @@
+{
+  "output": "pending uploader payload\n",
+  "retryDelayMilliseconds": 60000,
+  "cases": [
+    {
+      "spool": "pending",
+      "pinned": true
+    },
+    {
+      "spool": "unavailable",
+      "pinned": true
+    },
+    {
+      "spool": "empty",
+      "pinned": false
+    }
+  ],
+  "unavailableIdleMilliseconds": 20,
+  "unavailableDeadlineMilliseconds": 1000
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "mode": "loop",
+    "phase": 0.1,
+    "reverse": true,
+    "seconds": 0.25,
+    "after": 0.85,
+    "running": true,
+    "direction": true
+  },
+  {
+    "mode": "once",
+    "phase": 0.1,
+    "reverse": true,
+    "seconds": 0.25,
+    "after": 0,
+    "running": false,
+    "direction": true
+  },
+  {
+    "mode": "once",
+    "phase": 0.3,
+    "reverse": true,
+    "seconds": 0.125,
+    "after": 0.175,
+    "running": true,
+    "direction": true
+  },
+  {
+    "mode": "pingPong",
+    "phase": 0.05,
+    "reverse": true,
+    "seconds": 0.25,
+    "after": 0.2,
+    "running": true,
+    "direction": false
+  },
+  {
+    "mode": "pingPong",
+    "phase": 0.75,
+    "reverse": false,
+    "seconds": 2.5,
+    "after": 0.75,
+    "running": true,
+    "direction": true
+  },
+  {
+    "mode": "loop",
+    "phase": 0.9,
+    "reverse": false,
+    "seconds": 0.25,
+    "after": 0.15,
+    "running": true,
+    "direction": false
+  },
+  {
+    "mode": "once",
+    "phase": 0.9,
+    "reverse": false,
+    "seconds": 0.25,
+    "after": 1,
+    "running": false,
+    "direction": false
+  }
+]

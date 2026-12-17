@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {isAbsolute,relative,resolve,sep} from "node:path";
 import {requirePreparedComponentCutV1,requirePreparedComponentCutPlanV1,type PreparedComponentCutV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
+import {requireOwnedPlaygroundSourceCutRequestV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import {checkoutSnapshotProvesV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {parseGeneratedCatalogProjectionV1,GENERATED_PLUGINS_PROJECTION,GENERATED_PLAYGROUNDS_PROJECTION} from "../../📖️catalog-view/🟦️.ts";
@@ -184,11 +185,23 @@ export function requirePreparedSessionSelectionV1(projection:GeneratedCatalogPro
  const closure=runtimeComponentClosure(projection.entries,[...selected].map(id=>({id,appScoped:true})));if(closure.some(id=>!selected.has(id)))throw Error("Complete selected runtime component closure required");
 }
 
+/** 📕️ Projects the complete captured XLSX closure into the staged S catalog. */
+export function scopedPlaygroundProjectionV1(variant:string,projection:GeneratedCatalogProjection,selected:ReadonlySet<string>):GeneratedCatalogProjection{
+ if(variant!=="s"||!selected.has("stdio-office"))throw Error("Exact XLSX playground scope required");
+ requirePreparedSessionSelectionV1(projection,buildPlaygroundSession(variant,projection),selected);
+ const scoped={entries:projection.entries.filter(row=>selected.has(row.pluginId)),playgrounds:projection.playgrounds.filter(row=>selected.has(row.pluginId))};
+ if(scoped.entries.length!==selected.size)throw Error("Exact selected catalog entries required");
+ const session=buildPlaygroundSession(variant,scoped);requirePreparedSessionSelectionV1(scoped,session,selected);
+ if(session.plugins.length!==selected.size)throw Error("Exact selected playground session required");
+ return scoped;
+}
+
 /** 📸️ Publishes a session only from the prepared cut's exact captured catalog and selected plan. */
 export async function stagePreparedCutPlaygroundSessionV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:PreparedComponentCutV1,variant:string,catalogDirectory:string,selected:ReadonlySet<string>):Promise<Readonly<{path:string;session:PlaygroundSession;projection:GeneratedCatalogProjection}>>{
  const selection=new Set(selected),cut=requirePreparedComponentCutV1(proof,invocation,control),local=relative(cut.sourceRoot,resolve(catalogDirectory));if(!local||isAbsolute(local)||local===".."||local.startsWith(".."+sep))throw Error("Captured playground catalog required");
  const names=[GENERATED_PLUGINS_PROJECTION,GENERATED_PLAYGROUNDS_PROJECTION],rows: [string,string][]=[],values:unknown[]=[];for(const name of names){control.signal.throwIfAborted();const file=join(catalogDirectory,name),bytes=readFileSync(file);if(bytes.length>publicationSchema.definitions.Protocol.const.maximumManifestBytes)throw Error("Bounded captured catalog required");rows.push([relative(cut.sourceRoot,file).split(sep).join("/"),createHash("sha256").update(bytes).digest("hex")]);values.push(JSON.parse(bytes.toString("utf8")));}
  const checked=await checkoutSnapshotProvesV1(cut.sourceRoot,rows);if(checked.proved!==rows.length||checked.missing.length||checked.differing.length)throw Error("Captured catalog differs from source cut");
- const projection=parseGeneratedCatalogProjectionV1({entries:values[0],playgrounds:values[1]}),session=buildPlaygroundSession(variant,projection);requirePreparedSessionSelectionV1(projection,session,selection);requirePreparedComponentCutPlanV1(proof,invocation,control,selection);
+ const captured=parseGeneratedCatalogProjectionV1({entries:values[0],playgrounds:values[1]}),session=buildPlaygroundSession(variant,captured);requirePreparedSessionSelectionV1(captured,session,selection);requirePreparedComponentCutPlanV1(proof,invocation,control,selection);
+ const request=requireOwnedPlaygroundSourceCutRequestV1(invocation,cut),projection=request.sourceCutComponent==="xlsx"?scopedPlaygroundProjectionV1(variant,captured,selection):captured;
  const result=await stagePlaygroundSessionInternalV1(workspace,invocation,variant,projection,{proof,control});requirePreparedComponentCutV1(proof,invocation,control);return Object.freeze({...result,projection});
 }

@@ -1,0 +1,49 @@
+[
+  {
+    "kind": "node",
+    "id": "n1",
+    "caseId": "live",
+    "dialog": "addLoadOnSelectedNode",
+    "command": "addNodalLoad",
+    "seedField": "nodeId",
+    "values": {
+      "dof": "ty",
+      "value": -1250
+    },
+    "label": {
+      "en": "Add nodal load in load case",
+      "de": "Knotenlast in Lastfall hinzufügen"
+    }
+  },
+  {
+    "kind": "element",
+    "id": "e3",
+    "caseId": "dead",
+    "dialog": "addLoadOnSelectedMember",
+    "command": "addMemberUdl",
+    "seedField": "elementId",
+    "values": {
+      "wx": 120,
+      "wy": -240
+    },
+    "label": {
+      "en": "Add member load in load case",
+      "de": "Stablast in Lastfall hinzufügen"
+    }
+  },
+  {
+    "kind": "region",
+    "id": "r1",
+    "caseId": "live",
+    "dialog": "addLoadOnSelectedRegion",
+    "command": "addAreaLoad",
+    "seedField": "regionId",
+    "values": {
+      "pressure": 850
+    },
+    "label": {
+      "en": "Add area load in load case",
+      "de": "Flächenlast in Lastfall hinzufügen"
+    }
+  }
+]

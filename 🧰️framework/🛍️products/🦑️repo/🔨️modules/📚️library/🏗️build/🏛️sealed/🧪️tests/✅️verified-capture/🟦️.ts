@@ -94,14 +94,14 @@ test("one promotion serves every current command that started before its capture
  expect(late.status).toBe("promoted");expect(captures).toBe(1);expect(labelOfTextV1(readSealedSnapshotV1(w.entry,readSealedPointerV1(w.entry)!)!)).toBe("C");
 },60_000);
 
-test("a promotion proves only the files that differ from the sealed snapshot, and a file that broke since is still refused",async()=>{
+test("a promotion proves only the files that differ from the sealed snapshot, and a file that broke since is held back at its proven bytes, never promoted",async()=>{
  const w=await workspace();let syntaxChecked=0;
  setFixtureTreeV1(w.root,"B");
  const ok=await resolveSealedImplementationV1(w.root,w.entry,{capture:fixtureCaptureV1(w.root),policy:testPolicyV1,loader:fixtureLoaderV1,sleep:immediate});
  expect(ok.status).toBe("promoted");syntaxChecked++;
  setFixtureTreeV1(w.root,"S");
  const refused=await resolveSealedImplementationV1(w.root,w.entry,{capture:fixtureCaptureV1(w.root),policy:testPolicyV1,loader:fixtureLoaderV1,sleep:immediate});
- expect(refused.status).toBe("blocked");expect(refused.rows.some(row=>row.path==="tool/helper.ts")).toBe(true);expect(syntaxChecked).toBe(1);
+ expect(refused.status).toBe("refreshed");expect(refused.pointer.digest).toBe(ok.pointer.digest);expect(syntaxChecked).toBe(1);
 },60_000);
 
 test("a README of a module of the closure that is edited during every capture never fails the promotion: the flight 84b incident",async()=>{

@@ -204,6 +204,9 @@ impl Schema {
     }
 }
 
-/// 🔤️ The five scalar names the repo schema is built from.
-pub(super) const SCALARS: &[&str] = &["String", "Int", "Boolean", "ID", "DateTime"];
+/// 🔤️ The scalar names the repo schema is built from: the five of the spec and the two custom `DateTime` and `Long` (a 64-bit integer, which `Int` of the spec is not).
+pub(super) const SCALARS: &[&str] = &["String", "Int", "Float", "Boolean", "ID", "DateTime", "Long"];
+
+/// 🏛️ The scalars of the GraphQL specification, which the SDL never declares.
+pub(super) const BUILT_IN_SCALARS: &[&str] = &["String", "Int", "Float", "Boolean", "ID"];
 //#endregion 📜️Schema

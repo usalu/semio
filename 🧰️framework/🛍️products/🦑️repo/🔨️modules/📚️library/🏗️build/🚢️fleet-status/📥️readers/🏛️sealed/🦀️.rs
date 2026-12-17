@@ -8,9 +8,12 @@ use semio_framework_repo_fleet_status::access::Q;
 use semio_framework_repo_fleet_status::obj;
 use serde_json::Value;
 use std::io::Cursor;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
-use std::sync::{mpsc, LazyLock};
-use std::time::Duration;
+use std::sync::LazyLock;
+
+#[path = "📡️stream/🦀️.rs"]
+mod stream;
 
 static NATIVE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../🏛️sealed/🧬️schema/🔣️.json")).expect("sealed schema"));
 static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../🏛️sealed/🔣️.json")).expect("sealed policy"));
@@ -161,20 +164,21 @@ fn mode(ctx: &Context) -> Result<String, String> {
 }
 
 /// 📦️ Splits the trees into requests the native drift observer admits: at most the policy's rows, bytes and trees each.
-fn batches(trees: &[Json], stamped: usize) -> Vec<(usize, Vec<Json>)> {
+fn batches(trees: &[(usize, bool, Json)], stamped: usize, active: impl Fn() -> bool) -> Option<Vec<Range<usize>>> {
     let limit = |key: &str, fallback: usize| NATIVE["definitions"]["NativeDriftPolicy"]["const"][key].as_u64().map_or(fallback, |value| value as usize);
     let (rows, bytes, count) = (limit("maximumRows", 65536), limit("maximumRequestBytes", 8_388_608) / 2, NATIVE["definitions"]["NativeDriftRequest"]["properties"]["trees"]["maxItems"].as_u64().unwrap_or(64) as usize);
-    let mut out: Vec<(usize, Vec<Json>)> = Vec::new();
+    let mut out: Vec<Range<usize>> = Vec::new();
     let (mut used, mut size) = (usize::MAX, 0);
-    for (index, tree) in trees.iter().enumerate() {
+    for (index, (_, _, tree)) in trees.iter().enumerate() {
+        if !active() { return None; }
         let weight = tree.entries().iter().map(|(_, part)| part.list().len()).sum::<usize>() + stamped;
         let text = tree.compact().len();
         match out.last_mut() {
-            Some((_, group)) if used + weight <= rows && size + text <= bytes && group.len() < count => { group.push(tree.clone()); used += weight; size += text; }
-            _ => { out.push((index, vec![tree.clone()])); used = weight; size = text; }
+            Some(group) if used + weight <= rows && size + text <= bytes && group.len() < count => { group.end += 1; used += weight; size += text; }
+            _ => { out.push(index..index + 1); used = weight; size = text; }
         }
     }
-    out
+    Some(out)
 }
 
 fn snapshot(mode: &str, rows: &[Json]) -> Json { obj! {"sealed" => obj! {"mode" => mode, "entries" => Json::Arr(rows.to_vec())}} }
@@ -182,40 +186,33 @@ fn snapshot(mode: &str, rows: &[Json]) -> Json { obj! {"sealed" => obj! {"mode" 
 /// 🏛️ Reads the sealed store of this checkout and checks every captured tree against the live tree, publishing the rows as the checks arrive.
 pub fn read(ctx: &Context) -> Result<Json, String> {
     let mode = mode(ctx)?;
+    let active = || !ctx.cancelled() && !ctx.remaining().is_zero();
+    if !active() { return Err(ctx.timeout()); }
     let (mut rows, trees) = entries(&ctx.root);
-    if trees.is_empty() || ctx.cancelled() { return Ok(snapshot(&mode, &rows)); }
+    if !active() { return Err(ctx.timeout()); }
+    if trees.is_empty() { return Ok(snapshot(&mode, &rows)); }
     let stamped: Vec<Json> = manager_files(&ctx.root, ctx)?.into_iter().map(Json::from).collect();
     ctx.publish(snapshot(&mode, &rows));
-    let (send, receive) = mpsc::channel();
-    let root = ctx.root.clone();
-    let batches = batches(&trees.iter().map(|(_, _, tree)| tree.clone()).collect::<Vec<_>>(), stamped.len());
-    let requests: Vec<(usize, Vec<u8>)> = batches.into_iter().map(|(offset, group)| (offset, obj! {"trees" => Json::Arr(group), "stampedFiles" => Json::Arr(stamped.clone())}.compact().into_bytes())).collect();
-    std::thread::spawn(move || {
-        for (offset, input) in requests {
-            let (inner, forwarded) = mpsc::channel();
-            let root = root.clone();
-            let worker = std::thread::spawn(move || crate::native::sealed_drift::collect(root, Cursor::new(input), inner.clone(), None).map_err(|error| error.to_string()));
-            for mut message in forwarded {
-                if message["type"] == "complete" { break; }
-                if let Some(index) = message["index"].as_u64() { message["index"] = serde_json::json!(index as usize + offset); }
-                if send.send(message).is_err() { return; }
-            }
-            if let Ok(Err(error)) = worker.join() { let _ = send.send(serde_json::json!({"type": "complete", "complete": false, "error": error})); return; }
-        }
-        let _ = send.send(serde_json::json!({"type": "complete", "complete": true}));
-    });
+    let batches = batches(&trees, stamped.len(), active).ok_or_else(|| ctx.timeout())?;
     let mut completed = std::collections::BTreeSet::new();
-    while completed.len() < trees.len() {
-        let Ok(message) = receive.recv_timeout(ctx.remaining().max(Duration::from_millis(1))) else { break };
-        if message["type"] == "complete" && message["complete"] != true { if let Some(error) = message["error"].as_str() { return Err(error.to_owned()); } break; }
-        let (Some(index), Some(changed)) = (message["index"].as_u64().map(|index| index as usize), message["changed"].as_array()) else { continue };
-        if message["type"] != "drift" || index >= trees.len() { continue; }
-        completed.insert(index);
-        let (position, refused, _) = &trees[index];
-        let row = &mut rows[*position];
-        if *refused { if !changed.is_empty() { if let Json::Obj(fields) = row { fields.retain(|(key, _)| key != "blocked"); } } }
-        else { row.set("fresh", Json::Bool(changed.is_empty())); row.set("changed", Json::from(changed.len())); }
-        ctx.publish(snapshot(&mode, &rows));
+    for range in batches {
+        if !active() { return Err(ctx.timeout()); }
+        let (offset, count) = (range.start, range.len());
+        let group = trees[range].iter().map(|(_, _, tree)| tree.clone()).collect();
+        let input = obj! {"trees" => Json::Arr(group), "stampedFiles" => Json::Arr(stamped.clone())}.compact().into_bytes();
+        let root = ctx.root.clone();
+        let outcome = stream::observe(|| ctx.remaining(), || ctx.cancelled(),
+            move |send, stop| crate::native::sealed_drift::collect(root, Cursor::new(input), send, Some(stop)).map_err(|error| error.to_string()),
+            |message| {
+                let (Some(index), Some(changed)) = (message["index"].as_u64().and_then(|index| usize::try_from(index).ok()), message["changed"].as_array()) else { return };
+                if index >= count || !completed.insert(offset + index) { return; }
+                let (position, refused, _) = &trees[offset + index];
+                let row = &mut rows[*position];
+                if *refused { if !changed.is_empty() { if let Json::Obj(fields) = row { fields.retain(|(key, _)| key != "blocked"); } } }
+                else { row.set("fresh", Json::Bool(changed.is_empty())); row.set("changed", Json::from(changed.len())); }
+                ctx.publish(snapshot(&mode, &rows));
+            })?;
+        if outcome == stream::Outcome::Stopped { return Err(ctx.timeout()); }
     }
     if completed.len() != trees.len() { return Err(ctx.timeout()); }
     Ok(snapshot(&mode, &rows))

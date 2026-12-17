@@ -12,6 +12,12 @@ type QueuedActionV1 = {
   timer: ReturnType<typeof setTimeout> | null;
 };
 
+const authenticatedRejections = new WeakMap<Error, string>();
+/** 🔏️ Returns the reason only for a validated rejection settled by this mailbox. */
+export function browserActorAuthenticatedRejectionV1(error: unknown): string | undefined {
+  return error instanceof Error ? authenticatedRejections.get(error) : undefined;
+}
+
 /** 🚦️ Why the mailbox path refused an input, in the shell's input-ledger refusal vocabulary (L1/L5). */
 export type BrowserActorActionRefusalReasonV1 = "queue-full" | "owner-mismatch" | "dispatch-failed" | "not-applied" | "catching-up";
 
@@ -140,8 +146,11 @@ export class BrowserActorActionMailboxV1 {
       if (payload.kind === "segmented-download" ? result.downloadChunk?.operationId !== payload.operationId : result.downloadChunk !== undefined) return false;
     }
     this.retire(current);
-    if (result.outcome === "rejected") current.reject(new Error(result.reason));
-    else current.resolve(result);
+    if (result.reason !== undefined) {
+      const error = new Error(result.reason);
+      authenticatedRejections.set(error, result.reason);
+      current.reject(error);
+    } else current.resolve(result);
     this.pump();
     return true;
   }

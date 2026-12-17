@@ -1,0 +1,5 @@
+# Mounted Compiler Preparation Case Gate
+
+The preparation-only Darwin preflight previously probed the enclosing host directory for every selected backend. A mounted image may have a case-sensitive APFS volume even when that host directory folds case, so it refused before the genuine store could inspect its mounted root. The preflight now uses the canonical anchored native backend selector: a directory backend retains the existing host-parent physical probe, while mounted-image proceeds to the issued compiler store, which independently calls `nativeImageMountedCaseSensitiveV1` on its exact retained root. No physical proof or backend identity check was removed.
+
+The schema-backed neutral fixture and extracted-function suite passed 8 cases and 30 assertions with independent SQLite expectations (`20261217T120306594Z-47539-x976oj`); it used the ticket-pinned TypeScript dependency and Bun emitted a nonfatal internal directory-mismatch warning. A real issued mounted selection preflight passed (`20261217T120332489Z-48704-uiua3q`), but that preflight itself does not establish mount case sensitivity. The real compiler store remains responsible for that proof.

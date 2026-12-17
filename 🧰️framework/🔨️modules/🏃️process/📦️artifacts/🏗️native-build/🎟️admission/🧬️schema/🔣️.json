@@ -38,6 +38,8 @@
         "nonRustcWindowMs": 10000,
         "brokerEnvironment": "SEMIO_BUILD_BROKER",
         "passEnvironment": "SEMIO_BUILD_PASS",
+        "nativeWrapperEnvironment": "SEMIO_CARGO_WRAPPER",
+        "incompleteBrokerBindingExitStatus": 2,
         "placementEnvironment": "SEMIO_BUILD_PASS_PLACEMENT",
         "storeNamespace": "semio.build-telemetry/v1",
         "sourceExtension": ".rs",
@@ -556,10 +558,9 @@
       },
       "allOf": [
         {
-          "if": { "required": ["growthRequired"] },
+          "if": { "required": ["growthRequired"], "properties": { "growthRequired": { "const": true } } },
           "then": {
-            "properties": { "wait": { "const": true } },
-            "not": { "required": ["fleetOnly"] }
+            "properties": { "wait": { "const": true }, "fleetOnly": false }
           }
         }
       ]

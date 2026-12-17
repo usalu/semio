@@ -1,5 +1,9 @@
 //! 🔌️ Pair binding of the hub-remote crate: Hub remote binding, component assets and the native binding driver.
 
+#[path = "💼️owned-projection.rs"]
+mod owned_projection;
+pub(crate) use owned_projection::{PaidPairProjection, PaidProjectionFailure};
+
 use semio_framework_async::OperationContext;
 use semio_os_kernel::os_directory::ArtifactFrontier;
 use semio_os_kernel::os_directory::DocumentScope;
@@ -195,6 +199,39 @@ impl HubRemoteBinding {
         if !actor_matches || !binding_matches() {
             return Err(CanonicalPairMountError::StaleCompletion);
         }
+        Ok(())
+    }
+
+    /// 🔐️ Projects into a caller-owned empty slot, retaining that slot on every fence failure.
+    pub(crate) fn project_mounted_canonical_pair_into<T>(
+        &self,
+        mount: &CanonicalPairMount,
+        wall_now_ms: i64,
+        output: &mut Option<T>,
+        project: impl FnOnce(&CanonicalPairMountIdentity, &ArtifactFrontier, &[u8], &[u8], &mut Option<T>) -> Result<(), CanonicalPairMountError>,
+    ) -> Result<(), CanonicalPairMountError> {
+        let started = std::time::Instant::now();
+        self.project_mounted_canonical_pair_into_with_clock(mount, output, || receipt_wall_now(wall_now_ms, started), project)
+    }
+
+    pub(crate) fn project_mounted_canonical_pair_into_with_clock<T>(
+        &self,
+        mount: &CanonicalPairMount,
+        output: &mut Option<T>,
+        mut wall_now_ms: impl FnMut() -> i64,
+        project: impl FnOnce(&CanonicalPairMountIdentity, &ArtifactFrontier, &[u8], &[u8], &mut Option<T>) -> Result<(), CanonicalPairMountError>,
+    ) -> Result<(), CanonicalPairMountError> {
+        if output.is_some() { return Err(CanonicalPairMountError::InvalidResponse("canonical pair projection recipient is occupied")); }
+        let binding_generation = self.generation.load(Ordering::SeqCst);
+        let authority_generation = mount.identity.authority_generation;
+        let scope = &mount.identity.scope;
+        let descriptor_digest_v1 = &mount.identity.descriptor_digest_v1;
+        self.validate_mount_current(mount, binding_generation, authority_generation, scope, descriptor_digest_v1, wall_now_ms())?;
+        self.pair_actor.lock().unwrap_or_else(PoisonError::into_inner).project_mounted(mount, |identity, baseline, pack, spr| project(identity, baseline, pack, spr, output))?;
+        #[cfg(test)]
+        self.pause_mount_return_for_test();
+        self.validate_mount_current(mount, binding_generation, authority_generation, scope, descriptor_digest_v1, wall_now_ms())?;
+        if output.is_none() { return Err(CanonicalPairMountError::InvalidResponse("canonical pair projection produced no recipient")); }
         Ok(())
     }
 

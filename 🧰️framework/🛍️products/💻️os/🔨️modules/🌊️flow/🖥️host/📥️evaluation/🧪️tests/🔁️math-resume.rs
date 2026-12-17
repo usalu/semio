@@ -2,7 +2,9 @@
 
 use semio_framework_job::{close_original_effect_step, Generation, OperationId, OriginalJobFixtureCaller};
 use semio_framework_value::{DslValue, Number, ToValue, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, retained_clone::RetainedCloneGrant};
-use semio_os_flow_host_session::{flow_host_with_session, FlowEvalSession, FlowEvaluationReplyAddress, FlowEvaluationReplyReceiver, FlowInvocationOrigin, invocation_publication::FlowInvocationDispatchWork};
+use semio_os_flow_host_session::{flow_host_with_session, FlowEvalSession};
+use semio_os_flow_host_receiving::{FlowEvaluationReplyAddress, FlowEvaluationReplyReceiver};
+use semio_os_flow_host_invocation::{FlowInvocationDispatchWork, FlowInvocationOrigin};
 
 fn fixed_clock() -> Option<u64> {
     Some(1)

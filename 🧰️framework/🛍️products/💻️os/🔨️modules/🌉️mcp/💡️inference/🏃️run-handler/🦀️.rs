@@ -58,6 +58,18 @@ pub(super) fn run_guest_inference(workspace: &Arc<HeadlessWorkspace>, actions: &
         Err(_) if jobs.is_cancel_requested(job_id) => return Ok(None),
         Err(error) => return Err(error.with_context(serde_json::json!({ "field": "artifactId" }))),
     };
+    let source = if let Some(artifact_id) = artifact_id.filter(|_| guest_result_can_use_workspace_source(item, arguments)) {
+        let cancelled = || cancel.activation().cancel().is_cancelled_now();
+        if let Some(document) = &artifact_document {
+            Some(guest_inference_source(workspace, item, artifact_id, &document.pack, &document.spr, cancelled)?)
+        } else {
+            workspace.read_inference_artifact_bytes(artifact_id).ok().flatten().map(|(pack, spr)| {
+                guest_inference_source(workspace, item, artifact_id, &pack, &spr, cancelled)
+            }).transpose()?
+        }
+    } else {
+        None
+    };
     let activation_job = job_id.to_owned();
     let cancel = cancel.with_activation_report(move |phase, fraction| {
         job_registry().report_progress(&activation_job, 0.25 + 0.1 * phase.at(fraction), Some(format!("activation: {}", phase.id())));
@@ -84,7 +96,11 @@ pub(super) fn run_guest_inference(workspace: &Arc<HeadlessWorkspace>, actions: &
     match actions.run_inference(INFERENCE_ROUTED_INSTANCE, command) {
         Err(_) if jobs.is_cancel_requested(job_id) => Ok(None),
         Err(error) => Err(error),
-        Ok(outcome) => completed_guest_run(outcome).map(Some),
+        Ok(outcome) => {
+            let mut run = completed_guest_run(outcome)?;
+            run.source = source;
+            Ok(Some(run))
+        }
     }
 }
 
@@ -125,7 +141,7 @@ pub(super) fn inference_run_handler(context: &InferenceToolContext<'_>, argument
     let cancel = InferenceCancel::default();
 
     let jobs = job_registry();
-    let job_id = jobs.begin("inference.run");
+    let job_id = jobs.begin_worker_owned("inference.run");
     let base = serde_json::json!({
         "jobId": job_id,
         "artifactKind": item.artifact_kind,
@@ -138,16 +154,23 @@ pub(super) fn inference_run_handler(context: &InferenceToolContext<'_>, argument
     let hook = cancel.activation().cancel().clone();
     jobs.bind_cancel(&job_id, move || hook.cancel_now());
     jobs.report_progress(&job_id, 0.05, Some(format!("checking `{}` against its published payload contract", item.inference_schema)));
+    let cancelled = |job_id: &str, base: serde_json::Value| {
+        jobs.mark_cancelled(job_id);
+        CallToolResult::ok(vec![ContentBlock::Text { text: format!("inference job {job_id} was cancelled") }], Some(merge_inference_run_fields(base, serde_json::json!({ "status": "CANCELLED", "complete": false }))))
+    };
+    let finish_error = |error: GatewayError, base: serde_json::Value| {
+        jobs.fail(&job_id, error.clone());
+        match jobs.snapshot(&job_id).map(|snapshot| snapshot.status) {
+            Some(semio_os_mcp_wire::job_registry::JobStatus::Cancelled) => cancelled(&job_id, base),
+            Some(semio_os_mcp_wire::job_registry::JobStatus::Failed) => CallToolResult::tool_error(&error),
+            _ => CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::Internal, "inference job did not settle its failure")),
+        }
+    };
     if let Err(error) = validate_inference_request(&item, caller_payload, Some(requested_artifact)) {
         let field = inference_error_field(&error);
         let error = error.with_details(merge_inference_run_fields(base.clone(), serde_json::json!({ "field": field })));
-        jobs.fail(&job_id, error.clone());
-        return CallToolResult::tool_error(&error);
+        return finish_error(error, base);
     }
-    let cancelled = |job_id: &str, base: serde_json::Value| {
-        job_registry().mark_cancelled(job_id);
-        CallToolResult::ok(vec![ContentBlock::Text { text: format!("inference job {job_id} was cancelled") }], Some(merge_inference_run_fields(base, serde_json::json!({ "status": "CANCELLED", "complete": false }))))
-    };
     let actions = context.actions.as_ref();
     let run = || run_guest_inference(workspace, actions, &item, Some(requested_artifact), &arguments, &job_id, cancel);
     #[cfg(not(target_arch = "wasm32"))]
@@ -163,16 +186,22 @@ pub(super) fn inference_run_handler(context: &InferenceToolContext<'_>, argument
         Ok(Some(_)) | Err(_) if jobs.is_cancel_requested(&job_id) => cancelled(&job_id, base),
         Ok(None) => cancelled(&job_id, base),
         Ok(Some(run)) => {
-            let structured = merge_inference_run_fields(base, serde_json::json!({ "status": "SUCCEEDED", "complete": true, "payload": run.payload.as_deref().and_then(inference_run_result_value), "payloadBytes": run.payload.as_ref().map_or(0,Vec::len) }));
-            jobs.succeed(&job_id, structured.clone());
-            retain_inference_result(requested_artifact, &item.inference_schema, structured.clone());
+            let payload = InferenceJobHandlePayloadV1 { site: InferenceExecutionSiteV1::Guest, service_id: service.service_id().to_string(), artifact_kind: item.artifact_kind.clone(), plugin_id: service.plugin_id().to_string(), document_id: requested_artifact.to_string(), job_id: job_id.clone(), hub: None };
+            let handle = context.handles().mint(HandleKind::Job, context.session.clone(), Attachment::Artifact { artifact_id: requested_artifact.to_string() }, serde_json::to_value(&payload).unwrap_or(serde_json::Value::Null), inference_wall_now_ms());
+            let (cached, structured) = inference_run_success_values(base.clone(), &handle, run.payload.as_deref().and_then(inference_run_result_value), run.payload.as_ref().map_or(0, Vec::len));
+            if !workspace.retained_guest_inferences.settle(run.source, cached, || jobs.succeed(&job_id, structured.clone())) {
+                context.handles().revoke(&handle);
+                return match jobs.snapshot(&job_id).map(|snapshot| snapshot.status) {
+                    Some(semio_os_mcp_wire::job_registry::JobStatus::Cancelled) => cancelled(&job_id, base),
+                    _ => CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::Internal, "inference job did not settle its success")),
+                };
+            }
             CallToolResult::ok(vec![ContentBlock::Text { text: format!("`{}` produced {} byte(s) (complete: true)", run.inference_schema, run.payload.as_ref().map_or(0,Vec::len)) }], Some(structured))
         }
         Err(error) => {
             let field = inference_error_field(&error);
-            let error = error.with_context(merge_inference_run_fields(base, serde_json::json!({ "field": field })));
-            jobs.fail(&job_id, error.clone());
-            CallToolResult::tool_error(&error)
+            let error = error.with_context(merge_inference_run_fields(base.clone(), serde_json::json!({ "field": field })));
+            finish_error(error, base)
         }
     }
 }
@@ -219,6 +248,25 @@ fn merge_inference_run_fields(mut base: serde_json::Value, extra: serde_json::Va
         }
     }
     base
+}
+
+/// 🧾️ Keeps the session-owned handle out of the workspace-shared inference cache.
+fn inference_run_success_values(base: serde_json::Value, handle: &str, payload: Option<serde_json::Value>, bytes: usize) -> (serde_json::Value, serde_json::Value) {
+    let cached = merge_inference_run_fields(base, serde_json::json!({ "status": "SUCCEEDED", "complete": true, "payload": payload, "payloadBytes": bytes }));
+    let reply = merge_inference_run_fields(cached.clone(), serde_json::json!({ "jobHandle": handle }));
+    (cached, reply)
+}
+
+#[cfg(test)]
+mod owned_result_tests {
+    #[test]
+    fn workspace_cache_never_publishes_the_session_handle() {
+        let (cached, reply) = super::inference_run_success_values(serde_json::json!({"jobId":"job-internal"}), "job-handle", Some(serde_json::json!({"answer":42})), 13);
+        assert!(cached.get("jobHandle").is_none());
+        assert_eq!(reply["jobHandle"], "job-handle");
+        assert_eq!(cached["payload"], reply["payload"]);
+        assert_eq!(cached["jobId"], reply["jobId"]);
+    }
 }
 
 /// 📈️ The span of `inference_run`'s job progress its artifact binding reports into, between the

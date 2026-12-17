@@ -6,7 +6,7 @@ import {join} from "node:path";
 import fixture from "../🧱️blame/🔣️.json" with {type:"json"};
 import policy from "../../🔣️.json" with {type:"json"};
 import {healthFormatV1,healthSectionV1,type HealthLandingV1,type HealthRecordV1} from "../../🟦️.ts";
-import {healthNamesV1,healthRoundV1,type HealthRunRequestV1} from "../../🏃️round/🟦️.ts";
+import {healthNamesV1,healthRoundV1,healthWatchV1,type HealthRunRequestV1} from "../../🏃️round/🟦️.ts";
 import {healthMachineV1,runHealthCliV1} from "../../⌨️command/🟦️.ts";
 import {healthTextV1} from "../../📖️texts/🟦️.ts";
 import {rustGraphOfIndexV1} from "../../../🦀️rust-change/🟦️.ts";
@@ -47,6 +47,13 @@ test("every job runs bound to the held snapshot with the live root, receipt, wor
  const line=healthFormatV1(section,"en").find(row=>row.includes("failed without a compiler message"));
  expect(line).toContain("4 of 4 jobs failed");expect(line).toContain("0 are done");
  expect(healthFormatV1(section,"de").some(row=>row.includes("scheiterten ohne Compiler-Meldung"))).toBe(true);
+}));
+
+test("a watch round that throws is reported with every placeholder of the notice filled and the loop goes on",scratch(async()=>{
+ const notices:string[]=[],control=new AbortController();let rounds=0;
+ await healthWatchV1({root:"/live",origin:"g1-m01",store:"s"},{...world([],[],notices,crash),signal:control.signal,snapshot:async()=>{rounds++;if(rounds>=2)control.abort();throw Error("snapshot refused");}},policy as never);
+ expect(rounds).toBe(2);
+ expect(notices.filter(line=>line.includes("snapshot refused")).length).toBe(2);
 }));
 
 test("a round where some jobs finished reports the faults without calling the round dead",scratch(async()=>{

@@ -44,6 +44,20 @@ fn reserved_identity_limit(verb: &str, max_output_bytes: usize) -> usize {
 }
 
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> DispatchCtx<'ctx, A, M, X> {
+    /// 🪞️ Mounts the retained projection producer and binds its exact original receipt.
+    pub async fn advance_original_projection_capture(&mut self,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        if finished.is_some(){return Ok(true)}
+        if let Some(receipt)=self.media.reserved_receipt {
+            if !self.ingest.bind_projection_receipt_operation(receipt,cx)? {return Ok(false)}
+        }
+        if self.original_reserved_prepares() {
+            let mut render=self.as_render();
+            if !render.prepare_reserved_media_cache(cx).await? || !render.prepare_reserved_header(semio_plugin_decl_app::tool_contract::PROJECTION_CAPTURE_TOOL_ID,meta,cx)? {return Ok(false)}
+            let owner=render.pending.reserved_preparation.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("projection capture lost its reserved preparation"))?;
+            if !render.ingest.take_projection_reserved(&mut owner.job,cx)? {return Ok(false)}
+        }
+        self.advance_original_reserved_mount(semio_plugin_decl_app::tool_contract::PROJECTION_CAPTURE_TOOL_ID,meta,finished,cx).await
+    }
     /// 🎞️ Prepares the original media request, then mounts its producer through the stepped reserved mount until the receipt settles.
     pub async fn advance_original_reserved_media(&mut self,port:&str,media:&mut Option<semio_framework::Media>,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         if finished.is_some(){return Ok(true)}
@@ -70,7 +84,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 return Ok(false);
             }
         }
-        self.advance_original_reserved_mount(semio_plugin_decl_tool_records::NATURAL_SOURCE_TOOL_ID,meta,finished,cx).await
+        self.advance_original_reserved_mount(semio_plugin_decl_app::tool_contract::NATURAL_SOURCE_TOOL_ID,meta,finished,cx).await
     }
     /// 🧾️ Prepares the original clipboard action request, then mounts its producer through the stepped reserved mount until the receipt settles.
     pub async fn advance_original_reserved_action(&mut self,action:&str,args:&mut Option<DslValue>,meta:&ActionMeta,contract:semio_framework::ToolExecutionContract,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{

@@ -100,7 +100,7 @@ impl DirectoryGuard {
         Ok(guard)
     }
 
-    #[cfg(target_os="linux")]
+    #[cfg(any(target_os="linux",target_os="macos",windows))]
     fn content(&self,cancelled:&dyn Fn()->bool)->Result<Workspace,ProbeError>{
         let choice=if self.attached{mount_name()}else{protocol()["volume"].as_str().unwrap()};
         self.workspace.anchored_directory(choice,cancelled).map_err(|_|ProbeError::Unavailable)
@@ -138,14 +138,14 @@ fn directory_blocks(filesystem:u64,used:u64)->Result<(u64,u64),ProbeError>{
     Ok((capacity*block,capacity.min(used.div_ceil(block))*block))
 }
 
-#[cfg(target_os="linux")]
+#[cfg(any(target_os="linux",target_os="macos",windows))]
 pub(super) fn supports_directory_partition(directory:&Path)->bool{
     let anchor_path=directory.join(protocol()["anchor"].as_str().unwrap());
     DirectoryGuard::open(directory,&anchor_path,&||false)
-        .and_then(|guard|guard.content(&||false)).is_ok_and(|content|content.allocation_available())
+        .is_ok_and(|guard|guard.attached && guard.content(&||false).is_ok_and(|content|content.allocation_available()))
 }
 
-#[cfg(target_os="linux")]
+#[cfg(any(target_os="linux",target_os="macos",windows))]
 pub(super) fn live_directory_space(directory:&Path,until:std::time::Instant,cancelled:&dyn Fn()->bool,
     progress:&mut dyn FnMut(u64))->Result<super::DirectoryPartitionSpace,ProbeError>{
     use semio_framework_filesystem_workspace::AllocationBounds;

@@ -11,6 +11,7 @@ pub fn build_schema() -> Schema {
     }
     let fragments = [
         schema_enums(),
+        schema_blocker_enums(),
         schema_metrics(),
         schema_repo(),
         schema_technology(),
@@ -29,6 +30,7 @@ pub fn build_schema() -> Schema {
         schema_ticket(),
         schema_checkpoint(),
         schema_contributor(),
+        schema_blocker(),
         schema_inputs(),
         schema_query(),
         schema_mutation(),
@@ -107,7 +109,7 @@ pub fn render_sdl(schema: &Schema) -> String {
         out.push('\n');
         match declared {
             NamedType::Scalar(scalar) => {
-                if !["String", "Int", "Boolean", "ID"].contains(&scalar.as_str()) {
+                if !BUILT_IN_SCALARS.contains(&scalar.as_str()) {
                     out.push_str(&format!("scalar {scalar}\n"));
                 }
             }
@@ -162,7 +164,7 @@ pub fn schema_inventory(schema: &Schema) -> Json {
     let types = reachable(schema)
         .into_iter()
         .filter_map(|name| schema.types.get(&name))
-        .filter(|declared| !matches!(declared, NamedType::Scalar(scalar) if ["String", "Int", "Boolean", "ID"].contains(&scalar.as_str())))
+        .filter(|declared| !matches!(declared, NamedType::Scalar(scalar) if BUILT_IN_SCALARS.contains(&scalar.as_str())))
         .map(|declared| match declared {
             NamedType::Scalar(scalar) => json!({ "name": scalar, "kind": "scalar" }),
             NamedType::Object(object) => json!({ "name": object.name, "kind": "object", "interfaces": object.interfaces, "fields": object.fields.iter().map(&field_row).collect::<Vec<_>>() }),

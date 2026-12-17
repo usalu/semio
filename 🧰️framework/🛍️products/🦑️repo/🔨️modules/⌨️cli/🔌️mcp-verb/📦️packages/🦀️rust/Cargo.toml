@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-repo-blockers = { path = "../../../../🚧️blockers/📦️packages/🦀️rust" }
 semio-framework-repo-cli-event-stream = { path = "../../../📡️event-stream/📦️packages/🦀️rust" }
 semio-framework-repo-graphql = { path = "../../../../🔗️graphql/📦️packages/🦀️rust" }
 semio-framework-repo-graphql-fs = { path = "../../../../🔗️graphql/🗄️fs-context/📦️packages/🦀️rust" }

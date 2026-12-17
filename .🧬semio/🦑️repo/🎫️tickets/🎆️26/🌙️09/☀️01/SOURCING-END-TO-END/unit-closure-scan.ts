@@ -1,0 +1,9 @@
+import {readFileSync,existsSync} from "node:fs";
+import {resolve,dirname,extname} from "node:path";
+const pending=[resolve(process.argv[2]!)],seen=new Set<string>(),missing:string[]=[],parents=new Map<string,string>();
+const literal=/(["'])(\.{1,2}\/[^"'\\\r\n]+\.(?:[cm]?[jt]sx?|json))\1/gu;
+while(pending.length){const path=pending.pop()!;if(seen.has(path))continue;seen.add(path);let text:string;try{text=readFileSync(path,"utf8");}catch{missing.push(path);continue;}const ext=extname(path);if(![".ts",".tsx",".js",".mjs",".cjs"].includes(ext))continue;const loader=ext===".tsx"?"tsx":ext===".ts"?"ts":"js";const scan=new Bun.Transpiler({loader});for(const record of scan.scanImports(text.replace(/^#![^\r\n]*/u,""))){if(record.kind==="import-statement"&&(record.path.startsWith("./")||record.path.startsWith("../"))){const target=resolve(dirname(path),record.path);if(!parents.has(target))parents.set(target,path);pending.push(target);}}for(const m of text.matchAll(literal)){const target=resolve(dirname(path),m[2]!);if(existsSync(target)){if(!parents.has(target))parents.set(target,path);pending.push(target);}}}
+const paths=[...seen];let common=paths[0]!.split("/");for(const path of paths.slice(1)){const parts=path.split("/");let i=0;while(i<common.length&&i<parts.length&&common[i]===parts[i])i++;common=common.slice(0,i);}const prefix=common.join("/")+"/";const maxRelativeUtf16=Math.max(...paths.map(p=>p.slice(prefix.length).length));
+console.log(JSON.stringify({files:seen.size,maxRelativeUtf16,missing,remote:[...seen].filter(x=>x.includes("unit-cache/🛰️fleet/📤️uploader")||x.endsWith("unit-cache/📜️script.ts"))}));
+
+for(const target of [...seen].filter(x=>x.endsWith("unit-cache/📜️script.ts"))){let p=target;const chain=new Set<string>();while(parents.has(p)&&!chain.has(p)&&chain.size<30){chain.add(p);console.log(p);p=parents.get(p)!;}console.log(p);}

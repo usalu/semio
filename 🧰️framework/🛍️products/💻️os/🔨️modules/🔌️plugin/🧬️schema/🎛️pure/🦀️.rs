@@ -23,6 +23,10 @@ pub trait NativePureHost {
     fn operation_clock_us(&self, clock_binding: u64) -> Option<u64>;
     /// 🎛️ `pure.actor-execution-clock-us`.
     fn actor_execution_clock_us(&self, clock_binding: u64) -> Option<u64>;
+    /// 🔐️ `pure.original-query-actor`.
+    fn original_query_actor(&self, index: u32) -> i32;
+    /// 🔒️ `pure.post-apply-edge-context`; absent outside the guarded Source.
+    fn post_apply_edge_context(&self, _index: u32) -> i32 { -1 }
     /// 📏️ `pure.trace-span`.
     fn trace_span(&self, name: &str);
     /// 🎟️ `pure.operation-begin`.
@@ -88,6 +92,12 @@ macro_rules! pure_call {
 
 #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
 use crate::wasip2::semio::framework::pure as wit;
+
+/// 🔐️ Reads one byte only from a Source-bound original query lease.
+pub fn original_query_actor(index:u32)->i32{pure_call!(wit::original_query_actor(index),|host|host.original_query_actor(index),||-1)}
+
+/// 🔐️ Reads one byte only from a Source-bound guarded edge context.
+pub fn post_apply_edge_context(index:u32)->i32{pure_call!(wit::post_apply_edge_context(index),|host|host.post_apply_edge_context(index),||-1)}
 
 /// 📝️ `pure.log`; an unbound native thread writes to stderr.
 pub fn log(level: &str, message: &str) {

@@ -1,0 +1,1 @@
+[{"id":"missing sample","delta":0,"missing":true,"accepted":false},{"id":"one byte short","delta":-1,"missing":false,"accepted":false},{"id":"exact protected floor","delta":0,"missing":false,"accepted":true},{"id":"above protected floor","delta":1,"missing":false,"accepted":true}]

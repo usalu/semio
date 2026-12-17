@@ -1,0 +1,15 @@
+{
+  "mutation": "createMeshSize",
+  "meshSize": {
+    "id": "local",
+    "target": {
+      "kind": "point",
+      "at": [
+        1,
+        2,
+        3
+      ]
+    },
+    "size": 0.2
+  }
+}

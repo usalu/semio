@@ -57,7 +57,7 @@ test("call runs the verb through the launch script and exits with its status",as
   fake(directory);
   const run:MeshRunV1=async(_file,args)=>{seen.push([...args]);return {status:3,stdout:'{"ok":false,"status":3}\n',stderr:""};};
   expect(await runFleetMeshCliV1(["call","g1-m08","status","--json"],environment(directory),line=>lines.push(line),{run,platform:"macos"})).toBe(3);
-  expect(seen[0]!.slice(1)).toEqual(["call","g1-m08","status"]);expect(lines).toEqual(['{"ok":false,"status":3}']);
+  expect(seen[0]!.slice(1)).toEqual(["call","g1-m08","status"]);expect(lines).toEqual(['{"ok":false,"status":3,"target":"g1-m08"}']);
   const refused:string[]=[];
   expect(await runFleetMeshCliV1(["call","g1-m08","shell","id"],environment(directory),line=>lines.push(line),{run,platform:"macos",refuse:text=>refused.push(text)})).toBe(2);
   expect(seen.length).toBe(1);expect(refused.join("")).toContain("shell");
@@ -99,6 +99,6 @@ test.skipIf(process.platform==="win32")("the real launch script path is spawned 
  try{
   fake(directory);writeFileSync(join(directory,"mesh.sh"),'#!/bin/sh\necho "{\\"ok\\":true,\\"args\\":\\"$*\\"}"\nexit 0\n');chmodSync(join(directory,"mesh.sh"),0o755);
   expect(await runFleetMeshCliV1(["call","g1-m08","ping","--json"],environment(directory),line=>lines.push(line),{platform:"linux"})).toBe(0);
-  expect(JSON.parse(lines[0]!)).toEqual({ok:true,args:"call g1-m08 ping"});
+  expect(JSON.parse(lines[0]!)).toEqual({ok:true,args:"call g1-m08 ping",target:"g1-m08"});
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

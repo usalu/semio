@@ -84,26 +84,15 @@ test("overlay excludes only checkout-owned mutable root state and still rejects 
 test("generated Vite cache is private while package links remain pinned",()=>{
  const fixture=JSON.parse(readFileSync(new URL("./🔣️vite.json",import.meta.url),"utf8"));
  expect(new Ajv().validate({type:"object",required:["version","cases"],properties:{version:{const:1},cases:{type:"array",items:{type:"object",required:["name","generated"],properties:{name:{type:"string"},generated:{type:"boolean"}},additionalProperties:false}}},additionalProperties:false},fixture)).toBe(true);
- using oracle=new Database(":memory:");const equal=oracle.query("select ? = '.vite' as generated");for(const item of fixture.cases)expect(Boolean((equal.get(item.name) as {generated:number}).generated)).toBe(item.generated);
+ using oracle=new Database(":memory:");const equal=oracle.query("select ? in ('.vite','.vite-temp') as generated");for(const item of fixture.cases)expect(Boolean((equal.get(item.name) as {generated:number}).generated)).toBe(item.generated);
  const directory=mkdtempSync(join(tmpdir(),"vite-bind-")),live=join(directory,"live"),overlay=join(directory,"overlay");
  try{
   mkdirSync(join(directory,"bin"));
-  for(const folder of ["","nested"]){const source=join(live,folder,"node_modules"),target=join(overlay,folder,"node_modules");mkdirSync(join(source,".vite"),{recursive:true});symlinkSync(join(directory,"bin"),join(source,".bin"),"junction");mkdirSync(join(live,"packages",folder||"root"),{recursive:true});mkdirSync(target,{recursive:true});symlinkSync(join(source,".vite"),join(target,".vite"),"junction");symlinkSync(join(live,"packages",folder||"root"),join(source,"package"),"junction");mkdirSync(join(overlay,"packages",folder||"root"),{recursive:true});landBindDependenciesV1(live,overlay,undefined,folder);expect(existsSync(join(target,".vite"))).toBe(false);expect(existsSync(join(target,".bin"))).toBe(true);}
+  for(const folder of ["","nested"]){const source=join(live,folder,"node_modules"),target=join(overlay,folder,"node_modules");for(const name of fixture.cases.filter((row:{generated:boolean})=>row.generated).map((row:{name:string})=>row.name)){mkdirSync(join(source,name),{recursive:true});mkdirSync(target,{recursive:true});symlinkSync(join(source,name),join(target,name),"junction");}symlinkSync(join(directory,"bin"),join(source,".vite-temp-other"),"junction");symlinkSync(join(directory,"bin"),join(source,".bin"),"junction");mkdirSync(join(live,"packages",folder||"root"),{recursive:true});symlinkSync(join(live,"packages",folder||"root"),join(source,"package"),"junction");mkdirSync(join(overlay,"packages",folder||"root"),{recursive:true});landBindDependenciesV1(live,overlay,undefined,folder);for(const row of fixture.cases.filter((row:{generated:boolean})=>row.generated))expect(existsSync(join(target,row.name))).toBe(false);expect(existsSync(join(target,".bin"))).toBe(true);expect(existsSync(join(target,".vite-temp-other"))).toBe(true);}
   requirePinnedWorkspaceBindingsV1(live,overlay);
   const target=join(overlay,"nested","node_modules","package");rmSync(target);symlinkSync(join(live,"packages","nested"),target,"junction");expect(()=>requirePinnedWorkspaceBindingsV1(live,overlay)).toThrow("workspace-dependency-escapes-captured-overlay");
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
 
-test("generated Vite cache is private while package links remain pinned",()=>{
- const fixture=JSON.parse(readFileSync(new URL("./🔣️vite.json",import.meta.url),"utf8"));
- expect(new Ajv().validate({type:"object",required:["version","cases"],properties:{version:{const:1},cases:{type:"array",items:{type:"object",required:["name","generated"],properties:{name:{type:"string"},generated:{type:"boolean"}},additionalProperties:false}}},additionalProperties:false},fixture)).toBe(true);
- using oracle=new Database(":memory:");const equal=oracle.query("select ? = '.vite' as generated");for(const item of fixture.cases)expect(Boolean((equal.get(item.name) as {generated:number}).generated)).toBe(item.generated);
- const directory=mkdtempSync(join(tmpdir(),"vite-bind-")),live=join(directory,"live"),overlay=join(directory,"overlay");
- try{
-  mkdirSync(join(directory,"bin"));
-  for(const folder of ["","nested"]){const source=join(live,folder,"node_modules"),target=join(overlay,folder,"node_modules");mkdirSync(join(source,".vite"),{recursive:true});symlinkSync(join(directory,"bin"),join(source,".bin"),"junction");mkdirSync(join(live,"packages",folder||"root"),{recursive:true});mkdirSync(target,{recursive:true});symlinkSync(join(source,".vite"),join(target,".vite"),"junction");symlinkSync(join(live,"packages",folder||"root"),join(source,"package"),"junction");mkdirSync(join(overlay,"packages",folder||"root"),{recursive:true});landBindDependenciesV1(live,overlay,undefined,folder);expect(existsSync(join(target,".vite"))).toBe(false);expect(existsSync(join(target,".bin"))).toBe(true);}
-  requirePinnedWorkspaceBindingsV1(live,overlay);
-  const target=join(overlay,"nested","node_modules","package");rmSync(target);symlinkSync(join(live,"packages","nested"),target,"junction");expect(()=>requirePinnedWorkspaceBindingsV1(live,overlay)).toThrow("workspace-dependency-escapes-captured-overlay");
- }finally{rmSync(directory,{recursive:true,force:true});}
-});
+

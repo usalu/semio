@@ -1,0 +1,150 @@
+[
+  {
+    "id": "whole",
+    "input": {
+      "image": "/ticket/i/fixed.dmg",
+      "device": "/dev/disk12",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/i/fixed.dmg",
+          "devices": [
+            "/dev/disk12"
+          ],
+          "mounts": []
+        }
+      ]
+    },
+    "eligible": true
+  },
+  {
+    "id": "formatted-slices",
+    "input": {
+      "image": "/ticket/i/fixed.dmg",
+      "device": "/dev/disk12",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/i/fixed.dmg",
+          "devices": [
+            "/dev/disk12",
+            "/dev/disk12s1",
+            "/dev/disk12s2"
+          ],
+          "mounts": []
+        }
+      ]
+    },
+    "eligible": true
+  },
+  {
+    "id": "mounted-slice",
+    "input": {
+      "image": "/ticket/i/fixed.dmg",
+      "device": "/dev/disk12",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/i/fixed.dmg",
+          "devices": [
+            "/dev/disk12",
+            "/dev/disk12s1"
+          ],
+          "mounts": [
+            "/other"
+          ]
+        }
+      ]
+    },
+    "eligible": false
+  },
+  {
+    "id": "unexpected-whole",
+    "input": {
+      "image": "/ticket/i/fixed.dmg",
+      "device": "/dev/disk12",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/i/fixed.dmg",
+          "devices": [
+            "/dev/disk12",
+            "/dev/disk13"
+          ],
+          "mounts": []
+        }
+      ]
+    },
+    "eligible": false
+  },
+  {
+    "id": "competing-slice",
+    "input": {
+      "image": "/ticket/i/fixed.dmg",
+      "device": "/dev/disk12",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/i/fixed.dmg",
+          "devices": [
+            "/dev/disk12"
+          ],
+          "mounts": []
+        },
+        {
+          "image": "/foreign",
+          "devices": [
+            "/dev/disk12s1"
+          ],
+          "mounts": []
+        }
+      ]
+    },
+    "eligible": false
+  }
+]

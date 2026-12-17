@@ -20,7 +20,12 @@
         "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🍩️sphere-cut-with-torus/🦀️.rs"
       ],
       "selected": [
-        "examples"
+        "examples",
+        "evaluate-mesh-workbench",
+        "evaluate-box-fillet",
+        "edit",
+        "undo-redo",
+        "export"
       ]
     },
     {
@@ -30,7 +35,12 @@
       ],
       "selected": [
         "mount",
-        "inspection"
+        "inspection",
+        "evaluate-mesh-workbench",
+        "evaluate-box-fillet",
+        "edit",
+        "undo-redo",
+        "export"
       ]
     },
     {
@@ -39,7 +49,9 @@
         "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs"
       ],
       "selected": [
-        "inspection"
+        "inspection",
+        "edit",
+        "undo-redo"
       ]
     },
     {
@@ -59,7 +71,12 @@
       "selected": [
         "mount",
         "examples",
-        "inspection"
+        "inspection",
+        "evaluate-mesh-workbench",
+        "evaluate-box-fillet",
+        "edit",
+        "undo-redo",
+        "export"
       ]
     },
     {
@@ -70,7 +87,12 @@
       "selected": [
         "mount",
         "examples",
-        "inspection"
+        "inspection",
+        "evaluate-mesh-workbench",
+        "evaluate-box-fillet",
+        "edit",
+        "undo-redo",
+        "export"
       ]
     },
     {
@@ -81,16 +103,27 @@
       "selected": []
     },
     {
-      "name": "an unused terminology table",
+      "name": "the newly used terminology table",
       "changed": [
         "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs"
       ],
-      "selected": []
+      "selected": [
+        "evaluate-mesh-workbench",
+        "evaluate-box-fillet",
+        "edit",
+        "undo-redo",
+        "export"
+      ]
     }
   ],
   "all": [
     "mount",
     "examples",
-    "inspection"
+    "inspection",
+    "evaluate-mesh-workbench",
+    "evaluate-box-fillet",
+    "edit",
+    "undo-redo",
+    "export"
   ]
 }

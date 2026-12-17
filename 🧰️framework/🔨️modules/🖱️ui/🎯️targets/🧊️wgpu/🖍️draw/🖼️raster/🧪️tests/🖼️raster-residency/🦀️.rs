@@ -39,6 +39,24 @@ fn publish(ledger: &mut RasterResidencyLedger, operation: u64, keys: &[&str]) {
     ledger.seal_candidate(owner).expect("candidate seals");
 }
 
+#[test]
+fn committed_raster_query_excludes_staged_and_aborted_owners() {
+    let mut ledger = RasterResidencyLedger::default();
+    for row in law()["commitWitness"].as_array().unwrap() {
+        let operation = row["operation"].as_u64().unwrap();
+        match row["event"].as_str().unwrap() {
+            "stage" => publish(&mut ledger, operation, &[row["key"].as_str().unwrap()]),
+            "commit" => ledger.commit(witness(operation)).unwrap(),
+            "abort" => ledger.abort(witness(operation)).unwrap(),
+            event => panic!("unknown committed-raster fixture event {event}"),
+        }
+        let committed: Vec<_> = ["original", "replacement"].into_iter()
+            .filter(|key| ledger.contains_committed_key(RasterTextureKey::new(key).unwrap()))
+            .collect();
+        assert_eq!(serde_json::json!(committed), row["committed"]);
+    }
+}
+
 fn prune(live: &mut FixedRasterTextureRegistry<u16>, staged: &FixedRasterTextureRegistry<u16>, ledger: &RasterResidencyLedger) -> usize {
     let mut retired = 0;
     for index in 0..RASTER_TEXTURE_TABLE_CAPACITY {
@@ -347,7 +365,10 @@ fn real_gpu_table_commits_six_scene_leases_retires_the_first_and_recovers_its_na
         harness.publish(owner, &keys);
         harness.upload_scene(&key, &lease, owner);
         assert!(harness.table.begin_presenting(owner).expect("new scene texture begins presentation"));
+        assert!(harness.table.get(&key).is_some(), "the presenting draw can use its own staged texture");
+        assert!(!harness.table.is_committed(&key), "another frame must not reuse a staged texture");
         harness.commit(owner);
+        assert!(harness.table.is_committed(&key));
         harness.table.release_previous_ownership();
         assert_eq!(harness.table.residency_counts(), (revision as usize, 0, 0));
         assert_eq!(harness.table.get(&key).map(|texture| (texture.width, texture.height)), Some((2, 1)));

@@ -19,26 +19,7 @@
         "checkMilliseconds": 30000,
         "terminationGraceMilliseconds": 10000,
         "ownerEnvironment": "SEMIO_SCRIPT_PROCESS_OWNER",
-        "ownerCheckMilliseconds": 2000,
-        "quietMilliseconds": 120000,
-        "waitState": {
-          "maximumChildren": 3,
-          "maximumLines": 24,
-          "maximumLineCharacters": 200,
-          "commandTimeoutMilliseconds": 12000,
-          "sampleSeconds": 1,
-          "recordPrefix": "[watchdog] wait-state ",
-          "starved": {
-            "priorityAtMost": 4,
-            "cpuShareBelow": 0.02,
-            "minimumAgeSeconds": 60
-          }
-        },
-        "heartbeatPatterns": [
-          "^\\[watchdog\\] ",
-          "^\\[repo\\] (?:still working after|arbeitet seit) \\d+ s(?:;|$)",
-          "^\\[[^\\]\\r\\n]+\\] (?:still running after|läuft seit) \\d+ s$"
-        ]
+        "ownerCheckMilliseconds": 2000
       }
     },
     "OwnerFacts": {
@@ -65,100 +46,11 @@
         "waiting": { "type": "integer", "minimum": 0, "description": "Outstanding queue or capacity waits of the process; any wait makes it healthy." }
       }
     },
-    "WaitState": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "version",
-        "pid",
-        "platform",
-        "state",
-        "wchan",
-        "syscall",
-        "stack",
-        "sample",
-        "priority",
-        "cpuSeconds",
-        "ageSeconds",
-        "starved"
-      ],
-      "description": "What one silent child waits for, read from the kernel without disturbing it: the process state, the kernel wait channel, the syscall it sits in (Linux /proc/<pid>/syscall) and the kernel stack where readable (/proc/<pid>/stack), or on macOS the top of the user call graph of `sample`. A field the platform or the permissions do not give is null (lines: empty).",
-      "properties": {
-        "version": {
-          "const": 1
-        },
-        "pid": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "platform": {
-          "type": "string",
-          "minLength": 1
-        },
-        "state": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "wchan": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "syscall": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "stack": {
-          "type": "array",
-          "maxItems": 24,
-          "items": {
-            "type": "string",
-            "maxLength": 200
-          }
-        },
-        "sample": {
-          "type": "array",
-          "maxItems": 24,
-          "items": {
-            "type": "string",
-            "maxLength": 200
-          }
-        },
-        "priority": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "description": "The scheduler priority the platform reports (macOS `ps pri`; the background band is 4, ordinary work 31); null where the platform gives none."
-        },
-        "cpuSeconds": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "ageSeconds": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "starved": {
-          "type": "boolean",
-          "description": "True when the process is runnable (state R) at or below `Policy.waitState.starved.priorityAtMost`, older than `minimumAgeSeconds` and has used less than `cpuShareBelow` of its age as CPU time: it waits for the scheduler, not for a lock or an event."
-        }
-      }
-    },
     "Notice": {
       "const": {
         "quiet": {
-          "en": "[watchdog] This process ({owner}) has seen no output for {minutes} min and {children} child process(es) run ({pids}). Nothing is cancelled yet: it stops them and exits after {stallMinutes} min without output once they use no CPU time for {treeMinutes} min; Ctrl-C cancels at any time.",
-          "de": "[watchdog] Dieser Prozess ({owner}) hat seit {minutes} min keine Ausgabe gesehen und {children} Kindprozess(e) laufen ({pids}). Noch wird nichts abgebrochen: er beendet sie und sich selbst nach {stallMinutes} min ohne Ausgabe, sobald sie {treeMinutes} min keine CPU-Zeit verbrauchen; Strg-C bricht jederzeit ab."
+          "en": "This process ({owner}) has produced no progress for {minutes} min; live child process IDs: {children}.",
+          "de": "Dieser Prozess ({owner}) hat seit {minutes} min keinen Fortschritt gemeldet; lebende Kindprozess-IDs: {children}."
         },
         "stalled": {
           "en": "This process ({owner}) made no progress for {minutes} min and has no live child: it exits now so that the leases it holds are released.",
@@ -169,24 +61,20 @@
           "de": "Dieser Prozess ({owner}) hat seit {minutes} min keinen Fortschritt gemacht und seine {children} Kindprozess(e) haben seit {treeMinutes} min keine CPU-Zeit verbraucht: die Kinder werden beendet und dieser Prozess beendet sich jetzt, damit die von ihm gehaltenen Leases freigegeben werden."
         },
         "interrupted": {
-          "en": "{signal} received: the running work is cancelled and its leases are released; this process exits after {seconds} s at the latest.",
-          "de": "{signal} empfangen: die laufende Arbeit wird abgebrochen und ihre Leases werden freigegeben; dieser Prozess endet spätestens nach {seconds} s."
-        },
-        "ownerLost": {
-          "en": "The process that started this one ({owner}) is gone: the running work is cancelled and its leases are released so that nothing keeps running without an owner.",
-          "de": "Der Prozess, der diesen gestartet hat ({owner}), existiert nicht mehr: die laufende Arbeit wird abgebrochen und ihre Leases werden freigegeben, damit nichts ohne Besitzer weiterläuft."
-        },
-        "cancelled": {
-          "en": "Cancelled ({signal}); leases released.",
-          "de": "Abgebrochen ({signal}); Leases freigegeben."
-        },
-        "terminating": {
+      "en": "{signal} received: the running work is cancelled and its leases are released; this process exits after {seconds} s at the latest.",
+      "de": "{signal} empfangen: die laufende Arbeit wird abgebrochen und ihre Leases werden freigegeben; dieser Prozess endet spätestens nach {seconds} s."
+    },
+    "ownerLost": {
+      "en": "The process that started this one ({owner}) is gone: the running work is cancelled and its leases are released so that nothing keeps running without an owner.",
+      "de": "Der Prozess, der diesen gestartet hat ({owner}), existiert nicht mehr: die laufende Arbeit wird abgebrochen und ihre Leases werden freigegeben, damit nichts ohne Besitzer weiterläuft."
+    },
+    "cancelled": {
+      "en": "Cancelled ({signal}); leases released.",
+      "de": "Abgebrochen ({signal}); Leases freigegeben."
+    },
+    "terminating": {
           "en": "{signal} did not end this process within {seconds} s: it exits now.",
           "de": "{signal} hat diesen Prozess nicht innerhalb von {seconds} s beendet: er beendet sich jetzt."
-        },
-        "starved": {
-          "en": "[watchdog] The child process {pid} is runnable but starved by its scheduler priority ({priority}): it used {cpuSeconds} s of CPU in {ageSeconds} s. It waits for CPU time, not for a lock; a process of a build chain must not run in the background class.",
-          "de": "[watchdog] Der Kindprozess {pid} ist lauffähig, wird aber von seiner Scheduler-Priorität ausgehungert ({priority}): er hat in {ageSeconds} s nur {cpuSeconds} s CPU verbraucht. Er wartet auf Rechenzeit, nicht auf eine Sperre; ein Prozess einer Build-Kette darf nicht in der Hintergrundklasse laufen."
         }
       }
     }

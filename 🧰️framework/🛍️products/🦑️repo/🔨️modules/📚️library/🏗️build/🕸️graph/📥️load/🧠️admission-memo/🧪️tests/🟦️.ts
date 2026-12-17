@@ -10,6 +10,7 @@ import{join}from"node:path";
 import ts from"typescript";
 import{Database}from"bun:sqlite";
 import cases from"./🧫️cases.json";
+import lookupCases from"./🔣️lookup.json";
 import{admissionMemoObservationDigestV1,ownersOfAdmissionMemoV1,packAdmissionMemoV1,readAdmissionMemoV1,writeAdmissionMemoV1,type AdmissionMemoV1}from"../🟦️.ts";
 import{observeOwnerWithRetryV1}from"../../🛟️owner-isolation/🟦️.ts";
 import{createPackedRowListBuilderV1,createPackedRowStoreV1}from"../../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
@@ -25,6 +26,20 @@ const pages={admit:()=>undefined,facts:(entry:{facts:unknown})=>entry.facts,rele
 const directory=()=>mkdtempSync(join(tmpdir(),"admission-memo-"));
 const LOAD=fileURLToPath(new URL("../../🟦️.ts",import.meta.url)),tree=ts.createSourceFile("load.ts",readFileSync(process.env.R140_LOAD_SOURCE??LOAD,"utf8"),ts.ScriptTarget.Latest,true);
 const extract=(name:string)=>{const node=tree.statements.find((each):each is ts.FunctionDeclaration=>ts.isFunctionDeclaration(each)&&each.name?.text===name);if(!node)throw Error("Actual function required: "+name);return ts.transpileModule(ts.createPrinter().printNode(ts.EmitHint.Unspecified,node,tree).replace("export ",""),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;};
+
+test("one memo lookup materializes its rows once while retaining each proof branch",async()=>{
+ using db=new Database(":memory:");
+ const oracle=db.query("select case when ?1 or ?2 then 'memo' when ?3='different' then 'checkpoint' else 'discovery' end as outcome, case when ?1 then 0 when ?2 or ?3!='different' then 1 else 2 end as holds");
+ for(const item of lookupCases.cases){
+  const expected=oracle.get(item.trusted?1:0,item.held?1:0,item.checkpoint) as {outcome:string;holds:number};
+  expect(expected).toEqual({outcome:item.outcome,holds:item.holds});
+  let reads=0,holds=0,outcome="";const rows=[row("/memo")],other=[row("/other")];
+  const entry={facts:"memo",get rows(){reads++;return [...rows];}},memo=new Map([["key",entry]]);
+  const ask=Function("ownerFactsMemoV1","GRAPH_LIMITS_V1","observeOwnerWithRetryV1","ownerFactsPagesV1",extract("sameObservationRowsV1")+extract("rememberOwnerFactsV1")+extract("forgetOwnerFactV1")+extract("observeOwnerFactsMemoizedV1")+";return observeOwnerFactsMemoizedV1;")(memo,{ownerFactsMemoEntries:100},observeOwnerWithRetryV1,pages) as (input:unknown)=>Promise<unknown>;
+  const result=await ask({key:"key",trust:{has:()=>item.trusted,add:()=>undefined},hold:async(value:readonly unknown[])=>{holds++;return value[0]===other[0]||item.held;},recover:async()=>item.checkpoint==="none"?undefined:{facts:"checkpoint",rows:item.checkpoint==="same"?[...rows]:other},observation:{retainObservedRowsV1:()=>undefined,captureObservedSourceInputsV1:async(observe:()=>Promise<unknown>)=>({value:await observe(),observations:[]})},observe:async()=>"discovery",outcome:(kind:string)=>{outcome=kind;}});
+  expect(reads,item.name).toBe(1);expect(holds,item.name).toBe(expected.holds);expect(outcome,item.name).toBe(expected.outcome);expect(result,item.name).toBe(expected.outcome);
+ }
+});
 
 test("a written memo is served for its format and scope and its observations are the caller's to hold",async()=>{
  const root=directory();try{

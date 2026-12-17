@@ -16,6 +16,64 @@ const storageSourceV1=():string=>readFileSync(new URL("../../🟦️.ts",import.
 import {javascriptInstallSchemaV1 as schema} from"../../🧱️schemas/🟦️.ts";
 import bindingsSchema from"../../🧬️schema/📥️bindings.json"with{type:"json"};
 import corpus from"./🔣️.json"with{type:"json"};
+import captureBindingCases from "./capture-bindings.json" with {type:"json"};
+
+test("portable capture observes and rechecks only declared bindings under the shared owner",async()=>{
+ using db=new Database(":memory:");
+ const oracle=db.query<{omitted:number;accepted:number},[number,number,number]>("SELECT ?1 AND ?2 AS omitted, ?3 AS accepted");
+ const workspace=resolve("fixture-workspace"),storeRoot=resolve("fixture-store"),source=join(workspace,"node_modules");
+ const protocol=schema.$defs.ProducerStageProtocol.const,prefix="a".repeat(protocol.generationPrefixUnits),generationRoot=join(storeRoot,schema.$defs.ManagerProtocol.const.generationDirectory,prefix),target=join(generationRoot,"node_modules"),control={signal:new AbortController().signal};
+ for(const row of captureBindingCases){
+  const expected=oracle.get(Number(row.target==="managed"),Number(row.declared),Number(row.stable))!;
+  expect([Boolean(expected.omitted),Boolean(expected.accepted)],row.name).toEqual([row.omitted,row.accepted]);
+  let observed=0,held=false;
+  const ports={
+   requireIssuedResourceControlInvocationV1:()=>{},repositoryLeaseDirectoryV1:()=>"leases",
+   withResourceLeases:async(options:{resources:unknown},run:()=>Promise<unknown>)=>{expect(options.resources).toEqual([{resource:"javascript-dependency-bindings:"+workspace,mode:"shared"}]);held=true;try{return await run();}finally{held=false;}},
+   withRepositoryCacheStoreV1:async(...args:unknown[])=>{expect(args[1]).toBe("dependencies");return (args[4] as (store:unknown,control:unknown)=>Promise<unknown>)({},control);},
+   javascriptDependencyReadContextV1:async()=>({root:storeRoot,recheck:async()=>{expect(held).toBe(true);}}),
+   withCurrentBunWorkspaceOwnershipV1:async(...args:unknown[])=>(args[3] as (custody:unknown)=>Promise<unknown>)({scopes:[],recheck:async()=>{expect(held).toBe(true);}}),
+   readJavascriptDependencyProbeEndpointsV1:async()=>({rows:[{kind:"link",sourceDirectory:source,target:row.target==="managed"?target:resolve("authored-target") }]}),
+   checkJavascriptDependencyReadContextV1:()=>{expect(held).toBe(true);},
+   readJavascriptDependencyBindingReceiptReadV1:async(_context:unknown,path:string)=>{expect(path).toBe(join(generationRoot,"bindings.json"));return {value:{bindings:row.declared?[{sourceDirectory:source,targetDirectory:target}]:[]}};},
+   readJavascriptDependencySelectedReadyOwnerV1:()=>({generation:"a".repeat(64)}),
+   readJavascriptDependencySourceOwnerReadyV1:(value:unknown)=>({value}),resolveDependencyBindingsV1:(bindings:unknown)=>bindings,
+   observeJavascriptDependencyBindingsReadV1:()=>row.stable?"same":String(++observed),concurrentEditV1:()=>Error("binding changed"),installSchema:schema,
+  };
+  const {withJavascriptDependencyCaptureBindingsV1:run}=await loadProductFunctionsV1(new URL("../../🟦️.ts",import.meta.url),["withJavascriptDependencyCaptureBindingsV1"],ports);
+  const result=run(workspace,{},control,async(bindings:ReadonlyMap<string,string>)=>{
+   expect(held).toBe(true);expect(bindings.get(source)).toBe(row.omitted?target:undefined);return "captured";
+  });
+  if(row.accepted)expect(await result).toBe("captured");else await expect(result).rejects.toThrow("binding changed");
+  expect(held).toBe(false);
+ }
+});
+
+test("binding endpoint observation scans each completed leaf only once more before returning",async()=>{
+ const workspace=resolve("fixture-workspace"),packages=Array.from({length:128},(_,index)=>"packages/p"+index);
+ const footprints=new Map<string,number>(),control={signal:new AbortController().signal,publish:async()=>{},yieldContinuation:async()=>{}};
+ let rechecks=0,change=false;
+ const owner={scopes:[{manifest:"package.json",packages}]};
+ const {readJavascriptDependencyProbeEndpointsV1:read}=await loadProductFunctionsV1(new URL("../../🟦️.ts",import.meta.url),["readJavascriptDependencyProbeEndpointsV1"],{
+  checkJavascriptDependencyReadContextV1:()=>{},javascriptDependencySourceOwnerEndpointsV1:()=>owner,
+  validateJsonSchemaSubset:()=>[],requireMaterializedPathV1:(path:string)=>path,
+  javascriptDependencyPackagePathsV1:(scope:string,members:readonly string[])=>[scope,...members],
+  javascriptDependencyStampV1:(row:{ino:bigint})=>String(row.ino),installSchema:schema,projectionPolicy:schema.$defs.ProjectionPolicy.const,
+  lstatSync:(path:string)=>{
+   const count=(footprints.get(path)??0)+1;footprints.set(path,count);
+   const leaf=path.endsWith("node_modules"),ino=change&&rechecks===2&&leaf?2n:1n;
+   return {ino,dev:1n,mode:0o755n,isDirectory:()=>true,isSymbolicLink:()=>false,isFile:()=>false};
+  },
+ });
+ const recheck=async()=>{rechecks++;};
+ const result=await read(workspace,{recheck},control,owner);
+ using db=new Database(":memory:");
+ const oracle=db.query<{reads:number;leaves:number},[number]>("SELECT 2 AS reads, ?1+1 AS leaves").get(packages.length)!;
+ expect(result.rows).toHaveLength(oracle.leaves);
+ expect([...footprints].filter(([path])=>path.endsWith("node_modules")).every(([,reads])=>reads===oracle.reads)).toBe(true);
+ change=true;rechecks=0;
+ await expect(read(workspace,{recheck},control,owner)).rejects.toThrow("Source binding changed");
+});
 test("dependency reader exact ready receipt follows neutral DATA with independent Ajv and SQLite",()=>{
  const validate=new Ajv({strict:true}).addSchema(schema,"install.json").compile(bindingsSchema),expected=corpus.expected,read=(storage as unknown as Record<string,unknown>).requireJavascriptDependencySourceOwnerReadyV1;
  expect(typeof read).toBe("function");const verify=read as(value:unknown,expected:unknown)=>void;

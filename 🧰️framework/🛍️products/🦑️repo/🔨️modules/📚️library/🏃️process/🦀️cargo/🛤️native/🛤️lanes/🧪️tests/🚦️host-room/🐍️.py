@@ -30,10 +30,13 @@ def room(case):
     reclaim = sum(lane.get("bytes") or 0 for lane in idle)
     running = [lane for lane in lanes if lane.get("flavour") == need["flavour"]]
     growth = sum(owed(need["wantedBytes"], lane.get("bytes"), lane.get("writtenBytes")) for lane in running)
-    free = need.get("hostFreeBytes")
-    if free is None and need.get("volume"):
-        free = need["volume"][1]
-    result = verdict(need["wantedBytes"], kept, reclaim, need["capacityBytes"], free, growth + need.get("floorBytes", 0))
+    host = need.get("hostFreeBytes")
+    floor = need.get("floorBytes", 0)
+    volume = need["volume"][1] if need.get("volume") else None
+    constraints = [(host, floor), (volume, floor if host is None else 0)]
+    known = [(free, reserve) for free, reserve in constraints if free is not None]
+    free, reserve = min(known, key=lambda pair: pair[0]-pair[1]) if known else (None, floor)
+    result = verdict(need["wantedBytes"], kept, reclaim, need["capacityBytes"], free, growth + reserve)
     facts = {"wantedBytes": need["wantedBytes"], "keptBytes": kept, "capacityBytes": need["capacityBytes"], "freeBytes": free, "reclaimableBytes": reclaim, "growthBytes": growth}
     return {"victims": [], "shortage": facts if result == "refuse" else None, "waiting": facts if result == "wait" else None, "cannotHold": None}
 
@@ -69,10 +72,13 @@ def need(wanted, free=None, floor=0, volume=None):
 BOUNDS = {"maximumLanes": 64, "maximumLiveLanes": 64, "quotaBytes": 1 << 50}
 SIXTEEN = lambda written: [lane("r%02d" % index, written=written) for index in range(16)]
 CASES = [
-    {"name": "the 21:47 incident: sixteen running lanes owe their whole estimate, the image has 44.8 GiB free and the disk 124 GiB: the room is the disk above the floor, the lane is placed", "lanes": SIXTEEN(None), "need": need(3 * GIB, free=124 * GIB, floor=15 * GIB, volume=[72 * GIB, int(44.8 * GIB)])},
-    {"name": "the same lanes judged by the free bytes of the image alone are not placed (the former rule)", "lanes": SIXTEEN(None), "need": need(3 * GIB, floor=0, volume=[72 * GIB, int(44.8 * GIB)])},
-    {"name": "replay of g1-server 21:47 with the measured numbers: 17 running lanes, 2.8 GB wanted, 44.8 GB free in the image, 114.8 GB free on the disk above its 16.1 GB floor: the waiting build is placed", "lanes": [lane("r%02d" % index) for index in range(17)], "need": need(2800000000, free=114770323702, floor=16106127360, volume=[77308362752, 44768464896])},
-    {"name": "the same 17 lanes by the free bytes of the image alone are not placed (the 30 minute wait)", "lanes": [lane("r%02d" % index) for index in range(17)], "need": need(2800000000, floor=2147483648, volume=[77308362752, 44768464896])},
+    {"name": "roomy host cannot admit one byte beyond the backing volume", "lanes": [], "need": need(3 * GIB, free=124 * GIB, floor=15 * GIB, volume=[72 * GIB, 3 * GIB - 1])},
+    {"name": "separate backing volume can exactly fit the new lane without reserving the host floor twice", "lanes": [], "need": need(3 * GIB, free=124 * GIB, floor=15 * GIB, volume=[72 * GIB, 3 * GIB])},
+    {"name": "roomy backing volume cannot release the independent host recovery floor", "lanes": [], "need": need(3 * GIB, free=18 * GIB - 1, floor=15 * GIB, volume=[72 * GIB, 40 * GIB])},
+    {"name": "the 21:47 incident: sixteen running lanes owe their whole estimate, the image has 44.8 GiB free and the disk 124 GiB: the backing volume still limits admission", "lanes": SIXTEEN(None), "need": need(3 * GIB, free=124 * GIB, floor=15 * GIB, volume=[72 * GIB, int(44.8 * GIB)])},
+    {"name": "the same lanes with only the backing volume observation are not placed", "lanes": SIXTEEN(None), "need": need(3 * GIB, floor=0, volume=[72 * GIB, int(44.8 * GIB)])},
+    {"name": "replay of g1-server 21:47 with the measured numbers: 17 running lanes, 2.8 GB wanted, 44.8 GB free in the image, 114.8 GB free on the disk above its 16.1 GB floor: the backing volume cannot cover all outstanding growth", "lanes": [lane("r%02d" % index) for index in range(17)], "need": need(2800000000, free=114770323702, floor=16106127360, volume=[77308362752, 44768464896])},
+    {"name": "the same 17 lanes with no host observation keep the local fallback floor", "lanes": [lane("r%02d" % index) for index in range(17)], "need": need(2800000000, floor=2147483648, volume=[77308362752, 44768464896])},
     {"name": "what running lanes already wrote is credited: 16 lanes at 1 GiB of 3 GiB owe 32 GiB, not 48 GiB", "lanes": SIXTEEN(1 * GIB), "need": need(3 * GIB, free=52 * GIB, floor=15 * GIB)},
     {"name": "the same room without the credit does not place the lane", "lanes": SIXTEEN(None), "need": need(3 * GIB, free=52 * GIB, floor=15 * GIB)},
     {"name": "a lane that wrote more than the estimate owes nothing and never a negative amount", "lanes": [lane("a", written=5 * GIB), lane("b", written=7 * GIB)], "need": need(3 * GIB, free=3 * GIB + 20 * GIB, floor=20 * GIB)},

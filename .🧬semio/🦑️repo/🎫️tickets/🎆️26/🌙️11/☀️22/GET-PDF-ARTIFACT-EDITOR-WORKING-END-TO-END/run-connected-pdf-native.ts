@@ -7,9 +7,14 @@ import { hubProbeSignIn } from "@semio-tech/framework-os/modules/directory/testk
 import { hubSeedTrustedCatalog } from "../../../../../../../🌎️hub/🤝️integration-harness/🟦️.ts";
 import { LOCAL_READINESS_STALL_BOUND_MS, TRUSTED_CATALOG_READINESS_STALL_BOUND_MS } from "../../../../../../../🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts";
 import { advanceLocalHubReadinessProgressV1, type LocalHubReadinessProgressV1 } from "../../../../../../../🌎️hub/🚀️local-bootstrap/🎛️host/🟦️.ts";
+import { receiveScriptProcessInvocation, scriptInvocationEnvironment } from "@semio-tech/process/routing";
+import { readNativeCallerAuthorityV1 } from "@semio-tech/repo-lib/artifacts";
+import { pdfTicketOutputV1 } from "./connected-output.ts";
 
 /** 🏠️ Runs the genuine Hub and PDF connected probe with private test data and credentials. */
-const dir = join(import.meta.dir, "🗑️generated");
+await receiveScriptProcessInvocation(process.env, async invocation => {
+const dir = await pdfTicketOutputV1(invocation, import.meta.dir);
+const { repositoryRoot, codeRoot } = readNativeCallerAuthorityV1(invocation.capabilities);
 const authOnly = process.argv[2] === "--auth-only";
 if (process.argv.length > 3 || (process.argv[2] && !authOnly)) throw new Error("Expected no argument or --auth-only");
 if (!authOnly && !process.env.SEMIO_OS_MCP_BIN) throw new Error("The connected PDF journey requires the owned published MCP executable");
@@ -93,7 +98,7 @@ try {
   console.log(`Connected PDF Hub authentication: ${authentication}`);
   if (!authOnly) {
     const ready = join(root, "browser-url");
-    const runtimeBase = machinePathV1(process.cwd(), ".cache/b/p/m");
+    const runtimeBase = machinePathV1(repositoryRoot, ".cache/b/p/m");
     await mkdir(runtimeBase, { recursive: true });
     browserRuntimeRoot = await mkdtemp(join(runtimeBase, "p-"));
     const runtime = connectedRuntimePaths(browserRuntimeRoot);
@@ -104,7 +109,7 @@ try {
       S_AGENT_BRIDGE_DIR: runtime.bridge,
     };
     browserHost = Bun.spawn([process.execPath, join(import.meta.dir, "serve-pdf-native.ts")], {
-      cwd: process.cwd(), stdin: "ignore", stdout: Bun.file(join(root, "vite.log")), stderr: Bun.file(join(root, "vite.log.err")),
+      cwd: codeRoot, stdin: "ignore", stdout: Bun.file(join(root, "vite.log")), stderr: Bun.file(join(root, "vite.log.err")),
       env: { ...connectedEnv, S_OS_PORT: "0", PDF_HOST_READY: ready, S_DATA_DIR: runtime.data, SEMIO_VITE_CACHE_DIRECTORY: runtime.vite },
     });
     let address = "";
@@ -114,9 +119,9 @@ try {
     }
     if (!address) throw new Error(`The connected browser host did not report a loopback address. See ${join(root, "vite.log.err")}`);
     const output = join(basename(root), "evidence");
-    browser = Bun.spawn(["repo", "capacity", "run", "--memory=3072", "--", process.execPath, join(import.meta.dir, "probe-connected-pdf-peers.ts")], {
-      cwd: process.cwd(), stdin: "ignore", stdout: "inherit", stderr: "inherit",
-      env: {
+    browser = Bun.spawn(["repo", "capacity", "run", "--class=interactive", "--memory=3072", "--", process.execPath, "--cwd", codeRoot, join(import.meta.dir, "probe-connected-pdf-peers.ts")], {
+      cwd: repositoryRoot, stdin: "ignore", stdout: "inherit", stderr: "inherit",
+      env: scriptInvocationEnvironment(invocation, {
         ...connectedEnv,
         PDF_PANE_URL: address,
         PDF_JOURNEY_OUT: output,
@@ -124,7 +129,7 @@ try {
           [`SEMIO_TWO_HUMAN_USER${index + 1}_EMAIL`, account.email],
           [`SEMIO_TWO_HUMAN_USER${index + 1}_PASSWORD`, account.password],
         ])),
-      },
+      }),
     });
     if (await browser.exited !== 0) throw new Error("The authenticated PDF browser journey failed");
     console.log(`Connected PDF report: ${join(dir, output, "connected-pdf-peers.json")}`);
@@ -135,3 +140,4 @@ try {
   await Promise.all(children.map(child => child.exited));
   if (browserRuntimeRoot) await rm(browserRuntimeRoot, { recursive: true, force: true });
 }
+});

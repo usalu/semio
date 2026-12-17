@@ -10,6 +10,10 @@ static DIRECTORY: LazyLock<Json> = LazyLock::new(|| {
     Json::parse(include_str!("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🧬️schema/🔣️.json"))
         .expect("authored directory storage schema")
 });
+static BACKENDS: LazyLock<Json> = LazyLock::new(|| {
+    Json::parse(include_str!("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json"))
+        .expect("authored storage backends")
+});
 
 fn protocol() -> &'static Json { DIRECTORY.g("definitions").g("Protocol").g("const") }
 
@@ -37,7 +41,10 @@ fn published_backing_missing(directory: &Path) -> bool {
 
 /// ⛔️ Detects a published store whose backing is absent and whose owner is not publishing a replacement.
 pub(super) fn blocks_opening(directory: &Path) -> bool {
-    published_backing_missing(directory) && publication(directory).is_none()
+    let mounted = BACKENDS.g("definitions").g("Protocol").g("const").g("backends").as_array().iter()
+        .find(|row| row.g("id").s() == "mounted-image")
+        .is_some_and(|row| entry(&directory.join(row.g("backingFilename").s())).is_some_and(|facts| facts.is_file()));
+    published_backing_missing(directory) && !mounted && publication(directory).is_none()
 }
 
 /// 🧾️ Reports the closed directory partition record and age of any pending publication.

@@ -88,6 +88,7 @@ impl Controls for Dashboard {
     }
 
     fn on_key(&mut self, tui: &mut Tui, key: &KeyEvent) -> Flow {
+        self.expire_prefix(std::time::Instant::now());
         if !tui.overlays().is_empty() {
             let signals = tui.dispatch(&Event::Key(*key));
             self.on_signals(tui, signals);
@@ -236,6 +237,7 @@ impl Controls for Dashboard {
         let signals = tui.dispatch(event);
         let target = tui.scene.hit(mouse.pos).and_then(|node| self.window_of(tui, node));
         if let (MouseKind::Down(_), Some(index)) = (mouse.kind, target) {
+            self.restore_focus = false;
             if index != before || tui.focus().is_none() { tui.set_focus(Some(self.windows[index].focus())); self.input_mode = self.windows[index].is_output(); }
         }
         if let Some(index) = target {
@@ -501,7 +503,7 @@ impl Controls for Dashboard {
             if !window.is_output() { continue; }
             if let Some(WidgetState::Terminal(terminal)) = tui.scene.node_mut(window.list).widget() { terminal.set_passthrough(input && index == focused); }
         }
-        for message in self.sync_sizes(tui) { let _ = self.send(&message); }
+        self.sync_sizes(tui);
         self.sync_fleet(tui);
         self.sync_plane();
         self.refresh_panes(tui);

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fleet machine resource observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "observedAtMs", "partial", "machines"],
+  "properties": {
+    "version": { "const": 1 },
+    "observedAtMs": { "type": "integer", "minimum": 1 },
+    "partial": { "type": "boolean" },
+    "machines": { "type": "object", "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" }, "additionalProperties": { "$ref": "#/$defs/machine" } }
+  },
+  "$defs": {
+    "machine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["atMs", "fresh", "cpu", "memory", "disk"],
+      "properties": {
+        "atMs": { "type": ["integer", "null"], "minimum": 1 },
+        "fresh": { "type": "boolean" },
+        "cpu": { "$ref": "#/$defs/cpu" },
+        "memory": { "$ref": "#/$defs/memory" },
+        "disk": { "$ref": "#/$defs/disk" }
+      }
+    },
+    "cpu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["busy", "load", "cores"],
+      "properties": {
+        "busy": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "load": { "type": ["number", "null"], "minimum": 0 },
+        "cores": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["totalBytes", "availableBytes", "usedBytes", "compressedBytes", "swapUsedBytes", "pressure"],
+      "properties": {
+        "totalBytes": { "$ref": "#/$defs/bytes" },
+        "availableBytes": { "$ref": "#/$defs/bytes" },
+        "usedBytes": { "$ref": "#/$defs/bytes" },
+        "compressedBytes": { "$ref": "#/$defs/bytes" },
+        "swapUsedBytes": { "$ref": "#/$defs/bytes" },
+        "pressure": { "type": ["string", "number", "null"] }
+      }
+    },
+    "disk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["freeBytes", "totalBytes"],
+      "properties": { "freeBytes": { "$ref": "#/$defs/bytes" }, "totalBytes": { "$ref": "#/$defs/bytes" } }
+    },
+    "bytes": { "type": ["integer", "null"], "minimum": 0 }
+  }
+}

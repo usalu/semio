@@ -11,7 +11,7 @@ use dashboard_preferences::Change;
 use super::windows::{Body, Dashboard, Kind, LinkState, Place};
 use dashboard_inventory::Update;
 use dashboard_wire::client::{Connection, Message};
-use dashboard_wire::ipc::{task_language, ClientMsg, ServerMsg, SessionCommand, SessionInfo, SessionStatus, SpawnGroup};
+use dashboard_wire::ipc::{task_language, ClientMsg, ServerMsg, SessionCommand, SessionInfo, SessionStatus, SpawnGroup, TaskAction, TaskActionOutcome};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::time::{Duration, Instant};
 use semio_ui_tui_engine::Tui;
@@ -37,6 +37,7 @@ impl Sessions {
     pub fn revision(&self) -> u64 { self.revision }
 
     pub fn insert(&mut self, id: String, session: SessionInfo) {
+        if self.rows.get(&id) == Some(&session) { return; }
         self.rows.insert(id, session);
         self.revision = self.revision.wrapping_add(1);
     }
@@ -86,11 +87,13 @@ pub struct Link {
     pub launch_epoch: Option<String>,
     launch_sequence: u64,
     pub stops: BTreeMap<String, StopIntent>,
+    task_actions: BTreeMap<String, (String, Operation)>,
     pub restoring: bool,
     pub receiving_sessions: bool,
     pub archive_restore: bool,
     pub archive_request: bool,
     pub replaying: BTreeSet<String>,
+    replay_observed: BTreeSet<String>,
     pub enabled: bool,
     pub outbox: Vec<ClientMsg>,
     backoff: Duration,
@@ -101,7 +104,7 @@ pub struct Link {
 }
 
 impl Default for Link {
-    fn default() -> Self { Self { connection: None, connecting: None, next_reconnect: Instant::now(), pending: VecDeque::new(), sent_starts: BTreeMap::new(), launch_epoch: None, launch_sequence: 0, stops: BTreeMap::new(), restoring: true, receiving_sessions: false, archive_restore: false, archive_request: false, replaying: BTreeSet::new(), enabled: true, outbox: Vec::new(), backoff: RECONNECT_FIRST, #[cfg(feature = "testkit")] online_for_test: false, #[cfg(feature = "testkit")] fail_sends: false } }
+    fn default() -> Self { Self { connection: None, connecting: None, next_reconnect: Instant::now(), pending: VecDeque::new(), sent_starts: BTreeMap::new(), launch_epoch: None, launch_sequence: 0, stops: BTreeMap::new(), task_actions: BTreeMap::new(), restoring: true, receiving_sessions: false, archive_restore: false, archive_request: false, replaying: BTreeSet::new(), replay_observed: BTreeSet::new(), enabled: true, outbox: Vec::new(), backoff: RECONNECT_FIRST, #[cfg(feature = "testkit")] online_for_test: false, #[cfg(feature = "testkit")] fail_sends: false } }
 }
 
 impl Link {
@@ -203,7 +206,6 @@ impl Dashboard {
         let rect = tui.scene.rect(self.windows[index].root);
         let size = if rect.width > 1 && rect.height > 1 { Size { width: rect.width, height: rect.height } } else { Size { width: 80, height: 24 } };
         for member in group.requires.iter_mut().chain(group.members.iter_mut()) { (member.command.cols, member.command.rows) = (size.width, size.height); }
-        group.requires.retain(|member| !self.sessions.values().any(|session| session.status.live() && session.command.command_id == member.command.command_id));
         if self.link.pending.len() + self.link.sent_starts.len() >= PENDING_LIMIT { return Err(self.text().start_pending_full.as_str().to_string()); }
         let primary_id = group.members[0].session_id.clone();
         let info = SessionInfo { session_id: primary_id.clone(), command: group.members[0].command.clone(), status: SessionStatus::Pending, pid: None, code: None, ..Default::default() };
@@ -388,7 +390,13 @@ impl Dashboard {
 
     /// 👁️ Shows a task's window again and brings it forward.
     pub fn reveal_session(&mut self, tui: &mut Tui, session_id: &str) {
+        let open = self.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == session_id));
+        if let Some(index) = open.filter(|_| self.link.replay_observed.contains(session_id)) {
+            self.focus_window(tui, index);
+            return;
+        }
         self.hidden.remove(session_id);
+        self.link.replay_observed.remove(session_id);
         if let Some(info) = self.sessions.get(session_id).cloned() { self.update_session(tui, info); }
         if let Some(index) = self.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == session_id)) {
             self.focus_window(tui, index);
@@ -400,9 +408,13 @@ impl Dashboard {
 
     /// 🪟️ Projects one session change onto its window, creating the window for a task seen first.
     pub fn update_session(&mut self, tui: &mut Tui, info: SessionInfo) {
-        if !info.status.live() { self.plane.invalidate(); }
-        if self.project_session(tui, info) { self.remount(tui); }
-        self.refresh_panes(tui);
+        let revision = self.sessions.revision();
+        let terminal = !info.status.live();
+        let projected = self.project_session(tui, info);
+        let changed = self.sessions.revision() != revision;
+        if changed && terminal { self.plane.invalidate(); }
+        if projected { self.remount(tui); }
+        if changed || projected { self.refresh_panes(tui); }
     }
 
     pub fn project_session(&mut self, tui: &mut Tui, info: SessionInfo) -> bool {
@@ -418,7 +430,9 @@ impl Dashboard {
                 index
             }
         };
-        if let Body::Output { session, .. } = &mut self.windows[index].body { *session = Some(Box::new(info)); }
+        let Body::Output { session, .. } = &mut self.windows[index].body else { return false; };
+        if session.as_deref() == Some(&info) { return false; }
+        *session = Some(Box::new(info));
         true
     }
 
@@ -487,7 +501,7 @@ impl Dashboard {
         match message {
             Message::Control(ServerMsg::LaunchEpoch { epoch }) => { self.link.launch_epoch = Some(epoch); }
             Message::Control(ServerMsg::Sessions { sessions, more }) => {
-                let changed = !sessions.is_empty();
+                let revision = self.sessions.revision();
                 let settled = self.link.receiving_sessions && !more;
                 self.link.receiving_sessions = more;
                 let mut projected = false;
@@ -501,15 +515,31 @@ impl Dashboard {
                     }
                 }
                 if projected { self.remount(tui); }
-                if changed || settled { self.refresh_panes(tui); }
+                if self.sessions.revision() != revision || projected || settled { self.refresh_panes(tui); }
                 if !more && self.restore_focus {
                     self.focus_newest_session(tui);
                 }
             }
             Message::Control(ServerMsg::ReplayStart { session_id, truncated }) => {
-                if let Some(index) = self.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == session_id)) { self.reset_terminal(tui, index); }
+                if let Some(index) = self.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == session_id)) {
+                    self.reset_terminal(tui, index);
+                    self.link.replay_observed.insert(session_id.clone());
+                }
                 self.link.replaying.insert(session_id);
                 if truncated { self.notice = Some(self.text().replay_truncated.as_str().into()); }
+            }
+            Message::Control(ServerMsg::TaskActionResult { request_id, session_id, outcome }) => {
+                if let Some(operation) = self.link.task_actions.get(&request_id)
+                    .filter(|(requested, _)| requested == &session_id).map(|(_, operation)| *operation) {
+                    self.link.task_actions.remove(&request_id);
+                    if let TaskActionOutcome::Refused { code, message } = outcome {
+                        let text = self.text();
+                        let detail = if code == dashboard_wire::ipc::ErrorCode::StaleTask {
+                            text.task_action_expired.as_str().into()
+                        } else { text.error(Some(code), &message) };
+                        self.record_failure(Failure::text(operation, detail));
+                    }
+                }
             }
             Message::Control(ServerMsg::SessionChanged { session }) => {
                 self.observe_start(&session);
@@ -524,7 +554,9 @@ impl Dashboard {
             Message::Control(ServerMsg::Fleet { snapshot }) => self.apply_fleet(tui, *snapshot),
             Message::Control(ServerMsg::FleetStatus { status }) => self.apply_fleet_status(tui, *status),
             Message::Control(ServerMsg::SessionRemoved { session_id }) => {
+                self.hidden.remove(&session_id);
                 self.link.replaying.remove(&session_id);
+                self.link.replay_observed.remove(&session_id);
                 self.link.sent_starts.remove(&session_id);
                 if self.link.stops.remove(&session_id).is_some() { self.notice = Some(self.text().stop_expired.as_str().into()); }
                 self.sessions.remove(&session_id);
@@ -738,8 +770,24 @@ impl Dashboard {
                 }
             }
         }
-        let message = match action { "restart-task" => ClientMsg::Restart { session_id }, "stop-task" => ClientMsg::Stop { session_id }, _ => ClientMsg::Kill { session_id } };
-        if let Err(error) = self.send(&message) { self.record_io(match action{"restart-task"=>Operation::Restart,"stop-task"=>Operation::Stop,_=>Operation::Kill},error); }
+        let (kind, operation) = match action {
+            "restart-task" => (TaskAction::Restart, Operation::Restart),
+            "stop-task" => (TaskAction::Stop, Operation::Stop),
+            _ => (TaskAction::Kill, Operation::Kill),
+        };
+        let Some(session) = self.sessions.get(&session_id) else { return };
+        if self.link.task_actions.len() >= PENDING_LIMIT {
+            self.notice = Some(self.text().task_action_queue_full.as_str().into());
+            return;
+        }
+        let sent = session.task_action(kind).and_then(|message| {
+            self.send(&message)?;
+            if let ClientMsg::TaskAction { request_id, .. } = message {
+                self.link.task_actions.insert(request_id, (session_id, operation));
+            }
+            Ok(())
+        });
+        if let Err(error) = sent { self.record_io(operation, error); }
     }
 
     fn flush_launch_stops(&mut self) -> bool {
@@ -802,12 +850,14 @@ impl Dashboard {
         self.link.receiving_sessions = false;
         for window in &mut self.windows { window.pane.follow_session_end = false; }
         self.link.launch_epoch = None;
+        self.link.task_actions.clear();
         self.link.archive_request |= std::mem::take(&mut self.link.archive_restore);
         for intent in self.link.stops.values_mut() { intent.confirmed = false; intent.sent = false; }
         for start in self.link.sent_starts.values_mut() {
             if matches!(start.state, LaunchState::StopObserved | LaunchState::StopSent) { start.state = LaunchState::StopPending; }
         }
         self.link.replaying.clear();
+        self.link.replay_observed.clear();
         self.fleet.clear();
         self.agent_jobs_current = false;
     }

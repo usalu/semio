@@ -21,8 +21,9 @@ fn registry_bound_test_file_handoff_preserves_only_its_frontend() {
         for key in ["SEMIO_TEST_FILE_CARGO_EXECUTOR","SEMIO_TEST_FILE_CARGO_VERDICT_EXECUTOR"]{command.env(key,"inherited");}
         authority.apply(&mut command);
         assert_eq!(command.get_args().collect::<Vec<_>>(),[registry.handoff(root).unwrap().as_os_str()]);
-        for variable in ["SEMIO_TOOL_REPO","SEMIO_TEST_FILE_CARGO_EXECUTOR","SEMIO_TEST_FILE_CARGO_VERDICT_EXECUTOR"]{
-            let expected=if row["provider"]==true{Some(Some(executable.as_os_str()))}else{(variable!="SEMIO_TOOL_REPO").then_some(None)};
+        for variable in ["SEMIO_TOOL_REPO","SEMIO_FLEET_NATIVE_READER","SEMIO_TEST_FILE_CARGO_EXECUTOR","SEMIO_TEST_FILE_CARGO_VERDICT_EXECUTOR"]{
+            let selected=row["provider"]==true && variable!="SEMIO_FLEET_NATIVE_READER" || row["fleetReader"]==true && matches!(variable,"SEMIO_TOOL_REPO"|"SEMIO_FLEET_NATIVE_READER");
+            let expected=if selected{Some(Some(executable.as_os_str()))}else{(variable!="SEMIO_TOOL_REPO"&&variable!="SEMIO_FLEET_NATIVE_READER").then_some(None)};
             let actual=command.get_envs().find(|(key,_)|*key==variable).map(|(_,value)|value);
             assert_eq!(actual,expected,"{}: {variable}",row["name"]);
         }

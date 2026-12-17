@@ -1,0 +1,5 @@
+# WFC 44b capacity admission
+
+The retained capacity snapshot identifies the WFC 2,560 MB command waiter as memory-bound; the log's later calculation reports zero MB admitted ahead and 1,071 MB spare: 7,259 MB available less 1,034 MB compression/swap charge, 3,276 MB floor, 516 MB unrealized reservation and 1,362 MB managed-budget unavailable. This is a point-in-time accounting result; raw physical availability is not the scheduler's spendable budget. Earlier authenticated admission of a prior attempt does not authorize the retry, whose lockfile failure ended that attempt.
+
+The snapshot reports no idle grants and no detected deadlock. A 2,048 MB MCP staging grant is shown as running under an existing launcher; foreign/unversioned grants are conservatively counted while their reported owners live. Neither the snapshot nor this audit establishes that any of those belong to this ticket or are safe to retire. The queue's projected release time is an estimate, not proof of process completion. Wait for normal admission and re-read capacity status when useful; no grant, process or external installer was changed.

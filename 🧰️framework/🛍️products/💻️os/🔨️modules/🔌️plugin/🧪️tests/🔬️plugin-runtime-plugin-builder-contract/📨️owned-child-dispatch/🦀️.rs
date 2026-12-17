@@ -57,7 +57,7 @@ use semio_plugin_testing_laws::artifact_app_laws::OriginalFixtureScope;
 
 async fn mount_owned_emit(app: &mut VcsArtifactApp<TestApp, TestMembers>, verb: &str, emit: Emit<TestMutation, TestConfigMutation>, receipt: &mut Option<semio_framework::kernel::InvocationResult>, scope: &mut OriginalFixtureScope) -> Result<(), semio_framework_job::OriginalTurnFailure> {
     artifact_app_laws::ensure_fixture_cancellation_issuer(app, scope.cx())?;
-    let mut input = Some(OriginalEmissionInput::<TestApp> { verb: verb.into(), meta: meta(), emit });
+    let mut input = Some(OriginalEmissionInput::<TestApp> { verb: verb.into(), meta: meta(), emit, retain_composed_result: false });
     semio_framework_job::testkit::issue_initiating_event(scope.cx(), semio_plugin_testing_caller::OriginalFixtureCaller::event_stock())?;
     for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
         let cx = scope.cx();

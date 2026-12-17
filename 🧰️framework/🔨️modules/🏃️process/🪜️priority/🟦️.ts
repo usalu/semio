@@ -31,7 +31,7 @@ export function realBuildPriorityPortsV1(pid:number):BuildPriorityPortsV1{
  return {platform:process.platform,pid,set:value=>{setPriority(pid,value);},run:(command,args)=>{try{return spawnSync(command,[...args],{stdio:"ignore",windowsHide:true}).status;}catch{return null;}}};
 }
 
-/** 🪜️ Puts one build process into its class: the nice value everywhere (libuv maps it to the priority class on Windows), Background quality of service through `taskpolicy -b` on macOS and the idle input/output class through `ionice` on Linux. A call that fails is reported and never stops the child or the remaining calls. See https://man7.org/linux/man-pages/man1/ionice.1.html */
+/** 🪜️ Puts one build process into its class: the nice value everywhere (libuv maps it to the priority class on Windows), Background quality of service through `taskpolicy -b` on macOS only when the class names it, and its input/output class through `ionice` on Linux. A call that fails is reported and never stops the child or the remaining calls. See https://man7.org/linux/man-pages/man1/ionice.1.html */
 export function lowerBuildChildV1(ports:BuildPriorityPortsV1):BuildPriorityResultV1{
  const {facts}=buildPriorityV1,reasons:string[]=[],pid=String(ports.pid);
  try{ports.set(facts.nice);}catch(error){reasons.push((error as Error).message);}

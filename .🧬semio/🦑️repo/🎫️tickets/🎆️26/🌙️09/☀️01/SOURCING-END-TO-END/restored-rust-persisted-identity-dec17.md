@@ -1,0 +1,7 @@
+# Restored Rust persisted identity
+
+The normal compiler reservation reads `compiler-<mode>.json`, whose accepted fields bind version, mode, owner, allocation and bytes; it does not persist a backing inode or lease namespace. It recovers the matching committed compiler-workspace allocation from the current image's durable `storage-events.jsonl` and observes and holds the current backing under a newly acquired `native-storage:<backing.identity>` lease. The ordinary allocation/event state likewise does not carry the enclosing backing identity.
+
+An optional funded-child allocation does carry `child.parentIdentity`, plus its directory, geometry and policy hash. If any such child record exists in the copied journal, it may refer to the former backing and needs actual owner validation. The copied journal was not inspected in this review. Exact charge, policy geometry, unfinished allocation state and the newly published image receipt remain required.
+
+Product-lane acquisition checks the retained product receipt as the closed `{version,key}` pair. Its device and inode comparisons recheck the currently opened receipt against its current directory entry; they do not compare against an old persisted backing inode. Lane claims use the current cache root. This static inspection establishes no old-backing mismatch in these main paths, not successful reacquisition or Cargo fingerprint reuse. No mount, build or storage mutation occurred.

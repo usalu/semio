@@ -1,0 +1,17 @@
+[
+  {
+    "stage": "before",
+    "lookup": 0,
+    "download": 0
+  },
+  {
+    "stage": "lookup",
+    "lookup": 1,
+    "download": 0
+  },
+  {
+    "stage": "download",
+    "lookup": 0,
+    "download": 1
+  }
+]

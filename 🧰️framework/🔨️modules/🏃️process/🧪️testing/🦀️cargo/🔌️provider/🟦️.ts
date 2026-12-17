@@ -11,10 +11,15 @@ import type { ExactCargoLawOptions, ExactCargoLawReceipt } from "../🎯️exact
 /** 📨️ Carries one exact Cargo law request; the provider completes it with its selected preparation, storage and source authority. */
 export type ExactCargoLawRequestV1 = Omit<ExactCargoLawOptions, "storage" | "sourceBoundary" | "leaseDirectory" | "manifestPaths" | "cargoTargetDir" | "artifactDir" | "cancelled"> & Readonly<{ manifestPath?: string; manifestPaths?: Readonly<Record<string, string>>; sourceRoot?: string }>;
 /** 🔨️ Carries one Cargo artifact production request; the provider completes it with its selected storage, source and network authority. */
-export type CargoArtifactBuildRequestV1 = Omit<CargoArtifactBuildOptionsV1, "storage" | "sourceBoundary" | "maximumObservationBytes" | "withCargoInputs" | "scheduler"> & Readonly<{ invocation: ScriptInvocation; producer: "artifact" | "descriptor-emitter"; sourceRoot?: string }>;
+export type CargoArtifactBuildRequestV1 = Omit<CargoArtifactBuildOptionsV1, "storage" | "sourceBoundary" | "maximumObservationBytes" | "withCargoInputs" | "scheduler"> & Readonly<{ invocation: ScriptInvocation; producer: "artifact" | "descriptor-emitter"; sourceRoot?: string; artifactSourceCut?:unknown }>;
 
 /** 🏪️ Exposes the bounded compiler store a provider holds open for one operation. */
 export type CompilerStoreViewV1 = Readonly<{ control: ResourceLeaseControl; root: string; buildDirectory: string; captureDirectory: string; storage: NativeStorageReservationV1; sourceBoundary: CargoSourceBoundaryPolicyV1; withCargoInputs: CargoCompilerInputsPortV1; environment: Readonly<Record<string, string | undefined>> }>;
+
+/** 🧾️ Describes the actual pinned executable bytes held by the publication reader. */
+export type PublishedCargoExecutableReceiptV1=Readonly<{version:1;name:string;digest:string;bytes:number;permissions:number}>;
+/** 📦️ Exposes the pinned executable and its actual receipt only during the reader callback. */
+export type PublishedCargoExecutableV1=Readonly<{path:string;receipt:PublishedCargoExecutableReceiptV1;environment:Readonly<Record<string,string|undefined>>}>;
 
 /** 🔌️ Admits and runs Cargo compiler work (exact commands, package tests, exact laws, artifact production) under the authority an issuing parent selected for the whole script process. */
 export interface CargoAdmissionProviderV1 {
@@ -24,7 +29,7 @@ export interface CargoAdmissionProviderV1 {
   runExactLaws(request: ExactCargoLawRequestV1): Promise<readonly ExactCargoLawReceipt[]>;
   buildArtifacts(manifest: string, args: string[], root: string, request: CargoArtifactBuildRequestV1): Promise<void>;
   withArtifactPlan<T>(manifest:string,args:string[],root:string,request:CargoArtifactBuildRequestV1,purpose:"inspect"|"produce",body:(plan:CargoArtifactPlanV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>;
-  withPublishedExecutable<T>(manifest:string,name:string,workspace:string,mode:BuildMode,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(artifact:Readonly<{path:string;environment:Readonly<Record<string,string|undefined>>}>,control:ResourceLeaseControl)=>Promise<T>,options?:Readonly<{sourceRoot?:string}>):Promise<T>;
+  withPublishedExecutable<T>(manifest:string,name:string,workspace:string,mode:BuildMode,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(artifact:PublishedCargoExecutableV1,control:ResourceLeaseControl)=>Promise<T>,options?:Readonly<{sourceRoot?:string}>):Promise<T>;
   withCompilerStore<T>(workspace: string, mode: BuildMode, control: ResourceLeaseControl, environment: Readonly<Record<string, string | undefined>>, body: (store: CompilerStoreViewV1, control: ResourceLeaseControl) => Promise<T>): Promise<T>;
 }
 
@@ -61,6 +66,6 @@ export async function withAdmittedCompilerStoreV1<T>(workspace: string, mode: Bu
 export async function withAdmittedCargoArtifactPlanV1<T>(manifest:string,args:string[],root:string,request:CargoArtifactBuildRequestV1,purpose:"inspect"|"produce",body:(plan:CargoArtifactPlanV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{return (await provider()).withArtifactPlan(manifest,args,root,request,purpose,body);}
 
 /** 👓️ Holds the original published executable and its shared publication reader until consumption settles. */
-export async function withAdmittedPublishedCargoExecutableV1<T>(manifest:string,name:string,workspace:string,mode:BuildMode,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(artifact:Readonly<{path:string;environment:Readonly<Record<string,string|undefined>>}>,control:ResourceLeaseControl)=>Promise<T>,options?:Readonly<{sourceRoot?:string}>):Promise<T>{
+export async function withAdmittedPublishedCargoExecutableV1<T>(manifest:string,name:string,workspace:string,mode:BuildMode,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(artifact:PublishedCargoExecutableV1,control:ResourceLeaseControl)=>Promise<T>,options?:Readonly<{sourceRoot?:string}>):Promise<T>{
  return (await provider()).withPublishedExecutable(manifest,name,workspace,mode,invocation,control,body,options);
 }

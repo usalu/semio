@@ -1,0 +1,9 @@
+{
+  "instanceId": 1,
+  "requestSequence": 1,
+  "cases": [
+    {"name":"same reactor next lifetime","firstActivation":1,"secondActivation":1,"reset":false,"same":false},
+    {"name":"current pool reset repeats authority","firstActivation":1,"secondActivation":1,"reset":true,"same":true},
+    {"name":"new host activation fences reset","firstActivation":1,"secondActivation":2,"reset":true,"same":false}
+  ]
+}

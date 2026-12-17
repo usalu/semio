@@ -97,7 +97,7 @@ test("allocation refuses a non-empty placeholder and an existing anchor and reco
   const dirty=join(base,"dirty");mkdirSync(join(dirty,"m"),{recursive:true});writeFileSync(join(dirty,"m","x"),"");
   expect(()=>allocateNativeDirectoryV1({directory:dirty,filesystemBytes:33554432,maximumPhysicalBytes:34603008},sensitive)).toThrow("Empty original placeholder");
   const insensitive=join(base,"insensitive");mkdirSync(join(insensitive,"m"),{recursive:true});
-  allocateNativeDirectoryV1({directory:insensitive,filesystemBytes:33554432,maximumPhysicalBytes:34603008},()=>false);expect(nativeDirectoryCaseModeV1(insensitive)).toBe("fold-safe");
+  allocateNativeDirectoryV1({directory:insensitive,filesystemBytes:33554432,maximumPhysicalBytes:34603008},()=>false,createNativeDirectoryExchangePortV1(undefined,()=>{}));expect(nativeDirectoryCaseModeV1(insensitive)).toBe("fold-safe");
   const twice=partition(base,"twice");expect(()=>allocateNativeDirectoryV1({directory:twice,filesystemBytes:33554432,maximumPhysicalBytes:34603008},sensitive)).toThrow();
   expect(()=>allocateNativeDirectoryV1({directory:join(base,"small"),filesystemBytes:1,maximumPhysicalBytes:2},sensitive)).toThrow();
  }finally{rmSync(base,{recursive:true,force:true});}

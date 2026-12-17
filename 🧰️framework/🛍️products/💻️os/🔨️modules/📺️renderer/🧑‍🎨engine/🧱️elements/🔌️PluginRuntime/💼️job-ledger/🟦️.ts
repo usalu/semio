@@ -30,6 +30,7 @@ export interface SpawnedJobRowV1 {
   readonly reportsProgress: boolean;
   readonly startedAtMs: number;
   readonly progressAtMs: number;
+  readonly cancellable?: boolean;
   readonly cancelling: boolean;
 }
 
@@ -39,7 +40,7 @@ export interface SpawnedJobLedgerEntryV1 {
   readonly end: () => void;
 }
 
-type LedgerEntry = { row: SpawnedJobRowV1; readonly cancel: () => void };
+type LedgerEntry = { row: SpawnedJobRowV1; readonly cancel?: () => void };
 
 /** ⏱️ Step updates are coalesced to at most one publish per this many milliseconds: a job admits step batches
  * far faster than a table can usefully repaint, while opening, cancelling and closing publish at once. */
@@ -63,10 +64,10 @@ function publishSoon(): void {
 
 /** 💼️ Opens the ledger entry for one job drive. Re-opening a key that is still live replaces nothing and
  * returns a handle whose `end` is inert, so a duplicated `spawn-job` can never close the real drive's row. */
-export function beginSpawnedJobV1(entry: Omit<SpawnedJobRowV1, "steps" | "reportsProgress" | "progressAtMs" | "cancelling"> & { readonly cancel: () => void }): SpawnedJobLedgerEntryV1 {
+export function beginSpawnedJobV1(entry: Omit<SpawnedJobRowV1, "steps" | "reportsProgress" | "progressAtMs" | "cancelling" | "cancellable"> & { readonly cancel?: () => void }): SpawnedJobLedgerEntryV1 {
   if (ledger.has(entry.key)) return { step: () => undefined, end: () => undefined };
   const { cancel, ...row } = entry;
-  const owned: LedgerEntry = { row: { ...row, steps: 0, reportsProgress: false, progressAtMs: row.startedAtMs, cancelling: false }, cancel };
+  const owned: LedgerEntry = { row: { ...row, steps: 0, reportsProgress: false, progressAtMs: row.startedAtMs, cancellable: cancel !== undefined, cancelling: false }, cancel };
   ledger.set(entry.key, owned);
   publish();
   return {
@@ -86,7 +87,7 @@ export function beginSpawnedJobV1(entry: Omit<SpawnedJobRowV1, "steps" | "report
 /** 🛑️ Asks the job's own owner to stop it. `false` when no such job is live or it was already asked. */
 export function cancelSpawnedJobV1(key: string): boolean {
   const entry = ledger.get(key);
-  if (!entry || entry.row.cancelling) return false;
+  if (!entry?.cancel || entry.row.cancelling) return false;
   entry.row = { ...entry.row, cancelling: true };
   publish();
   entry.cancel();

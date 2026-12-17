@@ -1,4 +1,5 @@
 import {hostGrowthPastDeadlineV1} from "../⛓️hold-and-wait/🟦️.ts";
+import {hostSampleFreshV1} from "../🕰️freshness/🟦️.ts";
 import {existsSync,readFileSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../🔒️leases/🎛️control/🟦️.ts";
@@ -75,9 +76,11 @@ export type HostGrowContextV1=Omit<HostUpgradeContextV1,"request"|"control"|"req
 /** 🌱️ One grow attempt of a running grant that holds fewer jobs than its full request: under the gate lock it decides a grow request (`grow`, never written to the queue, so no other run ever waits for it) in the world of the live grants and the queue; the decision lets it grow only while nothing else of ours waits, after the reservation of its previous growth was observed (its ramp; the admission reservation counts in full while it ramps) and with the memory of the protocol's spare jobs left free, and `settleHostGrowthV1` grows it only after consecutive admitted attempts, to the fewest jobs they admitted. A growth rewrites the grant row in one atomic replace with more jobs and cores, a reservation that never shrinks and a restarted ramp, and says so in the language of the run; answers the jobs it grew to, else undefined. */
 export async function growHostGrantV1(context:HostGrowContextV1):Promise<number|undefined>{
  const {ledger,directory,policy,full,now,pid,language,write}=context,host=await ledger.sample();
+ if(!hostSampleFreshV1(host.atMs,now()))return undefined;
  if(!ledger.takeLock(directory,now(),policy,pid))return undefined;
  try{
   const at=now(),state=context.state();
+  if(!hostSampleFreshV1(host.atMs,at))return undefined;
   if(state.quiet===true||state.lentSinceMs!==undefined||state.jobs>=full.preferredJobs)return undefined;
   const request=requireHostCapacityV1<HostRequestV1>("Request",{...full,minimumJobs:state.jobs+1}),grants=ledger.readGrants(directory,at,policy),waiters=ledger.readWaiters(directory,at,policy).filter(row=>row.request.id!==request.id);
   const evaluation=evaluateHostCapacityV1(policy,host,grants,[...waiters,requireHostCapacityV1<HostWaiterV1>("Waiter",{request,arrivedAtMs:state.arrivedAtMs??state.admittedAtMs,pid,startMs:state.startMs,upgrade:true,grow:true})],at),mine=evaluation.decisions.find(row=>row.id===request.id)!,settled=settleHostGrowthV1(context.settled(),mine);
@@ -113,11 +116,13 @@ export async function upgradeHostGrantV1(context:HostUpgradeContextV1):Promise<"
    checkResourceLeaseControl(control);
    if(!rebuild&&asked===request&&request.minimumJobs>protocol.upgradeNarrowedMinimumJobs&&(request.rampSlot===true||now()-started>=policy.wait.bypassMilliseconds)){asked=requireHostCapacityV1<HostRequestV1>("Request",{...request,minimumJobs:protocol.upgradeNarrowedMinimumJobs,fixedMegabytes:request.fixedMegabytes+protocol.growSpareJobs*request.perJobMegabytes});record=requireHostCapacityV1<HostWaiterV1>("Waiter",{...record,request:asked});writeJson(waiterPath,record);}
    const host=await context.ledger.sample();
+   if(!hostSampleFreshV1(host.atMs,now()))throw Error("Host capacity sample is stale; grant growth refused. / Host-Kapazitätsmessung veraltet; Wachstum abgelehnt.");
    try{utimesSync(waiterPath,new Date(),new Date());}catch{}
    let progressAt:number|undefined;
    if(takeLock(directory,now(),policy,pid)){
     try{
      const at=now(),grants=ledger.readGrants(directory,at,policy),waiters=ledger.readWaiters(directory,at,policy);
+     if(!hostSampleFreshV1(host.atMs,at))throw Error("Host capacity sample is stale; grant growth refused. / Host-Kapazitätsmessung veraltet; Wachstum abgelehnt.");
      if(rebuild&&!grants.some(grant=>grant.id===request.id&&grant.pid===pid&&grant.rebuildScope===first.rebuildScope))return "withdrawn";
      if(!waiters.some(row=>row.request.id===request.id&&row.upgrade===true&&row.rebuild===record.rebuild)){writeJson(waiterPath,record);waiters.push(record);}
      const evaluation=evaluateHostCapacityV1(policy,host,grants,waiters,at),found=evaluation.decisions.find(row=>row.id===request.id)!,mine=request.operation==="graph-plan"?settleGraphPlanDecisionV1(found,evaluatePaidGraphHostCapacityV1(policy,host,grants,waiters,at).decisions.find(row=>row.id===request.id)):found,state=context.state();

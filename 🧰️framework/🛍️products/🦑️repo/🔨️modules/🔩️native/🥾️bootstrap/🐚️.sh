@@ -14,6 +14,15 @@
 # #endregion 🔖️Header
 set -euo pipefail
 
+raise_open_files() {
+  local hard want=65536 soft
+  hard=$(ulimit -Hn 2>/dev/null) || return 0
+  [ "$hard" = unlimited ] || [ "$hard" -ge "$want" ] || want=$hard
+  soft=$(ulimit -n 2>/dev/null) || return 0
+  [ "$soft" = unlimited ] || [ "$soft" -ge "$want" ] || ulimit -n "$want" 2>/dev/null || ulimit -n 10240 2>/dev/null || true
+}
+raise_open_files
+
 #region 🔖️Dispatch
 package_declares_workspace() {
   LC_ALL=C awk '
@@ -146,6 +155,15 @@ BOOTSTRAP_REPO=""
 log() {
   printf '[semio] %s\n' "$*" >&2
 }
+
+# 🩹️ A TMPDIR that is not a writable directory (its volume was retired by the collector or never mounted) makes every mktemp, so every download and unpack, fail at once; the system default takes over.
+repair_temporary_directory() {
+  [ -n "${TMPDIR:-}" ] || return 0
+  [ -d "$TMPDIR" ] && [ -w "$TMPDIR" ] && return 0
+  log "TMPDIR $TMPDIR is not a writable directory; using the system default."
+  unset TMPDIR
+}
+repair_temporary_directory
 #endregion 🔖️Config
 
 #region 🔖️PinnedDownloads

@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "FingerprintRead": {
+      "description": "Limits shared by one Cargo source fingerprint, including its workspace and root files. Exceeding any limit yields no reusable fingerprint.",
+      "const": {
+        "maximumEntries": 200000,
+        "maximumBytes": 1073741824,
+        "maximumDepth": 64,
+        "chunkBytes": 65536
+      }
+    }
+  }
+}

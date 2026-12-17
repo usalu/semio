@@ -4,12 +4,14 @@ import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {constants,homedir,tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import testFilePolicy from "../../../../🔬️test-file/🔣️.json" with {type:"json"};
+import processReadinessSchema from "../../🛰️remote-operation/🧾️process-matrix/🚦️readiness/🔣️.json" with {type:"json"};
 import {stretchEnvironmentV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import type {RemoteExecutionPropertyV1} from "../../../🟦️.ts";
 import {CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestOverlayInputV1,checkoutTestPathIsV1,checkoutTestProblemV1,checkoutTestTextV1,type CheckoutTestChunkV1,type CheckoutTestFaultReasonV1,type CheckoutTestFaultV1,type CheckoutTestOverlayEntryV1,type CheckoutTestRequestV1} from "../📐️policy/🟦️.ts";
 import {ensureTestFileNeedsV1,machineTestFileNeedsPortsV1,type TestFileNeedsOutcomeV1} from "../../../../🔬️test-file/🧰️needs/🟦️.ts";
 import {testFileUnmetTextV1} from "../../../../🔬️test-file/🟦️.ts";
 import {writeLauncherRefusalV1} from "../../../🛰️agent/🩹️launcher-refusal/🟦️.ts";
+import {readFleetMachineV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {awaitCheckoutRevisionV1,fleetCheckoutReplicaV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
 import {REMOTE_OPERATION_PROPERTY_V1,remoteOperationIsRequestV1,type RemoteOperationRequestV1} from "../../🛰️remote-operation/📐️policy/🟦️.ts";
 import type {RemoteOperationsV1} from "../../🛰️remote-operation/👷️worker/🟦️.ts";
@@ -22,7 +24,7 @@ type Streams=Readonly<{exitCode:number;stdout:Uint8Array;stderr:Uint8Array}>;
 export type CheckoutTestBeginV1=Readonly<{kind:"run";argv:readonly string[];env:Readonly<Record<string,string>>;cwd:string;nonce:string;origin:string;answer?:Streams;finish(streams:Streams):Promise<Streams>;dispose():void;onSpawn?:(pid:number)=>void;onOutput?:(chunk:Buffer)=>void;onEnd?:(how:"ended"|"cancelled"|"timeout")=>Promise<void>|void}>|Readonly<{kind:"refuse";reason:"not-ready"|"replica-behind"|"input-differs";message:string}>|Readonly<{kind:"fail";code:number;message:string}>;
 
 /** 👷️ The checkout test capability of a worker: the platform properties it offers and the decision about one request. Without this a worker refuses every checkout test action. */
-export type RemoteExecutionCheckoutTestsV1=Readonly<{properties:readonly RemoteExecutionPropertyV1[];begin(request:Uint8Array,signal:AbortSignal,inputs?:(path:string)=>Promise<Uint8Array>):Promise<CheckoutTestBeginV1>}>;
+export type RemoteExecutionCheckoutTestsV1=Readonly<{properties:readonly RemoteExecutionPropertyV1[];refreshProperties?(signal:AbortSignal):Promise<void>;begin(request:Uint8Array,signal:AbortSignal,inputs?:(path:string)=>Promise<Uint8Array>):Promise<CheckoutTestBeginV1>}>;
 
 /** 🔏️ Brings the sealed implementation of this machine to the live tree of its replica before a request runs (the sealed snapshot is per machine and promoted only by a landing, so a worker would run the tool of its last promotion, hours behind the tests it is asked to judge): `ready` when the tree is promoted, else the reason. */
 export type CheckoutTestImplementationPortV1=(cut:string,signal:AbortSignal)=>Promise<Readonly<{ready:boolean;detail:string}>>;
@@ -45,10 +47,11 @@ export function checkoutTestFaultV1(input:Readonly<{origin:string;cut:CheckoutTe
 }
 
 /** 🏗️ Builds the capability from its seams (`argv` replaces the command line for tests): the replica view of this machine (readiness, applied cut, file digests), the `repo` binary that runs the file, the checkout and the environment the file runs in. A request is run only on a Ready machine whose replica holds the requester's cut and its copy of the file; the file runs in this machine's own checkout, under the tool and the hermetic sandbox of its suite (`repo test-file`, with the offload mode `never` so a file never goes on from here). */
-export function createCheckoutTestsV1(input:Readonly<{root:string;replica:CheckoutTestReplicaV1;repo:string;environment:Environment;argv?:(repo:string,file:string)=>readonly string[];overlay?:CheckoutTestOverlayPortV1;implementation?:CheckoutTestImplementationPortV1;refused?:(message:string)=>void;operations?:RemoteOperationsV1;needs?:(need:Readonly<{file:string;managed?:readonly string[];system?:readonly string[];conditions?:readonly string[]}>,signal:AbortSignal)=>Promise<TestFileNeedsOutcomeV1>;waitMilliseconds?:number;pollMilliseconds?:number;scratch?:string;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>):RemoteExecutionCheckoutTestsV1{
+export function createCheckoutTestsV1(input:Readonly<{root:string;replica:CheckoutTestReplicaV1;repo:string;environment:Environment;argv?:(repo:string,file:string)=>readonly string[];overlay?:CheckoutTestOverlayPortV1;implementation?:CheckoutTestImplementationPortV1;refused?:(message:string)=>void;operations?:RemoteOperationsV1;processReadyUntil?:number|(()=>number|undefined);refreshProperties?:(signal:AbortSignal)=>Promise<void>;needs?:(need:Readonly<{file:string;managed?:readonly string[];system?:readonly string[];conditions?:readonly string[]}>,signal:AbortSignal)=>Promise<TestFileNeedsOutcomeV1>;waitMilliseconds?:number;pollMilliseconds?:number;scratch?:string;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>):RemoteExecutionCheckoutTestsV1{
  const policy=CHECKOUT_TEST_POLICY_V1,verdictVariable=testFilePolicy.result.variable,fail=(detail:string):CheckoutTestBeginV1=>({kind:"fail",code:3,message:checkoutTestBothV1("refusal.shape",{detail})});
  return Object.freeze({
-  properties:Object.freeze([{name:policy.property.format,value:policy.property.formatValue},...(input.operations?.capabilities??[]).map(value=>({name:REMOTE_OPERATION_PROPERTY_V1,value}))]),
+  get properties(){const capabilities=input.operations?.capabilities??[],until=typeof input.processReadyUntil==="function"?input.processReadyUntil():input.processReadyUntil;return Object.freeze([{name:policy.property.format,value:policy.property.formatValue},...capabilities.map(value=>({name:REMOTE_OPERATION_PROPERTY_V1,value})),...until!==undefined&&capabilities.includes(processReadinessSchema.policy.capability)?[{name:processReadinessSchema.policy.expiryProperty,value:String(until)}]:[]]);},
+  ...input.refreshProperties===undefined?{}:{refreshProperties:input.refreshProperties},
   async begin(bytes:Uint8Array,signal:AbortSignal,inputs?:(path:string)=>Promise<Uint8Array>):Promise<CheckoutTestBeginV1>{
    if(bytes.length===0||bytes.length>policy.limits.maximumRequestBytes)return fail("size");
    let value:unknown;
@@ -154,6 +157,9 @@ export function createCheckoutTestChunkWriterV1(input:Readonly<{nonce:string;ori
  });
 }
 
+/** 🧰️ Admits a Process offer only for the remaining lifetime of a verified local observation. */
+export function workerRemoteCapabilitiesV1(capabilities:readonly string[],totalMegabytes:number,readyUntil?:number,now:number=Date.now()):readonly string[]{const policy=processReadinessSchema.policy,ready=Number.isSafeInteger(readyUntil)&&Number.isSafeInteger(now)&&readyUntil!>now&&readyUntil!-now<=policy.maximumAgeMilliseconds;return Object.freeze(capabilities.filter(name=>(name!==policy.capability||ready)&&(name!=="graph"||totalMegabytes>=15000)));}
+
 /** 🔭️ Finds out whether this machine can run checkout tests: it is a fleet member and its account has the `repo` binary. `undefined` when not, and the worker then offers and runs none. */
 export async function detectWorkerCheckoutTestsV1(root:string,environment:Environment=process.env):Promise<RemoteExecutionCheckoutTestsV1|undefined>{
  const replica=fleetCheckoutReplicaV1(root,undefined,launcherFleetReaderV1(environment));
@@ -161,8 +167,11 @@ export async function detectWorkerCheckoutTestsV1(root:string,environment:Enviro
  const ready=await import("../../../🛰️sidecar/🚦️ready/🟦️.ts"),home=homedir(),repo=ready.readyRepoBinaryV1(home,environment);
  if(repo===undefined)return undefined;
  const remote=await import("../../../../🚉️land/👷️remote-worker/🟦️.ts");
- const stage=ready.readyStageEnvironmentV1(environment,root,home),overlay=remote.landWorkerOverlayV1(root,environment),{totalmem}=await import("node:os"),operations=(await import("../../🛰️remote-operation/👷️worker/🟦️.ts")).createRemoteOperationsV1({root,replica,repo,environment:stage,overlay,capabilities:(await import("../../🛰️remote-operation/📐️policy/🟦️.ts")).REMOTE_OPERATION_POLICY_V1.capabilities.filter(name=>name!=="graph"||totalmem()/1048576>=15000),available:signal=>remoteExecutionAvailableMegabytesV1(environment,signal),publish:(await import("../../🛰️remote-operation/🧲️adopt/🟦️.ts")).publishedAdoptionOfV1(root,stage,replica.origin)});
- return createCheckoutTestsV1({root,replica,repo,environment:stage,overlay,operations,implementation:promoteImplementationV1(root,repo,stage),refused:message=>writeLauncherRefusalV1(root,message)});
+ const stage=ready.readyStageEnvironmentV1(environment,root,home),overlay=remote.landWorkerOverlayV1(root,environment),{totalmem}=await import("node:os"),declared=(await import("../../🛰️remote-operation/📐️policy/🟦️.ts")).REMOTE_OPERATION_POLICY_V1.capabilities;let processReadyUntil:number|undefined;
+ const refreshProperties=async(signal:AbortSignal)=>{try{processReadyUntil=await(await import("../../🛰️remote-operation/🧾️process-matrix/🚦️readiness/🏠️local.ts")).requireProcessMatrixReadinessV1(root,replica.origin,stage,AbortSignal.any([signal,AbortSignal.timeout(2500)]));}catch{processReadyUntil=undefined;signal.throwIfAborted();}};
+ await refreshProperties(new AbortController().signal);const capabilitiesNow=()=>workerRemoteCapabilitiesV1(declared,totalmem()/1048576,processReadyUntil);
+ const operations=(await import("../../🛰️remote-operation/👷️worker/🟦️.ts")).createRemoteOperationsV1({root,replica,repo,environment:stage,overlay,withheld:()=>ready.readyWithheldOfStoreV1(readFleetMachineV1(root)?.storeRoot,replica.origin),capabilities:capabilitiesNow(),capabilitiesNow,available:signal=>remoteExecutionAvailableMegabytesV1(environment,signal),publish:(await import("../../🛰️remote-operation/🧲️adopt/🟦️.ts")).publishedAdoptionOfV1(root,stage,replica.origin)});
+ return createCheckoutTestsV1({root,replica,repo,environment:stage,overlay,operations,processReadyUntil:()=>processReadyUntil,refreshProperties,implementation:promoteImplementationV1(root,repo,stage),refused:message=>writeLauncherRefusalV1(root,message)});
 }
 
 /** 🔏️ The implementation port of a real worker: `SEMIO_REPO_SEAL=promote repo test-file` in the checkout (the mode runs nothing and exits 1 while the tree is blocked) (single-flight, remembered per cut of the replica, failures are not remembered), the exit status 0 is the proof that the sealed snapshot is the live tree. */

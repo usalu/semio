@@ -1,0 +1,7 @@
+{
+  "region": { "name": "Region dependency fixture", "x": 15, "y": 2, "width": 4, "height": 3, "thickness": 0.125 },
+  "caseId": "live",
+  "caseName": "Live Load",
+  "support": { "edge": 2, "fixed": "ty", "springTx": 2250000 },
+  "load": { "edge": 1, "fx0": 123.125, "fy0": -234.25, "fx1": 345.375, "fy1": -456.5 }
+}

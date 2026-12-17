@@ -1,0 +1,10 @@
+[
+ {"state":"/state","home":"/home/u","path":"/home/u/.sr/7ac1387d11b1e002f243/m/r","accepted":true},
+ {"state":"/state-other","home":"/home/u","path":"/home/u/.sr/0739421fc2b0fc386931/m/r","accepted":true},
+ {"state":"/state-other","home":"/home/u","path":"/home/u/.sr/7ac1387d11b1e002f243/m/r","accepted":false},
+ {"state":"/state","home":"/home/u","path":"/state/rust-substrate/compiler-volume/r","accepted":false},
+ {"state":"/state/","home":"/home/u","path":"/home/u/.sr/7ac1387d11b1e002f243/m/r","accepted":false},
+ {"state":"/state","home":"/home/u/","path":"/home/u/.sr/7ac1387d11b1e002f243/m/r","accepted":false},
+ {"state":"/state\u0085","home":"/home/u","path":"/home/u/.sr/7ac1387d11b1e002f243/m/r","accepted":false},
+ {"state":"/state","home":"/home/u","path":"/home/u/.sr/7ac1387d11b1e002f243/../r","accepted":false}
+]

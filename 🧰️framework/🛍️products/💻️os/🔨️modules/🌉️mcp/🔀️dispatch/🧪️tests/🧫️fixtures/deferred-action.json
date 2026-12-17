@@ -1,0 +1,7 @@
+{
+  "capability": "test.editor.cmd.analyse",
+  "input": {"value": 7},
+  "mode": "fixture-mode",
+  "output": {"answer": 42},
+  "expectedOp": "{\"capabilityId\":\"test.editor.cmd.analyse\",\"input\":{\"value\":7}}"
+}

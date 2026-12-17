@@ -412,14 +412,15 @@ test("MOUNTED: observe mode decides and alarms once per decision but signals not
  expect(existsSync(join(guarded,"alarms.jsonl"))).toBe(false);
 },MOUNTED_BUDGET_MS);
 
-test("MOUNTED: the loop ends by itself when no subject was seen for the idle time and when its sources changed",async()=>{
- const idle=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:scripted(fresh(),[host(3000)],[]),policy:{...quickPolicy,idleMilliseconds:50,foreignHeavyMegabytes:Number.MAX_SAFE_INTEGER},tables:{roots:["nothing-matches-this"],never:[],kinds:[]},maxTicks:50,code:"idle"});
- expect(idle.reason).toBe("idle");
+test("MOUNTED: the loop ends when idle and keeps guarding if a changed source has no successor",async()=>{
+ const idleLines:string[]=[];
+ const idle=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:scripted(fresh(),[host(3000)],idleLines),policy:{...quickPolicy,idleMilliseconds:50,foreignHeavyMegabytes:Number.MAX_SAFE_INTEGER},tables:{roots:["nothing-matches-this"],never:[],kinds:[]},maxTicks:50,code:"idle"});
+ expect(idle.reason,idleLines.slice(0,4).join(" | ")).toBe("idle");
  const digest="two",changed=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:scripted(fresh(),[host(3000)],[]),policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:50,code:"one",sources:()=>digest});
- expect(changed.reason).toBe("code");
+ expect(changed.reason).toBe("limit");
  const failing={...scripted(fresh(),[host(3000)],[]),sample:async():Promise<HostWardenHostV1>=>{throw Error("a tick that always fails");}};
  const replaced=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:failing,policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:50,code:"one",sources:()=>digest});
- expect(replaced.reason).toBe("code");
+ expect(replaced.reason).toBe("limit");
  const unreadable=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:failing,policy:{...quickPolicy,codeCheckMilliseconds:1},tables:testTables,within:process.pid,maxTicks:3,code:"one",sources:()=>{throw Error("the sources are unreadable");}});
  expect(unreadable.reason).toBe("limit");
  const controller=new AbortController();

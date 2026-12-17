@@ -7,7 +7,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {formatHostCapacityErrorV1,formatHostCapacityV1,creditHostRequestV1,hostNestedLeaseV1,hostTreeResidentMegabytesV1,newHostCapacityIdV1,readHostCapacityPolicyV1,resolveHostWaitDeadlockV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostGrantV1,type HostRequestV1,type HostSampleV1} from "../../🟦️.ts";
+import {formatHostCapacityErrorV1,formatHostCapacityV1,hostNestedLeaseV1,hostTreeResidentMegabytesV1,newHostCapacityIdV1,readHostCapacityPolicyV1,resolveHostWaitDeadlockV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostGrantV1,type HostRequestV1,type HostSampleV1} from "../../🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
@@ -74,34 +74,31 @@ test("a nested request that would wait behind the grant of its parent process ru
 
 const roomy=():Partial<HostCapacityOptionsV1>=>({sample:async()=>({host:{...host(),availableMegabytes:6400},swappedOutMegabytes:0})});
 
-test("a child larger than the grant of its parent is credited with what the idle parent does not use: it needs only the difference and is admitted when the host has room for it",async()=>{
- const directory=fresh(),outer=request(512,"outer"),child=request(2048,"child"),started=Date.now();
- await withHostCapacityV1(options(directory,outer,roomy()),async()=>{
-  await withHostCapacityV1(options(directory,child,{...roomy(),ppid:process.pid,resident:async()=>0}),async handle=>{
+test("a child larger than its parent reserves its whole grant independently",async()=>{
+ const directory=fresh(),outer=request(512,"outer"),child=request(2048,"child");
+ await withHostCapacityV1(options(directory,outer),async()=>{
+  await withHostCapacityV1(options(directory,child,{ppid:process.pid}),async handle=>{
    const row=JSON.parse(readFileSync(join(directory,"grants",child.id+".json"),"utf8")) as HostGrantV1;
-   expect(row.reservedMegabytes+512,"the child holds the difference, its parent the rest").toBe(2048);
-   expect(handle.reservedMegabytes).toBeLessThanOrEqual(2048-512);
+   expect(row.nestedIn).toBeUndefined();
+   expect(row.reservedMegabytes).toBe(2048);
+   expect(handle.reservedMegabytes).toBe(2048);
   });
  });
- expect(Date.now()-started).toBeLessThan(5000);
 });
 
-test("a busy parent whose resident memory is close to its grant lends nothing: the child waits for room on the host",async()=>{
- const directory=fresh(),outer=request(512,"outer"),child=request(2048,"child"),abort=new AbortController(),tight=():Partial<HostCapacityOptionsV1>=>({sample:async()=>({host:{...host(),availableMegabytes:6400},swappedOutMegabytes:0})});
- await withHostCapacityV1(options(directory,outer,tight()),async()=>{
-  const waiting=withHostCapacityV1(options(directory,child,{...tight(),ppid:process.pid,resident:async()=>512,control:control(abort.signal)}),async()=>"admitted");
-  const outcome=await Promise.race([waiting.then(()=>"admitted",error=>String(error.message)),new Promise<string>(done=>setTimeout(()=>done("still waiting"),1200))]);
-  abort.abort(new Error("stop"));await waiting.catch(()=>undefined);
-  expect(outcome).toBe("still waiting");
+test("an undersized parent cannot start a child before independent capacity returns",async()=>{
+ const directory=fresh(),outer=request(512,"outer"),child=request(2048,"child");
+ await withHostCapacityV1(options(directory,outer),async()=>{
+  let availableMegabytes=6400;
+  const waiting=withHostCapacityV1(options(directory,child,{ppid:process.pid,
+   sample:async()=>({host:{...host(),availableMegabytes},swappedOutMegabytes:0})
+  }),async handle=>handle.reservedMegabytes);
+  const first=await Promise.race([waiting,new Promise<"waiting">(done=>setTimeout(()=>done("waiting"),250))]);
+  availableMegabytes=16000;
+  expect(await waiting).toBe(2048);
+  expect(first).toBe("waiting");
  });
-},30000);
-
-test("the same child with the same tight host is admitted once its parent is idle: the credit follows what the parent uses now",async()=>{
- const directory=fresh(),outer=request(512,"outer"),child=request(2048,"child"),tight=():Partial<HostCapacityOptionsV1>=>({sample:async()=>({host:{...host(),availableMegabytes:6400},swappedOutMegabytes:0})});
- await withHostCapacityV1(options(directory,outer,tight()),async()=>{
-  await withHostCapacityV1(options(directory,child,{...tight(),ppid:process.pid,resident:async()=>0}),async()=>undefined);
- });
-},30000);
+});
 
 test("the resident memory of an ancestor leaves out the tree of the child that asks",()=>{
  const rows=[{pid:10,ppid:1,kilobytes:204800},{pid:11,ppid:10,kilobytes:102400},{pid:12,ppid:10,kilobytes:1048576},{pid:13,ppid:12,kilobytes:524288},{pid:20,ppid:1,kilobytes:999999}];
@@ -109,19 +106,11 @@ test("the resident memory of an ancestor leaves out the tree of the child that a
  expect(hostTreeResidentMegabytesV1(rows,10,99)).toBe(Math.ceil((204800+102400+1048576+524288)/1024));
 });
 
-test("a child whose difference to the grant of its parent does not fit the host is still refused",async()=>{
+test("a child that exceeds both the parent grant and the host budget is refused",async()=>{
  const directory=fresh(),outer=request(8000,"outer");
  await withHostCapacityV1(options(directory,outer),async()=>{
   await expect(withHostCapacityV1(options(directory,request(20000,"nested"),{ppid:process.pid}),async()=>undefined)).rejects.toThrow();
  });
-});
-
-test("the credit lowers the fixed memory first, then the memory of the jobs, and never below zero",()=>{
- const asked={...request(2048,"x"),fixedMegabytes:1000,perJobMegabytes:1048,minimumJobs:1,preferredJobs:1,minimumMegabytes:2048};
- expect(creditHostRequestV1(asked,512)).toMatchObject({fixedMegabytes:488,perJobMegabytes:1048,minimumMegabytes:1536});
- expect(creditHostRequestV1(asked,1500)).toMatchObject({fixedMegabytes:0,perJobMegabytes:548,minimumMegabytes:548});
- expect(creditHostRequestV1(asked,9999)).toMatchObject({fixedMegabytes:0,perJobMegabytes:0,minimumMegabytes:0});
- expect(creditHostRequestV1(asked,0)).toEqual(asked);
 });
 
 test("admissions that wait behind a grant that waits for them past the wait limit are refused one at a time, the youngest first, with exit 75",async()=>{

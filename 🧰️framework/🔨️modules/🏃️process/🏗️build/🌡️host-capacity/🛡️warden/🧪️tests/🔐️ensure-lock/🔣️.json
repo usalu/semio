@@ -1,0 +1,42 @@
+[
+  {
+    "name": "matching-birth",
+    "valid": true,
+    "alive": true,
+    "recorded": "birth",
+    "observed": "birth",
+    "expected": true
+  },
+  {
+    "name": "reused-pid",
+    "valid": true,
+    "alive": true,
+    "recorded": "birth",
+    "observed": "other",
+    "expected": false
+  },
+  {
+    "name": "dead",
+    "valid": true,
+    "alive": false,
+    "recorded": "birth",
+    "observed": "birth",
+    "expected": false
+  },
+  {
+    "name": "unknown-existing-rule",
+    "valid": true,
+    "alive": true,
+    "recorded": "",
+    "observed": "other",
+    "expected": true
+  },
+  {
+    "name": "invalid-lock",
+    "valid": false,
+    "alive": true,
+    "recorded": "birth",
+    "observed": "birth",
+    "expected": false
+  }
+]

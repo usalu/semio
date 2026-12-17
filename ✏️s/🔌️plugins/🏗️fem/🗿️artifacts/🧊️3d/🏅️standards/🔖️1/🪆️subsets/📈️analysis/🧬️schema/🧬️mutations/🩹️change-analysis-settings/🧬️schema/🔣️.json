@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/mutation/change-analysis-settings/schema.json",
+  "title": "ChangeAnalysisSettings",
+  "x-semio-inverse-rows": {
+    "fixed": 1
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "patch"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeAnalysisSettings"
+    },
+    "patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "modalCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bucklingCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deformationScale": {
+          "type": "number"
+        },
+        "solver": {
+          "type": "string"
+        },
+        "tolerance": {
+          "type": "number"
+        },
+        "maxIterations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "preconditioner": {
+          "type": "string"
+        },
+        "residualLimit": {
+          "type": "number"
+        },
+        "eigenTolerance": {
+          "type": "number"
+        },
+        "eigenMaxIterations": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

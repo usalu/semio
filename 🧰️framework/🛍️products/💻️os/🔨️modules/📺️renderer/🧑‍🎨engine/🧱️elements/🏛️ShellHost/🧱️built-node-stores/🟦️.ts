@@ -17,7 +17,7 @@ import {
 import { panelTabChildren, type PanelTabNode } from "@semio-tech/ui-react";
 import { builtNodeToSnapshot, UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { flattenPanelTabLeaves } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
-import { mergeRecordPreservingIdentity } from "../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+import { preserveJsonIdentity } from "../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { isPluginInstanceRetiredV1 } from "../../🔌️PluginRuntime/🟦️.tsx";
 
@@ -158,8 +158,17 @@ export function publishPanelBodiesV1(cache: BuiltNodeStoreCacheV1, bodies: reado
   );
   return bodies.map(([key]) => [key, cache.storeOf(`panel:${key}`)!] as const);
 }
-export function windowUiBodiesV1(current: Readonly<Record<string, BuiltNode>>, bodies: readonly (readonly [string, BuiltNode | undefined])[]): Readonly<Record<string, BuiltNode>> {
-  return mergeRecordPreservingIdentity(current, bodies.map(([key, node]) => [key, node ?? current[key] ?? PENDING_WINDOW_UI_NODE] as const));
+/** 🪟️ Publishes window bodies outside render and retains each existing store when its body is pending. */
+export function publishWindowBodiesV1(cache: BuiltNodeStoreCacheV1, bodies: readonly (readonly [string, BuiltNode | undefined])[]): (readonly [string, { readonly store: UiDocumentStore; readonly activity?: BuiltNode["activity"] }])[] {
+  publishBuiltNodesV1(cache, bodies.flatMap(([key, node]) => {
+    const store = cache.storeOf(`window:${key}`);
+    return node !== undefined ? [[`window:${key}`, preserveJsonIdentity(store === null ? undefined : cache.nodeOf(store) ?? undefined, node)] as const] : store === null ? [[`window:${key}`, PENDING_WINDOW_UI_NODE] as const] : [];
+  }));
+  return bodies.map(([key]) => {
+    const store = cache.storeOf(`window:${key}`)!;
+    const state = store.getState();
+    return [key, { store, activity: state.root === null ? undefined : state.nodes.get(state.root)?.activity }] as const;
+  });
 }
 
 //#endregion 🔖️BuiltNodeStoreCache

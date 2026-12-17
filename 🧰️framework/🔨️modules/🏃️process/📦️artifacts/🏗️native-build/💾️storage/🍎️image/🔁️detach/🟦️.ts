@@ -9,6 +9,11 @@ const policy=schema.definitions.Policy.const,texts=schema.definitions.Texts.cons
 /** 📐️ The schema-declared bounds of the busy-detach retry: attempts, back-off steps and the holder census.
  * @see ./🧬️schema/🔣️.json */
 export const NATIVE_IMAGE_DETACH_POLICY_V1=policy;
+/** 🎯️ The exit statuses a command run declares as normal answers (the schema's `holderAcceptedStatuses`: `lsof` exits 1 for no holder): the runner returns the output of such a run as a result, it neither throws nor counts as a failure. */
+export type NativeImageExpectedExitV1=Readonly<{acceptedStatuses:readonly number[];holderCensus?:true}>;
+/** 🏃️ One command run to completion that answers its output; `signal` cancels it, `expected` declares its normal exit statuses. */
+export type NativeImageCommandRunnerV1=(program:string,args:readonly string[],signal?:AbortSignal,expected?:NativeImageExpectedExitV1)=>Promise<string>;
+const holdersExpected:NativeImageExpectedExitV1=Object.freeze({acceptedStatuses:policy.holderAcceptedStatuses,holderCensus:true}),backingExpected:NativeImageExpectedExitV1=Object.freeze({acceptedStatuses:policy.backingHolderAcceptedStatuses,holderCensus:true});
 /** 🔖️ One process that keeps files open on a mounted image: the shared process identity (pid and creation time, 0 when unknown) and its command name. */
 export type NativeImageHolderV1=Readonly<{pid:number;startMs:number;command:string}>;
 /** 🔌️ The effects of one polite detach: the detach itself (never forced), the mounts nested strictly inside a mount (deepest first), the holder census and a cancellable wait. */
@@ -47,7 +52,7 @@ export async function detachNativeImageWithRetryV1(given:Readonly<{port:NativeIm
  }
 }
 /** 🍎️ The macOS port: `hdiutil detach <mount>` without force, `/sbin/mount` for the mounts nested inside (a shard image a killed process left attached below its parent), `lsof -F pc +f -- <mount>` for the holders (an empty census is a normal answer, lsof exits 1 then) enriched with the shared process identity, and a wait that a cancellation ends. */
-export function createNativeImageDetachPortV1(given:Readonly<{cwd:string;run:(program:string,args:readonly string[])=>Promise<string>;sleep:(milliseconds:number)=>Promise<void>;startOf?:(pid:number)=>number;image?:string}>):NativeImageDetachPortV1{
+export function createNativeImageDetachPortV1(given:Readonly<{cwd:string;run:NativeImageCommandRunnerV1;sleep:(milliseconds:number)=>Promise<void>;startOf?:(pid:number)=>number;image?:string}>):NativeImageDetachPortV1{
  const startOf=given.startOf??(pid=>processIdentityOfV1(pid)?.startMs??0),known=new Map<string,string>(),ports={run:imageRunOfThrowingV1((program,args)=>given.run(program,args))};
  const imageAt=async(mountPoint:string):Promise<string|undefined>=>{const at=realPathV1(mountPoint);return(await listDiskImagesAsyncV1(ports))?.find(row=>row.mounts.some(mount=>realPathV1(mount)===at))?.image;};
  return Object.freeze({
@@ -65,7 +70,7 @@ export function createNativeImageDetachPortV1(given:Readonly<{cwd:string;run:(pr
    }catch{return[];}
   },
   holders:async mountPoint=>{
-   let text="";try{text=await given.run(policy.holderProgram,policy.holderArguments.map(part=>fill(part,{mountPoint})));}catch{return[];}
+   let text="";try{text=await given.run(policy.holderProgram,policy.holderArguments.map(part=>fill(part,{mountPoint})),undefined,holdersExpected);}catch{return[];}
    return Object.freeze(parseNativeImageHoldersV1(text).map(row=>Object.freeze({...row,startMs:startOf(row.pid)})));
   },
   sleep:given.sleep
@@ -75,11 +80,9 @@ export function createNativeImageDetachPortV1(given:Readonly<{cwd:string;run:(pr
 export function nativeImageDetachSleepV1(check:()=>void,pollMilliseconds:number=250):(milliseconds:number)=>Promise<void>{
  return async milliseconds=>{for(let left=milliseconds;left>0;left-=pollMilliseconds){check();await new Promise<void>(resolve=>{const timer=setTimeout(resolve,Math.min(pollMilliseconds,left));timer.unref?.();});}check();};
 }
-/** 🔭️ Counts the processes other than `ownPid` that keep files open on the image mounted at `mountPoint` (`lsof -F pc +f -- <mount>`; status 1 is lsof's answer for none). It fails closed: any other failure of the census rejects, so a caller that must not touch a used image never takes an unknown census for an empty one. See https://man7.org/linux/man-pages/man8/lsof.8.html */
-export async function nativeImageHolderCountV1(run:(program:string,args:readonly string[])=>Promise<string>,mountPoint:string,ownPid:number=process.pid):Promise<number>{
- let text="";
- try{text=await run(policy.holderProgram,policy.holderArguments.map(part=>fill(part,{mountPoint})));}
- catch(error){if((error instanceof Error?error.message:String(error)).includes(" exited with status 1 signal null"))return 0;throw error;}
+/** 🔭️ Counts the processes other than `ownPid` that keep files open on the image mounted at `mountPoint` (`lsof -F pc +f -- <mount>`; the declared accepted status 1 is lsof's answer for none). It fails closed: any other failure of the census rejects, so a caller that must not touch a used image never takes an unknown census for an empty one. See https://man7.org/linux/man-pages/man8/lsof.8.html */
+export async function nativeImageHolderCountV1(run:NativeImageCommandRunnerV1,mountPoint:string,ownPid:number=process.pid):Promise<number>{
+ const text=await run(policy.holderProgram,policy.holderArguments.map(part=>fill(part,{mountPoint})),undefined,holdersExpected);
  return parseNativeImageHoldersV1(text).filter(row=>row.pid!==ownPid).length;
 }
 
@@ -90,38 +93,64 @@ export function nativeImageExitMessageV1(program:string,args:readonly string[],f
  const head=fill(policy.exitedTemplate,{command,status:typeof failure.code==="number"?String(failure.code):"null",signal:signal??"null"}),tail=(failure.stderr??"").trim().slice(-policy.maximumDiagnosticCharacters);
  return tail===""?head:head+"\n"+tail;
 }
+/** 🔬️ Accepts only complete holder records or an empty status-one census from the exact process. */
+export function requireNativeImageCensusV1(program:string,args:readonly string[],result:Readonly<{status:number|null;signal:string|null;stdout:string;stderr:string}>,expected:NativeImageExpectedExitV1):string {
+ const records=result.stdout.endsWith("\n")?result.stdout.slice(0,-1).split("\n"):[];
+ const complete=records.length>0&&records.length%2===0&&records.every((line,index)=>{
+  if(index%2===1)return /^c[^\r\n]+$/u.test(line);
+  const pid=Number(line.slice(1));
+  return /^p[1-9][0-9]*$/u.test(line)&&Number.isSafeInteger(pid);
+ });
+ if(result.signal===null&&result.status!==null&&expected.acceptedStatuses.includes(result.status)&&result.stderr===""){
+  if(result.status===1&&result.stdout===""||result.status===0&&complete)return result.stdout;
+ }
+ throw Error(nativeImageExitMessageV1(program,args,{code:result.status,signal:result.signal,message:"Incomplete holder census",stderr:result.stderr}));
+}
+
 /** 🏃️ Builds the system runner of the image rules: `execFile` bounded by `timeout` and `maxBuffer`, cancellable by `signal`, answering stdout and failing with the message of {@link nativeImageExitMessageV1}, so that a busy detach (status 16) and an empty holder census (status 1) are told apart exactly as on every other runner. */
-export function createNativeImageExecRunnerV1(options:Readonly<{timeout?:number;maxBuffer?:number;signal?:AbortSignal}>={}):(program:string,args:readonly string[])=>Promise<string>{
- return(program,args)=>new Promise<string>((done,fail)=>execFile(program,[...args],{encoding:"utf8",...options.maxBuffer===undefined?{}:{maxBuffer:options.maxBuffer},...options.timeout===undefined?{}:{timeout:options.timeout},...options.signal===undefined?{}:{signal:options.signal}},(error,stdout,stderr)=>{
+export function createNativeImageExecRunnerV1(options:Readonly<{timeout?:number;maxBuffer?:number;signal?:AbortSignal}>={}):NativeImageCommandRunnerV1{
+ return(program,args,_signal,expected)=>new Promise<string>((done,fail)=>execFile(program,[...args],{encoding:"utf8",...options.maxBuffer===undefined?{}:{maxBuffer:options.maxBuffer},...options.timeout===undefined?{}:{timeout:options.timeout},...options.signal===undefined?{}:{signal:options.signal}},(error,stdout,stderr)=>{
+  if(expected?.holderCensus){
+   const code=(error as (Error&{code?:unknown})|null)?.code,signal=(error as (Error&{signal?:unknown})|null)?.signal;
+   if(error!==null&&typeof code!=="number"&&typeof signal!=="string"){fail(error);return;}
+   try{done(requireNativeImageCensusV1(program,args,{status:error===null?0:typeof code==="number"?code:null,signal:typeof signal==="string"?signal:null,stdout,stderr},expected));}catch(refusal){fail(refusal);}
+   return;
+  }
   if(error===null){done(stdout);return;}
   const failure=error as Error&{code?:unknown;signal?:unknown};
+  if(typeof failure.code==="number"&&expected?.acceptedStatuses.includes(failure.code)===true){done(stdout);return;}
   fail(new Error(nativeImageExitMessageV1(program,args,{code:failure.code,signal:failure.signal,message:failure.message,stderr}),{cause:error}));
  }));
 }
 
 /** 🔌️ The effects of the backing wait: whether the backing file is still attached or held, the clock and a sleep. */
-export type NativeImageBackingWaitPortV1=Readonly<{held():Promise<boolean>;now():number;sleep(milliseconds:number):Promise<void>}>;
-/** 🕰️ Waits until the backing file of an image has no attachment and no open handle (polled every `backingPollMilliseconds`, bounded by `backingDeadlineMilliseconds` on the injected clock), so a resize never runs against a held backing (`hdiutil` status 35 `EAGAIN`). `check` throws on cancellation and is polled before every probe and sleep. See https://ss64.com/mac/hdiutil.html */
+export type NativeImageBackingWaitPortV1=Readonly<{held():Promise<boolean>;now():number;sleep(milliseconds:number):Promise<void>;release?():Promise<boolean>}>;
+/** 🕰️ Waits until the backing file of an image has no attachment and no open handle (polled every `backingPollMilliseconds`, bounded by `backingDeadlineMilliseconds` on the injected clock), so a resize never runs against a held backing (`hdiutil` status 35 `EAGAIN`). `check` throws on cancellation and is polled before every probe and sleep. A backing that stays held for `backingStaleMilliseconds` is offered to `release` (once per such window): the stale attachment of an earlier, ended attempt is detached politely, so the wait ends at once instead of running out its deadline. See https://ss64.com/mac/hdiutil.html */
 export async function waitNativeImageBackingFreeV1(given:Readonly<{port:NativeImageBackingWaitPortV1;check:()=>void;image?:string}>):Promise<void>{
- const start=given.port.now();
+ const start=given.port.now();let released=0;
  for(;;){
   given.check();
   if(!await given.port.held())return;
   const spent=given.port.now()-start;
+  if(given.port.release!==undefined&&spent>=policy.backingStaleMilliseconds*(released+1)){released++;given.check();if(await given.port.release())continue;}
   if(spent>=policy.backingDeadlineMilliseconds)throw new Error(fill(texts.backingHeld.en,{image:given.image??"",seconds:String(Math.round(spent/1000))})+" / "+fill(texts.backingHeld.de,{image:given.image??"",seconds:String(Math.round(spent/1000))}));
   given.check();
   await given.port.sleep(policy.backingPollMilliseconds);
  }
 }
-/** 🔭️ Builds the system probe of a backing file: held when `hdiutil info` lists the image as attached or `lsof` shows a process other than `ownPid` with the file open (lsof status 1 is its answer for none; any other failure counts as held, failing closed). */
-export function createNativeImageBackingProbeV1(given:Readonly<{image:string;run:(program:string,args:readonly string[])=>Promise<string>;ownPid?:number}>):Readonly<{held():Promise<boolean>}>{
+/** 🔭️ Builds the system probe of a backing file: held when `hdiutil info` lists the image as attached or `lsof` shows a process other than `ownPid` with the file open (the declared accepted lsof status 1 is its answer for none; any other failure counts as held, failing closed). `release` detaches the exact image politely (never forced; a busy image refuses) when the inventory lists it attached, and tells whether it is gone. */
+export function createNativeImageBackingProbeV1(given:Readonly<{image:string;run:NativeImageCommandRunnerV1;ownPid?:number}>):Readonly<{held():Promise<boolean>;release():Promise<boolean>}>{
  const own=given.ownPid??process.pid;
- return Object.freeze({async held(){
+ return Object.freeze({async release(){
+  const ports={run:imageRunOfThrowingV1(given.run)},target=realPathV1(given.image),rows=await listDiskImagesAsyncV1(ports);
+  if(rows===undefined||!rows.some(row=>row.image===target))return false;
+  try{return(await detachDiskImageAsyncV1({image:target,force:"never"},ports)).detached;}catch{return false;}
+ },async held(){
   const rows=await listDiskImagesAsyncV1({run:imageRunOfThrowingV1(given.run)}),target=realPathV1(given.image);
   if(rows===undefined||rows.some(row=>row.image===target))return true;
   let text="";
-  try{text=await given.run(policy.holderProgram,policy.backingHolderArguments.map(part=>fill(part,{image:given.image})));}
-  catch(error){return !(error instanceof Error&&error.message.includes(" exited with status 1 signal null"));}
+  try{text=await given.run(policy.holderProgram,policy.backingHolderArguments.map(part=>fill(part,{image:given.image})),undefined,backingExpected);}
+  catch{return true;}
   return parseNativeImageHoldersV1(text).some(row=>row.pid!==own);
  }});
 }

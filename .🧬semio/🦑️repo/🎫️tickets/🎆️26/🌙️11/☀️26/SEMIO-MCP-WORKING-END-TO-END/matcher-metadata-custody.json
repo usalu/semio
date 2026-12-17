@@ -1,0 +1,7 @@
+[
+  {"cut":"work-denied-before-effect","performed":false,"accepted":false,"completion":false,"recovery":"cancel-unstarted"},
+  {"cut":"effect-fault","performed":true,"accepted":false,"completion":false,"recovery":"settle-original"},
+  {"cut":"post-pending","performed":true,"accepted":false,"completion":false,"recovery":"settle-original"},
+  {"cut":"completion-retained","performed":true,"accepted":true,"completion":true,"recovery":"retire-completion"},
+  {"cut":"settled","performed":true,"accepted":true,"completion":false,"recovery":"terminal"}
+]

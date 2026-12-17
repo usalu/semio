@@ -27,7 +27,7 @@ fn folder_artifact_open_projects_kind_and_reuses_only_the_current_binding() {
     let workspace = Arc::new(HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:binding-law".into(), Vec::new(), gateway_only_catalog(), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("folder workspace"));
     let mut tools = InMemoryToolRegistry::new();
     let principal = AgentPrincipal::from_scope_names("agent:binding-law", "binding-law", &["workspace.read".into()], None);
-    semio_os_mcp_tools_gateway::artifact::register_artifact_tools(&mut tools, Some(Arc::clone(&workspace)), principal);
+    semio_os_mcp_tools_gateway::artifact::register_artifact_tools(&mut tools, Some(Arc::clone(&workspace)), principal, Arc::new(semio_os_mcp_foundation::handles::HandleTable::new()), semio_os_mcp_foundation::handles::SessionHandle::new("test-session"));
     let id = "note-reopen";
     let schema = identity["schema"].as_str().expect("owner schema");
     let spr = semio_framework_async::block_on(encode_history(&HistoryLog { doc_id: id.into(), schema: schema.into(), ..HistoryLog::default() }, &EncodeOptions::default())).expect("SPR with a real owner schema");

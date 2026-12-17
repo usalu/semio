@@ -255,3 +255,19 @@ fn claim_never_creates_the_cache_root() {
     claim.release();
     std::fs::remove_dir_all(&mount).unwrap();
 }
+
+#[test]
+fn whole_lane_removal_keeps_unresolved_custody() {
+    let rows = read(&native().join("🛤️lanes/🧪️tests/🧫️fixtures/custody.json"));
+    let oracle = regex::Regex::new(r"(^|/)(\.cargo-store\.json|lane\.ledger|semio-cargo-provenance)(/|$)").unwrap();
+    for row in rows.as_array().unwrap() {
+        let clear = !row["entries"].as_array().unwrap().iter().any(|entry| oracle.is_match(entry.as_str().unwrap()));
+        assert_eq!(clear, row["remove"].as_bool().unwrap(), "{}", row["name"]);
+        let root = scratch("custody"); let id = "pcustody"; let lane = super::lane_paths(&root, id).unwrap();
+        std::fs::create_dir_all(&lane.base).unwrap();
+        for entry in row["entries"].as_array().unwrap() { let path = lane.base.join(entry.as_str().unwrap()); std::fs::create_dir_all(path.parent().unwrap()).unwrap(); std::fs::write(path, b"evidence").unwrap(); }
+        assert_eq!(super::remove_idle_lane(&root, id, super::now_ms()), row["remove"].as_bool().unwrap(), "{}", row["name"]);
+        assert_eq!(lane.base.exists(), !row["remove"].as_bool().unwrap(), "{}", row["name"]);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}

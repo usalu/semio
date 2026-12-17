@@ -64,14 +64,17 @@ export function readKeySamplesRefV1(workspace:string):KeySamplesRefV1|undefined{
 }
 
 /** 📮️ Publishes the recent misses of this machine as one blob of the fleet cache and remembers its reference; nothing is sent when the document equals the last one or the cache is unusable. Never throws. */
-export async function publishKeySamplesV1(client:FleetClientV1,input:Readonly<{root:string;workspace:string;now?:number;sinceMilliseconds?:number}>):Promise<KeySamplesRefV1|undefined>{
+export async function publishKeySamplesV1(client:FleetClientV1,input:Readonly<{root:string;workspace:string;now?:number;sinceMilliseconds?:number;signal?:AbortSignal}>):Promise<KeySamplesRefV1|undefined>{
  try{
+  if(input.signal?.aborted)return undefined;
   const now=input.now??Date.now(),document=collectKeySamplesV1(readLookupsV1(input.root,now-(input.sinceMilliseconds??3600000)),now);
   if(document.samples.length===0||!client.settings.upload||!client.usable())return undefined;
   const body=JSON.stringify(document.samples.map(row=>[row.crate,row.slot,row.components,row.values??null])),previous=readStored(input.workspace),stable=sha(body);
   const text=JSON.stringify(document),bytes=new TextEncoder().encode(text),blob=sha(text);
   if(previous!==undefined&&previous.count===document.samples.length&&previous.stable===stable)return {blob:previous.blob,count:previous.count,atMs:previous.atMs};
-  if(await client.hasBlob(blob)!==true&&!await client.putBlob(blob,bytes))return undefined;
+  const present=await client.hasBlob(blob,input.signal);if(input.signal?.aborted)return undefined;
+  if(present!==true&&await client.storeBlob(blob,bytes,input.signal)!=="stored")return undefined;
+  if(input.signal?.aborted)return undefined;
   const ref:StoredRefV1={blob,count:document.samples.length,atMs:now,stable};
   const path=FILE(input.workspace),temporary=path+"."+randomBytes(3).toString("hex");mkdirSync(dirname(path),{recursive:true});writeFileSync(temporary,JSON.stringify(ref));renameSync(temporary,path);
   return {blob,count:ref.count,atMs:now};

@@ -11,7 +11,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 //#region 🔖️MoveNodes
 /// 🚚️ Moves every addressed widget's canvas position by `(dx, dy)`.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
-#[value(native_owned = "semio_framework_pack_json")]
+#[value(native_owned = "semio_framework_value_native_owned")]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[mutation_leaf(contract = ::protocol)]
 #[value(rename_all = "camelCase")]

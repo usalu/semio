@@ -619,11 +619,11 @@ export function rejudgeVerdictV1(headHlc:string,headPresent:boolean,waitedMs:num
  return best===undefined?{verdict:"lost"}:{verdict:"adopt",hlc:best};
 }
 
-/** 🔓️ The verdict on one put of an origin held by the publish gate (the origin attests a level below the floor): `release` only when the path is new to the replica or the put was written on the head itself (`base` equals the head) with content that is neither the head nor an older version; everything else stays held (an old build rewriting a whole file on an unknown, absent or older base clobbered newer content and unpublished local edits, on 12/11 at 03:45 and 04:32) and applied as a normal conflict-aware put; the deletes of such an origin are never asked (they stay held). Pure; the Rust twin and the Python oracle read the same vectors.
+/** 🔓️ The verdict on one put of an origin held by the publish gate (the origin attests a level below the floor): `release` only when the path is new to the replica or the put was written on the head itself (`base` equals the head) or continues an own line that contains the head (`chain`: the head and `base` are both contents the same origin put on the path before, so a held put never blocks all later edits of the same file and nothing of another writer is overwritten) with content that is neither the head nor an older version; everything else stays held (an old build rewriting a whole file on an unknown, absent or older base clobbered newer content and unpublished local edits, on 12/11 at 03:45 and 04:32) and applied as a normal conflict-aware put; the deletes of such an origin are never asked (they stay held). Pure; the Rust twin and the Python oracle read the same vectors.
  * @see ./🧬️schema/🔣️.json */
-export function heldReleaseVerdictV1(ring:readonly string[],head:string|null,sha256:string,base:string|null):"release"|"hold"{
+export function heldReleaseVerdictV1(ring:readonly string[],head:string|null,sha256:string,base:string|null,chain:boolean=false):"release"|"hold"{
  if(head===null)return "release";
- return base===head&&sha256!==head&&!olderThanHeadV1(ring,head)(sha256)?"release":"hold";
+ return (base===head||chain&&base!==null)&&sha256!==head&&!olderThanHeadV1(ring,head)(sha256)?"release":"hold";
 }
 
 /** 🧳️ The sender rule after a snapshot jump: a file written before the jump (`mtimeMs` < `jumpMs`) is a leftover of the old tree and never published; `publish` for any later write or without a jump. Pure; the Rust twin and the Python oracle read the same vectors.
@@ -721,9 +721,9 @@ export type ProbationPutVerdictV1=Readonly<{admit:boolean;reason:"ok"|"probation
 
 /** 🛂️ The verdict on one put or delete of an origin against a lifted retirement with a probation: refused (reason `probation`) while the probation lasts when the event is later than the record, the path has a head put (`head`, the sha256 of its content, null for none or a delete) and the event is neither identical to it (`sha256`, null for a delete) nor its fast-forward (`base` is the head: an ordinary edit of an origin that is in step; or `baseHeld`: the base is the content of a held proven fast-forward put, `heldFastForwardV1`); a stale base, a blind overwrite and a regressive put are refused, every other event is admitted. The receiver that refuses one re-retires the origin (the guard that lifting a retirement is safe).
  * @see ./🧬️schema/🔣️.json */
-export function probationPutVerdictV1(retirement:ProbationObservationV1|null|undefined,nowMs:number,hlc:string,head:string|null,sha256:string|null,base:string|null,baseHeld:boolean):ProbationPutVerdictV1{
+export function probationPutVerdictV1(retirement:ProbationObservationV1|null|undefined,nowMs:number,hlc:string,head:string|null,sha256:string|null,base:string|null,baseHeld:boolean,guarded=false):ProbationPutVerdictV1{
  const until=retirement?.probationUntilMs??null;
- if(retirement==null||retirement.retired||until===null||nowMs>=until||hlc<=retirement.hlc||head===null||head===sha256||head===base||baseHeld)return {admit:true,reason:"ok"};
+ if(retirement==null||retirement.retired||until===null||nowMs>=until||hlc<=retirement.hlc||head===null||head===sha256||head===base||baseHeld||guarded&&base!==null)return {admit:true,reason:"ok"};
  return {admit:false,reason:"probation"};
 }
 
@@ -767,12 +767,12 @@ export function liftVerdictV1(attestation:LiftEvidenceV1|null,head:LiftHeadV1,no
  return {expect:"lift",reason:"ok"};
 }
 
-/** ♻️ The verdict of the retirement watch on one record: keep unless the record is in force with `autoLift` and has been in force for `minimumRetiredMilliseconds`, then the verdict on the attestation (`liftVerdictV1`). A daemon that drained its queue lifts the records that ask for it.
+/** ♻️ The verdict of the retirement watch on one record: keep unless the record is in force with `autoLift` (or, as a strike of a probation breach, with `breach`) and has been in force for `minimumRetiredMilliseconds` (`struckMinimumRetiredMilliseconds` for a strike), then the verdict on the attestation (`liftVerdictV1`). A daemon that drained its queue lifts the records that ask for it.
  * @see ./🧬️schema/🔣️.json */
-export function retirementWatchVerdictV1(record:Readonly<{retired:boolean;autoLift:boolean;wallMs:number}>,attestation:LiftEvidenceV1|null,head:LiftHeadV1,nowMs:number):RetirementWatchVerdictV1{
+export function retirementWatchVerdictV1(record:Readonly<{retired:boolean;autoLift:boolean;wallMs:number;breach?:boolean}>,attestation:LiftEvidenceV1|null,head:LiftHeadV1,nowMs:number):RetirementWatchVerdictV1{
  if(!record.retired)return {expect:"keep",reason:"not-retired"};
- if(!record.autoLift)return {expect:"keep",reason:"no-auto-lift"};
- if(nowMs-record.wallMs<RETIREMENT_POLICY_V1.minimumRetiredMilliseconds)return {expect:"keep",reason:"cooldown"};
+ if(!record.autoLift&&record.breach!==true)return {expect:"keep",reason:"no-auto-lift"};
+ if(nowMs-record.wallMs<(record.autoLift?RETIREMENT_POLICY_V1.minimumRetiredMilliseconds:RETIREMENT_POLICY_V1.struckMinimumRetiredMilliseconds))return {expect:"keep",reason:"cooldown"};
  return liftVerdictV1(attestation,head,nowMs);
 }
 

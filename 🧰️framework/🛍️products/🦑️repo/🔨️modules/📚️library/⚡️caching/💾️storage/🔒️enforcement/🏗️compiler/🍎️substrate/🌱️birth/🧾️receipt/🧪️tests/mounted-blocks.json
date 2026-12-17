@@ -1,0 +1,10 @@
+[
+  {
+    "attachment": "detached",
+    "accepted": false
+  },
+  {
+    "attachment": "mounted",
+    "accepted": true
+  }
+]

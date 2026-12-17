@@ -16,6 +16,7 @@ impl AppPresentedRetirement {
             previous,
             completed_frame: None,
             raster: RasterCandidateRetirement::Infer,
+            raster_upload_ack: None,
             acknowledged_eviction: 0,
             acknowledged_upload_scan: 0,
             acknowledged_versions: [0; ui_gpu::MESH_GPU_KEEP_VERSION_CAPACITY],
@@ -31,6 +32,7 @@ impl AppPresentedRetirement {
             previous: Some(previous),
             completed_frame: None,
             raster,
+            raster_upload_ack: None,
             acknowledged_eviction: 0,
             acknowledged_upload_scan: 0,
             acknowledged_versions: [0; ui_gpu::MESH_GPU_KEEP_VERSION_CAPACITY],
@@ -45,6 +47,7 @@ impl AppPresentedRetirement {
             previous,
             completed_frame: None,
             raster: RasterCandidateRetirement::Commit(witness),
+            raster_upload_ack: None,
             acknowledged_eviction: 0,
             acknowledged_upload_scan: 0,
             acknowledged_versions: [0; ui_gpu::MESH_GPU_KEEP_VERSION_CAPACITY],
@@ -72,9 +75,26 @@ impl AppPresentedRetirement {
                     return Ok(false);
                 }
                 self.raster = RasterCandidateRetirement::Complete;
+                self.raster_upload_ack = Some((witness, 0));
                 return Ok(false);
             }
             RasterCandidateRetirement::Infer | RasterCandidateRetirement::Complete => {}
+        }
+        if let Some((witness, next)) = &mut self.raster_upload_ack {
+            let packet = gate.last_valid().filter(|packet| packet.scene_revision() == witness.scene_revision && packet.preview_generation() == witness.preview_generation);
+            while let Some(upload) = packet.and_then(|packet| packet.uploads().get(*next)) {
+                if !cx.charge_work_units(1) { return Ok(false); }
+                if let semio_ui_prepared::PreparedRenderUpload::RasterPages { key, pixels } = upload {
+                    if let Some(attempt) = pixels.upload_attempt() {
+                        if !cx.charge_work_units(key.len() as u64 + 1) { return Ok(false); }
+                        if gpu.raster_is_committed(key) { attempt.commit(); } else { attempt.retry(); }
+                        *next += 1;
+                        return Ok(false);
+                    }
+                }
+                *next += 1;
+            }
+            self.raster_upload_ack = None;
         }
         if !gpu.close_mesh_upload_step() {
             return Ok(false);
@@ -139,7 +159,7 @@ impl AppPresentedRetirement {
     }
 
     pub(super) fn terminal_is_empty(&self) -> bool {
-        self.raster == RasterCandidateRetirement::Complete && self.previous.is_none() && !self.release_previous_raster_ownership && self.unowned_rasters_retired && self.completed_frame.as_ref().is_none_or(AppFramePresentation::terminal_is_empty)
+        self.raster == RasterCandidateRetirement::Complete && self.raster_upload_ack.is_none() && self.previous.is_none() && !self.release_previous_raster_ownership && self.unowned_rasters_retired && self.completed_frame.as_ref().is_none_or(AppFramePresentation::terminal_is_empty)
     }
 }
 

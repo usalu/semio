@@ -1,5 +1,6 @@
 {
   "schema": "semio.os.task-manager.running-tasks/v1",
+  "reservedJob": { "kind": "semio.framework.reserved", "cancellable": false, "steps": null, "progress": null },
   "description": "Language-agnostic law for the task manager's running-task rows: every live spawned job, plugin installation, agent tool call and live tool run of the focused program becomes exactly one task (only a tool run is suspendable, and it reads suspended while paused); settled tool calls and other conversation rows become none.",
   "jobs": [
     {

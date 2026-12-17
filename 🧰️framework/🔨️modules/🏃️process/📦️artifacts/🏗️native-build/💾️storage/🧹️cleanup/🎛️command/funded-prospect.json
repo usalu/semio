@@ -1,0 +1,22 @@
+[
+  {
+    "case": "exact issued prospect",
+    "fault": "none",
+    "outcome": "accepted"
+  },
+  {
+    "case": "changed geometry refused",
+    "fault": "geometry",
+    "outcome": "refused"
+  },
+  {
+    "case": "copied prospect refused",
+    "fault": "copy",
+    "outcome": "refused"
+  },
+  {
+    "case": "foreign writer refused",
+    "fault": "writer",
+    "outcome": "refused"
+  }
+]

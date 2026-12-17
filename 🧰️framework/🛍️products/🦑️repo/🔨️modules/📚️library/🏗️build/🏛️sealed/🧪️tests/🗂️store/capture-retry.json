@@ -1,0 +1,30 @@
+[
+  {
+    "name": "ordinary before deadline",
+    "demanding": false,
+    "hasPrior": true,
+    "elapsedMilliseconds": 9999,
+    "expected": "retry"
+  },
+  {
+    "name": "ordinary at deadline",
+    "demanding": false,
+    "hasPrior": true,
+    "elapsedMilliseconds": 10000,
+    "expected": "serve"
+  },
+  {
+    "name": "ordinary no prior",
+    "demanding": false,
+    "hasPrior": false,
+    "elapsedMilliseconds": 15000,
+    "expected": "retry"
+  },
+  {
+    "name": "strict current or staged",
+    "demanding": true,
+    "hasPrior": true,
+    "elapsedMilliseconds": 15000,
+    "expected": "retry"
+  }
+]

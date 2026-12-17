@@ -89,7 +89,7 @@ pub fn read_task_inputs(workspace:&Path, budget:&Path, backend:GraphStoreBackend
     cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str)) -> Result<Catalogue,HeadError> {
     let (project,task)=target.split_once(':').map(|(project,task)|(project.to_owned(),task.split(':').next().unwrap_or_default().to_owned())).ok_or(HeadError::Unsupported)?;
     let scoped = current_assembly::read(workspace, budget, backend,
-        current_assembly::OutputScope::TaskInputs {name:&project}, deadline, cancelled, progress, None, |frames,manifest,_,_,stop| {
+        current_assembly::OutputScope::Project {name:&project,report:false}, deadline, cancelled, progress, None, |frames,manifest,_,_,stop| {
             super::assembly::task_inputs::render(frames,manifest,&project,&task,target,stop)
         });
     match scoped {

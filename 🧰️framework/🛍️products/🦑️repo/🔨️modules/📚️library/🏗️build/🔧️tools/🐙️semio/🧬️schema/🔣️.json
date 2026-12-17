@@ -13,6 +13,17 @@
         "task": {"type": "string", "minLength": 1, "maxLength": 1024, "pattern": "^[^\\u0000-\\u001f\\u007f]+$"}
       }
     },
+    "ActionReceiptReport": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "tool", "task", "key", "status"],
+      "properties": {
+        "version": {"const": 1},
+        "tool": {"const": "semio"},
+        "task": {"$ref": "#/definitions/ActionReceiptRequest/properties/task"},
+        "key": {"$ref": "#/definitions/Sha256"},
+        "status": {"enum": ["matched", "missing"]}
+      }
+    },
     "SchedulerCase": {
       "type": "object", "additionalProperties": false,
       "required": ["shape", "tasks", "parallel", "stop", "exitCode"],

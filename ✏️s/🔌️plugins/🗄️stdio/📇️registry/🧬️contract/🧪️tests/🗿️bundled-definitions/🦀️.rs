@@ -1,6 +1,8 @@
 use super::*;
 use std::path::PathBuf;
 
+fn fixture_executable() {}
+
 fn bundled() -> Vec<(String, &'static str)> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../../🗿️artifacts");
     let mut found = std::fs::read_dir(&root)
@@ -49,7 +51,7 @@ fn every_bundled_artifact_definition_assembles_without_violations() {
         match source(text) {
             Err(error) => report.push(format!("{directory}: {}", error.message)),
             Ok(parsed) => {
-                let executables = expected_executable_ids(&parsed).into_iter().map(|identity| ArtifactExecutable::named(identity));
+                let executables = expected_executable_ids(&parsed).into_iter().map(|identity| ArtifactExecutable { identity, executable: ArtifactExecutableIdentity::from_function(fixture_executable) });
                 if let Err(error) = definition_from_schema_with_executables(text, executables) {
                     report.push(format!("{directory}: build: {}", error.message));
                 }

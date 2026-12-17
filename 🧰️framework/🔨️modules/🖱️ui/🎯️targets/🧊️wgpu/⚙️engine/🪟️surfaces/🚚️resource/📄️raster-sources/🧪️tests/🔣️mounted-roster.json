@@ -1,0 +1,14 @@
+{
+  "wire": "[[\"a\",\"data:image/png;base64,QQ==\"],[\"b\",\"https:\\/\\/example.test\\/x\"]]",
+  "replacement": "[[\"a\",\"data:image/png;base64,QQ==\"],[\"b\",\"https:\\/\\/example.test\\/x\"]]",
+  "rows": [
+    [
+      "a",
+      "data:image/png;base64,QQ=="
+    ],
+    [
+      "b",
+      "https://example.test/x"
+    ]
+  ]
+}

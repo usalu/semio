@@ -93,13 +93,22 @@ impl PreparedRasterLedger {
     }
 
     pub(super) fn resize(&mut self, credit: &mut PreparedRasterCredit, items: usize, bytes: usize) -> bool {
+        self.resize_inner(credit, items, bytes, true)
+    }
+
+    pub(super) fn reconcile(&mut self, credit: &mut PreparedRasterCredit, bytes: usize) -> bool {
+        let items = credit.items;
+        self.resize_inner(credit, items, bytes, false)
+    }
+
+    fn resize_inner(&mut self, credit: &mut PreparedRasterCredit, items: usize, bytes: usize, enforce_limit: bool) -> bool {
         let Some(slot) = self.slots.get_mut(usize::from(credit.slot)) else { return false };
         if !slot.occupied || slot.epoch != credit.epoch || slot.items != credit.items || slot.bytes != credit.bytes {
             return false;
         }
         let Some(next_items) = self.items.checked_sub(credit.items).and_then(|value| value.checked_add(items)) else { return false };
         let Some(next_bytes) = self.bytes.checked_sub(credit.bytes).and_then(|value| value.checked_add(bytes)) else { return false };
-        if next_items > PREPARED_RASTER_PRODUCER_ITEMS || next_bytes > PREPARED_RASTER_PRODUCER_BYTES {
+        if enforce_limit && (next_items > PREPARED_RASTER_PRODUCER_ITEMS || next_bytes > PREPARED_RASTER_PRODUCER_BYTES) {
             return false;
         }
         slot.items = items;
@@ -131,6 +140,7 @@ pub struct PreparedRasterPages {
     pub(super) source_generation: PreparedRasterGeneration,
     pub(super) frame_generation: u64,
     pub(super) credit: Option<PreparedRasterCredit>,
+    pub(super) upload_attempt: Option<RasterUploadAttempt>,
     pub(super) backing_released: bool,
     pub(super) key_released: bool,
     pub(super) close_phase: u8,

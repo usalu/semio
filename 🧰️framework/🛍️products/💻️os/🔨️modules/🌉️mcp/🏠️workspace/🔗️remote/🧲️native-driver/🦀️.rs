@@ -35,6 +35,19 @@ use super::binding_helpers::settled_pair_attempt;
 #[cfg(not(target_arch = "wasm32"))]
 use super::component_assets::HubComponentAssets;
 
+/// 🛑️ Drives the actual mount until its own cancellation cleanup settles.
+#[cfg(not(target_arch = "wasm32"))]
+async fn with_request_cancellation<F: std::future::Future>(future: F, watch: Option<semio_os_mcp_wire::notify::RequestCancellationWatch>, cancel: &semio_framework_async::CancelToken) -> F::Output {
+    use std::future::Future;
+    let Some(watch) = watch else { return future.await };
+    let mut watch = std::pin::pin!(watch);
+    let mut future = std::pin::pin!(future);
+    std::future::poll_fn(|cx| {
+        if watch.as_mut().poll(cx).is_ready() { cancel.cancel_now(); }
+        future.as_mut().poll(cx)
+    }).await
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub struct NativeHubBindingDriver {
     pub cancel: semio_framework_async::CancelToken,
@@ -366,7 +379,12 @@ impl NativeHubBindingDriver {
         wall_now_ms: i64,
         operation_now_ms: u64,
     ) -> Result<CanonicalPairMount, CanonicalPairMountError> {
-        self.runtime.block_on(binding.mount_canonical_pair(self.pair_transport.as_ref(), scope, catalog_generation, expected, context, wall_now_ms, operation_now_ms))
+        let watch = semio_os_mcp_wire::notify::active_request_cancellation_watch();
+        if active_request_cancel_requested() { context.cancel.cancel_now(); }
+        self.runtime.block_on(with_request_cancellation(
+            binding.mount_canonical_pair(self.pair_transport.as_ref(), scope, catalog_generation, expected, context, wall_now_ms, operation_now_ms),
+            watch, &context.cancel,
+        ))
     }
 }
 
@@ -426,4 +444,33 @@ pub(crate) fn complete_authorized_directory_dial<T: DirectoryTransport + Clone>(
         stream.close();
     }
     stream.complete_dial(operation_now_ms, Ok(connection))
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod cancellation_laws {
+    use super::*;
+    use semio_os_mcp_wire::notify::{active_request_cancellation_watch, enter_admitted_request_scope, RequestAdmissions};
+
+    #[tokio::test]
+    async fn cancellation_wakes_mount_and_waits_for_its_cleanup() {
+        let owner = RequestAdmissions::default(); let id = serde_json::json!("mount");
+        let scope = enter_admitted_request_scope(owner.admit(&id).unwrap());
+        let watch = active_request_cancellation_watch();
+        let cancel = semio_framework_async::CancelToken::root_now();
+        let cleanup = std::sync::atomic::AtomicBool::new(false);
+        let work = async { cancel.cancelled().await; cleanup.store(true, Ordering::SeqCst); 17 };
+        let interrupt = async { tokio::task::yield_now().await; assert!(owner.cancel(&id)); };
+        let (result, ()) = tokio::join!(with_request_cancellation(work, watch, &cancel), interrupt);
+        assert_eq!(result, 17); assert!(cleanup.load(Ordering::SeqCst)); drop(scope);
+    }
+
+    #[tokio::test]
+    async fn completed_mount_drops_its_watch_without_cancelling_the_token() {
+        let owner = RequestAdmissions::default(); let id = serde_json::json!("complete");
+        let scope = enter_admitted_request_scope(owner.admit(&id).unwrap());
+        let cancel = semio_framework_async::CancelToken::root_now();
+        assert_eq!(with_request_cancellation(async { 23 }, active_request_cancellation_watch(), &cancel).await, 23);
+        assert!(!cancel.is_cancelled_now());
+        assert!(owner.cancel(&id)); assert!(!cancel.is_cancelled_now()); drop(scope);
+    }
 }

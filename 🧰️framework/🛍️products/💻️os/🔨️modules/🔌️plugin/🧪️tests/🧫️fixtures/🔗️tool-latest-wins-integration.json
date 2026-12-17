@@ -77,5 +77,15 @@
   "maximumCopyBytes": 4096,
   "maximumCapacityBytes": 4096,
   "maximumReleaseBytes": 4096,
-  "maximumDepth": 64
+  "maximumDepth": 64,
+  "cancelBeforeCapture": {
+    "windowId": "retired-window",
+    "terminal": "cancelled",
+    "newWindowCapture": false,
+    "pendingCloses": true
+  },
+  "mountedCancel": {
+    "terminalRequested": true,
+    "workerStillOwned": true
+  }
 }

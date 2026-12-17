@@ -26,6 +26,7 @@ name = "window_pair_receiving_outcomes"
 path = "../../📐️owner-contract-and-mutation/🛬️receiving/🧪️tests/🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-os-store-text-io={path = "../../../../../../🏪️store/🚪️io/📦️packages/🦀️rust"}
 semio-framework = { path = "../../../../../../../../../📦️packages/🦀️rust" }
 semio-framework-dsl-record = { path = "../../../../../../../../../🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }

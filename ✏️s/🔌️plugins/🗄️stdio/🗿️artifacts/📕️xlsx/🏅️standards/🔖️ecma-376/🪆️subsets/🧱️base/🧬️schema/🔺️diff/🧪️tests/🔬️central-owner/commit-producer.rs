@@ -1,4 +1,5 @@
 //! 🧾️ Retains the XLSX commit and its authenticated Post acknowledgement in native actions.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_value::{OriginalRetirementFailure, RetainedAllocationEffect, RetainedCloneRef, ValueError, native_decoding::{NativeDecodeControl, OriginalConstructionPostProof}, retained_clone::{OriginalEffectProducer, OriginalEffectReply, OriginalEffectReplyComplete, OriginalSourceTurnIdentity, RetainedCloneProgress, RetainedCloneStep}};
 use semio_framework_value_snapshot_projection::snapshot_projection::post::OriginalPostHandback;
 use semio_os_kernel::RetainedDiffOwner;

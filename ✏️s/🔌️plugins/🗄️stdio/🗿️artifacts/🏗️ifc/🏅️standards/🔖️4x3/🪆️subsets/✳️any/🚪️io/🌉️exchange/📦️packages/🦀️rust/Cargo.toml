@@ -16,6 +16,7 @@ workspace = true
 path = "../../../native_exchange.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-ifc4x3-step = { workspace = true }
 semio-s-artifact-stdio-ifc4x3-express = { workspace = true }
 semio-s-artifact-stdio-ifc-4-model = { workspace = true }

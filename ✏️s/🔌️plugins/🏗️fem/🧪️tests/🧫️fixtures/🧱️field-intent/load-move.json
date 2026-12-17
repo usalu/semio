@@ -1,0 +1,10 @@
+[
+  {
+    "destination": "duplicate",
+    "diagnostic": "mutation.target-mismatch"
+  },
+  {
+    "destination": "missing",
+    "diagnostic": "mutation.target-missing"
+  }
+]

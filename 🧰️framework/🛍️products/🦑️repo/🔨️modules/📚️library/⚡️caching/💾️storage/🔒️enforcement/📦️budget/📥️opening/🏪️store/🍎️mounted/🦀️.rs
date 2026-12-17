@@ -6,15 +6,27 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
-struct Limits { bytes: usize, #[cfg(target_os = "macos")] lines: usize, images: usize, entities: usize }
+struct Limits { bytes: usize, #[cfg(target_os = "macos")] lines: usize, #[cfg(target_os = "macos")] inventory_ms: u64, images: usize, entities: usize }
 
 static LIMITS: LazyLock<Limits> = LazyLock::new(|| {
     let source = include_str!("../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧬️schema/🔣️.json");
     let schema = parse_bounded_buffer(source, JsonBufferBounds::for_bytes(source.len()), &|| false).expect("image command schema");
     let bounds = &schema["definitions"]["Protocol"]["const"];
     let limit = |name: &str| bounds[name].as_u64().unwrap() as usize;
-    Limits { bytes: limit("maximumOutputBytes"), #[cfg(target_os = "macos")] lines: limit("maximumOutputLines"), images: limit("maximumObservedImages"), entities: limit("maximumObservedEntities") }
+    Limits { bytes: limit("maximumOutputBytes"), #[cfg(target_os = "macos")] lines: limit("maximumOutputLines"), #[cfg(target_os = "macos")] inventory_ms: bounds["maximumInventoryMilliseconds"].as_u64().expect("inventory time bound"), images: limit("maximumObservedImages"), entities: limit("maximumObservedEntities") }
 });
+
+#[cfg(any(test,target_os = "macos"))]
+fn inventory_window(now:std::time::Instant,lifetime:Option<std::time::Instant>,milliseconds:u64)->Option<std::time::Instant>{
+    let end=now.checked_add(std::time::Duration::from_millis(milliseconds))?;
+    let end=lifetime.map_or(end,|limit|limit.min(end));(end>now).then_some(end)
+}
+
+/// ⏱️ Issues a fresh bounded inventory observation, capped by any actual command deadline.
+#[cfg(target_os = "macos")]
+pub fn inventory_deadline(lifetime:Option<std::time::Instant>)->Option<std::time::Instant>{
+    inventory_window(std::time::Instant::now(),lifetime,LIMITS.inventory_ms)
+}
 
 fn canonical_absolute(path: &str) -> bool {
     path.starts_with('/') && !path.contains('\0') && path.encode_utf16().count() <= 256 &&

@@ -2,8 +2,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, fallbackTextV1, handleTextV1, qualifiedKeyV1, reportLanguageTextFindingV1, textV1, type CatalogHandleV1, type TextValuesV1 } from "../📖️catalog/🟦️.ts";
-import { isRepoErrorV1, renderRepoErrorV1, repoErrorExitCodeV1, type RepoErrorV1 } from "../🚨️error/🟦️.ts";
+import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, handleTextV1, qualifiedKeyV1, textV1, type CatalogHandleV1, type TextValuesV1 } from "../📖️catalog/🟦️.ts";
+import { foreignRepoErrorTextV1, isRepoErrorV1, renderRepoErrorV1, repoErrorExitCodeV1, type RepoErrorV1 } from "../🚨️error/🟦️.ts";
 import { resolveLanguageV1, type LanguageEnvironmentV1, type OsLanguageListV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import { createRequire } from "node:module";
 import { writeDiagnosticLineV1 } from "../../📤️output/🟦️.ts";
@@ -45,8 +45,7 @@ export function renderProgressV1(event: ProgressEventV1, language: string): stri
     return handleTextV1(handle, key, language, event.values);
   } catch (caught) {
     if (!(caught instanceof LanguageTextErrorV1) || (caught.reason !== "unknown-key" && caught.reason !== "unknown-catalog")) throw caught;
-    reportLanguageTextFindingV1({ reason: caught.reason, key: event.key, detail: caught.detail });
-    return fallbackTextV1(event.key, event.values);
+    return foreignRepoErrorTextV1(event);
   }
 }
 

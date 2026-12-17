@@ -143,6 +143,18 @@ impl Affine2D {
     }
 }
 
+pub use semio_framework_2d::text::DrawingTextFamily as DrawingFontFamily;
+
+mod drawing_font_family {
+    use super::DrawingFontFamily;
+    use serde::{Deserialize, Deserializer, Serializer};
+    pub fn serialize<S: Serializer>(value: &DrawingFontFamily, serializer: S) -> Result<S::Ok, S::Error> { serializer.serialize_str(value.as_str()) }
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<DrawingFontFamily, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        DrawingFontFamily::parse(&value).ok_or_else(|| serde::de::Error::custom("unsupported authored font family"))
+    }
+}
+
 /// 🧩️ Scene-graph node variants.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -156,7 +168,7 @@ pub enum DrawingNode {
         #[serde(with = "path_segments")]
         segments: Vec<semio_framework_2d::PathSegment>,
     },
-    Text { x: f64, y: f64, content: String, size: f64 },
+    Text { x: f64, y: f64, content: String, size: f64, #[serde(with = "drawing_font_family")] family: DrawingFontFamily },
     Group { children: Vec<String> },
 }
 

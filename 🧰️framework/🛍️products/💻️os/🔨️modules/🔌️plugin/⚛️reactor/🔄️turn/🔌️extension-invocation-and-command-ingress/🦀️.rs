@@ -109,13 +109,38 @@ impl IngressLane {
  const fn new()->Self{Self{slot:instance_lifetime::OriginalActorReturnSlot::empty(),donor:None,acquired:false}}
 }
 
+#[path="🛑️control-response/🦀️.rs"]
+mod control_frame;
+#[path="🛑️control-event/🦀️.rs"]
+mod control_event;
 /// 📌️ Pinned reactor-local ingress homes retained by the actor for its full lifetime.
 pub struct ReactorTurnState {
  lanes:[RefCell<IngressLane>;2],
+ control_response:RefCell<semio_plugin_commit_witness::commit_witness_control_response::ControlResponseSlot>,
+ control_close_key:RefCell<Option<instance_lifetime::NativeCloseKey>>,
+ control_frame:RefCell<control_frame::ControlFrameHome>,
+ control_event:RefCell<control_event::ControlEventHome>,
  _pinned:std::marker::PhantomPinned,
 }
 impl ReactorTurnState {
- pub const fn new()->Self{Self{lanes:[const{RefCell::new(IngressLane::new())};2],_pinned:std::marker::PhantomPinned}}
+ pub const fn new()->Self{Self{lanes:[const{RefCell::new(IngressLane::new())};2],control_response:RefCell::new(semio_plugin_commit_witness::commit_witness_control_response::ControlResponseSlot::new()),control_close_key:RefCell::new(None),control_frame:RefCell::new(control_frame::ControlFrameHome::new()),control_event:RefCell::new(control_event::ControlEventHome::new()),_pinned:std::marker::PhantomPinned}}
+ pub fn control_response(self:std::pin::Pin<&Self>)->Result<std::cell::RefMut<'_,semio_plugin_commit_witness::commit_witness_control_response::ControlResponseSlot>,semio_framework_job::OriginalTurnFailure>{self.get_ref().control_response.try_borrow_mut().map_err(|_|reactor_close_fault("control response authority is busy").into())}
+ /// 🪪️ Checks the exact retained instance lifetime and allocation.
+ pub fn control_close_matches(self:std::pin::Pin<&Self>,key:instance_lifetime::NativeCloseKey)->Result<bool,semio_framework_job::OriginalTurnFailure>{Ok(self.get_ref().control_close_key.try_borrow().map_err(|_|reactor_close_fault("control close authority is busy"))?.as_ref()==Some(&key))}
+ /// 🔁️ Admits a duplicate request without rerunning its frozen operation outcome.
+ pub fn replay_control_response(self:std::pin::Pin<&Self>,key:semio_plugin_commit_witness::commit_witness_control_response::ControlKey,close_key:instance_lifetime::NativeCloseKey,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+  if !self.control_close_matches(close_key)?||cx.should_yield()||cx.fuel_remaining()==0{return Ok(false)}let mut slot=self.control_response()?;let grant=cx.retained_grant();let d=slot.offer_demands();let quoted=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()};if grant.maximum_depth==0||!quoted.fits(grant){return Ok(false)}cx.retained_progress().checked_add(quoted)?;let step=slot.replay(key,grant);let progress=step.progress();cx.consume_retained(progress)?;if progress.copied_items!=0{cx.consume_fuel(1)}Ok(matches!(step,semio_framework_value::RetainedCloneStep::Complete(_)))
+ }
+ /// 🎟️ Reserves the exact response owner before its input event is taken.
+ pub fn reserve_control_response(self:std::pin::Pin<&Self>,key:semio_plugin_commit_witness::commit_witness_control_response::ControlKey,close_key:instance_lifetime::NativeCloseKey,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+  if cx.should_yield()||cx.fuel_remaining()==0{return Ok(false)}
+  if key.receiver!=close_key.instance(){return Ok(false)}let mut close=self.get_ref().control_close_key.try_borrow_mut().map_err(|_|reactor_close_fault("control close authority is busy"))?;if close.is_some(){return Ok(false)}let mut slot=self.control_response()?;let grant=cx.retained_grant();let bytes=std::mem::size_of::<Option<instance_lifetime::NativeCloseKey>>();let demand=slot.reservation_demands();let quoted=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes+bytes,..Default::default()};if grant.maximum_depth==0||!quoted.fits(grant){return Ok(false)}cx.retained_progress().checked_add(quoted)?;let step=slot.reserve(key,grant);let mut progress=step.progress();if matches!(step,semio_framework_value::RetainedCloneStep::Complete(_)){*close=Some(close_key);progress.copied_bytes+=bytes}cx.consume_retained(progress)?;if progress.copied_items!=0{cx.consume_fuel(1)}Ok(matches!(step,semio_framework_value::RetainedCloneStep::Complete(_)))
+ }
+ /// ♻️ Retires one pending control response under the closing actor Source.
+ pub fn close_control_response(self:std::pin::Pin<&Self>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+  if !self.close_control_frame(cx)?{return Ok(false)}
+  let mut slot=self.control_response()?;let Some(key)=slot.owner()else{return Ok(true)};let mut close=self.get_ref().control_close_key.try_borrow_mut().map_err(|_|reactor_close_fault("control close authority is busy"))?;let bytes=std::mem::size_of::<Option<instance_lifetime::NativeCloseKey>>();let mut demand=slot.retirement_demands();demand.copy_bytes+=bytes;cx.with_original_retirement(|cx|{semio_framework_job::close_original_retained_step(cx,demand,|grant|{let child=semio_framework_value::RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-bytes,..grant};let step=slot.retire(key,child);let mut progress=step.progress();if matches!(step,semio_framework_value::RetainedCloneStep::Complete(_)){*close=None;progress.copied_bytes+=bytes}semio_framework_value::RetainedWorkOutcome{work:u128::from(progress.copied_items!=0),result:Ok(semio_framework_value::RetainedCloneStep::Progress(progress))}})?;Ok(())})?;Ok(slot.terminal_is_empty())
+ }
  pub fn checkout(self:std::pin::Pin<&Self>,index:usize)->Result<PinnedIngressLoan<'_>,semio_framework_job::OriginalTurnFailure>{
   let lane=self.get_ref().lanes[index].try_borrow_mut().map_err(|_|reactor_close_fault("command ingress lane is busy"))?;
   Ok(PinnedIngressLoan{lane})
@@ -123,7 +148,9 @@ impl ReactorTurnState {
  pub fn settle(self:std::pin::Pin<&Self>,index:usize,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
   self.get_ref().lanes[index].try_borrow_mut().map_err(|_|reactor_close_fault("command ingress lane is busy"))?.slot.settle_step(cx)
  }
- pub fn terminal_is_empty(self:std::pin::Pin<&Self>)->bool{self.get_ref().lanes.iter().all(|lane|lane.try_borrow().is_ok_and(|lane|lane.slot.terminal_is_empty()))}
+ pub fn terminal_is_empty(self:std::pin::Pin<&Self>)->bool{self.get_ref().lanes.iter().all(|lane|lane.try_borrow().is_ok_and(|lane|lane.slot.terminal_is_empty()))&&self.get_ref().control_response.try_borrow().is_ok_and(|slot|slot.terminal_is_empty())&&self.get_ref().control_close_key.try_borrow().is_ok_and(|key|key.is_none())&&self.get_ref().control_frame.try_borrow().is_ok_and(|frame|frame.empty())&&self.control_event_empty()}
+ /// 🔦️ Excludes a settled response that only waits for an external confirmation.
+ pub fn has_runnable_work(self:std::pin::Pin<&Self>)->bool{if !self.control_event_empty()||self.get_ref().lanes.iter().any(|lane|lane.try_borrow().map_or(true,|lane|!lane.slot.terminal_is_empty())){return true}if self.get_ref().control_frame.try_borrow().map_or(true,|frame|!frame.empty()){return true}self.get_ref().control_response.try_borrow().map_or(true,|slot|slot.release_requested()||slot.needs_offer())}
 }
 pub struct PinnedIngressLoan<'a>{pub lane:std::cell::RefMut<'a,IngressLane>}
 impl PinnedIngressLoan<'_>{
@@ -263,11 +290,15 @@ pub fn park_retiring_command_ingress(state:std::pin::Pin<&ReactorTurnState>,key:
 }
 #[doc(hidden)]
 pub fn close_command_ingress_step(state:std::pin::Pin<&ReactorTurnState>,key:instance_lifetime::NativeCloseKey,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+ if state.control_event_matches(key)?&&!state.close_control_event(cx)?{return Ok(false)}
+ let owns_control=state.get_ref().control_close_key.try_borrow().map_err(|_|reactor_close_fault("control close authority is busy"))?.as_ref()==Some(&key);if owns_control&&!state.close_control_response(cx)?{return Ok(false)}
  for index in 0..2{let selected=state.get_ref().lanes[index].try_borrow().map_err(|_|reactor_close_fault("command ingress lane is busy"))?.slot.peek().is_some_and(|entry|entry.key==key);if selected{retire_command_slot(state,index,cx)?;}else{state.settle(index,cx)?;}}
  Ok(state.get_ref().lanes.iter().all(|lane|lane.try_borrow().is_ok_and(|lane|match lane.slot.peek(){Some(entry)=>entry.key!=key,None=>lane.slot.terminal_is_empty()})))
 }
 /// 🧹️ Retires both exact ingress lanes before their actor Source closes.
 pub fn close_all_command_ingress_step(state:std::pin::Pin<&ReactorTurnState>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+ if !state.close_control_event(cx)?{return Ok(false)}
+ state.close_control_response(cx)?;
  for index in 0..2{
   let occupied=state.get_ref().lanes[index].try_borrow().map_err(|_|reactor_close_fault("command ingress lane is busy"))?.slot.peek().is_some();
   if occupied{retire_command_slot(state,index,cx)?;}else{state.settle(index,cx)?;}

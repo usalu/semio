@@ -1,0 +1,7 @@
+# Note Construction Action Panic
+
+The Drop assertion means an `OriginalConstructionAction` was dropped before its grant refusal or settled phase with both producer reply slots empty. It does not by itself identify the owning callsite, its phase, or the underlying error. The persisted Note cold-prepare replay with a full backtrace is still needed to identify the actual path.
+
+One candidate is the synchronous encoder `quote_construction`: it owns its action in a local slot and disposes Fresh, Granted, GrantRefused and Settled actions, but an error returned with an action in GrantStarted or AcceptStarted leaves that slot to drop. The real job construction producer synchronously deposits the actual grant or acceptance reply, including a refusal, and the same live Source is validated at each dispatch boundary. A genuine reproduction of this candidate therefore requires showing a change or interruption at that boundary; injecting an arbitrary foreign owner would not establish the Note failure. The separate native encoding effect settlement owns a retained action across turns and must also be considered until the stack identifies the drop chain.
+
+No production change or invariant relaxation was made. Once the actual stack and original phase/receipt are captured, preserve the original issuer, Work binding and recorded producer reply in that owner until its real recovery or paid cancellation finishes; add a focused real-owner regression for the observed interleaving.

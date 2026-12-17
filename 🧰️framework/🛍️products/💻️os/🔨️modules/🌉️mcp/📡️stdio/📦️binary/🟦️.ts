@@ -1,9 +1,8 @@
 /** 📦️ Locates, verifies and stages the real `semio-os-mcp` stdio executable; owned apart from the conformance client so setup and build tooling never import the client surface. */
 import { accessSync, constants as fsConstants, readFileSync, statSync } from "node:fs";
 import { posix, win32 } from "node:path";
-import { createInterface } from "node:readline";
 import { CARGO_BUILD_OWNER_PID_ENV, cargoBinarySourcesFreshnessV1, parseCargoBinarySourcesV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
-import { runToolSyncV1, startToolV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
+import { runToolSyncV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 
 /** 📦️ The build target owns the executable separately from mutable compiler state. */
 export const MCP_ARTIFACT_REL = "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🦀️rust/dist/build";
@@ -19,7 +18,7 @@ function pathApi(platform: NodeJS.Platform): typeof posix {
   return platform === "win32" ? win32 : posix;
 }
 
-export { resolveBuiltMcpBinaryPath, resolveMcpTargetDirectory } from "../../📦️binary/🟦️.ts";
+export { resolveBuiltMcpBinaryPath, resolveMcpTargetDirectory, stageMcpBinaryAsync } from "../../📦️binary/🟦️.ts";
 
 /** 📁️ The staged release executable — the one a tarball ships and an end user installs. */
 export function resolveStagedReleaseMcpBinaryPath(repoRoot: string, platform: NodeJS.Platform = process.platform): string {
@@ -56,20 +55,6 @@ export function resolveMcpBinarySourcesPath(binary: string, platform: NodeJS.Pla
 export type McpBinaryStaging = Readonly<{ stage: (progress: (line: string) => void) => number }>;
 
 const mcpStagingEnvironment = (environment: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv => ({ ...environment, CARGO_INCREMENTAL: environment.CARGO_INCREMENTAL ?? "0", [CARGO_BUILD_OWNER_PID_ENV]: String(process.pid) });
-
-/** 🏗️ Non-blocking staging: the neutral build target runs as a child while the caller keeps serving; resolves with its exit status, `-1` when it cannot start. */
-export function stageMcpBinaryAsync(repoRoot: string, progress: (line: string) => void, signal?: AbortSignal, target: string = MCP_BINARY_TARGET, environment: NodeJS.ProcessEnv = process.env): Promise<number> {
-  return new Promise((resolveStatus) => {
-    progress(`[semio-os-mcp] staging via repo run ${target}`);
-    const child = startToolV1("repo", ["run", target, "--output=stream"], { cwd: repoRoot, shell: false, env: mcpStagingEnvironment(environment), stdio: ["ignore", "pipe", "pipe"], signal });
-    for (const stream of [child.stdout, child.stderr]) createInterface({ input: stream }).on("line", (line) => void (line.trim() && progress(line)));
-    child.on("error", (error) => {
-      progress(`[semio-os-mcp] ${error.message}`);
-      resolveStatus(-1);
-    });
-    child.on("close", (code) => resolveStatus(code ?? -1));
-  });
-}
 
 const nativeMcpBinaryStagingFor = (repoRoot: string): McpBinaryStaging => ({
   stage: (progress) => {

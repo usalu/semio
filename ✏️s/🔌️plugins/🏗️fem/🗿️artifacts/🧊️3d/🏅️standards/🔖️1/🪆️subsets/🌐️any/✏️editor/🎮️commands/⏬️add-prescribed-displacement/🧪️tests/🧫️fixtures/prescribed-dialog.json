@@ -1,0 +1,11 @@
+{
+  "seed": {
+    "nodeId": "n00_g",
+    "caseId": "live"
+  },
+  "dialog": "addPrescribedDisplacementOnNode",
+  "load": {
+    "dof": "tz",
+    "value": -0.01
+  }
+}

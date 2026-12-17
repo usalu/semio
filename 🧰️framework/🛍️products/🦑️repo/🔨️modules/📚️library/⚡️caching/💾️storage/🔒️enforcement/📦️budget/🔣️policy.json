@@ -35,7 +35,9 @@
     "dependencies": {
       "directory": ".cache/b/d",
       "capacityBytes": 34359738368,
-      "maximumLogicalBytes": 34358689792
+      "maximumLogicalBytes": 34358689792,
+      "hostSharePercent": 20,
+      "needBytes": {"darwin": 29177675776, "linux": 31656509440, "win32": 31656509440}
     },
     "products": {
       "directory": ".cache/b/p",
@@ -64,6 +66,12 @@
       "essential": true,
       "capacityBytes": 67108864,
       "maximumLogicalBytes": 62914560
+    },
+    "darwinCompilerParent": {
+      "directory": ".cache/compiler/darwin/parent",
+      "capacityBytes": 17179869184,
+      "maximumArtifactBytes": 33554432,
+      "maximumLogicalBytes": 17178820608
     }
   }
 }

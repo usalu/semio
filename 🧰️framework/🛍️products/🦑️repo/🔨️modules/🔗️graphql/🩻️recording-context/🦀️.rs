@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// 🕰️ The fixed UTC millisecond time the recording context stamps on every blocker, so a recorded script is deterministic.
+const RECORDED_AT_MS: u64 = 1_800_000_000_000;
+
 //#region 🩻️RecordingContext
 
 /// 🗄️ The mutable record set a [`RecordingContext`] answers from.
@@ -26,6 +29,7 @@ struct Records {
     pub(crate) interactions: Vec<InteractionResource>,
     pub(crate) analyze: Option<AnalyzeResult>,
     pub(crate) events: Vec<Json>,
+    blockers: Vec<Json>,
 }
 
 /// 🎫️ Decodes one ticket record, restoring the fields the wire shape derives from its path.
@@ -102,6 +106,7 @@ impl RecordingContext {
             interactions: rows(source, "interactions")?,
             analyze: source.get("analyze").filter(|value| !value.is_null()).map(|value| serde_json::from_value(value.clone())).transpose().map_err(|error| ContextError::new(error.to_string()))?,
             events: Vec::new(),
+            blockers: Vec::new(),
         };
         Ok(RecordingContext { records: std::cell::RefCell::new(records) })
     }
@@ -155,6 +160,47 @@ impl RecordingContext {
         fields.insert("kind".to_string(), Json::String(kind.to_string()));
         fields.insert("payload".to_string(), payload);
         self.records.borrow_mut().events.push(Json::Object(fields));
+    }
+
+    /// 🚧️ The ranking weight of one recorded blocker: severity weight times confirmations and distinct origins.
+    fn blocker_score(blocker: &Json) -> f64 {
+        let weight = match blocker["severity"].as_str() {
+            Some("blocking") => 9.0,
+            Some("degrading") => 3.0,
+            _ => 1.0,
+        };
+        weight * (1 + blocker["confirmations"].as_i64().unwrap_or(0)) as f64 * blocker["origins"].as_array().map_or(1, |origins| origins.len().max(1)) as f64
+    }
+
+    /// 🔧️ Applies one change to the recorded blocker with an identifier and returns it, rescored.
+    fn change_blocker(&self, id: &str, change: impl FnOnce(&mut Map<String, Json>)) -> Result<Json, ContextError> {
+        let mut records = self.records.borrow_mut();
+        let Some(Json::Object(fields)) = records.blockers.iter_mut().find(|blocker| blocker["id"] == id) else {
+            return Err(ContextError::new(format!("blocker {id} not found")));
+        };
+        change(fields);
+        fields.insert("lastAt".to_string(), Json::from(RECORDED_AT_MS));
+        let mut blocker = Json::Object(fields.clone());
+        fields.insert("score".to_string(), Json::from(RecordingContext::blocker_score(&blocker)));
+        blocker["score"] = fields["score"].clone();
+        Ok(blocker)
+    }
+
+    /// 🔁️ Counts one more occurrence on a recorded blocker.
+    fn confirm_blocker(&self, id: &str, agent: Option<String>, ticket: Option<String>) -> Result<Json, ContextError> {
+        let agent = agent.unwrap_or_default();
+        self.change_blocker(id, |fields| {
+            let confirmations = fields["confirmations"].as_i64().unwrap_or(0) + 1;
+            fields.insert("confirmations".to_string(), Json::from(confirmations));
+            if let Some(Json::Array(reporters)) = fields.get_mut("reporters") {
+                if !reporters.iter().any(|reporter| reporter == &Json::String(agent.clone())) {
+                    reporters.push(Json::String(agent.clone()));
+                }
+            }
+            if let Some(ticket) = ticket {
+                fields.insert("ticket".to_string(), Json::String(ticket));
+            }
+        })
     }
 
     /// 🔤️ The identifier a created aggregate derives from its title.
@@ -743,6 +789,93 @@ impl RepoContext for RecordingContext {
             metrics.by_priority = Some(priorities);
         }
         Ok(FixResult { fixed, remaining: remaining.len() as i64, breachs: Some(remaining) })
+    }
+
+    fn blockers(&self, status: Option<&str>, category: Option<&str>, origin: Option<&str>, limit: Option<i64>) -> Result<Vec<Json>, ContextError> {
+        let mut rows: Vec<Json> = self
+            .records
+            .borrow()
+            .blockers
+            .iter()
+            .filter(|blocker| status.is_none_or(|wanted| blocker["status"] == wanted) && category.is_none_or(|wanted| blocker["category"] == wanted))
+            .filter(|blocker| origin.is_none_or(|wanted| blocker["origins"].as_array().is_some_and(|origins| origins.iter().any(|candidate| candidate == wanted))))
+            .cloned()
+            .collect();
+        rows.sort_by(|left, right| right["score"].as_f64().unwrap_or(0.0).total_cmp(&left["score"].as_f64().unwrap_or(0.0)));
+        if let Some(limit) = limit.filter(|limit| *limit >= 0) {
+            rows.truncate(limit.unsigned_abs() as usize);
+        }
+        Ok(rows)
+    }
+
+    fn blocker(&self, id: &str) -> Result<Option<Json>, ContextError> {
+        Ok(self.records.borrow().blockers.iter().find(|blocker| blocker["id"] == id).cloned())
+    }
+
+    fn blocker_report(&self, input: BlockerReportInput) -> Result<Json, ContextError> {
+        let fingerprint = format!("{}\n{}\n{}", input.category, input.area.clone().unwrap_or_default().to_lowercase(), input.summary.to_lowercase());
+        let existing = self.records.borrow().blockers.iter().find(|blocker| blocker["fingerprint"] == fingerprint.as_str() && blocker["status"] != "resolved").map(|blocker| blocker["id"].as_str().unwrap_or_default().to_string());
+        self.record("blocker.report", to_json(&input));
+        if let Some(id) = existing {
+            let blocker = self.confirm_blocker(&id, input.agent, input.ticket)?;
+            return Ok(json!({ "blocker": blocker, "confirmedExisting": true, "similar": [] }));
+        }
+        let agent = input.agent.clone().unwrap_or_default();
+        let mut records = self.records.borrow_mut();
+        let blocker = json!({
+            "id": format!("recording-{}", records.blockers.len() + 1),
+            "status": "open",
+            "category": input.category,
+            "severity": input.severity,
+            "summary": input.summary,
+            "detail": input.detail,
+            "area": input.area,
+            "suggestion": to_json(&input.suggestion),
+            "evidence": input.evidence,
+            "ticket": input.ticket,
+            "goal": input.goal,
+            "fingerprint": fingerprint,
+            "confirmations": 0,
+            "origins": ["recording"],
+            "reporters": [agent],
+            "firstAt": RECORDED_AT_MS,
+            "lastAt": RECORDED_AT_MS,
+        });
+        let mut blocker = blocker;
+        blocker["score"] = Json::from(RecordingContext::blocker_score(&blocker));
+        records.blockers.push(blocker.clone());
+        Ok(json!({ "blocker": blocker, "confirmedExisting": false, "similar": [] }))
+    }
+
+    fn blocker_confirm(&self, input: BlockerConfirmInput) -> Result<Json, ContextError> {
+        self.record("blocker.confirm", to_json(&input));
+        self.confirm_blocker(&input.id, input.agent, input.ticket)
+    }
+
+    fn blocker_triage(&self, input: BlockerTriageInput) -> Result<Json, ContextError> {
+        self.record("blocker.triage", to_json(&input));
+        self.change_blocker(&input.id, |fields| {
+            fields.insert("status".to_string(), Json::String(input.decision.clone()));
+            fields.insert("decision".to_string(), Json::String(input.decision.clone()));
+            fields.insert("priority".to_string(), input.priority.clone().map_or(Json::Null, Json::String));
+            fields.insert("duplicateOf".to_string(), input.duplicate_of.clone().map_or(Json::Null, Json::String));
+            fields.insert("triageTicket".to_string(), input.ticket.clone().map_or(Json::Null, Json::String));
+        })
+    }
+
+    fn blocker_resolve(&self, input: BlockerResolveInput) -> Result<Json, ContextError> {
+        self.record("blocker.resolve", to_json(&input));
+        self.change_blocker(&input.id, |fields| {
+            fields.insert("status".to_string(), Json::String("resolved".to_string()));
+            fields.insert("resolution".to_string(), Json::String(input.resolution.clone()));
+            if let Some(ticket) = input.ticket.clone() {
+                fields.insert("ticket".to_string(), Json::String(ticket));
+            }
+        })
+    }
+
+    fn blocker_warnings(&self) -> Result<Vec<Json>, ContextError> {
+        Ok(Vec::new())
     }
 
     fn sync_management(&self) -> Result<bool, ContextError> {

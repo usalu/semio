@@ -1,0 +1,7 @@
+# New Machine-State Dependency Reuse
+
+The new `/Users/ueli/Library/Caches/semio/state/process-20261217/b` observation contained `c`, `l` and `t`, but no `d` at the time of this read. Normal dependency partition resolution follows the selected machine state; old generations in `state/3f08bbea/b/d/m/j` are not automatically the new partition's owned generations.
+
+The existing `adoptJavascriptDependencyInstalledTreeV1` selects install-equivalent donors inside its own store, verifies projection and runtime, pins and verifies the donor, clones or copies the tree, and checks its resulting shape. No authenticated cross-store adoption owner was established in this bounded source read. The supported new-state path is therefore its own dependency owner's installation or same-store verified adoption, followed by receipt-backed reuse under the existing read custody. Pointing unverified aliases at the old store or copying its receipt does not establish that authority.
+
+The checkout-owned `.🧬semio/🦑️repo/⚡️cache/tools/ms-playwright` contained `chromium-1248` and `chromium_headless_shell-1248` at the observation. The Repo environment defaults Playwright to this checkout cache; the existing issued `verifyToolV1(toolRowV1("chromium", environment), ...)` is the readiness proof before reuse. Directory names alone do not prove an executable or matching pin. The concurrent native pipeline can change all of these observations. No installation, copy, mount or workload was started by this audit.

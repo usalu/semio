@@ -57,5 +57,11 @@
         "refuse"
       ]
     }
-  ]
+  ],
+  "cancelAfterObservation": {
+    "used": 41,
+    "limit": 36,
+    "maximum": 2,
+    "operations": ["observe"]
+  }
 }

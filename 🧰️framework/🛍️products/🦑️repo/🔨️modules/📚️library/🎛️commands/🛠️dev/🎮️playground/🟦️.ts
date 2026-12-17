@@ -2,7 +2,7 @@ import {ensureInfiniteFontPublicationV1} from "../../../../../../💻️os/🔨�
 import { lstatSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { BundleScript, createRequestedIssuedResourceControlV1, withContainedScriptInvocationV1, withScriptInvocationCapacityReadyV1, type ScriptCommand, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { BundleScript, createIssuedResourceControlV1, createRequestedIssuedResourceControlV1, withContainedScriptInvocationV1, withScriptInvocationCapacityReadyV1, type ScriptCommand, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { advanceScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import type { ResourceLeaseControl } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -26,7 +26,7 @@ import { PREVIEW2_VENDOR_RELATIVE } from "../../../../../../💻️os/🔨️mod
 import { FONT_ASSET } from "../../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/🟦️.ts";
 import { fontAssetPublicationRootV1 } from "../../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/📦️publication/🟦️.ts";
 import { repositoryCachePartitionRootDataV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
-import { rootDevPlaygroundRequestV1 } from "../🌱️birth/📨️playground-request/🟦️.ts";
+import { nativePlaygroundRunArgumentsV1, rootDevPlaygroundRequestV1, type PlaygroundServeRequestV1 } from "../🌱️birth/📨️playground-request/🟦️.ts";
 import { runPlaygroundStageV1 } from "./🧱️stages/🟦️.ts";
 import { playgroundActivationRequiredV1, playgroundComponentPassesV1, runPlaygroundComponentPassesV1 } from "./🧮️passes/🟦️.ts";
 import { nativeHostFilesystemViewV1, nativeHostTaskV1, playgroundNativeHostArtifactV1 } from "../../../🎮️playground/🖥️native-host/🟦️.ts";
@@ -626,7 +626,8 @@ async function retainedNativeModelStateV1(products: string, mode: "prototype" | 
   return typeof retained === "string" ? retained : readComponentSourceVerdictV1(retained.directory, sourceRoot).kind;
 }
 
-async function runNativePlayground(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", generated: readonly (readonly string[])[], freshLane = false, sourceRoot = workspace): Promise<void> {
+async function runNativePlayground(workspace: string, invocation: ScriptInvocation, request: PlaygroundServeRequestV1, generated: readonly (readonly string[])[], sourceRoot = workspace): Promise<void> {
+  const { variant, profile: mode, freshLane = false } = request;
   const { withPlaygroundSessionV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts");
   const products = repositoryCachePartitionRootDataV1(workspace, "products");
   const { missing, host } = await withPlaygroundSessionV1(workspace, invocation, variant, async (session, projection) => {
@@ -652,18 +653,20 @@ async function runNativePlayground(workspace: string, invocation: ScriptInvocati
     await buildPlaygroundNativeHost(workspace, invocation, mode, host, source);
   });
   const { runRunScript } = await import("../../../../../../💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🟦️.ts");
-  await runRunScript({ root: join(workspace, WGPU_RENDERER, "⌨️native-entrypoint"), repoRoot: workspace, invocation }, [variant, mode]);
+  await runRunScript({ root: join(workspace, WGPU_RENDERER, "⌨️native-entrypoint"), repoRoot: workspace, invocation }, nativePlaygroundRunArgumentsV1(request));
 }
 
 /** 🚀️ Launches the last published native model and renderer without any build, or refuses with a typed message; stale evidence follows the build route's SEMIO_DEV_STALE_COMPONENT_POLICY.
  * @see ../🎮️playground/🚀️serve-existing/🧬️schema/🔣️.json */
-async function serveExistingNativePlaygroundV1(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release"): Promise<void> {
+async function serveExistingNativePlaygroundV1(workspace: string, invocation: ScriptInvocation, request: PlaygroundServeRequestV1): Promise<void> {
+  const { variant, profile: mode } = request;
   const { staleComponentPolicyV1 } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts");
   const { withPlaygroundSessionV1, retainedPlaygroundSessionProjectionV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts");
   const { catalogReceiptCurrentV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🧾️catalog-receipt/🟦️.ts");
   const { registryCatalogInputView } = await import("../../../📦️packages/🟦️typescript/📇️inventory/🟦️.ts");
   const { TAXONOMY } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🟦️.ts");
-  const policy = staleComponentPolicyV1(process.env), sourceRoot = readNativeCallerAuthorityV1(invocation.capabilities).sourceRoot;
+  const policy = request.drawAuthoredRaster ? "refuse" : staleComponentPolicyV1(process.env);
+  const sourceRoot = readNativeCallerAuthorityV1(invocation.capabilities).sourceRoot;
   const owner = await selectPlaygroundCatalogProviderV1(workspace, runtimeCatalogProjectionRootV1());
   const catalogRoot = join(workspace, owner.publication.outputRoot);
   const catalogFiles = [GENERATED_PLUGINS_PROJECTION, GENERATED_PLAYGROUNDS_PROJECTION, "📣️publication.json", "🦀️catalog.json"];
@@ -699,7 +702,7 @@ async function serveExistingNativePlaygroundV1(workspace: string, invocation: Sc
   const { publishNativePlaygroundRuntimeV1 } = await import("../../../../../../💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/📦️modules/🟦️.ts");
   await publishNativePlaygroundRuntimeV1(workspace, invocation, variant, invocation.control.signal);
   const { runRunScript } = await import("../../../../../../💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🟦️.ts");
-  await runRunScript({ root: join(workspace, WGPU_RENDERER, "⌨️native-entrypoint"), repoRoot: workspace, invocation }, [variant, mode]);
+  await runRunScript({ root: join(workspace, WGPU_RENDERER, "⌨️native-entrypoint"), repoRoot: workspace, invocation }, nativePlaygroundRunArgumentsV1(request));
 }
 
 async function nativeRendererContractIdentityV1(workspace: string, invocation: ScriptInvocation, mode: "prototype" | "release", host: unknown): Promise<Readonly<{ digest: string | null }> | undefined> {
@@ -728,7 +731,7 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
   issueRepositoryScriptProvidersV1(process.env);
   const previousCatalog = process.env.SEMIO_PLUGIN_CATALOG;
   if (request.serveExisting && request.renderer === "native") {
-    try { await serveExistingNativePlaygroundV1(workspace, invocation, request.variant, request.profile); }
+    try { await serveExistingNativePlaygroundV1(workspace, invocation, request); }
     finally { if (previousCatalog === undefined) delete process.env.SEMIO_PLUGIN_CATALOG; else process.env.SEMIO_PLUGIN_CATALOG = previousCatalog; }
     return;
   }
@@ -751,6 +754,10 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
       if (outcome.status === "failed") throw serveExistingHostActivationErrorV1(outcome.error);
       return;
     }
+    if (request.renderer === "native") {
+      const { preflightExistingRepositoryCompilerV1 } = await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📥️preflight.ts");
+      await preflightExistingRepositoryCompilerV1(workspace, invocation, createIssuedResourceControlV1(invocation, "playground:compiler-preflight", 0));
+    }
     const stage = { invocation };
     process.env.SEMIO_PLUGIN_CATALOG = (await runPlaygroundStageV1(workspace, "catalog", {}, stage)).root;
     await advanceScriptInvocation(invocation, "playground:catalog-projection", "loading");
@@ -759,7 +766,7 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
     const { generated } = await runPlaygroundStageV1(workspace, "generated", { variant: request.variant, scan: request.renderer === "react" ? "react" : "all", ...configuredCatalog === undefined ? {} : { configured: configuredCatalog } }, stage);
     if (request.renderer === "native") {
       await prepareNativeRuntimeAssets(workspace, invocation);
-      await runNativePlayground(workspace, invocation, request.variant, request.profile, generated, request.freshLane === true, readNativeCallerAuthorityV1(invocation.capabilities).sourceRoot);
+      await runNativePlayground(workspace, invocation, request, generated, readNativeCallerAuthorityV1(invocation.capabilities).sourceRoot);
       return;
     }
     await runPlaygroundStageV1(workspace, "browser-support", { profile: request.profile }, stage);

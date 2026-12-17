@@ -9,6 +9,8 @@
     {
       "suffix": ".json",
       "expected": [
+        "member-identity.json",
+        "member-identity.schema.json",
         "📁️discovery.json",
         "🔣️.json"
       ]

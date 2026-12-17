@@ -26,7 +26,7 @@ use semio_os::{
 use semio_os::{document_backbone_ref, VcsError};
 use semio_plugin::plugin_app_close_prelude::*;
 use semio_framework_value::{OriginalReceivingPrimary, OriginalRetirementPoll, RetainedAllocationEffect, RetainedWorkOutcome, RetirementDemand};
-use semio_framework_value::native_decoding::{construction::NativeRecoveryLoan, NativeRetirementDecodeControl};
+use semio_framework_value::native_decoding::construction::NativeRecoveryLoan;use semio_framework_value_native_decoding::NativeRetirementDecodeControl;
 use semio_ui_locale::app_labels;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock};

@@ -90,6 +90,16 @@
     "json": null
   },
   {
+    "name": "opt-in native pressure history",
+    "args": ["--tool=semio", "capacity", "status", "--pressure-history", "--language=en"],
+    "pressureHistory": true
+  },
+  {
+    "name": "history cannot be combined with the ordinary report selector",
+    "args": ["capacity", "status", "--pressure-history", "--json"],
+    "json": null
+  },
+  {
     "name": "capacity run remains outside the read-only status route",
     "args": [
       "--tool=semio",

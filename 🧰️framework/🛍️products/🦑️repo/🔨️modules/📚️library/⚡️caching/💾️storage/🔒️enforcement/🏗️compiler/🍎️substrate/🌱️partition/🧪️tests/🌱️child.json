@@ -1,0 +1,7 @@
+[
+ {"id":"missing-clean","receipt":"missing","exists":false,"expected":"create"},
+ {"id":"matching","receipt":10737418240,"exists":true,"expected":"existing"},
+ {"id":"missing-partial","receipt":"missing","exists":true,"expected":null},
+ {"id":"invalid","receipt":null,"exists":true,"expected":null},
+ {"id":"mismatch","receipt":10736369664,"exists":true,"expected":null}
+]

@@ -70,11 +70,11 @@
    }
   },
   {
-   "name": "mac volume with 27 GiB free: derived below the default, no eviction",
+   "name": "mac volume with 45 GiB free: derived below the default, no eviction",
    "totalBytes": 208642506752,
    "source": "default",
    "hostTotalBytes": 244813135872,
-   "hostFreeBytes": 28991029248,
+   "hostFreeBytes": 48318382080,
    "uses": [
     {
      "id": "rust",

@@ -8,6 +8,9 @@ use std::{collections::{HashMap,HashSet},fs,path::{Path,PathBuf},sync::LazyLock,
 use semio_framework_capacity_decision as decision;
 use semio_framework_capacity_sampling as sampling;
 
+#[path = "../🪞️accounting.rs"]
+mod accounting;
+
 pub use sampling::{schema_contract,without_annotations,SCHEMA,SCHEMA_SOURCE};
 pub static WARDEN:LazyLock<Value>=LazyLock::new(||serde_json::from_str(include_str!("../../🛡️warden/🧬️schema/🔣️.json")).unwrap());
 
@@ -170,6 +173,10 @@ fn grants(directory:&Path,policy:&Value,now:u64,starts:&mut HashMap<u64,Option<u
             grants.push(foreign(id,&row,format,modified));
         }
     }
+    let mut verified = HashMap::new();
+    accounting::retain_charged(&mut grants, |row_boot, pid, start| {
+        row_boot.abs_diff(boot) <= integer(protocol(), "bootToleranceMilliseconds") && *verified.entry(pid).or_insert_with(|| session_store::usage::process_start(pid)) == Some(start)
+    });
     Some(grants)
 }
 
@@ -214,10 +221,8 @@ pub fn read(directory:&Path,policy:&Value,env:&dyn Fn(&str)->Option<String>,now:
         host
     }else if known&&!cancelled(){
         let mut host=prior["host"].take();
-        if now().saturating_sub(integer(&host,"atMs"))>integer(protocol(),"staleSampleMilliseconds"){
-            if host["pressure"]!="critical"{host["pressure"]=json!("warn");}
-            host["counters"]=json!("partial");
-        }
+        host["pressure"]=json!("critical");
+        host["counters"]=json!("partial");
         host
     }else{return None};
     let mut starts=HashMap::new();
@@ -241,6 +246,9 @@ pub fn warden_state(directory:&Path,now:u64)->Option<Value> {
     snapshot::document(&warden_directory(directory).join(text(rules,"stateFile"))).filter(|row|shape(&WARDEN,"State",row)
         &&now.saturating_sub(integer(row,"atMs"))<=integer(rules,"staleMilliseconds"))
 }
+
+mod pressure_history;
+pub use pressure_history::warden_pressure_history;
 
 pub use decision::{idle_report, reclaim, wait_for_cycles, wait_reports};
 

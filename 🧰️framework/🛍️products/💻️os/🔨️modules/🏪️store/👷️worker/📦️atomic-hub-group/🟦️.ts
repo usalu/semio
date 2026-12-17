@@ -96,9 +96,15 @@ export function retireAtomicHubDocument(state: ArtifactState): void {
   state.pendingDocumentBackboneMessages -= slot.heldMessages;
 }
 
+/** 🧾️ Requires the durable same-frame receipt before reporting an accepted atomic group. */
+export function atomicHubAckDispositionV1(stages:readonly WireAckStage[]):"pending"|"accepted"|"rejected"{
+ const applied=stages.filter(stage=>typeof stage!=="string"&&"Applied" in stage);if(applied.length!==1)return "pending";const stage=applied[0];if(!stage||typeof stage==="string"||!("Applied" in stage))return "pending";return stage.Applied.outcome==="Accepted"?(stages.includes("Persisted")?"accepted":"pending"):"rejected";
+}
+
 export function acknowledgeAtomicHubGroup(state: ArtifactState, id: number, stages: readonly WireAckStage[]): boolean {
   const slot = outgoing.get(state);
   if (!slot || slot.flight?.id !== id || slot.flight.socket !== state.socket) return false;
+  if (atomicHubAckDispositionV1(stages) === "pending") return true;
   const applied = stages.find(stage => typeof stage !== "string" && "Applied" in stage);
   if (applied === undefined || typeof applied === "string" || !("Applied" in applied)) return true;
   const report = applied.Applied.outcome;

@@ -8,7 +8,7 @@ import { dirname, join, relative } from "node:path";
 import { observedFs } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 import { printArtifactNxOutputV1 } from "../../../../../../../📓️print/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { storeReceiptOutputV1 } from "../../../🧾️store-receipt/🟨️.mjs";
-import {generatedCargoComponentTargetV1,hasGeneratedCargoComponentLibraryV1,hasGeneratedCargoComponentV1} from "../../../📸️snapshot/🎯️source/🧬️generated/🟨️.mjs";
+import {generatedCargoComponentTargetV1,generatedCargoComponentModelTargetV1,hasGeneratedCargoComponentLibraryV1,hasGeneratedCargoComponentV1} from "../../../📸️snapshot/🎯️source/🧬️generated/🟨️.mjs";
 const { existsSync, readFileSync, statSync } = observedFs;
 
 /** 🏷️ Names this component as its roster entry does. */
@@ -102,6 +102,14 @@ export function componentBuildTargets(root, workspaceRoot) {
     inputs: ["nativeSources", "^nativeSources", { dependentTasksOutputFiles: "**/*" }, `{workspaceRoot}/${owner}/🛂️.descriptor.semio`, `{workspaceRoot}/${owner}/🔣️.json`, `{workspaceRoot}/${binaryen}`, ...toolchain.files.map((file) => `{workspaceRoot}/${file}`), ...toolchain.environment.map((env) => ({ env })), ...toolchain.commands.map((runtime) => ({ runtime })), { externalDependencies: ["@bytecodealliance/jco", "@bytecodealliance/preview2-shim"] }, { runtime: 'node -p "process.platform.concat(process.arch)"' }],
     outputs: [generatedCargoComponentTargetV1.output],
     options: { cwd: ".", command: `repo ${JSON.stringify(script)} component --manifest ${JSON.stringify(buildPath(relative(workspaceRoot, path)))}`, forwardAllArgs: false },
+  }), "deterministic", "pure-function-of-inputs"),
+  [generatedCargoComponentModelTargetV1.name]: withCacheDecision(executionTargetV1("orchestration", {
+    executor: DEFAULT_EXECUTOR, cache: true, parallelism: false,
+    metadata: { semio: { orchestrator: true, componentStoreV1: { version: 1 } } },
+    dependsOn: ["@semio-tech/os-plugin-describe-rs:build"],
+    inputs: ["nativeSources", "^nativeSources", { dependentTasksOutputFiles: "**/*" }, `{workspaceRoot}/${owner}/🛂️.descriptor.semio`, `{workspaceRoot}/${owner}/🔣️.json`, ...toolchain.files.map((file) => `{workspaceRoot}/${file}`), ...toolchain.environment.map((env) => ({ env })), ...toolchain.commands.map((runtime) => ({ runtime })), { runtime: 'node -p "process.platform.concat(process.arch)"' }],
+    outputs: [generatedCargoComponentModelTargetV1.output],
+    options: { cwd: ".", command: `repo ${JSON.stringify(script)} component --manifest ${JSON.stringify(buildPath(relative(workspaceRoot, path)))} --facet model`, forwardAllArgs: false },
   }), "deterministic", "pure-function-of-inputs") };
 }
 

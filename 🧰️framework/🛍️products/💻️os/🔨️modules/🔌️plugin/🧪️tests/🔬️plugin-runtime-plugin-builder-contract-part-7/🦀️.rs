@@ -19,7 +19,7 @@ use semio_framework_value::retained_clone::RetainedCloneGrant;
 use semio_framework_value::retained_clone::RetainedCloneProgress;
 use semio_framework_value::retained_clone::RetainedCloneStep;
 use semio_plugin_window_kits::SelectionKind;
-use semio_plugin_decl_app::tool_contract::ToolOwnerWitness;
+use semio_plugin_decl_tool_records::ToolOwnerWitness;
 use semio_plugin_job::TypedOperationLeftover;
 use serde_json::Value;
 use semio_framework_value::ValueError;

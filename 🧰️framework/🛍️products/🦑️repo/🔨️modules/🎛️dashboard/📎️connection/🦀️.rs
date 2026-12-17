@@ -74,6 +74,18 @@ impl Outbound {
         self.frames.push_back(frame);
     }
 
+    fn push_batch(&mut self, frames: impl IntoIterator<Item = std::io::Result<Vec<u8>>>) -> std::io::Result<()> {
+        let mut remaining = QUEUED_BYTES.saturating_sub(self.bytes);
+        let mut batch = Vec::new();
+        for frame in frames {
+            let frame = frame?;
+            remaining = remaining.checked_sub(frame.len()).ok_or_else(backlog_exceeded)?;
+            batch.push(frame);
+        }
+        for frame in batch { self.push(frame); }
+        Ok(())
+    }
+
     pub fn pop(&mut self) -> Option<Vec<u8>> {
         let frame = self.frames.pop_front()?;
         self.bytes -= frame.len();
@@ -86,6 +98,8 @@ impl Outbound {
     /// 🔒 Whether `frame` still fits under the limit of queued bytes.
     pub fn fits(&self, frame: &[u8]) -> bool { self.bytes + frame.len() <= QUEUED_BYTES }
 }
+
+fn backlog_exceeded() -> std::io::Error { std::io::Error::other("dashboard daemon connection backlog exceeded") }
 
 /// 📣 What a view calls to wake its own wait: the connection calls it from its thread whenever a message arrived or the queue of sends drained.
 pub type Notifier = Arc<dyn Fn() + Send + Sync>;
@@ -254,10 +268,15 @@ impl Connection {
     /// 🧵 Whether the connection's thread still serves it.
     pub fn alive(&self) -> bool { self.alive.load(Ordering::SeqCst) }
 
-    fn queue(&self, frame: Vec<u8>) -> std::io::Result<()> {
-        let mut outbound = self.outbound.lock().map_err(|_| std::io::Error::other("connection queue poisoned"))?;
+    fn open_outbound(&self) -> std::io::Result<std::sync::MutexGuard<'_, Outbound>> {
+        let outbound = self.outbound.lock().map_err(|_| std::io::Error::other("connection queue poisoned"))?;
         if outbound.closing || !self.alive() { return Err(std::io::Error::other("dashboard daemon connection unavailable")); }
-        if !outbound.fits(&frame) { return Err(std::io::Error::other("dashboard daemon connection backlog exceeded")); }
+        Ok(outbound)
+    }
+
+    fn queue(&self, frame: Vec<u8>) -> std::io::Result<()> {
+        let mut outbound = self.open_outbound()?;
+        if !outbound.fits(&frame) { return Err(backlog_exceeded()); }
         outbound.push(frame);
         drop(outbound);
         self.waker.wake();
@@ -273,7 +292,10 @@ impl Connection {
     /// ⌨️ Queues terminal input for a session as input frames, which carry bytes instead of a number per byte.
     pub fn input(&mut self, session_id: &str, data: &[u8]) -> std::io::Result<()> {
         ClientMsg::Input { session_id: session_id.to_string(), data: Vec::new() }.validate()?;
-        for chunk in data.chunks(ipc::MAX_CHUNK_BYTES) { self.queue(ipc::chunk_frame(ipc::KIND_INPUT, session_id, chunk)?)?; }
+        if data.is_empty() { return Ok(()); }
+        let frames = data.chunks(ipc::MAX_CHUNK_BYTES).map(|chunk| ipc::chunk_frame(ipc::KIND_INPUT, session_id, chunk));
+        self.open_outbound()?.push_batch(frames)?;
+        self.waker.wake();
         Ok(())
     }
 
@@ -335,6 +357,37 @@ impl Drop for Connection {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+
+    #[test]
+    fn outbound_admits_an_entire_input_batch_or_preserves_the_queue() {
+        for line in include_str!("🧪️input-batch.tsv").lines().filter(|line| !line.starts_with('#')) {
+            let [name, free, sizes, fail_at, accepted]: [&str; 5] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
+            let free: usize = free.parse().unwrap();
+            let fail_at = fail_at.parse::<usize>().ok();
+            let accepted: bool = accepted.parse().unwrap();
+            let sizes: Vec<usize> = sizes.split(',').filter_map(|value| value.parse().ok()).collect();
+            let mut queue = Outbound::default();
+            let original_size = QUEUED_BYTES - free;
+            queue.push(vec![255; original_size]);
+            let frames = sizes.iter().enumerate().map(|(index, size)| {
+                if fail_at == Some(index) { Err(std::io::Error::other("fixture framing failed")) }
+                else { Ok(vec![index as u8; *size]) }
+            });
+            assert_eq!(queue.push_batch(frames).is_ok(), accepted, "{name}");
+            let added = if accepted { sizes.iter().sum::<usize>() } else { 0 };
+            assert_eq!(queue.queued_bytes(), original_size + added, "{name}");
+            let first = queue.pop().unwrap();
+            assert_eq!((first.len(), first[0]), (original_size, 255), "{name}");
+            if accepted {
+                for (index, size) in sizes.iter().enumerate() {
+                    assert_eq!(queue.pop().unwrap(), vec![index as u8; *size], "{name}");
+                }
+            }
+            assert!(queue.pop().is_none(), "{name}");
+            assert_eq!(queue.queued_bytes(), 0, "{name}");
+        }
+    }
 
     #[test]
     fn interactive_batches_match_the_neutral_wire_projection() {

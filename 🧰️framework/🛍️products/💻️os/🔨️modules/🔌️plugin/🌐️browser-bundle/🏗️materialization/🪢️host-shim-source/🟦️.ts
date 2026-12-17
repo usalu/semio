@@ -40,12 +40,24 @@ export function createActorHost(actorId, activationGeneration) {
   let originalClock;
   function __bindOriginalClock(clock) { if (originalClock || typeof clock !== "function") throw new Error("original-turn.clock-binding-refused"); originalClock = clock; }
   function operationClockUs() { if (!originalClock) throw new Error("original-turn.clock-unbound"); return originalClock(); }
+  operationClockUs[Symbol.for("cabiLower")] = ({ memory }) => {
+    let view;
+    return (binding, returnPointer) => {
+      const value = operationClockUs(BigInt.asUintN(64, binding));
+      const buffer = memory.buffer;
+      if (view?.buffer !== buffer) view = new DataView(buffer);
+      const at = returnPointer >>> 0;
+      view.setUint8(at, value == null ? 0 : 1);
+      if (value != null) view.setBigUint64(Math.ceil((at + 8) / 8) * 8, value, true);
+    };
+  };
   function actorExecutionClockUs() { return undefined; }
   let originalTurn;
   let originalProducer;
   function __checkoutOriginal(turn) { if (originalTurn || !turn || typeof turn.deadlineUs !== "bigint") throw new Error("original-turn.checkout-refused"); originalTurn = turn; }
   function __returnOriginal(turn) { if (originalTurn !== turn) throw new Error("original-turn.foreign-return"); originalTurn = undefined; const raw = originalProducer; originalProducer = undefined; return raw; }
   function originalCheck() { if (!originalTurn) return 6; if (originalTurn.cancelled) return 1; if (operationClockUs() >= originalTurn.deadlineUs) return 3; return 0; }
+  function originalQueryActor(_index) { return -1; }
   function operationBegin() { const refused = originalCheck(); if (refused) throw refused; return BigInt(originalTurn.input.grant.maximumCapacityBytes); }
   function operationProgress(completed, total, owned) { const refused = originalCheck(); if (refused) return refused; return owned > BigInt(originalTurn.input.grant.maximumCapacityBytes) ? 2 : 0; }
   function operationAllocation(bytes, owned, next, maximum) { const refused = originalCheck(); if (refused) return refused; const capacity = BigInt(originalTurn.input.grant.maximumCapacityBytes); if (maximum !== capacity) return 4; return owned > capacity || next > capacity - owned ? 2 : 0; }
@@ -184,7 +196,7 @@ export function createActorHost(actorId, activationGeneration) {
   function emitPatch(patch) {
     postFireAndForget("ui-patch-emit", patch);
   }
-  return Object.freeze({ __bindOriginalClock, operationClockUs, actorExecutionClockUs, __checkoutOriginal, __returnOriginal, operationBegin, operationProgress, operationAllocation, operationReserveReturn, operationFinish, log, __takeActorFault, reportFault, __guestFault, nowMs, traceSpan, __resolveEffect, __rejectEffect, storageRead, storageWrite, storageDelete, blobLoad, blobWrite, blobRead, httpFetch, artifactRead, documentWrite, linkResolve, registryQuery, ioCompose, ioRun, cacheDerive, cacheRead, invokeExtension, openWindow, openDialog, dispatchAction, spawnPluginInstance, requestFileOpen, requestMediaFrames, requestCapability, spawnJob, emit, emitPatch });
+  return Object.freeze({ __bindOriginalClock, operationClockUs, actorExecutionClockUs, __checkoutOriginal, __returnOriginal, originalQueryActor, operationBegin, operationProgress, operationAllocation, operationReserveReturn, operationFinish, log, __takeActorFault, reportFault, __guestFault, nowMs, traceSpan, __resolveEffect, __rejectEffect, storageRead, storageWrite, storageDelete, blobLoad, blobWrite, blobRead, httpFetch, artifactRead, documentWrite, linkResolve, registryQuery, ioCompose, ioRun, cacheDerive, cacheRead, invokeExtension, openWindow, openDialog, dispatchAction, spawnPluginInstance, requestFileOpen, requestMediaFrames, requestCapability, spawnJob, emit, emitPatch });
 }
 `;
 }

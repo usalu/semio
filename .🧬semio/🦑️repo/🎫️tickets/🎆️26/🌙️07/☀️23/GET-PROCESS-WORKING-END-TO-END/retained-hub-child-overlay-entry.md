@@ -1,0 +1,5 @@
+# Retained Hub child overlay entry
+
+The retained Hub parent launched its own live source entry even after creating and holding a verified overlay. A live deletion could therefore break the child before its nonce handshake. The launcher now selects its schema-declared fixed entry under the actual held overlay, streams and hashes the held snapshot ledger under its existing bound, verifies both source and overlay entry bytes and physical paths against the ledger, and rechecks the issued cut/overlay custody before returning the spawn path. The parent still supplies the same supervised command, original invocation environment, nonce protocol and resource control.
+
+Focused tests passed under a 256 MB Repo grant: seven tests and 29 assertions across entry proof and matrix frame admission. They verify the actual launcher argv wiring, rejection of fabricated custody, real filesystem byte matching and source/overlay mutations, and real issued matrix envelopes. They do not execute a Hub child or create a genuine retained overlay fixture; full-runtime acceptance remains necessary. The active immutable cut was not modified.

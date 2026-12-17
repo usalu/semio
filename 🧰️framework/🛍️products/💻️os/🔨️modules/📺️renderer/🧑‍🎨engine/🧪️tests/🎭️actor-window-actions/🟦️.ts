@@ -38,11 +38,13 @@ describe("actor window actions", () => {
     const primaryStores = windows.flatMap((window) => window.attributes.properties.flatMap((attribute) => {
       if (!ts.isJsxAttribute(attribute) || attribute.name.getText(tree) !== "store" || !attribute.initializer || !ts.isJsxExpression(attribute.initializer)) return [];
       const expression = attribute.initializer.expression;
-      if (!expression || !ts.isBinaryExpression(expression) || expression.left.getText(tree) !== "browserActorStore") return [];
+      if (!expression || !ts.isBinaryExpression(expression) || !ts.isBinaryExpression(expression.left) || expression.left.left.getText(tree) !== "browserActorStore") return [];
       return [expression];
     }));
     expect(primaryStores).toHaveLength(1);
     expect(primaryStores[0]!.operatorToken.kind).toBe(ts.SyntaxKind.QuestionQuestionToken);
+    expect(ts.isBinaryExpression(primaryStores[0]!.left) && primaryStores[0]!.left.operatorToken.kind).toBe(ts.SyntaxKind.QuestionQuestionToken);
+    expect(ts.isBinaryExpression(primaryStores[0]!.left) && primaryStores[0]!.left.right.getText(tree)).toBe("windowUiByWindowId[kind.id]?.store");
     expect(ts.isCallExpression(primaryStores[0]!.right) && primaryStores[0]!.right.expression.getText(tree)).toBe("builtNodeStoreFor");
     expect(documentTransferTabsSource).toContain("{ stores: new Map(currentBrowserActorUi.panels), onIntent: browserActorPanelIntent, onAction: onActionStable }");
   });

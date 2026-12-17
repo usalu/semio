@@ -25,6 +25,8 @@ path = "../../🦀️.rs"
 machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
 semio-framework-filesystem-workspace = { path = "../../../../../../../🔨️modules/📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
+semio-framework-agent-sessions = { path = "../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+semio-framework-repo-blockers = { path = "../../../../🚧️blockers/📦️packages/🦀️rust" }
 semio-framework-repo-codebase = { path = "../../../../🗂️codebase/📦️packages/🦀️rust" }
 semio-framework-repo-contributors = { path = "../../../../🧑️contributors/📦️packages/🦀️rust" }
 semio-framework-repo-events = { path = "../../../../📡️events/📦️packages/🦀️rust" }

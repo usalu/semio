@@ -1,0 +1,5 @@
+# Build44 bounded describe comparison
+
+Two official SDK stdio runs used the ticket census with a ticket-generated variant restricted to the same first 128 sorted capability IDs; serial ran first and batch-eight second. Both exited successfully and checked actual returned ID and owner. Each independently enumerated the same 5,181-entry, 52-page catalog, hash `3414f7857e7ddefcf6c40814a14b0a532a28a5dd27485274cbf8081dd4b5ae3d`. The owner-wide census loop was omitted. The native executable's prelaunch SHA-256 was `598f2885c2818e8e3010db7bc7797e85894f9ab51d5553057d84b4e7805a2f9a` (Build44). No capability bodies were printed.
+
+Client-observed describe-only time was 4,649 ms serial and 8,023 ms with batches of eight. Startup and full search were outside those intervals. These are one sequential trial per setting on a shared host, so order, host contention and catalog selection effects are uncontrolled; the result does not establish that batching causes the difference or generalize to all capabilities. No repeated full description census or compile was run. Raw structured receipts and the adapted harness are in `🗑️generated/census-128-*` and `census-128.mjs`.

@@ -144,3 +144,24 @@ fn reactor_acknowledged_patch_slots_retire_without_instance_close() {
         }
     }
 }
+
+#[test]
+fn pending_debug_state_matches_neutral_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🩹️debug-state.json")).unwrap();
+    let receipt_fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🩹️receipt.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut pending = PendingPatchAuthority::new();
+        for (index, row) in case["slots"].as_array().unwrap().iter().enumerate() {
+            pending.push_external(patch(&receipt_fixture["issued"])).unwrap();
+            let slot = pending.slots[index].as_mut().unwrap();
+            slot.emitted = row["emitted"].as_bool().unwrap();
+            slot.acknowledged = row["acknowledged"].as_bool().unwrap();
+            slot.rejection_requested = row["rejection"].as_bool().unwrap();
+            if let Some(issued) = row["issued"].as_str() {
+                let patch = patch(&receipt_fixture["issued"]);
+                slot.issued = Some(crate::IssuedPatchAck { receipt: receipt(&receipt_fixture["issued"]), surface: patch.surface, revision: patch.revision.0, committed: issued == "committed" });
+            }
+        }
+        assert_eq!(pending.debug_state(), case["expected"].as_str().unwrap(), "{}", case["id"]);
+    }
+}

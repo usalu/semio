@@ -25,6 +25,19 @@ pub fn runtime_cleanup_reading_label(progress: Option<PluginLifecycleStep>) -> S
         None => String::from("no reading"),
     }
 }
+/// 🩺️ Bounded primary detail from the worker outcome, retained for the eventual cleanup refusal.
+pub fn runtime_live_cleanup_fault_reading(detail: Option<&[u8]>) -> String {
+    match detail {
+        Some(bytes) if !bytes.is_empty() => format!("prior outcome faulted: {}{}", String::from_utf8_lossy(&bytes[..bytes.len().min(256)]), if bytes.len() > 256 { "…" } else { "" }),
+        _ => String::from("prior outcome faulted: detail unavailable"),
+    }
+}
+fn runtime_live_cleanup_observe_reading(reading: &mut String, faulted: bool, progress: Option<PluginLifecycleStep>) {
+    if !faulted { *reading = runtime_cleanup_reading_label(progress); }
+}
+fn runtime_live_outcome_failed(view: &semio_framework_job::JobOutcomeView<'_>) -> bool {
+    matches!(view, semio_framework_job::JobOutcomeView::Fault { .. } | semio_framework_job::JobOutcomeView::Cancelled { .. })
+}
 /// ⏱️ The wall time a stall run has lasted, for the fault message only: no verdict ever reads it. The first fruitless reading stamps `stall_since_us`; a missing clock measures `0`.
 fn measured_stall_us(stall_since_us: &AtomicU64, now_us: Option<u64>) -> u64 {
     let Some(now_us) = now_us else { return 0 };
@@ -112,7 +125,7 @@ fn runtime_live_cleanup_pump_one<PA: PluginApp + 'static>(cell: &std::sync::Arc<
         if !session.acknowledge_outcome(cx)?{return Ok(RuntimeMaintenanceStatus::Ready);}
         pump.outcome_pending=false;
         let Some(job) = session.checked_out_job_mut() else { return Ok(RuntimeMaintenanceStatus::Fault(RuntimeCleanupFault::CheckedOutJob)) };
-        if let Ok(mut reading) = cell.maintenance_last_reading.lock() { *reading = runtime_cleanup_reading_label(job.progress); }
+        if let Ok(mut reading) = cell.maintenance_last_reading.lock() { runtime_live_cleanup_observe_reading(&mut reading, pump.faulted, job.progress); }
         let (status, credit_us) = runtime_live_cleanup_nonterminal_status(job.contended || cell.maintenance_repeat.load(Ordering::SeqCst), job.progress, &cell.maintenance_stalled_steps, &cell.maintenance_stall_since_us, semio_framework_job::default_now_us(), cell.instance_progress_epoch.load(Ordering::SeqCst), &cell.maintenance_seen_progress_epoch);
         pump.pending_status = status;
         cell.maintenance_starved.store(runtime_maintenance_reading(job.contended, job.progress) == RuntimeMaintenanceReading::Starved, Ordering::SeqCst);
@@ -161,7 +174,15 @@ fn runtime_live_cleanup_pump_one<PA: PluginApp + 'static>(cell: &std::sync::Arc<
         return Ok(RuntimeMaintenanceStatus::Ready);
     }
     let (terminal, faulted) = match session.checked_out_outcome() {
-        Ok(Some(view)) => (view.is_terminal(), matches!(view, semio_framework_job::JobOutcomeView::Fault { .. })),
+        Ok(Some(view)) => {
+            if let semio_framework_job::JobOutcomeView::Fault { detail, .. } = &view {
+                if let Ok(mut reading) = cell.maintenance_last_reading.lock() { *reading = runtime_live_cleanup_fault_reading(detail.single_page()); }
+            }
+            if matches!(&view, semio_framework_job::JobOutcomeView::Cancelled { .. }) {
+                if let Ok(mut reading) = cell.maintenance_last_reading.lock() { *reading = String::from("prior outcome cancelled"); }
+            }
+            (view.is_terminal(), runtime_live_outcome_failed(&view))
+        },
         Ok(None) => (false, false),
         Err(_) => return Ok(RuntimeMaintenanceStatus::Fault(RuntimeCleanupFault::TakeOutcome)),
     };
@@ -381,11 +402,7 @@ pub fn runtime_close_cleanup_pump_one<PA: PluginApp + 'static>(state: &std::sync
     let (terminal, faulted) = match session.checked_out_outcome() {
         Ok(Some(view)) => {
             match &view {
-                semio_framework_job::JobOutcomeView::Fault { detail, .. } => {
-                    let reason = detail.single_page().map_or(0, semio_plugin_reactor_lifecycle::life_cleanup_vocabulary::close_worker_reason);
-                    state.worker_reason.store(reason, Ordering::SeqCst);
-                    state.prior_outcome.store(RuntimeClosePriorOutcome::WorkerFault as u8, Ordering::SeqCst);
-                },
+                semio_framework_job::JobOutcomeView::Fault { .. } => state.prior_outcome.store(RuntimeClosePriorOutcome::WorkerFault as u8, Ordering::SeqCst),
                 semio_framework_job::JobOutcomeView::Cancelled { .. } => state.prior_outcome.store(RuntimeClosePriorOutcome::Cancelled as u8, Ordering::SeqCst),
                 _ => {}
             }
@@ -549,4 +566,51 @@ fn plugin_step_live_cleanup_cell<PA:PluginApp+'static>(cell:&std::sync::Arc<Runt
     cell.maintenance_repeat.store(repeat,Ordering::SeqCst);
     let generation=semio_framework_job::Generation(cell.maintenance_generation.load(Ordering::SeqCst));
     run_runtime_live_cleanup_turn(cell,generation,cx)?;Ok(true)
+}
+
+#[cfg(test)]
+mod fault_reading_laws {
+    use super::*;
+    use semio_framework_value::serde_json;
+
+    #[test]
+    fn ack_preserves_the_original_fault_reading() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("fault-reading-cases.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let detail = row["detail"].as_str().map(str::as_bytes);
+            let mut reading = runtime_live_cleanup_fault_reading(detail);
+            runtime_live_cleanup_observe_reading(&mut reading, row["faulted"].as_bool().unwrap(), Some(PluginLifecycleStep::AwaitingInput { reason: "custody" }));
+            assert_eq!(reading, row["expected"].as_str().unwrap(), "{}", row["id"]);
+        }
+    }
+
+    #[test]
+    fn cancelled_outcome_classification_drives_prior_terminal_verdict() {
+        use semio_framework_job::{Generation, JobOutcomeBorrow, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant};
+        let rows: serde_json::Value = serde_json::from_str(include_str!("outcome-cases.json")).unwrap();
+        let stock = RetainedCloneGrant { maximum_items: 1024, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
+        for row in rows.as_array().unwrap() {
+            let mut caller = OriginalJobFixtureCaller::admit(OperationId(91), Generation(1), stock, || Some(1), u64::MAX, 1 << 20);
+            let consecutive = AtomicU32::new(0);
+            for (event, expected) in row["events"].as_array().unwrap().iter().zip(row["statuses"].as_array().unwrap()) {
+                let failed = caller.turn(stock, |cx| {
+                    let mut descriptor = match event.as_str().unwrap() {
+                        "cancelled" => JobOutcomeBorrow::admit_cancelled(cx)?,
+                        "complete" => JobOutcomeBorrow::admit_complete(cx, None, None)?,
+                        _ => panic!("unknown outcome"),
+                    }.expect("paid outcome admission").into_descriptor();
+                    let failed = match event.as_str().unwrap() {
+                        "cancelled" => runtime_live_outcome_failed(&descriptor.cancelled()?),
+                        _ => runtime_live_outcome_failed(&descriptor.complete(None, None)?),
+                    };
+                    let step = descriptor.acknowledge(cx.retained_grant()).result?;
+                    cx.consume_retained(step.progress())?;
+                    Ok(failed)
+                }).unwrap();
+                let status = runtime_live_prior_outcome_status(failed, &consecutive, RuntimeMaintenanceStatus::Ready);
+                assert_eq!(matches!(status, RuntimeMaintenanceStatus::Fault(RuntimeCleanupFault::PriorOutcome)), expected.as_str() == Some("fault"), "{}", row["id"]);
+            }
+            caller.retire(stock);
+        }
+    }
 }

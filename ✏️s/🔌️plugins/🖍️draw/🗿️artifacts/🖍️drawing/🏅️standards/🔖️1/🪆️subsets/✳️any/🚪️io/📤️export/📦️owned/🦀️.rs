@@ -16,15 +16,7 @@ pub struct ExportOptions{pub format:&'static str,pub width:Option<u32>,pub heigh
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
 struct OutputOwners{title:Option<String>,semio_styles:Vec<semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawStyle>,semio_nodes:Vec<semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawNode>,semio_drawing:Option<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot>,pdf:Option<PdfWriteJob>,pdf_close:Option<PdfWriteRetirement>,svg:Option<SvgWriteJob>,svg_close:Option<SvgWriteRetirement>,paint:Option<ScenePaintJob>,paint_close:Option<ScenePaintRetirement>,painted:Option<PreparedScene>,plan:Option<DocumentScenePlan>,image:Option<RasterImage>,encoder:Option<PngEncodeJob>,raw:Option<OwnedSerializerOutput>,failure:Option<String>}
-#[derive(Default)]
-struct RasterDiagnostic{calls:u64,work:u64,semantic:u64,silent:u64,phase:Option<(&'static str,&'static str)>}
-impl RasterDiagnostic{
- fn record(&mut self,phase:(&'static str,&'static str),work:u64,semantic:u64,silent:bool)->bool{
-  self.calls=self.calls.saturating_add(1);self.work=self.work.saturating_add(work);self.semantic=self.semantic.saturating_add(semantic);self.silent=self.silent.saturating_add(u64::from(silent));
-  let changed=self.phase!=Some(phase);self.phase=Some(phase);changed||self.calls%4096==0
- }
-}
-pub struct ExportProducer{raster_diagnostic:RasterDiagnostic,canvas:(u32,u32),title_chunk:usize,title_offset:usize,project_at:usize,vector:Option<DocumentVectorJob<'static>>,vector_close:Option<DocumentVectorRetirement<'static>>,view_box:Option<[f64;4]>,bounds:Option<[f64;4]>,bound_at:usize,raster:Option<DocumentRasterJob<'static>>,raster_close:Option<DocumentRasterRetirement<'static>>,read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,read_close:Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,output:ControlledRetirement<OutputOwners>,pub phase:&'static str,pixel:usize,options:ExportOptions,transparent:bool,complete:bool,closing:bool}
+pub struct ExportProducer{canvas:(u32,u32),title_chunk:usize,title_offset:usize,project_at:usize,vector:Option<DocumentVectorJob<'static>>,vector_close:Option<DocumentVectorRetirement<'static>>,view_box:Option<[f64;4]>,bounds:Option<[f64;4]>,bound_at:usize,raster:Option<DocumentRasterJob<'static>>,raster_close:Option<DocumentRasterRetirement<'static>>,read:Option<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>,read_close:Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,output:ControlledRetirement<OutputOwners>,pub phase:&'static str,pixel:usize,options:ExportOptions,transparent:bool,complete:bool,closing:bool}
 fn held()->Fault{Fault::from("Drawing export lost its working state")}
 fn admit_png_encoder(cx: &mut StepContext<'_>, image: &mut Option<RasterImage>, encoder: &mut Option<PngEncodeJob>) -> Result<bool, Fault> {
     let demand = PngEncodeJob::<RasterImage>::birth_demand(image.as_ref().ok_or_else(held)?, RAW_OUTPUT_LIMIT)
@@ -70,7 +62,7 @@ fn advance_png_encoder(cx: &mut StepContext<'_>, encoder: &mut PngEncodeJob) -> 
 }
 fn extent(document:&DrawingSnapshot,options:ExportOptions)->Result<(u32,u32,f64,f64),Fault>{let(world_width,world_height)=document.artboard.as_ref().map_or((1024.0,1024.0),|board|(board.width,board.height));if ![world_width,world_height].into_iter().all(|n|n.is_finite()&&n>0.0&&n<=1e9){return Err(Fault::from("Invalid PNG artboard extent"));}let width=options.width.unwrap_or(world_width.ceil()as u32);let height=options.height.unwrap_or(world_height.ceil()as u32);if !(1..=16384).contains(&width)||!(1..=16384).contains(&height)||u64::from(width)*u64::from(height)>67108864{return Err(Fault::from("PNG requested pixel extent exceeds capacity"));}Ok((width,height,f64::from(width)/world_width,f64::from(height)/world_height))}
 impl ExportProducer{
- pub fn new(read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,options:ExportOptions)->Self{let output=ControlledRetirement::new(OutputOwners{title:None,semio_styles:Vec::new(),semio_nodes:Vec::new(),semio_drawing:None,pdf:None,pdf_close:None,svg:None,svg_close:None,paint:None,paint_close:None,painted:None,plan:None,image:None,encoder:None,raw:Some(OwnedSerializerOutput::empty()),failure:None}).unwrap_or_else(|_|unreachable!());Self{raster_diagnostic:RasterDiagnostic::default(),canvas:(1,1),title_chunk:0,title_offset:0,project_at:0,vector:None,vector_close:None,view_box:None,bounds:None,bound_at:0,raster:None,raster_close:None,read:Some(read),read_close:None,output,phase:"prepare",pixel:0,options,transparent:options.transparent,complete:false,closing:false}}
+ pub fn new(read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,options:ExportOptions)->Self{let output=ControlledRetirement::new(OutputOwners{title:None,semio_styles:Vec::new(),semio_nodes:Vec::new(),semio_drawing:None,pdf:None,pdf_close:None,svg:None,svg_close:None,paint:None,paint_close:None,painted:None,plan:None,image:None,encoder:None,raw:Some(OwnedSerializerOutput::empty()),failure:None}).unwrap_or_else(|_|unreachable!());Self{canvas:(1,1),title_chunk:0,title_offset:0,project_at:0,vector:None,vector_close:None,view_box:None,bounds:None,bound_at:0,raster:None,raster_close:None,read:Some(read),read_close:None,output,phase:"prepare",pixel:0,options,transparent:options.transparent,complete:false,closing:false}}
  pub fn pending_source(&self)->Option<&store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>>{self.read.as_ref()}
  pub fn source_authority_matches(&self,generation:u64,revision:[u8;32])->bool{if let Some(job)=&self.vector{job.snapshot_authority_matches(generation,revision)}else if let Some(close)=&self.vector_close{close.snapshot_authority_matches(generation,revision)}else if let Some(job)=&self.raster{job.snapshot_authority_matches(generation,revision)}else if let Some(close)=&self.raster_close{close.snapshot_authority_matches(generation,revision)}else{self.read.as_ref().is_some_and(|read|read.commit_authority_matches(generation,revision))}}
  pub fn output(&self)->Option<&OwnedSerializerOutput>{self.complete.then(||self.output.original()?.raw.as_ref()).flatten()}
@@ -137,22 +129,7 @@ impl ExportProducer{
     "pdf-write"=>{let progress=owners.pdf.as_mut().unwrap().advance_original(cx).map_err(|error|Fault::from(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,pages)=owners.pdf.take().unwrap().into_retirement();owners.pdf_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();self.phase="output";},
     "svg-write"=>{let progress=owners.svg.as_mut().unwrap().advance_original(cx).map_err(|error|Fault::from(error.domain_message()))?;if !progress.done{return Ok(false);}let(close,pages)=owners.svg.take().unwrap().into_retirement();owners.svg_close=Some(close);owners.raw.as_mut().unwrap().pages=pages.unwrap();self.phase="output";},
     "raster" => {
-        let before = (cx.fuel_remaining(), cx.retained_progress());
-        let diagnostic = semio_framework_job::runtime_diagnostics_enabled();
-        let offered = diagnostic.then(|| cx.retained_grant());
-        let job = self.raster.as_mut().ok_or_else(held)?;
-        let result = job.advance_original(cx);
-        if diagnostic {
-            let silent = before == (cx.fuel_remaining(), cx.retained_progress());
-            let phase = result.as_ref().map_or(("failure", "failure"), |progress| (progress.phase, progress.raster.as_ref().map_or("none", |render| render.phase)));
-            let paid = before.0.saturating_sub(cx.fuel_remaining());
-            let semantic = job.last_turn_semantic_work();
-            if self.raster_diagnostic.record(phase, paid, semantic, silent) || result.is_err() {
-                let counters = &self.raster_diagnostic;
-                eprintln!("draw-raster calls={} work={} semantic={} silent={} phase={:?} turn_work={} turn_semantic={} turn_silent={} next_demand={:?} offered={:?} remaining={:?} ceiling={:?} fuel={} latest_us={:?} deadline_us={} result={}", counters.calls, counters.work, counters.semantic, counters.silent, phase, paid, semantic, silent, job.next_work_demand(), offered, cx.retained_grant(), cx.original_turn_ceiling(), cx.fuel_remaining(), cx.latest_us(), cx.deadline_us(), if result.is_err() { "error" } else { "ok" });
-            }
-        }
-        let progress = result.map_err(|error| Fault::from(error.domain_message()))?;
+        let progress = self.raster.as_mut().ok_or_else(held)?.advance_original(cx).map_err(|error| Fault::from(error.domain_message()))?;
         if progress.done {
             let (close, image) = self.raster.take().ok_or_else(held)?.into_retirement();
             self.raster_close = Some(close);

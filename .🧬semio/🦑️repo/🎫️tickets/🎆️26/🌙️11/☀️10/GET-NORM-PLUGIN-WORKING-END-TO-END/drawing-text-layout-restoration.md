@@ -1,0 +1,7 @@
+# Drawing Text Layout Restoration
+
+On December 17, both the managed DIN native run and the Base Norm WASI run reached source admission and stopped at the missing Rust module declared by the 2D text owner. The active TypeScript barrel also referenced a missing implementation. The older tracked text owner only split lines and estimated extents. The current SVG and SQLite ownership paths require a richer text contract.
+
+The restored preview contract uses an object with content, one of four catalog families, finite x and y coordinates, positive finite size, and six finite affine coefficients. The JSON Schema, TypeScript codec, and drawing fixture are in their existing owner paths. The shared corpus covers all four families, empty and CRLF text, fractional positions, and an affine transform that exercises all coefficients. The managed Bun run 20261217T121148652Z-69638-scrbqr passed two tests and 15 assertions. SQLite supplied the independent JSON shape and round-trip oracle.
+
+The Rust preview codec and the Rust source metadata have distinct consumers. SVG and SQLite require the latter to preserve arbitrary validated font family strings and numeric or expression size without changing the source representation. Separate contributors own these Rust files. The restored Rust source still needs managed compilation and native codec assertions before the guest and the paid DIN laws can count as passing.

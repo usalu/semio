@@ -1,3 +1,4 @@
+import {handoffEarlyMcpInputV1,prependEarlyMcpInputV1} from "./⏳️early/🟦️.ts";
 import policy from "./🧬️schema/🔣️.json" with {type:"json"};
 import serverInstructions from "../../🧭️protocol/🧬️schema/📜️instructions.json" with {type:"json"};
 import protocolVersions from "../../🧭️protocol/🧬️schema/🗓️versions.json" with {type:"json"};
@@ -8,7 +9,7 @@ import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 import { isDeepStrictEqual } from "node:util";
 
-export type WarmMcpFrame = { readonly jsonrpc?: "2.0"; readonly id?: number | string | null; readonly method?: string; readonly params?: unknown; readonly result?: unknown; readonly error?: unknown };
+export type WarmMcpFrame = { readonly jsonrpc?: string; readonly id?: number | string | null; readonly method?: string; readonly params?: unknown; readonly result?: unknown; readonly error?: unknown };
 
 /** 🪪️ The `serverInfo.name` the gateway answers with while the real server is still being staged. */
 export const WARM_MCP_SERVER_NAME = policy.definitions.NativePrelude.const.server.name;
@@ -23,7 +24,7 @@ const PRELUDE = policy.definitions.NativePrelude.const;
 
 /** 🌡️ Answers `initialize`, `ping` and discovery with empty lists during staging. Other requests wait for the native server. */
 export function warmMcpReply(frame: WarmMcpFrame): WarmMcpFrame | null {
-  if (frame.method === undefined || frame.id === undefined || frame.id === null) return null;
+  if (frame.method === undefined || frame.id === undefined) return null;
   const reply = (result: unknown): WarmMcpFrame => ({ jsonrpc: "2.0", id: frame.id, result });
   if (frame.method === "initialize") {
     const requested = (frame.params as { protocolVersion?: unknown } | undefined)?.protocolVersion;
@@ -44,11 +45,11 @@ export type WarmMcpServerPort = Readonly<{ send: (frame: WarmMcpFrame) => void; 
 /** 🕳️ Builds and publishes the component model of one plugin; resolves whether the published model set changed (so a swap is due), rejects on failure, and stops when `signal` aborts. */
 export type WarmMcpModelBuilder = (model: MissingMcpModelV1, signal: AbortSignal) => Promise<boolean>;
 
-export type WarmMcpPorts = Readonly<{ toClient: (frame: WarmMcpFrame) => void; startServer: () => WarmMcpServerPort; log: (line: string) => void; schedule?: (milliseconds: number, run: () => void) => () => void; prepareModel?: WarmMcpModelBuilder; now?: () => number; abandon?: (reason: string) => void; expecting?: boolean }>;
+export type WarmMcpPorts = Readonly<{ toClient: (frame: WarmMcpFrame) => void; startServer: () => WarmMcpServerPort; log: (line: string) => void; schedule?: (milliseconds: number, run: () => void) => () => void; prepareModel?: WarmMcpModelBuilder; protocolReady?: (port:WarmMcpServerPort)=>void; stockReady?: (port: WarmMcpServerPort) => void; now?: () => number; abandon?: (reason: string) => void; expecting?: boolean }>;
 
 type WarmState = "warming" | "handshaking" | "ready" | "failed";
 
-type WarmChild = Readonly<{ port: WarmMcpServerPort; pending: Set<number | string>; asked: Set<number | string>; generation: number }>;
+type WarmChild = { port: WarmMcpServerPort; pending: Set<number | string | null>; asked: Set<number | string | null>; generation: number; protocolReady:boolean; discoveryId?:number|string|null };
 
 /** 🧭️ What a native server is to the gateway: serving the client, handshaking to replace the serving one, or finishing the requests it already holds. */
 export type WarmMcpRole = "current" | "candidate" | "retiring" | "unknown";
@@ -65,6 +66,8 @@ const DISCOVERY_HOLD: Readonly<{ maximumMilliseconds: number }> = policy.definit
 
 const REPLAY_PREFIX = "semio-gateway-replay-";
 
+const ESCAPED_CLIENT_REQUEST_PREFIX = `${REPLAY_PREFIX}client-`;
+
 const FORWARD_PREFIX = "semio-gateway-request-";
 
 /** 🧬️ Names a failure with its whole cause chain (bounded, the tail of each message without progress rows), so a generic outer message never hides the refusal that caused it. */
@@ -80,12 +83,19 @@ export const describeMcpFailureV1 = (error: unknown, depth = 6): string => {
   return parts.join(" <- ");
 };
 
-const isResponse = (frame: WarmMcpFrame): frame is WarmMcpFrame & { id: number | string } => frame.method === undefined && frame.id !== undefined && frame.id !== null;
+const isResponse = (frame: WarmMcpFrame): frame is WarmMcpFrame & { id: number | string | null } => frame.method === undefined && frame.id !== undefined;
+
+const nativeRequestId = (id: number | string | null): number | string | null =>
+  typeof id === "string" && (id === WARM_MCP_HANDSHAKE_ID || id.startsWith(REPLAY_PREFIX)) ? `${ESCAPED_CLIENT_REQUEST_PREFIX}${id}` : id;
+
+const clientRequestId = (id: number | string | null): number | string | null =>
+  typeof id === "string" && id.startsWith(ESCAPED_CLIENT_REQUEST_PREFIX) ? id.slice(ESCAPED_CLIENT_REQUEST_PREFIX.length) : id;
 
 /** 🚪️ Answers the initial handshake, pings and discovery, queues tool requests, and relays frames once the native server is ready. A usable previously published server starts before staging ends; a refresh that changed it is swapped in behind the client without dropping in-flight requests. */
 export class WarmMcpGateway {
   private state: WarmState = "warming";
   private staged = false;
+  private stagingObserved = false;
   private usable = false;
   private expecting = false;
   private swapWanted = false;
@@ -101,6 +111,7 @@ export class WarmMcpGateway {
   private initialize: WarmMcpFrame | null = null;
   private initialized = false;
   private modern = false;
+  private modernDiscovery:WarmMcpFrame|null=null;
   private server: WarmChild | null = null;
   private candidate: WarmChild | null = null;
   private readonly retiring: WarmChild[] = [];
@@ -110,12 +121,12 @@ export class WarmMcpGateway {
   private level: unknown = null;
   private rootsChanged = false;
   private readonly subscriptions = new Set<string>();
-  private readonly forwarded = new Map<string, { child: WarmChild; id: number | string }>();
+  private readonly forwarded = new Map<string, { child: WarmChild; id: number | string | null }>();
   private cancelHandshake: () => void = () => {};
   private failure = "";
   private readonly queue: WarmMcpFrame[] = [];
-  private readonly deadlines = new Map<number | string, () => void>();
-  private readonly late = new Set<number | string>();
+  private readonly deadlines = new Map<number | string | null, () => void>();
+  private readonly late = new Set<number | string | null>();
 
   private readonly ports: WarmMcpPorts;
 
@@ -164,8 +175,8 @@ export class WarmMcpGateway {
     this.begin();
   }
 
-  private discovery(frame: WarmMcpFrame): frame is WarmMcpFrame & { id: number | string } {
-    return frame.id !== undefined && frame.id !== null && frame.method !== undefined && Object.hasOwn(WARM_DISCOVERY, frame.method);
+  private discovery(frame: WarmMcpFrame): frame is WarmMcpFrame & { id: number | string | null } {
+    return frame.id !== undefined && frame.method !== undefined && Object.hasOwn(WARM_DISCOVERY, frame.method);
   }
 
   /** ⏱️ Arms the discovery bound for a request wherever it is: queued, held by a restart or already forwarded to a native server. Past the bound the empty lists answer it and the real answer, when it comes, is dropped in favour of list_changed. */
@@ -176,7 +187,7 @@ export class WarmMcpGateway {
     this.deadlines.set(id, cancel);
   }
 
-  private expire(frame: WarmMcpFrame, id: number | string): void {
+  private expire(frame: WarmMcpFrame, id: number | string | null): void {
     if (this.closed || !this.deadlines.delete(id)) return;
     const index = this.queue.indexOf(frame);
     if (index !== -1) this.queue.splice(index, 1);
@@ -185,9 +196,13 @@ export class WarmMcpGateway {
     if (reply !== null) this.ports.toClient(reply);
   }
 
-  private answered(id: number | string): boolean {
+  private clearDeadline(id: number | string | null): void {
     this.deadlines.get(id)?.();
     this.deadlines.delete(id);
+  }
+
+  private answered(id: number | string | null): boolean {
+    this.clearDeadline(id);
     if (!this.late.delete(id)) return false;
     this.announce();
     return true;
@@ -197,13 +212,12 @@ export class WarmMcpGateway {
     if (frame.method !== "notifications/cancelled" || frame.id !== undefined) return;
     const requestId = (frame.params as { requestId?: unknown } | null | undefined)?.requestId;
     if (typeof requestId !== "number" && typeof requestId !== "string") return;
-    this.deadlines.get(requestId)?.();
-    this.deadlines.delete(requestId);
+    this.clearDeadline(requestId);
     this.late.delete(requestId);
   }
 
   private holdsDiscovery(frame: WarmMcpFrame): boolean {
-    return frame.id !== undefined && frame.id !== null && frame.method !== undefined && Object.hasOwn(WARM_DISCOVERY, frame.method) && (this.expecting || this.usable || this.staged || this.state === "handshaking");
+    return frame.id !== undefined && frame.method !== undefined && Object.hasOwn(WARM_DISCOVERY, frame.method) && (this.expecting || this.usable || this.staged || this.state === "handshaking");
   }
 
   /** 🕳️ No published server can serve soon: the held discovery requests are answered with the empty lists at once. */
@@ -237,19 +251,26 @@ export class WarmMcpGateway {
     }
     this.staged = true;
     if (this.server === null) return this.begin();
-    if (changed) this.swap();
+    if (changed) this.swap(true);
+    this.observeConfiguredStaging();
   }
 
   fromServer(frame: WarmMcpFrame, from?: WarmMcpServerPort): void {
+    if(this.closed)return;
     const child = from === undefined ? this.candidate ?? this.server : [this.server, this.candidate, ...this.retiring].find(row => row?.port === from) ?? null;
     if (child === null) return this.ports.log(`[semio-os-mcp] dropped a frame received before the handshake finished`);
     if (child === this.candidate) return this.candidateFrame(child, frame);
     if (child !== this.server) return this.retiringFrame(child, frame);
     if (this.state === "ready") {
       if (!isResponse(frame)) return this.relayInitiated(child, frame);
-      if (typeof frame.id === "string" && frame.id.startsWith(REPLAY_PREFIX)) return;
-      child.pending.delete(frame.id);
-      if (this.answered(frame.id)) return;
+      if (!child.pending.delete(frame.id)) {
+        if (typeof frame.id === "string" && frame.id.startsWith(REPLAY_PREFIX)) return;
+        return this.ports.log(REFRESH.droppedFrame);
+      }
+      if(child.discoveryId===frame.id&&frame.error===undefined&&frame.result!==undefined)this.readyChild(child);
+      const id = clientRequestId(frame.id);
+      if (this.answered(id)) return;
+      if (id !== frame.id) frame = { ...frame, id };
       const missing = readMissingMcpModelV1(frame);
       if (missing === undefined) return this.ports.toClient(frame);
       const publishedAt = this.published.get(missing.pluginId);
@@ -261,13 +282,15 @@ export class WarmMcpGateway {
       this.ports.toClient(this.truthful(frame, missing));
       return this.noteMissingModel(missing);
     }
-    if (this.state !== "handshaking" || frame.id !== WARM_MCP_HANDSHAKE_ID) return this.ports.log(`[semio-os-mcp] dropped a frame received before the handshake finished`);
+    if (this.state !== "handshaking" || !isResponse(frame) || frame.id !== WARM_MCP_HANDSHAKE_ID) return this.ports.log(`[semio-os-mcp] dropped a frame received before the handshake finished`);
     if (frame.error !== undefined) return this.fail(`the server refused the handshake: ${JSON.stringify(frame.error)}`);
     child.port.send({ jsonrpc: "2.0", method: "notifications/initialized" });
+    this.readyChild(child);
     this.state = "ready";
     for (const queued of this.queue.splice(0)) this.send(child, queued);
     this.announce();
     if (this.swapWanted) this.swap();
+    this.observeConfiguredStaging();
   }
 
   /** Tells whether the gateway keeps the session alive by restarting the serving server; `false` leaves the end of the session to the caller. */
@@ -279,8 +302,7 @@ export class WarmMcpGateway {
     const retired = from === undefined ? undefined : this.retiring.find(child => child.port === from);
     if (retired !== undefined) {
       this.retiring.splice(this.retiring.indexOf(retired), 1);
-      for (const id of retired.pending) if (!this.late.delete(id)) this.ports.toClient({ jsonrpc: "2.0", id, error: { code: -32603, message: `${REFRESH.replacedExit} ${code}` } });
-      retired.pending.clear();
+      this.failRequests(retired, { code: -32603, message: `${REFRESH.replacedExit} ${code}` });
       this.forget(retired);
       return false;
     }
@@ -305,14 +327,22 @@ export class WarmMcpGateway {
     }
     const text = (template: string): string => template.replace("{exit}", exit);
     const error = { code: -32603, message: text(SUPERVISION.message), data: { cause: SUPERVISION.cause, retryable: true, exit: { code, signal }, summary: { en: text(SUPERVISION.summary.en), de: text(SUPERVISION.summary.de) } } };
-    for (const id of child.pending) if (!this.late.delete(id)) this.ports.toClient({ jsonrpc: "2.0", id, error });
-    child.pending.clear();
+    this.failRequests(child, error);
     child.asked.clear();
     this.forget(child);
     this.restarting = true;
     this.ports.log(`${SUPERVISION.restartingPrefix} ${exit}`);
     if (this.candidate === null) this.swap();
     return true;
+  }
+
+  private failRequests(child: WarmChild, error: { code: number; message: string }): void {
+    for (const wireId of child.pending) {
+      const id = clientRequestId(wireId);
+      this.clearDeadline(id);
+      if (!this.late.delete(id)) this.ports.toClient({ jsonrpc: "2.0", id, error });
+    }
+    child.pending.clear();
   }
 
   private recover(reason: string): void {
@@ -370,7 +400,16 @@ export class WarmMcpGateway {
   }
 
   private startWarm(): WarmChild {
-    return { port: this.ports.startServer(), pending: new Set(), asked: new Set(), generation: this.generations++ };
+    return { port: this.ports.startServer(), pending: new Set(), asked: new Set(), generation: this.generations++,protocolReady:false };
+  }
+
+  private readyChild(child:WarmChild):void{if(this.closed||child.protocolReady)return;child.protocolReady=true;if(child===this.server){this.ports.protocolReady?.(child.port);this.observeConfiguredStaging();}}
+
+  /** 🏁 Emits once after the configured stages and the selected current child's protocol admission. */
+  private observeConfiguredStaging(): void {
+    if (this.closed || !this.staged || this.stagingObserved || this.state !== "ready" || !this.server?.protocolReady || this.candidate || this.swapWanted || this.restarting) return;
+    this.stagingObserved = true;
+    this.ports.stockReady?.(this.server.port);
   }
 
   private handshake(): WarmMcpFrame {
@@ -435,7 +474,7 @@ export class WarmMcpGateway {
     try {
       const child = this.startWarm();
       this.candidate = child;
-      if(this.modern){if(child.port.ready)void child.port.ready.then(()=>{if(!this.closed&&this.candidate===child)this.promote(child);},error=>{if(!this.closed&&this.candidate===child)this.refreshFailed(error instanceof Error?error.message:String(error));});else this.promote(child);}
+      if(this.modern){const discovery=this.modernDiscovery;if(!discovery)throw Error("Modern discovery request required");const id=`${REPLAY_PREFIX}${++this.replays}`;child.discoveryId=id;child.port.send({...discovery,id});this.cancelHandshake=this.ports.schedule?.(HANDSHAKE.candidateMilliseconds,()=>{if(this.candidate===child)this.refreshFailed(`the new server did not answer discovery within ${HANDSHAKE.candidateMilliseconds} ms`);})??(()=>{});}
       else {
         child.port.send(this.handshake());
         this.cancelHandshake = this.ports.schedule?.(HANDSHAKE.candidateMilliseconds, () => {
@@ -448,15 +487,19 @@ export class WarmMcpGateway {
   }
 
   private candidateFrame(child: WarmChild, frame: WarmMcpFrame): void {
+    if(!isResponse(frame))return this.ports.log("[semio-os-mcp] dropped a frame received before the handshake finished");
+    if(this.modern&&frame.id===child.discoveryId){if(frame.error!==undefined||frame.result===undefined)return this.refreshFailed("the new server refused discovery");this.readyChild(child);this.promote(child);return;}
     if (typeof frame.id === "string" && frame.id.startsWith(REPLAY_PREFIX)) return;
     if (frame.id !== WARM_MCP_HANDSHAKE_ID) return this.ports.log(`[semio-os-mcp] dropped a frame received before the handshake finished`);
     if (frame.error !== undefined) return this.refreshFailed(`the new server refused the handshake: ${JSON.stringify(frame.error)}`);
     child.port.send({ jsonrpc: "2.0", method: "notifications/initialized" });
     this.replay(child);
+    this.readyChild(child);
     this.promote(child);
   }
 
   private observe(frame: WarmMcpFrame): void {
+    if(frame.method==="server/discover"&&frame.id!==undefined)this.modernDiscovery=frame;
     const uri = (frame.params as { uri?: unknown } | null | undefined)?.uri;
     if (frame.method === "logging/setLevel") this.level = frame.params;
     else if (frame.method === "resources/subscribe" && typeof uri === "string") this.subscriptions.add(uri);
@@ -477,8 +520,8 @@ export class WarmMcpGateway {
 
   private relayInitiated(child: WarmChild, frame: WarmMcpFrame): void {
     if (frame.method === undefined) return;
-    const mapped = (id: number | string): string | undefined => [...this.forwarded].find(([, entry]) => entry.child === child && entry.id === id)?.[0];
-    if (frame.id === undefined || frame.id === null) {
+    const mapped = (id: number | string | null): string | undefined => [...this.forwarded].find(([, entry]) => entry.child === child && entry.id === id)?.[0];
+    if (frame.id === undefined) {
       const requestId = (frame.params as { requestId?: unknown } | null | undefined)?.requestId;
       const gateway = frame.method === "notifications/cancelled" && (typeof requestId === "number" || typeof requestId === "string") ? mapped(requestId) : undefined;
       return this.ports.toClient(gateway === undefined ? frame : { ...frame, params: { ...(frame.params as object), requestId: gateway } });
@@ -503,6 +546,7 @@ export class WarmMcpGateway {
     const previous = this.server!;
     this.candidate = null;
     this.server = child;
+    if(child.protocolReady)this.ports.protocolReady?.(child.port);
     this.retiring.push(previous);
     this.release(previous);
     if (this.restarting) {
@@ -512,6 +556,7 @@ export class WarmMcpGateway {
     }
     this.announce();
     this.settleCandidate();
+    this.observeConfiguredStaging();
   }
 
   private release(child: WarmChild): void {
@@ -524,7 +569,8 @@ export class WarmMcpGateway {
   private retiringFrame(child: WarmChild, frame: WarmMcpFrame): void {
     if (!isResponse(frame)) return this.relayInitiated(child, frame);
     if (!child.pending.delete(frame.id)) return this.ports.log(REFRESH.droppedFrame);
-    if (!this.answered(frame.id)) this.ports.toClient(frame);
+    const id = clientRequestId(frame.id);
+    if (!this.answered(id)) this.ports.toClient(id === frame.id ? frame : { ...frame, id });
     this.release(child);
   }
 
@@ -534,6 +580,10 @@ export class WarmMcpGateway {
     this.candidate?.port.stop();
     this.candidate = null;
     this.recover(reason);
+    if (this.staged && !this.stagingObserved && !this.swapAgain && !this.restarting) {
+      this.stagingObserved = true;
+      this.ports.log(policy.definitions.ConfiguredStaging.const.failedLine);
+    }
     this.settleCandidate();
   }
 
@@ -553,16 +603,21 @@ export class WarmMcpGateway {
       return (asker ?? this.server!).port.send(frame);
     }
     const requestId = frame.method === "notifications/cancelled" ? (frame.params as { requestId?: unknown } | null | undefined)?.requestId : undefined;
-    const owner = typeof requestId === "number" || typeof requestId === "string" ? children.find(child => child.pending.has(requestId)) : undefined;
-    if (owner === undefined) return this.send(this.server!, frame);
-    owner.port.send(frame);
-    owner.pending.delete(requestId as number | string);
+    if (typeof requestId !== "number" && typeof requestId !== "string") return this.send(this.server!, frame);
+    const id = nativeRequestId(requestId);
+    const cancellation = id === requestId ? frame : { ...frame, params: { ...(frame.params as object), requestId: id } };
+    const owner = children.find(child => child.pending.delete(id));
+    if (owner === undefined) return this.send(this.server!, cancellation);
+    owner.port.send(cancellation);
     if (owner !== this.server) this.release(owner);
   }
 
   private send(child: WarmChild, frame: WarmMcpFrame): void {
-    if (frame.method !== undefined && frame.id !== undefined && frame.id !== null) child.pending.add(frame.id);
-    child.port.send(frame);
+    if (frame.method === undefined || frame.id === undefined) return child.port.send(frame);
+    const id = nativeRequestId(frame.id);
+    child.pending.add(id);
+    if(frame.method==="server/discover"&&!child.protocolReady)child.discoveryId=id;
+    child.port.send(id === frame.id ? frame : { ...frame, id });
   }
 
   private fail(reason: string): void {
@@ -575,12 +630,12 @@ export class WarmMcpGateway {
   }
 
   private refuse(frame: WarmMcpFrame): void {
-    if (frame.method !== undefined && frame.id !== undefined && frame.id !== null) this.ports.toClient({ jsonrpc: "2.0", id: frame.id, error: { code: -32603, message: `semio-os-mcp is unavailable: ${this.failure}` } });
+    if (frame.method !== undefined && frame.id !== undefined) this.ports.toClient({ jsonrpc: "2.0", id: frame.id, error: { code: -32603, message: `semio-os-mcp is unavailable: ${this.failure}` } });
   }
 }
 
 /** 🛰️ How a launch brings the real server up. `stage` runs the refresh and reports the exit status; it may call `serving` as soon as a previously published usable server can already run (`command()` is then valid), so the gateway starts it without waiting. After a successful stage `changed` says whether the published binary, catalog or component model set differ from what is serving; absent means changed. `models` builds and publishes the component model of a plugin the serving server reported missing and says whether the model set changed. */
-export type WarmMcpLaunch = Readonly<{ expected?: Promise<boolean>; stage: (progress: (line: string) => void, signal: AbortSignal, serving: () => void) => Promise<number>; changed?: () => boolean; models?: (model: MissingMcpModelV1, progress: (line: string) => void, signal: AbortSignal) => Promise<boolean>; command: () => string; args: readonly string[]; cwd: string; env: NodeJS.ProcessEnv; input: Readable; output: Writable; onStop?: () => void; onChildBegin?: (path:string)=>unknown; onChildSpawn?: (token:unknown,pid:number|undefined)=>void; onChildSettled?: (token:unknown)=>void; nativeReply?: WarmMcpFrame }>;
+export type WarmMcpLaunch = Readonly<{ expected?: Promise<boolean>; stage: (progress: (line: string) => void, signal: AbortSignal, serving: () => void) => Promise<number>; changed?: () => boolean; models?: (model: MissingMcpModelV1, progress: (line: string) => void, signal: AbortSignal) => Promise<boolean>; command: () => string; args: readonly string[]; cwd: string; env: NodeJS.ProcessEnv; input: Readable; output: Writable; onStop?: () => void; onChildBegin?: (path:string)=>unknown; onChildSpawn?: (token:unknown,pid:number|undefined)=>void; onChildSettled?: (token:unknown)=>void|Promise<void>; onChildProtocolReady?: (token:unknown)=>void; nativeReply?: WarmMcpFrame }>;
 
 const parseFrame = (line: string): WarmMcpFrame | null => {
   try {
@@ -612,7 +667,7 @@ export function takeWarmMcpPreludeV1(input: Readable): WarmMcpFrame | undefined 
       offset += count;
     }
   } finally { closeSync(fd); }
-  input.unshift(bytes.subarray(0,size));
+  if(!prependEarlyMcpInputV1(input,bytes.subarray(0,size)))input.unshift(bytes.subarray(0,size));
   return replySize===0 ? undefined : parseFrame(bytes.toString("utf8",size)) ?? undefined;
 }
 
@@ -621,8 +676,9 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
   let nativeReply = launch.nativeReply;
   return new Promise((resolve) => {
     const log = (line: string): void => void process.stderr.write(`${line}\n`);
-    const live = new Set<ChildProcess>();
-    let finished = false, stopping = false;
+    const live = new Set<ChildProcess>(),settlements=new Set<Promise<void>>(),childClaims=new Map<WarmMcpServerPort,unknown>();
+    let finished = false, stopping = false,settlementFailed=false;
+    let client: ReturnType<typeof createInterface> | undefined;
     let requestedExit: number | undefined;
     const timers: ReturnType<typeof setTimeout>[] = [];
     const shutdown = policy.definitions.Shutdown.const;
@@ -633,13 +689,13 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
     };
     for (const signal of signals) process.once(signal, interrupt);
     const finish = (code: number): void => {
-      if (finished) return;
+      if (finished||live.size||settlements.size) return;
       finished = true;
+      client?.close();
       for (const signal of signals) process.off(signal, interrupt);
       for (const timer of timers) clearTimeout(timer);
       staging.abort();
-      launch.onStop?.();
-      resolve(code);
+      resolve(settlementFailed?1:code);
     };
     const stop = (code: number): void => {
       if (finished || stopping) return;
@@ -649,13 +705,16 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
       launch.onStop?.();
       gateway.clientClosed();
       if (live.size === 0) return finish(code);
-      timers.push(setTimeout(() => finish(1), shutdown.graceMilliseconds + shutdown.terminationMilliseconds + shutdown.killMilliseconds));
+      timers.push(setTimeout(() => {requestedExit=1;for(const child of live)child.kill("SIGKILL");if(live.size===0)finish(1);}, shutdown.graceMilliseconds + shutdown.terminationMilliseconds + shutdown.killMilliseconds));
     };
+    const trackSettlement=(claim:unknown):void=>{const pending=Promise.resolve().then(()=>launch.onChildSettled?.(claim)).then(()=>{},error=>{settlementFailed=true;log(`[semio-os-mcp] child settlement failed: ${describeMcpFailureV1(error)}`);if(!stopping)stop(1);});settlements.add(pending);void pending.then(()=>{settlements.delete(pending);if(stopping&&live.size===0)finish(requestedExit??1);});};
     const gateway = new WarmMcpGateway({
       expecting: launch.expected !== undefined,
       toClient: (frame) => void launch.output.write(`${JSON.stringify(frame)}\n`),
       log,
       abandon: () => stop(1),
+      protocolReady:port=>launch.onChildProtocolReady?.(childClaims.get(port)),
+      stockReady: () => log(policy.definitions.ConfiguredStaging.const.readyLine),
       ...(launch.models === undefined ? {} : { prepareModel: (model: MissingMcpModelV1, signal: AbortSignal) => launch.models!(model, log, signal) }),
       schedule: (milliseconds, run) => {
         const timer = setTimeout(run, milliseconds);
@@ -663,10 +722,10 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
         return () => clearTimeout(timer);
       },
       startServer: () => {
-        const command=launch.command(),claim=launch.onChildBegin?.(command);let spawned:ChildProcess;try{spawned=spawn(command,[...launch.args],{windowsHide:true,cwd:launch.cwd,env:launch.env,stdio:["pipe","pipe","inherit"]});}catch(error){launch.onChildSettled?.(claim);throw error;}launch.onChildSpawn?.(claim,spawned.pid);
+        const command=launch.command(),claim=launch.onChildBegin?.(command);let spawned:ChildProcess;try{spawned=spawn(command,[...launch.args],{windowsHide:true,cwd:launch.cwd,env:launch.env,stdio:["pipe","pipe","inherit"]});}catch(error){trackSettlement(claim);throw error;}launch.onChildSpawn?.(claim,spawned.pid);
         live.add(spawned);
         const ready=new Promise<void>((resolve,reject)=>{spawned.once("spawn",resolve);spawned.once("error",reject);});void ready.catch(()=>{});
-        let ended = false,settled = false,claimSettled=false;
+        let ended = false,settled = false,claimSettled=false,exitReported=false;
         const reaper: ReturnType<typeof setTimeout>[] = [];
         const port: WarmMcpServerPort = {
           ready,
@@ -681,6 +740,7 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
             }, shutdown.graceMilliseconds));
           },
         };
+        childClaims.set(port,claim);
         const settle = (): void => {
           if(settled)return;settled=true;
           ended = true;
@@ -693,15 +753,15 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
           else gateway.fromServer(frame, port);
         });
         spawned.on("close", (code, signal) => {
-          if(!claimSettled){claimSettled=true;launch.onChildSettled?.(claim);}
-          settle();
+          if(!claimSettled){claimSettled=true;trackSettlement(claim);}
+          settle();childClaims.delete(port);
           const role = gateway.role(port);
-          const restarted = gateway.serverExited(code, port, signal);
+          const restarted = exitReported?false:gateway.serverExited(code, port, signal);
           if (stopping) return live.size === 0 ? finish(requestedExit ?? 1) : undefined;
           if (role === "current" && !restarted) stop(code === 0 && gateway.phase === "failed" ? 1 : code ?? 1);
         });
         spawned.on("error", (error) => {
-          settle();
+          exitReported=true;
           const role = gateway.role(port);
           const restarted=gateway.serverExited(null, port);
           log(`[semio-os-mcp] ${error.message}`);
@@ -717,11 +777,18 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
         return port;
       },
     });
-    createInterface({ input: launch.input }).on("line", (line) => {
-      const prepared = nativeReply;
-      nativeReply = undefined;
+    handoffEarlyMcpInputV1(launch.input);
+    client = createInterface({ input: launch.input });
+    client.on("line", (line) => {
       const frame = parseFrame(line);
-      if (frame !== null) gateway.fromClient(frame, prepared);
+      if(frame!==null&&typeof frame.method==="string"&&typeof frame.jsonrpc!=="string"){
+        launch.output.write(`${JSON.stringify({jsonrpc:"2.0",id:null,error:{code:-32700,message:"parse error: missing or invalid jsonrpc"}})}\n`);return;
+      }
+      if(frame!==null&&typeof frame.method==="string"&&frame.jsonrpc!=="2.0"){
+        if(frame.id!==undefined)launch.output.write(`${JSON.stringify({jsonrpc:"2.0",id:frame.id,error:{code:-32600,message:"jsonrpc must be 2.0"}})}\n`);
+        return;
+      }
+      if (frame !== null) {const prepared=nativeReply;nativeReply=undefined;gateway.fromClient(frame, prepared);}
     }).on("close", () => {
       stop(0);
     });

@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["id","fault","accepted"],"properties":{"id":{"type":"string"},"fault":{"enum":["none","authority","platform","not-mounted","symlink","changed","torn","command"]},"accepted":{"type":"boolean"}}}

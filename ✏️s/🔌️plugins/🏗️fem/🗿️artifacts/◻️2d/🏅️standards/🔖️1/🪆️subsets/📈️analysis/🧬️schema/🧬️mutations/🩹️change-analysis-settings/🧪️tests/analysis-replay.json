@@ -1,0 +1,45 @@
+{
+  "first": {
+    "mutation": "changeAnalysisSettings",
+    "patch": {
+      "modalCount": 8,
+      "formulation": "planeStrain"
+    }
+  },
+  "second": {
+    "mutation": "changeAnalysisSettings",
+    "patch": {
+      "solver": "iterative",
+      "tolerance": 0.000002
+    }
+  },
+  "mesh": {
+    "size": 0.2
+  },
+  "baseAnalysis": {
+    "modalCount": 3,
+    "bucklingCount": 3,
+    "deformationScale": 50
+  },
+  "combined": {
+    "modalCount": 8,
+    "bucklingCount": 3,
+    "deformationScale": 50,
+    "solver": "iterative",
+    "tolerance": 0.000002,
+    "formulation": "planeStrain"
+  },
+  "afterUndo": {
+    "modalCount": 3,
+    "bucklingCount": 3,
+    "deformationScale": 50,
+    "solver": "iterative",
+    "tolerance": 0.000002
+  },
+  "refused": {
+    "mutation": "changeAnalysisSettings",
+    "patch": {
+      "modalCount": 0
+    }
+  }
+}

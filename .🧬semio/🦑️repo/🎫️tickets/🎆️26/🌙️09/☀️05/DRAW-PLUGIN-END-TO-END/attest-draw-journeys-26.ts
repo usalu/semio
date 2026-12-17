@@ -1,6 +1,7 @@
 /** 🧾️ Pins the published component and actual served cores around both registered Draw journeys. */
 import { createHash } from "node:crypto";
 import { verifyDrawHead } from "./draw-browser-head-verify.ts";
+import { drawBrowserPaths, verifyDrawCutPublication, parseDrawCutServer, verifyDrawCutServer } from "./draw-browser-paths.ts";
 import { createReadStream } from "node:fs";
 import { rename, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -8,7 +9,10 @@ import { join, resolve } from "node:path";
 const [run, pinned, origin = "http://127.0.0.1:6064/", mode = "run", expectedEmitter] = Bun.argv.slice(2);
 if (!run || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(run) || !/^[0-9a-f]{64}$/.test(pinned ?? "") || !["run", "editor", "viewer", "check-only"].includes(mode)) throw Error("Expected run-id, exact lowercase component SHA-256, optional origin and run|editor|viewer|check-only");
 const base = new URL(origin); if (!/^https?:$/.test(base.protocol) || base.pathname !== "/" || base.search || base.hash) throw Error("Expected a root HTTP(S) origin");
-const root = process.cwd(), ticket = resolve(import.meta.dir), generated = join(ticket, "🗑️generated"), modules = join(root, ".cache/b/p/m/browser/prototype/modules/🖍️draw"), models = join(root, ".cache/b/p/m/browser/prototype/component-models");
+const root = process.cwd(), ticket = resolve(import.meta.dir), generated = join(ticket, "🗑️generated"), sourceCut = process.env.IO28_SOURCE_CUT, paths = drawBrowserPaths(root, sourceCut), modules = paths.modules, models = join(paths.products, "browser/prototype/component-models");
+if (sourceCut && mode === "run") throw Error("Source-cut attestation requires the existing owned server");
+const cutServer = sourceCut && mode !== "check-only" ? parseDrawCutServer(JSON.parse(process.env.IO28_CUT_SERVER ?? "null")) : undefined;
+if (cutServer && new URL(cutServer.origin).port !== base.port) throw Error("Draw source-cut server port differs from the journey origin");
 if (mode === "viewer" && join(generated, `viewer-${run}-en/report.json`).length > 256) throw Error("Viewer output path exceeds 256 characters");
 const output = join(generated, `attestation-${run}.json`), proof: { version: number; pinned: string; origin: string; status: string; checkpoints: unknown[]; journeys: unknown[]; error?: string } = { version: 1, pinned, origin, status: "running", checkpoints: [], journeys: [] };
 const save = async () => { const temporary = `${output}.${process.pid}.tmp`; await writeFile(temporary, JSON.stringify(proof, null, 2) + "\n"); await rename(temporary, output); };
@@ -43,14 +47,19 @@ async function verifyModel(model: string) {
 }
 let initialHead: Awaited<ReturnType<typeof verifyDrawHead>>;
 async function checkpoint(name: string, model: string, baseline?: string) {
-  const head = await verifyDrawHead(pinned); if (head.model !== model || head.generation !== initialHead.generation) throw Error("active Draw model head changed");
+  const head = await verifyDrawHead(pinned, sourceCut); if (head.model !== model || head.generation !== initialHead.generation) throw Error("active Draw model head changed");
+  if (sourceCut) {
+    if (!cutServer) throw Error("Draw source-cut server identity missing");
+    verifyDrawCutServer(root, sourceCut, cutServer.owner, cutServer.origin, cutServer);
+    await verifyDrawCutPublication(root, sourceCut, head);
+  }
   const verified = await verifyModel(model);
   const url = new URL(["🔌️plugin-modules", "🖍️draw", "🧾️receipt.json"].map(encodeURIComponent).join("/"), base);
   const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw Error(`Served receipt HTTP ${response.status}`);
   const served = await response.json();
   if (served.wasmSha256 !== pinned || served.semanticDescriptorSha256 !== verified.semantic) throw Error("Served receipt does not identify pinned component and descriptor");
-  const lines = await runRepo(["tools", "exec", "--light", "python3", "--", join(ticket, "verify-served-draw-cores-25.py"), origin, modules]);
+  const lines = await runRepo(["tools", "exec", "--light", "python", "--", join(ticket, "verify-served-draw-cores-25.py"), origin, modules]);
   const cores = lines.trim().split("\n").filter(Boolean).map(line => { const match = /^(\S+\.wasm) (\d+) ([0-9a-f]{64})$/.exec(line); if (!match) throw Error(`Unexpected core verifier output: ${line}`); return { name: match[1], bytes: Number(match[2]), sha256: match[3], url: new URL(["🔌️plugin-modules", "🖍️draw", match[1]!].map(encodeURIComponent).join("/"), base).toString() }; });
   if (cores.length !== 3 || new Set(cores.map(row => row.name)).size !== 3) throw Error(`Expected exactly three independently verified served cores, got ${cores.length}`);
   const identity = JSON.stringify(cores); if (baseline !== undefined && identity !== baseline) throw Error("Served core identities changed between checkpoints");
@@ -58,8 +67,9 @@ async function checkpoint(name: string, model: string, baseline?: string) {
 }
 try {
   await save();
-  initialHead = await verifyDrawHead(pinned);
+  initialHead = await verifyDrawHead(pinned, sourceCut);
   const model = await findModel(); if (model !== initialHead.model) throw Error("pinned model is not active Draw head");
+  if (sourceCut) await verifyDrawCutPublication(root, sourceCut, initialHead);
   const initial = await verifyModel(model);
   proof.checkpoints.push({ name: "before-activation", at: new Date().toISOString(), head: initialHead, model, componentSha256: pinned, semanticSha256: initial.semantic, ...(initial.emitter ? { emitter: initial.emitter } : {}) }); await save();
   if (mode === "check-only") { proof.status = "verified-publication"; await save(); process.exit(0); }

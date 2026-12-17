@@ -5,7 +5,7 @@ import {sleepUnlessAborted} from "../../../../../../../../🔨️modules/⏳️a
 export type RemoteExecutionSidecarRoleV1="agent"|"scheduler"|"cache"|"graph"|"pool"|"ready"|"spool"|"health";
 
 /** 🧰️ What a sidecar needs: the worktree, the environment the replica daemon hands over (`SEMIO_FLEET_ORIGIN`, `SEMIO_FLEET_GROUP`, `SEMIO_FLEET_STORE_ROOT`), cancellation and a log sink. */
-export type RemoteExecutionSidecarContextV1=Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;signal:AbortSignal;drain?:AbortSignal;write:(line:string)=>void;work?:SidecarWorkV1}>;
+export type RemoteExecutionSidecarContextV1=Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;signal:AbortSignal;drain?:AbortSignal;write:(line:string)=>void;work?:SidecarWorkV1;handedOver?:()=>boolean}>;
 
 /** 🧵️ What a role that holds a long computation tells its restart and hears back: `busy` while it serves (the restart of a code change waits for the end of it), `restartPending` while the restart waits (the role takes no new work) and `running`, how many actions the agent serves for other agents, `collecting`, whether a fleet collect request or the promotion it runs is in flight (the restart of the ready role drains it, see `drainMilliseconds` in the schema), and `wake`, which the role calls when `busy` turns false so that the restart happens at once. */
 export type SidecarWorkV1={busy:boolean;running?:number;restartPending:boolean;drainGate?:boolean;childDraining?:boolean;collecting?:()=>boolean;wake?:()=>void;progressAtMs?:()=>number|null};
@@ -78,8 +78,8 @@ export function remoteExecutionWorkerApiV1(endpoint:string,workerPort:number):st
  return `${url.protocol}//${url.hostname.includes(":")&&!url.hostname.startsWith("[")?`[${url.hostname}]`:url.hostname}:${workerPort}`;
 }
 
-/** 🤝️ Whether a role that must restart asks its launcher for a successor that binds the same port before it leaves: the cache does, over the launcher's channel, unless it is itself a successor that has not listened yet. */
-export const sidecarHandsOverV1=(role:RemoteExecutionSidecarRoleV1,channel:boolean,environment:Readonly<Record<string,string|undefined>>):boolean=>role==="cache"&&channel&&environment.SEMIO_SIDECAR_SUCCESSOR!=="1";
+/** 🤝️ Whether a role that must restart asks its launcher for a successor that binds the same port before it leaves: the cache and the scheduler do (the scheduler's successor restores the journal of operations, workers re-attach to it with the tasks they keep running, and the old process drains behind it), over the launcher's channel, unless it is itself a successor that has not listened yet. */
+export const sidecarHandsOverV1=(role:RemoteExecutionSidecarRoleV1,channel:boolean,environment:Readonly<Record<string,string|undefined>>):boolean=>(role==="cache"||role==="scheduler")&&channel&&environment.SEMIO_SIDECAR_SUCCESSOR!=="1";
 
 /** 🤝️ Marks a successor as promoted once it listens: it is the serving generation from then on and hands over to its own successor at the next restart (a flag that outlived the promotion made every second restart a gap of seconds in which the port had no listener). */
 export const settleSidecarSuccessorV1=(environment:Record<string,string|undefined>):void=>{delete environment.SEMIO_SIDECAR_SUCCESSOR;};

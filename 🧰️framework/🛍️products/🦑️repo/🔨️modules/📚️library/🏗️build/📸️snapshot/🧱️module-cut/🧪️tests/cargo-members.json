@@ -1,0 +1,17 @@
+{
+  "members": [
+    "kept",
+    "missing",
+    "excluded",
+    "crates/*"
+  ],
+  "exclude": [
+    "excluded"
+  ],
+  "present": [
+    "kept"
+  ],
+  "missing": [
+    "missing"
+  ]
+}

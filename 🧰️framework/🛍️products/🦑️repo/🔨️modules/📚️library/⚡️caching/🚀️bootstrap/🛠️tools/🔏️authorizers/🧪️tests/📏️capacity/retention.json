@@ -1,0 +1,50 @@
+{
+  "readAhead": {
+    "files": 58,
+    "maximumBeforeRequired": 24
+  },
+  "maximumFileBytes": 4194304,
+  "memo": [
+    {
+      "bytes": 64,
+      "allowed": true
+    },
+    {
+      "bytes": 4194305,
+      "allowed": false
+    }
+  ],
+  "maximumSourceBytes": 67108864,
+  "aggregate": [
+    {
+      "files": 16,
+      "allowed": true
+    },
+    {
+      "files": 17,
+      "allowed": false
+    }
+  ],
+  "encoded": [
+    {
+      "bytes": 0,
+      "path": "tool/ƒ\"\nβ.ts"
+    },
+    {
+      "bytes": 1,
+      "path": "tool/ƒ\"\nβ.ts"
+    },
+    {
+      "bytes": 2,
+      "path": "tool/ƒ\"\nβ.ts"
+    },
+    {
+      "bytes": 3,
+      "path": "tool/ƒ\"\nβ.ts"
+    },
+    {
+      "bytes": 7,
+      "path": "tool/ƒ\"\nβ.ts"
+    }
+  ]
+}

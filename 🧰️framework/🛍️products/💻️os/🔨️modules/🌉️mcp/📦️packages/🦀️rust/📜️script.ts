@@ -7,7 +7,7 @@ import { scriptCompilerAdmissionControlV1 } from "../../../../../../🔨️modul
 import { receiveScriptProcessInvocation, withIssuedResourceControlV1, scriptInvocationEnvironment } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolveTestLevel } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { buildBudgetMs } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
-/** 🌉️ `@semio-tech/framework-os-mcp-rs` task router: `repo ./📜️script.ts <build|check|test|dev>`. */
+/** 🌉️ Implements the issued targets of `@semio-tech/framework-os-mcp-rs`. */
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deepStrictEqual } from "node:assert";

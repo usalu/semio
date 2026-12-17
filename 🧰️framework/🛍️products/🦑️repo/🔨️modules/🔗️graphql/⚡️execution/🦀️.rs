@@ -701,6 +701,9 @@ impl Execution<'_> {
                 };
                 Ok(ticket.as_ref().map_or(Json::Null, |ticket| selected_ticket_source(ticket, &self.root_dir, selections)))
             }
+            "query.blockers" => Ok(Json::Array(self.context.blockers(optional_text("status").as_deref(), optional_text("category").as_deref(), optional_text("origin").as_deref(), args.get("limit").and_then(Json::as_i64))?)),
+            "query.blockerWarnings" => Ok(Json::Array(self.context.blocker_warnings()?)),
+            "query.blocker" => Ok(self.context.blocker(&text("id"))?.unwrap_or(Json::Null)),
             "query.policy" => Ok(self.policy_by_id(&text("id"))),
             "query.statute" => {
                 let id = text("id");
@@ -726,6 +729,10 @@ impl Execution<'_> {
             "mutation.ticketClose" => Ok(ticket_source(&self.context.ticket_close(decode_input(&input())?)?, &self.root_dir)),
             "mutation.ticketReopen" => Ok(ticket_source(&self.context.ticket_reopen(decode_input(&input())?)?, &self.root_dir)),
             "mutation.ticketChange" => Ok(ticket_source(&self.context.ticket_change(decode_input(&input())?)?, &self.root_dir)),
+            "mutation.blockerReport" => self.context.blocker_report(decode_input(&input())?).map_err(Into::into),
+            "mutation.blockerConfirm" => self.context.blocker_confirm(decode_input(&input())?).map_err(Into::into),
+            "mutation.blockerTriage" => self.context.blocker_triage(decode_input(&input())?).map_err(Into::into),
+            "mutation.blockerResolve" => self.context.blocker_resolve(decode_input(&input())?).map_err(Into::into),
             "mutation.contributorAdd" => Ok(contributor_source(&self.context.contributor_add(decode_input(&input())?)?)),
             "mutation.contributorRemove" => {
                 self.context.contributor_remove(&text("github"))?;

@@ -1,0 +1,10 @@
+[
+ {"id":"bounded","parent":10739515392,"child":10737418240,"expected":10737418240},
+ {"id":"inactive-child","parent":10739515392,"child":"missing","expected":10737418240},
+ {"id":"malformed-parent","parent":null,"child":"missing","expected":null},
+ {"id":"missing-parent","parent":"missing","child":"missing","expected":null},
+ {"id":"malformed-child","parent":10739515392,"child":null,"expected":null},
+ {"id":"different-child","parent":10739515392,"child":10736369664,"expected":null},
+ {"id":"too-small","parent":33554432,"child":"missing","expected":null},
+ {"id":"above-declaration","parent":103083409408,"child":"missing","expected":null}
+]

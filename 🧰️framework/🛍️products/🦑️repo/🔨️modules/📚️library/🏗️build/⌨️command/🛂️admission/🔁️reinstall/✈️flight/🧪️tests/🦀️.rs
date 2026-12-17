@@ -14,7 +14,7 @@ fn scratch(name: &str) -> PathBuf {
 
 fn call(directory: &Path, snapshot: &str, installs: &AtomicUsize, result: Result<(), &str>) -> Outcome {
     let target = PathBuf::from("/store/g/new/repo");
-    single_flight(directory, &|| snapshot.to_owned(), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &mut |_| {},
+    single_flight(directory, &|| Some(snapshot.to_owned()), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &mut |_| {},
         &mut |_| { installs.fetch_add(1, Ordering::SeqCst); std::thread::sleep(Duration::from_millis(400)); match result { Ok(()) => Outcome::Installed(PathBuf::from("/store/g/new/repo")), Err(output) => Outcome::Failed(output.to_owned()) } })
 }
 
@@ -69,10 +69,61 @@ fn a_waiter_follows_a_generation_that_another_process_activated_and_a_cancelled_
     let holder = super::open(&directory).unwrap();
     holder.try_lock().unwrap();
     let target = PathBuf::from("/store/g/other/repo");
-    let moved = single_flight(&directory, &|| "s".to_owned(), &Some("g1".to_owned()), &|| Some("g2".to_owned()), &|| false, &|| target.clone(), &|_| String::new(), &mut |_| {}, &mut |_| panic!("a waiter never installs"));
+    let moved = single_flight(&directory, &|| panic!("a waiter never snapshots"), &Some("g1".to_owned()), &|| Some("g2".to_owned()), &|| false, &|| target.clone(), &|_| String::new(), &mut |_| {}, &mut |_| panic!("a waiter never installs"));
     assert_eq!(moved, Outcome::Installed(target.clone()));
-    let left = single_flight(&directory, &|| "s".to_owned(), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| true, &|| target.clone(), &|_| String::new(), &mut |_| {}, &mut |_| panic!("a waiter never installs"));
+    let left = single_flight(&directory, &|| panic!("a cancelled waiter never snapshots"), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| true, &|| target.clone(), &|_| String::new(), &mut |_| {}, &mut |_| panic!("a waiter never installs"));
     assert_eq!(left, Outcome::Cancelled);
+}
+
+#[test]
+fn only_the_live_install_owner_plans_and_cancellation_does_not_settle_the_flight() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("planning.json")).unwrap();
+    for row in vectors.as_array().unwrap() {
+        let directory = scratch(row["case"].as_str().unwrap());
+        let foreign = if row["held"] == true {
+            let file = super::open(&directory).unwrap();
+            file.try_lock().unwrap();
+            Some(file)
+        } else { None };
+        if row["settled"] == true {
+            super::write_record(&directory, &super::Record { snapshot: "settled".to_owned(), ok: true, at_ms: super::now_ms() + 60_000, output: String::new() });
+        }
+        let snapshots = std::cell::Cell::new(0);
+        let installs = std::cell::Cell::new(0);
+        let snapshot = || {
+            snapshots.set(snapshots.get() + 1);
+            assert!(held(&directory));
+            assert_eq!(holder(&directory).unwrap().pid, u64::from(std::process::id()));
+            (row["cancel"] != "snapshot").then(|| "sources".to_owned())
+        };
+        let baseline = Some("g1".to_owned());
+        let active = || Some(if foreign.is_some() { "g2" } else { "g1" }.to_owned());
+        let cancelled = || row["cancel"] == "before";
+        let target = || PathBuf::from("installed-repo");
+        let outcome = single_flight(&directory, &snapshot, &baseline, &active, &cancelled, &target, &|_| String::new(), &mut |_| {},
+            &mut |_| { installs.set(installs.get() + 1); Outcome::Installed(target()) });
+        assert_eq!(Some(snapshots.get()), row["snapshots"].as_u64());
+        assert_eq!(Some(installs.get()), row["installs"].as_u64());
+        if row["outcome"] == "cancelled" {
+            assert_eq!(outcome, Outcome::Cancelled);
+            assert!(last(&directory).is_none());
+            assert!(holder(&directory).is_none());
+        } else {
+            assert_eq!(outcome, Outcome::Installed(target()));
+        }
+        drop(foreign);
+        std::fs::remove_dir_all(&directory).unwrap();
+    }
+}
+
+#[test]
+fn directory_entries_also_consume_the_snapshot_budget() {
+    let root = scratch("snapshot-directory-budget");
+    std::fs::create_dir(root.join("a")).unwrap();
+    std::fs::create_dir(root.join("b")).unwrap();
+    let mut budget = super::Discovery { entries: 2, ..super::Discovery::new() };
+    assert_eq!(super::snapshot_with_budget(&root, 1, &mut budget, &|| false).as_deref(), Some("unbounded:1"));
+    std::fs::remove_dir_all(&root).unwrap();
 }
 
 #[test]
@@ -83,12 +134,12 @@ fn the_snapshot_follows_the_sources_and_ignores_build_output() {
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(file, body).unwrap();
     }
-    let before = snapshot(&root, 1);
+    let before = snapshot(&root, 1, &|| false);
     std::fs::write(root.join("target/debug/out"), "changed output").unwrap();
     std::fs::write(root.join(".git/HEAD"), "changed head").unwrap();
-    assert_eq!(snapshot(&root, 2), before);
+    assert_eq!(snapshot(&root, 2, &|| false), before);
     std::fs::write(root.join("a/one.rs"), "12").unwrap();
-    assert_ne!(snapshot(&root, 3), before);
+    assert_ne!(snapshot(&root, 3, &|| false), before);
 }
 
 #[test]
@@ -112,7 +163,7 @@ fn find<'a>(value: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::V
 
 fn fly(directory: &Path, check: &mut dyn FnMut(&str)) -> Outcome {
     let target = PathBuf::from("/store/g/new/repo");
-    single_flight(directory, &|| "s".to_owned(), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &mut |_| {},
+    single_flight(directory, &|| Some("s".to_owned()), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &mut |_| {},
         &mut |nonce| { check(nonce); Outcome::Installed(PathBuf::from("/store/g/new/repo")) })
 }
 
@@ -173,13 +224,13 @@ fn a_closure_edited_within_the_window_is_not_quiet_until_the_edit_ages_out_and_b
     std::fs::write(root.join("target").join("fresh.o"), "x").unwrap();
     let scopes = vec![root.clone()];
     let now = super::now_ms();
-    assert_eq!(recent_edit(&scopes, now, 180_000), Some(file.clone()));
-    assert_eq!(recent_edit(&scopes, now + 181_000, 180_000), None);
+    assert_eq!(recent_edit(&scopes, now, 180_000, &|| false), Some(file.clone()));
+    assert_eq!(recent_edit(&scopes, now + 181_000, 180_000, &|| false), None);
     std::fs::remove_file(&file).unwrap();
-    assert_eq!(recent_edit(&scopes, now, 180_000), None, "build output is skipped");
+    assert_eq!(recent_edit(&scopes, now, 180_000, &|| false), None, "build output is skipped");
     let outside = scratch("quiet-outside");
     std::fs::write(outside.join("other.rs"), "x").unwrap();
-    assert_eq!(recent_edit(&scopes, now, 180_000), None, "an edit outside the scopes does not matter");
+    assert_eq!(recent_edit(&scopes, now, 180_000, &|| false), None, "an edit outside the scopes does not matter");
 }
 
 #[test]
@@ -190,7 +241,7 @@ fn the_closure_follows_path_dependencies_to_their_module_directories() {
     std::fs::create_dir_all(&dependency).unwrap();
     std::fs::write(dependency.join("Cargo.toml"), "[package]\nname = \"dep\"\n").unwrap();
     std::fs::write(cli.join("Cargo.toml"), "[dependencies]\ndep = { path = \"../../../dep/📦️packages/rust\" }\n").unwrap();
-    let scopes = super::closure_of(&cli.join("Cargo.toml"));
+    let scopes = super::closure_of(&cli.join("Cargo.toml"), &mut super::Discovery::new(), &|| false).unwrap();
     let names: Vec<String> = scopes.iter().map(|path| path.file_name().unwrap().to_string_lossy().into_owned()).collect();
     assert!(names.contains(&"cli".to_owned()) && names.contains(&"dep".to_owned()), "{names:?}");
 }

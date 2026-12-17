@@ -267,7 +267,7 @@ pub async fn test_typed_operation_slot_retirement_under_storm<A: ArtifactApp + D
         close_fixture_app_to_terminal_emptiness(&mut app, mounted_policy, cx).await;
     }
     #[doc(hidden)]
-pub async fn test_typed_operation_slot_release_on_every_outcome<A: ArtifactApp + Default>(registry: AppActionRegistry, verb: &str, command: fn(&str, i32) -> A::Command, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) {
+pub async fn test_typed_operation_slot_release_on_every_outcome<A: ArtifactApp + Default>(registry: AppActionRegistry, verb: &str, command: fn(&str, i32) -> A::Command, mut stale_view: semio_framework::ViewModel, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) {
         let mut original_scope = artifact_app_laws::OriginalFixtureScope::admit();
         let cx = original_scope.cx();
         const CONTINUATIONS: usize = 512;
@@ -283,9 +283,41 @@ pub async fn test_typed_operation_slot_release_on_every_outcome<A: ArtifactApp +
         }
         drive_host_typed_continuations(&mut app, RECEIVER, CONTINUATIONS, mounted_policy, identity, cx).await;
         assert_eq!(app.live_typed_operation_slots(), 0, "a latest-wins replacement {}", released_slot_census(&app, CONTINUATIONS));
+        admit_fixture_typed_action(&mut app, verb, Box::new(command("mounted-cancel", 5)), &meta, identity, cx).await;
+        let mounted_id = *app.tools.latest_wins_order.items.front().expect("mounted cancellation owns its pending slot");
+        for _ in 0..100_000 {
+            if app.tools.tool_operations.get(mounted_id).is_some() { break; }
+            app.typed_ctx().advance_latest_wins_command_one(mounted_policy.preparation, cx).await.unwrap();
+            if let Some((_, grant, progress, _)) = app.take_typed_operation_preparation_receipt() { assert!(progress.fits(grant)); }
+        }
+        for _ in 0..100_000 {
+            let mounted = app.tools.tool_operations.get_mut(mounted_id).expect("mounted worker owner");
+            if mounted.session.is_some() && mounted.session_rejected.is_none() { break; }
+            cx.with_retained_loan(mounted_policy.maintenance, |same| mounted.drive_worker_step(same)).unwrap();
+        }
+        let generation = app.tools.tool_operations.get(mounted_id).expect("mounted operation").operation.generation.0;
+        let args = semio_framework_value::DslValue::Object(vec![("operationId".into(), semio_framework_value::DslValue::String(format!("{mounted_id:016x}"))), ("generation".into(), semio_framework_value::DslValue::String(format!("{generation:016x}")))]);
+        let mut result = Some(app.tools.dispatch_operation_cancellation(Some(&args), &meta).await.expect("exact mounted cancellation"));
+        retire_fixture_invocation(&mut result, mounted_policy.close, cx);
+        let mounted = app.tools.tool_operations.get_mut(mounted_id).expect("cancelled mounted operation");
+        assert!(mounted.session.is_some() && mounted.session_rejected.is_none());
+        cx.with_retained_loan(mounted_policy.maintenance, |same| mounted.drive_worker_step(same)).unwrap();
+        let fixture: Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🔗️tool-latest-wins-integration.json")).unwrap();
+        assert_eq!(serde_json::json!(mounted.terminal_seen), fixture["mountedCancel"]["terminalRequested"]);
+        assert_eq!(serde_json::json!(mounted.session.is_some()), fixture["mountedCancel"]["workerStillOwned"]);
+        drive_host_typed_continuations(&mut app, RECEIVER, CONTINUATIONS, mounted_policy, identity, cx).await;
+        assert_eq!(app.live_typed_operation_slots(), 0, "a cancelled mounted operation {}", released_slot_census(&app, CONTINUATIONS));
         admit_fixture_typed_action(&mut app, verb, Box::new(command("cancelled", 4)), &meta, identity, cx).await;
         let pending = *app.tools.latest_wins_order.items.front().expect("the admitted keyed command owns its exact pending slot");
-        app.tools.latest_wins_commands.get_mut(pending).expect("the admitted keyed command").lease.as_ref().expect("pending cancellation lease").cancel();
+        let fixture: Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🔗️tool-latest-wins-integration.json")).unwrap();
+        stale_view.window_id = Some(fixture["cancelBeforeCapture"]["windowId"].as_str().unwrap().into());
+        let entry = app.tools.latest_wins_commands.get_mut(pending).expect("the admitted keyed command");
+        entry.meta.as_mut().expect("pending metadata").view_state = Some(std::sync::Arc::new(stale_view));
+        entry.cancel_requested = true;
+        entry.lease.as_ref().expect("pending cancellation lease").cancel();
+        app.typed_ctx().advance_latest_wins_command_one(mounted_policy.preparation, cx).await.expect("cancelled admission must not capture a retired window");
+        assert_eq!(serde_json::json!(app.tools.latest_wins_commands.get(pending).expect("cancelled admission retains its bounded owner").closing), fixture["cancelBeforeCapture"]["pendingCloses"]);
+        if let Some((_, grant, progress, _)) = app.take_typed_operation_preparation_receipt() { assert!(progress.fits(grant)); }
         drive_host_typed_continuations(&mut app, RECEIVER, CONTINUATIONS, mounted_policy, identity, cx).await;
         assert_eq!(app.live_typed_operation_slots(), 0, "a cancelled operation {}", released_slot_census(&app, CONTINUATIONS));
         close_fixture_app_to_terminal_emptiness(&mut app, mounted_policy, cx).await;

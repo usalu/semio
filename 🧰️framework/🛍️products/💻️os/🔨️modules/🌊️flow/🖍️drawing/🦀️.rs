@@ -28,7 +28,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 #[path = "🧭️kernel-types-and-path-segments/🦀️.rs"]
 mod kernel_types_and_path_segments;
 pub use kernel_types_and_path_segments::{
-    Affine2D, DrawingHandle, DrawingKind, DrawingNode, DrawingScene, FillStyle, GradientStop,
+    Affine2D, DrawingFontFamily, DrawingHandle, DrawingKind, DrawingNode, DrawingScene, FillStyle, GradientStop,
     LineCap, LineJoin, SceneNode, StrokeStyle,
 };
 use kernel_types_and_path_segments::{optional_path_segments, PathSegmentJson};
@@ -41,9 +41,17 @@ use kernel_trait_and_engine::{
     ENGINE_CACHE_BUDGET_BYTES,
 };
 
+#[cfg(test)]
+#[path = "🔐️scene-read/🗄️table/🦀️.rs"]
+mod scene_table;
+
+#[cfg(test)]
+#[path = "🔣️rectangle-pack/🦀️.rs"]
+mod rectangle_pack;
+
 #[path = "🗄️store-and-geometry/🦀️.rs"]
 mod store_and_geometry;
-pub use store_and_geometry::DrawingStore;
+pub use store_and_geometry::{decode_rectangle_projection, encode_rectangle_projection, DrawingPackRead, DrawingReadState, DrawingReadStep, DrawingTextRead, DrawingTextSource, DrawingTextDecimal, DrawingTextTransfer, DrawingTextTransferOutput, TextSceneView, DrawingStore, RectangleStroke, RectangleView, RECTANGLE_PROJECTION_MAX_BYTES};
 use store_and_geometry::{polyline_segments, rect_segments};
 
 #[path = "🧾️svg-and-pdf-export/🦀️.rs"]
@@ -56,8 +64,8 @@ mod kernel_impl;
 #[path = "🌉️json-bridge/🦀️.rs"]
 mod json_bridge;
 pub use json_bridge::{
-    boolean_segments_json, dispose_drawing, export_pdf_json, export_svg_json, render_scene_json,
-    retain_drawing_handles, with_drawing_kernel,
+    boolean_segments_json, dispose_drawing, drawing_node_segments_json, export_pdf_json, export_svg_json, render_scene_json,
+    retain_drawing_handles, with_drawing_kernel, drawing_pack_quote, drawing_pack_step, drawing_text_quote, drawing_text_step, drawing_text_take,
 };
 
 // #region 🔖️Engine

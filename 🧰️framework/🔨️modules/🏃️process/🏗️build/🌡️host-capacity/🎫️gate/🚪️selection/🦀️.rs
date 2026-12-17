@@ -347,6 +347,11 @@ impl<'a> Pending<'a> {
         for row in vanished.iter().filter(|row| row.get("foreign").is_none()) { reclaimed |= transaction.retire(&serde_json::to_vec(row).map_err(io::Error::other)?)?; }
         if reclaimed { transaction.sweep_strays(0)?; }
         transaction.reconcile_boot(holder.boot_at_ms)?;
+        let tolerance = semio_framework_capacity_schema::DOCUMENT["definitions"]["Protocol"]["const"]["bootToleranceMilliseconds"].as_u64().ok_or(Error::InvalidObservation("boot tolerance"))?;
+        let mut verified = std::collections::HashMap::new();
+        semio_framework_capacity_ledger::accounting::retain_charged(&mut roster.grants, |boot, pid, start| {
+            boot.abs_diff(holder.boot_at_ms) <= tolerance && *verified.entry(pid).or_insert_with(|| semio_framework_process_identity::process_start(pid)) == Some(start)
+        });
         if self.published && !roster.waiters.iter().any(|row| row == &self.waiter) { self.published = false; }
         if let Ownership::Supplemental(parent) = self.ownership {
             if !roster.grants.iter().any(|grant| parent.matches_fixed_rebuild_scope(grant)) {
@@ -361,7 +366,8 @@ impl<'a> Pending<'a> {
         }
         let at = (ports.now)();
         if !self.fresh(host, at, policy) { return Ok(Err(Wait::FreshSample)); }
-        if policy::warden_holds(warden.as_ref(), self.minimum_memory, &self.prepared.request.operation, at)? { return Ok(Err(Wait::Warden)); }
+        let pressure = host["pressure"].as_str().unwrap_or("critical");
+        if policy::warden_holds(warden.as_ref(), self.minimum_memory, &self.prepared.request.operation, at, pressure)? { return Ok(Err(Wait::Warden)); }
         let held_host = policy::with_warden_held(host, warden.as_ref(), at);
         let (jobs, memory, reason, admission) = match policy::pick(policy, self, &held_host, &roster, at, ports.cancelled)? {
             policy::Choice::Admit {jobs,memory,reason,admission} => { self.unreachable_since = None; (jobs,memory,reason,admission) }

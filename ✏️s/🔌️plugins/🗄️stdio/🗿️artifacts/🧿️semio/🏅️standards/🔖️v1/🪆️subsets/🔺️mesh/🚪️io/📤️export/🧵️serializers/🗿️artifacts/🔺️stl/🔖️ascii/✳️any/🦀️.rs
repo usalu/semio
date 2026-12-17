@@ -48,6 +48,13 @@ fn normalize(v: [f64; 3]) -> [f64; 3] {
 }
 //#endregion 🔖️NormalMath
 
+/// 🔺️ Converts one already-validated triangle with the canonical STL normal policy.
+pub fn stl_facet_from_points(vertices: [SemioPoint3; 3], normals: Option<[SemioPoint3; 3]>) -> StlTriangle {
+    let [v0, v1, v2] = vertices;
+    let normal = match normals { Some([n0, n1, n2]) => average_normal(n0, n1, n2), None => face_normal(v0, v1, v2) };
+    StlTriangle { normal, vertices: [[v0.x, v0.y, v0.z], [v1.x, v1.y, v1.z], [v2.x, v2.y, v2.z]] }
+}
+
 pub struct SemioMeshToStl;
 
 impl ArtifactSerializer for SemioMeshToStl {
@@ -81,17 +88,17 @@ impl ArtifactSerializer for SemioMeshToStl {
                     let get = |i: u32| -> Result<SemioPoint3, store::PackError> { prim.positions.get(i as usize).copied().ok_or_else(|| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("SemioMeshToStl: primitive {:?} index {i} out of bounds", prim.id)))) };
                     let (i0, i1, i2) = (face[0], face[1], face[2]);
                     let (v0, v1, v2) = (get(i0)?, get(i1)?, get(i2)?);
-                    let normal = if !prim.normals.is_empty() {
+                    let normals = if !prim.normals.is_empty() {
                         let (n0, n1, n2) = (
                             *prim.normals.get(i0 as usize).ok_or_else(|| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("SemioMeshToStl: primitive {:?} normal index {i0} out of bounds", prim.id))))?,
                             *prim.normals.get(i1 as usize).ok_or_else(|| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("SemioMeshToStl: primitive {:?} normal index {i1} out of bounds", prim.id))))?,
                             *prim.normals.get(i2 as usize).ok_or_else(|| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("SemioMeshToStl: primitive {:?} normal index {i2} out of bounds", prim.id))))?,
                         );
-                        average_normal(n0, n1, n2)
+                        Some([n0, n1, n2])
                     } else {
-                        face_normal(v0, v1, v2)
+                        None
                     };
-                    triangles.push(StlTriangle { normal, vertices: [[v0.x, v0.y, v0.z], [v1.x, v1.y, v1.z], [v2.x, v2.y, v2.z]] });
+                    triangles.push(stl_facet_from_points([v0, v1, v2], normals));
                 }
             }
         }

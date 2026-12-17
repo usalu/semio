@@ -1,0 +1,33 @@
+[
+  {
+    "name": "valid",
+    "text": "{\"value\":\"a\"}\n{\"value\":\"b\"}\n",
+    "invalidTail": false,
+    "expected": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "corrupt-rows",
+    "text": "not json\n{\"value\":\"é\"}\r\n{\"other\":1}\n{\"value\":\"é\"}",
+    "invalidTail": false,
+    "expected": [
+      "é"
+    ]
+  },
+  {
+    "name": "invalid-tail",
+    "text": "{\"value\":\"valid\"}\n",
+    "invalidTail": true,
+    "expected": []
+  },
+  {
+    "name": "invalid-json-tail",
+    "text": "{\"value\":\"kept\"}\n{",
+    "invalidTail": false,
+    "expected": [
+      "kept"
+    ]
+  }
+]

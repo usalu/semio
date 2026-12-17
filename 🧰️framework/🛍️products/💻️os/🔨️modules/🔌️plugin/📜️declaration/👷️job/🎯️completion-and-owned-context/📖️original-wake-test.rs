@@ -17,7 +17,7 @@ fn original_reply_wakes_only_its_parked_operation() {
     let wake = wake.unwrap();
     let other = other.unwrap();
     let registry = RequestRegistry::new();
-    let host = Host::new(registry.for_instance(9));
+    let host = Host::new(registry.for_instance(9)).retained_original_host();
     for case in law {
         let order = case["order"].as_str().unwrap();
         let mut receiver = host.original_open_retained("doc".into(), "picker".into(), [1; 32], wake.waker()).unwrap();
@@ -39,7 +39,7 @@ fn original_reply_wakes_only_its_parked_operation() {
             receipt.wake();
         }
         assert!(!wake.is_waiting());
-        registry.release_completed(req);
+        registry.release_document_original(req);
         for _ in 0..64 {
             if receiver.terminal_is_empty() { break; }
             caller.retirement_turn(grant, |cx| {

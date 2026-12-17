@@ -1,5 +1,6 @@
 import {execFile} from "node:child_process";
 import {readFileSync,readdirSync} from "node:fs";
+import {observeTreeMegabytesV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 import {JOB_LIMIT_RULES_V1,killJobTreeV1,type JobBreachV1,type JobLimitPolicyV1,type JobLimiterV1,type LimitHandleV1} from "../🟦️.ts";
 
 /** 🧾️ One process of the process table: its id, its parent and the resident kilobytes it holds. */
@@ -42,10 +43,10 @@ export async function readProcessTableV1(platform:NodeJS.Platform=process.platfo
 }
 
 /** 🔌️ What the watchdog needs from the host. */
-export type WatchdogPortsV1=Readonly<{table:()=>Promise<readonly ProcessRowV1[]>|readonly ProcessRowV1[];kill:(pid:number)=>void;pollMilliseconds?:number}>;
+export type WatchdogPortsV1=Readonly<{table:()=>Promise<readonly ProcessRowV1[]>|readonly ProcessRowV1[];kill:(pid:number)=>void;observe?:(pid:number)=>Promise<number|null>;pollMilliseconds?:number}>;
 
-/** 🐕️ The cooperative fallback (macOS, Linux without a delegated cgroup, Windows without the helper): polls the resident memory of the job's process tree and kills the tree the moment it reaches the limit, then reports the breach; it cannot stop a spike faster than its poll interval, so the limit is enforced after the fact by at most one interval. */
-export function createWatchdogLimiterV1(ports:WatchdogPortsV1={table:()=>readProcessTableV1(),kill:killJobTreeV1}):JobLimiterV1{
+/** 🐕️ The cooperative fallback polls the job's process tree and kills it at its limit; on macOS it measures physical footprint, including compressed memory. Enforcement follows sampling and cannot stop an instantaneous spike. */
+export function createWatchdogLimiterV1(ports:WatchdogPortsV1={table:()=>readProcessTableV1(),kill:killJobTreeV1,...(process.platform==="darwin"?{observe:observeTreeMegabytesV1}:{})}):JobLimiterV1{
  return Object.freeze({enforcement:"watchdog" as const,async create(policy:JobLimitPolicyV1):Promise<LimitHandleV1>{
   const callbacks:((breach:JobBreachV1)=>void)[]=[];
   let root:number|undefined,peak=0,current=0,fired=false,busy=false,timer:ReturnType<typeof setInterval>|undefined,stopped=false;
@@ -53,7 +54,9 @@ export function createWatchdogLimiterV1(ports:WatchdogPortsV1={table:()=>readPro
    if(root===undefined||busy||stopped)return;
    busy=true;
    try{
-    current=treeMegabytesV1(await ports.table(),root);peak=Math.max(peak,current);
+    const observed=ports.observe?await ports.observe(root):treeMegabytesV1(await ports.table(),root);
+    if(observed===null||stopped)return;
+    current=observed;peak=Math.max(peak,current);
     if(current>=policy.memoryMegabytes&&!fired&&!stopped){fired=true;ports.kill(root);const breach={peakMegabytes:peak,limitMegabytes:policy.memoryMegabytes};for(const callback of callbacks)callback(breach);}
    }finally{busy=false;}
   };

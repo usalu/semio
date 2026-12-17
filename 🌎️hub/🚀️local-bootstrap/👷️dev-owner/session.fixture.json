@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "directory": "/test/data",
+  "runId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "origin": "http://127.0.0.1:8789",
+  "profileId": "developer",
+  "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "capabilityPath": "/test/data/admin.json",
+  "publication": {
+    "profileId": "local-stdio-gis-space-process-open-v1",
+    "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "bundleSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "pointerSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+  },
+  "catalogProfileId": "local-stdio-gis-space-process-open-v1",
+  "sourceRoot": "/test/source"
+}

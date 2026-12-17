@@ -132,7 +132,16 @@ impl ArtifactEditor for Generation2dPlayApp {
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(Generation2dBoundedCommandJobFactory::new(&controller))?;
-        registry.register(Generation2dContributionsJobFactory::new(&controller))
+        registry.register(Generation2dContributionsJobFactory::new(&controller))?;
+        registry.register(super::svg_file::SvgFileFactory::new(&controller))
+    }
+
+    fn build_media_export_job(
+        request: &mut Option<semio_plugin::ArtifactMediaExportJobRequest<EditorApp<Self>>>,
+        body: &mut Option<Box<dyn semio_plugin::ArtifactReservedJob + Send>>,
+        construction: &mut semio_plugin::MediaConstruction, cx: &mut StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        super::svg_file::admit(request, body, construction, cx)
     }
 
     /// 🎞️ `import-media` is the only reserved route generation2d owns. The framework registers the
@@ -166,9 +175,13 @@ impl ArtifactEditor for Generation2dPlayApp {
         let tool_id = original.command.command_id();
         let contributions = GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&tool_id);
         semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Generation2dCommand::command_id, if contributions { GENERATION2D_CONTRIBUTIONS_RAW_BYTES } else { GENERATION2D_RETAINED_RAW_BYTES }, GENERATION2D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Generation2dPlayApp>>> { if contributions {
-            Box::new(Generation2dContributionsWork { instance_owner: request.instance_operation_owner.clone(), consumed: false })
+            Box::new(Generation2dContributionsWork { instance_owner: request.instance_operation_owner.clone(), consumed: false, proof_invalidated: false })
+        } else if tool_id == "flowDrawTextResolve" {
+            Box::new(text_preview::TextPreviewReplyWork::new(request.instance_operation_owner.clone()))
+        } else if tool_id == "flowDrawTextScan" {
+            Box::new(text_preview::scan::TextPreviewScanWork::new(request.instance_operation_owner.clone()))
         } else if GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) {
-            Box::new(Generation2dFlowEvalWork { tool_id, instance_owner: request.instance_operation_owner.clone(), consumed: false,receiver:None,closing:false })
+            Box::new(Generation2dFlowEvalWork { tool_id, instance_owner: request.instance_operation_owner.clone(), consumed: false,proof_captured:false,proof_token:None,receiver:None,closing:false })
         } else if GENERATION2D_PREVIEW_TOOL_IDS.contains(&tool_id) {
             Box::new(Generation2dGenerationCommandWork { tool_id, instance_owner: request.instance_operation_owner.clone(), consumed: false })
         } else {
@@ -207,7 +220,7 @@ impl ArtifactEditor for Generation2dPlayApp {
     /// pre-migration hand-rolled dispatch so React/wgpu callers that still speak the stringly
     /// `{action,args}` wire (rather than `OpBinary` bytes) keep working unchanged.
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<semio_framework::Fault>) -> Result<Self::Command, Fault> {
-        let mut original_fault=original_fault;if !matches!(action,"flowEvalResolve"|"flowTessellateResolve"){if let Some(fault)=original_fault.take(){return Err(fault)}}
+        let mut original_fault=original_fault;if !matches!(action,"flowEvalResolve"|"flowDrawTextResolve"|"flowTessellateResolve"){if let Some(fault)=original_fault.take(){return Err(fault)}}
         let mut args=args.get_or_insert(semio_framework_value::DslValue::Null);
         let str_arg = |keys: &[&str]| -> Option<String> { keys.iter().find_map(|key| args.get(key).and_then(|value| value.as_str()).map(str::to_string)) };
         let f64_arg = |keys: &[&str]| -> Option<f64> { keys.iter().find_map(|key| args.get(key).and_then(|value| value.as_f64())) };
@@ -275,6 +288,17 @@ impl ArtifactEditor for Generation2dPlayApp {
                 window_id: str_arg(&["windowId", "window_id"]).unwrap_or_default(),
                 window_kind_id: str_arg(&["windowKindId", "window_kind_id"]).unwrap_or_default(),
             })),
+            "flowDrawTextResolve" => {
+                let output = original_reply_output(args)?;
+                let request = std::mem::replace(args, semio_framework_value::DslValue::Null);
+                let fault = original_fault.take().map(|fault| semio_framework_value::ToValue::to_value(&fault));
+                Ok(Generation2dCommand::FlowDrawTextResolve(text_preview::FlowDrawTextResolve { output, request, fault }))
+            }
+            "flowDrawTextScan" => {
+                let window_id = original_reply_text(args, "windowId", true)?;
+                let window_kind_id = original_reply_text(args, "windowKindId", true)?;
+                Ok(Generation2dCommand::FlowDrawTextScan(text_preview::scan::FlowDrawTextScan { window_id, window_kind_id }))
+            }
             "flowEvalResolve" => {
                 let input_valid=original_reply_valid(&args,false,false);
                 if !input_valid{return Ok(Generation2dCommand::FlowEvalResolve(semio_s_artifact_procedural_2d_preview_eval::FlowEvalResolve{window_id:String::new(),window_kind_id:String::new(),node_hash:0,extension_id:String::new(),output:semio_framework_value::DslValue::Null,ok:original_fault.is_none(),fault:original_fault.take().map(|fault|semio_framework_value::ToValue::to_value(&fault)),original_input:Some(std::mem::replace(args,semio_framework_value::DslValue::Null)),input_valid}))}
@@ -381,7 +405,7 @@ impl ArtifactEditor for Generation2dPlayApp {
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Generation2dSnapshot>, cfg: &ConfigView<'_, Generation2dConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let mut session = FlowEvalSession::new();
-        let rendered = generation2d_render_body(body_key, doc, cfg, view_state, &GraphInteractionMarks::default(), &session);
+        let rendered = generation2d_render_body(body_key, doc, cfg, view_state, &GraphInteractionMarks::default(), &session, |_| None);
         close_flow_session(&mut session);
         rendered
     }
@@ -402,13 +426,20 @@ impl ArtifactEditor for Generation2dPlayApp {
         if body_key == generate_preview::GENERATION2D_PLAY_BODY_GENERATE_PREVIEW {
             let labels = generation2d_labels(view_state);
             let window_config = generate_preview::config::current(cfg);
-            let node = generate_preview::render(&window_config, transient.snapshot.generation_preview_text.as_deref(), labels, view_state.locale)?;
-            return Ok(semio_plugin::built_to_component_tree(node));
+            return owner.inspect_original::<Generation2dInstanceOperationOwner, _>(|owner| {
+                generate_preview::render_with_text(&window_config, transient.snapshot.generation_preview_text.as_deref(), labels, view_state.locale,
+                    |handle| owner.rendered_text(doc, view_state, generate_preview::GENERATION2D_PLAY_WINDOW_GENERATE_PREVIEW, handle))
+                    .map(semio_plugin::built_to_component_tree)
+            }).map_err(|error| semio_plugin::PluginAssemblyError::new("generation2d.text-preview-owner", error.message))?
+                .unwrap_or_else(|| Err(semio_plugin::PluginAssemblyError::new("generation2d.text-preview-owner", "instance preview owner is busy")));
         }
         let marks = GraphInteractionMarks::from_interaction(interaction);
-        owner
-            .with_mut::<Generation2dInstanceOperationOwner, _>(|owner| owner.with_session(|session| generation2d_render_body(body_key, doc, cfg, view_state, &marks, session)))
-            .map_err(|error| semio_plugin::PluginAssemblyError::new("generation2d.eval-session-owner", error.message))?
+        owner.inspect_original::<Generation2dInstanceOperationOwner, _>(|owner| {
+            let session = owner.eval_session.as_ref().ok_or_else(|| semio_plugin::PluginAssemblyError::new("generation2d.eval-session-owner", "instance evaluation is closing"))?;
+            generation2d_render_body(body_key, doc, cfg, view_state, &marks, session,
+                |handle| owner.rendered_text(doc, view_state, edit_preview::GENERATION2D_PLAY_WINDOW_PREVIEW, handle))
+        }).map_err(|error| semio_plugin::PluginAssemblyError::new("generation2d.eval-session-owner", error.message))?
+            .unwrap_or_else(|| Err(semio_plugin::PluginAssemblyError::new("generation2d.eval-session-owner", "instance evaluation owner is busy")))
 
         })();
         rendered.map(Some).map_err(Into::into)

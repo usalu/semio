@@ -1,1 +1,1 @@
-{"version":1,"environment":"SEMIO_RUST_PARTITION_DIRECTORY","stateEnvironment":"SEMIO_MACHINE_STATE_DIRECTORY","components":["rust-substrate","compiler-volume","r"],"maximumPathCharacters":256}
+{"version":1,"environment":"SEMIO_RUST_PARTITION_DIRECTORY","stateEnvironment":"SEMIO_MACHINE_STATE_DIRECTORY","components":["c","r"],"maximumPathCharacters":256}

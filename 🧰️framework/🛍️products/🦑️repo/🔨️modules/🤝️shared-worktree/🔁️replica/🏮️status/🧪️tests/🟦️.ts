@@ -14,18 +14,18 @@ const read=(root:string):Record<string,unknown>=>JSON.parse(readFileSync(replica
 
 test("the publisher writes on a changed state and on the heartbeat, and reads the store only when the facts are due",async()=>{
  const root=worktree();let clock=cases.start,reads=0;
- const publisher=createReplicaStatusPublisherV1({worktree:root,storeRoot:"unused",origin:"m",now:()=>clock,heartbeatMilliseconds:cases.heartbeatMilliseconds,factsMilliseconds:cases.factsMilliseconds,facts:async()=>{reads++;return cases.facts;}});
+ const publisher=createReplicaStatusPublisherV1({worktree:root,storeRoot:"unused",origin:"m",now:()=>clock,heartbeatMilliseconds:cases.heartbeatMilliseconds,factsMilliseconds:cases.factsMilliseconds,facts:async()=>{reads++;return cases.facts;},dirModes:async()=>cases.dirModes});
  for(const step of cases.steps){
   clock+=step.advance;publisher.note(step.note);
   expect(await publisher.tick()).toBe(step.published);
   expect(reads).toBe(step.reads);
  }
- expect(read(root)).toEqual({version:1,source:"daemon",origin:"m",wallMs:clock,reason:"fresh",backlog:cases.facts});
+ expect(read(root)).toEqual({version:1,source:"daemon",origin:"m",wallMs:clock,reason:"fresh",backlog:cases.facts,dirModes:cases.dirModes});
  expect(readdirSync(join(root,".cache","f")).filter(name=>name.endsWith(".tmp"))).toEqual([]);
 });
 
 test("a record validates against the schema with a third-party validator, and a damaged one is refused",async()=>{
- const root=worktree(),record={version:1,source:"daemon",origin:"m",wallMs:1,reason:"fresh",backlog:cases.facts} as const;
+ const root=worktree(),record={version:1,source:"daemon",origin:"m",wallMs:1,reason:"fresh",backlog:cases.facts,dirModes:cases.dirModes,changes:cases.changes} as const;
  expect(await writeReplicaStatusV1(root,record)).toBe(true);
  const ajv=new Ajv({strict:false});
  expect(ajv.validate({$ref:"#/definitions/ReplicaStatusRecord",definitions:fleetSchema.definitions},read(root))).toBe(true);

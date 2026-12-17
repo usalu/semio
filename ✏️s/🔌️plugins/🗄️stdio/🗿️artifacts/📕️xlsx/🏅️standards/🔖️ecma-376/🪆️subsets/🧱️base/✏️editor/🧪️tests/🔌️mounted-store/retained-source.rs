@@ -462,7 +462,7 @@ fn mounted_anchor_revision(
  publication:&mut semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::array_creation_publication::ArrayCreationPublication,
  maximum:u64, cancel_at:Option<u64>,
 ){
- use semio_s_artifact_stdio_xlsx_base_anchor_revision::{ArrayAnchorRevision,ArrayAnchorRevisionStep};
+ use semio_s_artifact_stdio_xlsx_base_reference_work::array_anchor_revision::{ArrayAnchorRevision,ArrayAnchorRevisionStep};
  let generation=carrier.operation.generation;
  let revision=carrier.operation.canonical_base_revision;
  let first_node=std::ptr::from_ref(staging.staged_node().unwrap()) as usize;

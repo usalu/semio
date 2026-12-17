@@ -1,0 +1,12 @@
+[
+  {
+    "id": "asif-fixed-dmg",
+    "header": "shdw",
+    "expected": "diskutil"
+  },
+  {
+    "id": "raw-fixed-dmg",
+    "header": "koly",
+    "expected": "hdiutil"
+  }
+]

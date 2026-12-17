@@ -1,0 +1,5 @@
+{"cases":[
+ {"name":"a syntax error in a file with proven bytes is replaced by them and reported at its original location","proven":{"tool/helper.ts":"export const v=\"A\";"},"live":{"tool/helper.ts":"export const v=;"},"held":["tool/helper.ts"],"captured":{"tool/helper.ts":"export const v=\"A\";"},"line":1,"column":16},
+ {"name":"the import of the proven bytes is followed, not the broken ones","proven":{"tool/helper.ts":"import\"./extra.ts\";export const v=\"A\";","tool/extra.ts":"export const q=1;"},"live":{"tool/helper.ts":"import\"./other.ts\";export const v=;","tool/extra.ts":"export const q=1;"},"held":["tool/helper.ts"],"captured":{"tool/helper.ts":"import\"./extra.ts\";export const v=\"A\";","tool/extra.ts":"export const q=1;"},"line":1,"column":35},
+ {"name":"a syntax error in a file without proven bytes is not held back","proven":{},"live":{"tool/helper.ts":"export const v=;"},"held":null}
+]}

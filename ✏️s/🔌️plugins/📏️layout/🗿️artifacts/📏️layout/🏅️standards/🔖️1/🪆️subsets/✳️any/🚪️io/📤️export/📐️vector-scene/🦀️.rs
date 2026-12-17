@@ -49,7 +49,7 @@ fn node(value: VectorNode) -> DrawNode {
     match value {
         VectorNode::Path { segments, style } =>
             DrawNode::Path { segments: segments.into_iter().map(segment).collect(), style },
-        VectorNode::Text { value, at, style } => DrawNode::Text { value, at: point(at), style },
+        VectorNode::Text { value, at, style } => DrawNode::Text { value, at: point(at), style, metadata: None },
         VectorNode::Group { transform: placement, children } =>
             DrawNode::Group { transform: transform(placement), children: children.into_iter().map(node).collect() },
         VectorNode::Image { at, width, height, mime, bytes } =>

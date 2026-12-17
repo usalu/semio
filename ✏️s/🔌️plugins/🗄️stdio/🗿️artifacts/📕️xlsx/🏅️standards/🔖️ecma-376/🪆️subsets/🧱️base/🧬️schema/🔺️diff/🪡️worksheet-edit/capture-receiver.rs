@@ -116,7 +116,7 @@ impl WorksheetCaptureReceiver{
     }
 
     /// 🛟 Recovers the already-open capture frame without admitting a fresh operation.
-    pub fn recover_close_native(&mut self,sources:&WorksheetCommitSources,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<NativeReceivingEffectState,ValueError>{
+    pub fn recover_close_native(&mut self,sources:&WorksheetCommitSources,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<NativeReceivingEffectState,ValueError>{
         let turn=self.source.ok_or_else(fault)?;
         if self.checkpoint_unresolved||control.source_witness()?.identity()!=turn{return Err(fault())}
         if self.ack.semantic_pending()||self.ack.semantic_reporting(){

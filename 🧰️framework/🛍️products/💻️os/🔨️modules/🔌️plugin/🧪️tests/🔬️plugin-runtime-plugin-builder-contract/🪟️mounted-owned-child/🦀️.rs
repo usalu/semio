@@ -1,3 +1,5 @@
+#![recursion_limit = "256"]
+
 use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_decl_emission::child_emit_preparation::ChildEmitPreparation;
 use semio_plugin_decl_emission::child_emit_preparation::ChildEmitPreparationStep;
@@ -25,7 +27,7 @@ use semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwner;
 use semio_plugin_decl_app::tool_contract::ArtifactOwnedToolJobFactory;
 use semio_plugin_decl_app::tool_contract::ArtifactReservedJob;
 use semio_plugin_abi::ArtifactSerializer;
-use store::ArtifactStoreInitializationAuthority;
+use semio_os_kernel::ArtifactStoreInitializationAuthority;
 use semio_plugin_decl_surface::ArtifactViewer;
 use semio_plugin_decl_emission::AsyncTaskRun;
 use semio_plugin_decl_emission::AsyncTaskSource;
@@ -40,14 +42,14 @@ use semio_plugin_window_config::WindowConfigOwner;
 use semio_plugin_window_config::WindowConfigReplaceMutation;
 use semio_plugin_window_kits::WindowKit;
 use semio_plugin_window_transient::window_transient::WindowTransientOwner;
-use pack::snapshot::ArtifactPack;
+use semio_os_kernel::snapshot::ArtifactPack;
 use semio_os_kernel::os_store::backbone::Backbone;
 use semio_framework_diagnostic::FaultFrom;
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_os_kernel::{MemberFactory, Mutation, SpaceMember};
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_count::SetCount;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_label::SetLabel;
-use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::{TestApp, contract_composed_app_raw, meta, prepare_original_fixture_child, register_test_child};
+use semio_plugin_tests_mounted_fixtures::plugin_runtime_plugin_builder_contract_support_1::{TestApp, contract_composed_app_raw, meta, prepare_original_fixture_child, register_test_child};
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::config::mutations::TestConfigMutation;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::TestMutation;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::TestSnapshot;
@@ -56,7 +58,7 @@ use semio_framework_job::InteractiveJob as _;
 use semio_os_kernel as protocol;
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
-use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
+use semio_plugin_tests_mounted_fixtures::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
 
 #[test]
 fn mounted_owned_child_parent_fixture_requires_exact_original_mutation_admission() {
@@ -100,10 +102,38 @@ async fn mounted_owned_child_actual_publisher_commits_original_parent_and_childr
         for index in 0..count {
             emit.child_preparations.push_back(ChildEmitPreparation::of_owned::<TestSnapshot, TestMutation>("slot", format!("child-{}", index + 1), vec![TestMutation::SetCount(SetCount { value: row["childCounts"][index].as_i64().unwrap() as i32 }), TestMutation::SetLabel(SetLabel { value: row["childLabel"].as_str().unwrap().into() })]));
         }
-        for _ in 0..100000 { if matches!(prepare_original_fixture_child(&mut emit, 1, 262144).unwrap(), ChildEmitPreparationStep::Ready(_)) { break; } }
-        assert_eq!(emit.owned_child_emits.len(), count);
-        assert!(emit.child_emits.is_empty());
-        let (mutations, inverse_group, operation,mut caller) = semio_plugin_tests_02::publication_mounted_test_hosts::publication_mounted_unit_2::test_mounted_original_owned_publication(&mut app, emit, meta(), row["parentTouched"].as_bool().unwrap(), |app| (0..count).map(|index| {
+        let (mutations, inverse_group, operation,mut caller) = semio_plugin_tests_02::publication_mounted_test_hosts::publication_mounted_unit_2::test_mounted_original_owned_publication(&mut app, emit, meta(), row["parentTouched"].as_bool().unwrap(), |app, emit, operation, caller, decoder| {
+            use semio_plugin_tests_mounted_fixtures::plugin_runtime_plugin_builder_contract_support_1::{CompositeEditLadder, CompositeEditTarget};
+            use semio_plugin_decl_views::AppOperationContext;
+            let policy = artifact_app_laws::fixture_mounted_policy();
+            let context = AppOperationContext { app_instance_id: meta().instance_id, parent_document_id: app.stores.store.envelope().id.clone(), operation_id: operation.operation.0, generation: operation.generation.0, canonical_base_revision: app.stores.store.content_revision_now(), retained: policy.preparation, authoring_seed: "mounted-owned-child".into() };
+            let mut qualified = std::collections::VecDeque::new();
+            for index in 0..count {
+                let child_id = format!("child-{}", index + 1);
+                let mut prebuilt = emit.child_preparations.pop_front();
+                let mut source = Some(app.stores.store.snapshot_read().expect("actual parent snapshot owner"));
+                let mut ladder = CompositeEditLadder::new();
+                let mut result = None;
+                for _ in 0..100000 {
+                    caller.turn_with_decoder(policy.preparation, decoder, |cx| {
+                        result = ladder.advance_prebuilt(&mut source, &app.child_composition.child_content_root, &context, CompositeEditTarget { slot: "slot", child_id: &child_id, value: row["childCounts"][index].as_i64().unwrap() as i32 }, &mut prebuilt, cx)?;
+                        Ok(())
+                    }).expect("qualify child batch under the publisher original caller");
+                    if result.is_some() { break; }
+                }
+                qualified.push_back(result.expect("issued child authority qualifies the exact batch"));
+                assert!(prebuilt.is_none());
+                for _ in 0..100000 {
+                    if ladder.terminal_is_empty() { break; }
+                    caller.retirement_turn_with_decoder(policy.close, decoder, |cx| ladder.close_step(cx)).expect("retire child qualifier under its original caller");
+                }
+                assert!(ladder.terminal_is_empty());
+            }
+            emit.child_preparations = qualified;
+            for _ in 0..100000 { if matches!(prepare_original_fixture_child(emit, 1, 262144).unwrap(), ChildEmitPreparationStep::Ready(_)) { break; } }
+            assert_eq!(emit.owned_child_emits.len(), count);
+            assert!(emit.child_emits.is_empty());
+        }, |app| (0..count).map(|index| {
             let TestMembers::Child(child) = &app.child_composition.children.get(&("slot".into(), format!("child-{}", index + 1))).unwrap().member;
             child.snapshot_ref().count != 0
         }).collect()).await;
@@ -133,6 +163,146 @@ async fn mounted_owned_child_actual_publisher_commits_original_parent_and_childr
         for turn in 0..100000{if app.close_terminal_is_empty(){break}let grant=policy.close;caller.turn(grant,|cx|{let demand=app.close_retirement_demands(grant.maximum_copy_bytes)?;semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,grant,demand,|same,grant|Ok((PluginApp::close_step(&mut app,same,grant)?,app.close_terminal_is_empty()))).map(|_|()).map_err(Into::into)}).unwrap();assert!(turn<99999,"original composed fixture full closure");}
         assert!(app.close_terminal_is_empty());caller.retire(policy.close);
     }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn mounted_owned_child_without_receipt_retires_more_than_outbox_capacity() {
+    use semio_plugin_tests_mounted_fixtures::plugin_runtime_plugin_builder_contract_support_1::TestCommand;
+    let policy = artifact_app_laws::fixture_mounted_policy();
+    let mut identity = artifact_app_laws::fixture_identity();
+    let mut app = contract_composed_app_raw(policy, &mut identity).await;
+    register_test_child(&mut app, "child-1").await;
+    let mut caller = artifact_app_laws::OriginalFixtureCaller::admit().expect("original event caller");
+    let mut context = caller.context();
+    let mut previous_operation = None;
+    for value in 1..=65 {
+        let command = TestCommand::CompositeEdit { slot: "slot".into(), child_id: "child-1".into(), child_value: value };
+        let mut admitted = Some(artifact_app_laws::dispatch_original_fixture_command(&mut app, &command, &meta(), policy, &mut identity, &mut context).await.expect("admit the real typed child command"));
+        let operation = admitted.as_ref().unwrap().output.get("operationId").and_then(semio_framework_value::DslValue::as_str).and_then(|id| id.parse::<u64>().ok()).expect("the mounted command names the operation");
+        assert_ne!(previous_operation, Some(operation));
+        previous_operation = Some(operation);
+        let mut active = None;
+        assert!(artifact_app_laws::retire_fixture_owned(&mut admitted, &mut active, policy.close, &mut context).expect("retire the original started reply"));
+        let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app, meta().instance_id, policy, &mut identity, &mut context).await.expect("complete and ACK the mounted operation");
+        let TestMembers::Child(child) = &app.child_composition.children.get(&("slot".into(), "child-1".into())).unwrap().member;
+        assert_eq!(child.snapshot_ref().count, value);
+        assert!(receipt.composed.is_empty(), "ordinary ingress must never enqueue a private composed receipt");
+        assert_eq!(app.tools.typed_composed_outbox.len(), 0);
+    }
+    artifact_app_laws::close_registered_fixture_app(&mut app, policy, &mut context).expect("retire the mounted app and child");
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).expect("retire the original fixture caller");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn mounted_addressed_mutation_witness_demand_is_independent_of_composed_receipt() {
+    use semio_framework::manifest::ActionAddress;
+    use semio_framework_value::{DslValue, ToValue as _};
+    use semio_plugin_job::TypedOperationResultLane;
+    use semio_plugin_tests_mounted_fixtures::plugin_runtime_plugin_builder_contract_support_1::TestCommand;
+    let rows: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/witness-demand.json")).unwrap();
+    let mut caller = artifact_app_laws::OriginalFixtureCaller::admit().expect("original addressed caller");
+    let mut context = caller.context();
+    let cx = &mut context;
+    let policy = artifact_app_laws::fixture_mounted_policy();
+    let mut identity = artifact_app_laws::fixture_identity();
+    for row in rows.as_array().unwrap() {
+        let mut app = contract_composed_app_raw(policy, &mut identity).await;
+        register_test_child(&mut app, "child-1").await;
+        let count = row["childCount"].as_i64().unwrap() as i32;
+        let command = TestCommand::CompositeEdit { slot: "slot".into(), child_id: "child-1".into(), child_value: count };
+        let DslValue::Object(mut encoded) = command.to_value() else { panic!("composite command carries one exact argument object") };
+        assert_eq!(encoded.len(), 1);
+        let mut args = Some(encoded.pop().unwrap().1);
+        let address = ActionAddress { plugin_id: "test".into(), app_id: TestApp::<false>::APP_ID.into(), mode_id: "edit".into(), window_kind_id: "main".into(), window_instance_id: "main-instance".into(), action_id: "compositeEdit".into() };
+        let mut fault = None;
+        let demand = row["demand"].as_bool().unwrap();
+        let mut admitted = Some(semio_plugin_testing_instance_laws::dispatch_addressed_fixture_with_witness_on_original(&mut app, &address, &mut args, &mut fault, Some("edit"), demand, &meta(), &mut identity, cx).await.expect("the addressed mutation is admitted under its original Source"));
+        let operation = admitted.as_ref().unwrap().output.get("operationId").and_then(semio_framework_value::DslValue::as_str).and_then(|id| id.parse::<u64>().ok()).expect("started receipt has the original operation");
+        let generation = admitted.as_ref().unwrap().output.get("generation").and_then(semio_framework_value::DslValue::as_str).expect("started receipt has the immutable birth generation").to_owned();
+        let mut active = None;
+        assert!(artifact_app_laws::retire_fixture_owned(&mut admitted, &mut active, policy.close, cx).expect("retire addressed admission"));
+        let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app, meta().instance_id, policy, &mut identity, cx).await.expect("the mounted action commits and its exact pages are ACKed");
+        assert_ne!(operation, 0);
+        assert_eq!(receipt.lanes.contains(&TypedOperationResultLane::CommitWitness), row["witnessPages"].as_bool().unwrap());
+        assert!(receipt.lanes.contains(&TypedOperationResultLane::Terminal));
+        for (token, bytes) in &receipt.witness_pages {
+            let witness: serde_json::Value = serde_json::from_slice(bytes).expect("witness page has canonical JSON");
+            assert_eq!(token.receiver, meta().instance_id);
+            assert_eq!(token.operation, operation);
+            assert_eq!(witness["operationId"].as_str(), Some(operation.to_string().as_str()));
+            assert_eq!(witness["generation"].as_str(), Some(generation.as_str()));
+        }
+        if demand {
+            let (_, bytes) = receipt.witness_pages.last().expect("subscribed action publishes a witness terminal");
+            let terminal: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+            assert_eq!(terminal["kind"], "terminal");
+            assert_eq!(terminal["coverage"], "complete");
+            assert!(terminal["committedCount"].as_u64().unwrap() > 0);
+            assert!(receipt.lanes.iter().rposition(|lane| *lane == TypedOperationResultLane::CommitWitness).unwrap() < receipt.lanes.iter().position(|lane| *lane == TypedOperationResultLane::Terminal).unwrap());
+        } else { assert!(receipt.witness_pages.is_empty()); }
+        assert!(receipt.composed.is_empty());
+        assert_eq!(app.tools.typed_composed_outbox.len(), 0);
+        let TestMembers::Child(child) = &app.child_composition.children.get(&("slot".into(), "child-1".into())).unwrap().member;
+        assert_eq!(child.snapshot_ref().count, count);
+        artifact_app_laws::close_registered_fixture_app(&mut app, policy, cx).expect("retire the mounted action");
+    }
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).expect("retire the addressed caller");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn mounted_addressed_no_group_witness_is_unavailable_before_normal_terminal() {
+    use semio_framework::manifest::ActionAddress;
+    use semio_plugin_job::TypedOperationResultLane;
+    let rows: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/witness-no-group.json")).unwrap();
+    let mut caller = artifact_app_laws::OriginalFixtureCaller::admit().expect("original addressed caller");
+    let mut context = caller.context();
+    let cx = &mut context;
+    let policy = artifact_app_laws::fixture_mounted_policy();
+    let mut identity = artifact_app_laws::fixture_identity();
+    for row in rows.as_array().unwrap() {
+        let mut app = contract_composed_app_raw(policy, &mut identity).await;
+        let address = ActionAddress { plugin_id: "test".into(), app_id: TestApp::<false>::APP_ID.into(), mode_id: "edit".into(), window_kind_id: "main".into(), window_instance_id: "main-instance".into(), action_id: "increment".into() };
+        let (mut args, mut fault) = (None, None);
+        let demand = row["demand"].as_bool().unwrap();
+        let mut admitted = Some(semio_plugin_testing_instance_laws::dispatch_addressed_fixture_with_witness_on_original(&mut app, &address, &mut args, &mut fault, Some("edit"), demand, &meta(), &mut identity, cx).await.expect("the addressed increment is admitted under its original Source"));
+        let output = &admitted.as_ref().unwrap().output;
+        let operation = output.get("operationId").and_then(semio_framework_value::DslValue::as_str).expect("started operation").to_owned();
+        let generation = output.get("generation").and_then(semio_framework_value::DslValue::as_str).expect("started generation").to_owned();
+        let mut active = None;
+        assert!(artifact_app_laws::retire_fixture_owned(&mut admitted, &mut active, policy.close, cx).expect("retire addressed admission"));
+        let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app, meta().instance_id, policy, &mut identity, cx).await.expect("the mounted action and exact result ACKs settle");
+        assert!(receipt.composed.is_empty());
+        assert_eq!(app.tools.typed_composed_outbox.len(), 0);
+        assert!(receipt.lanes.contains(&TypedOperationResultLane::Terminal));
+        assert_eq!(!receipt.witness_pages.is_empty(), row["witnessPages"].as_bool().unwrap());
+        if demand {
+            assert_eq!(receipt.witness_pages.len(), 1);
+            let (token, bytes) = &receipt.witness_pages[0];
+            assert_eq!(token.receiver, meta().instance_id);
+            assert_eq!(token.operation.to_string(), operation);
+            let terminal: serde_json::Value = serde_json::from_slice(bytes).expect("bounded witness terminal JSON");
+            assert_eq!(terminal["version"], 1);
+            assert_eq!(terminal["kind"], "terminal");
+            assert_eq!(terminal["operationId"].as_str(), Some(operation.as_str()));
+            assert_eq!(terminal["generation"].as_str(), Some(generation.as_str()));
+            assert_eq!(terminal["outcome"], "complete");
+            assert_eq!(terminal["coverage"], "unavailable");
+            assert_eq!(terminal["fragments"], 0);
+            assert_eq!(terminal["totalBytes"], 0);
+            assert_eq!(terminal["committedCount"], 0);
+            assert_eq!(terminal["sha256"], "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+            assert!(receipt.lanes.iter().position(|lane| *lane == TypedOperationResultLane::CommitWitness).unwrap() < receipt.lanes.iter().position(|lane| *lane == TypedOperationResultLane::Terminal).unwrap());
+        } else { assert!(receipt.witness_pages.is_empty()); assert!(!receipt.lanes.contains(&TypedOperationResultLane::CommitWitness)); }
+        assert_eq!(app.snapshot().expect("committed parent").count, row["expectedCount"].as_i64().unwrap() as i32);
+        artifact_app_laws::close_registered_fixture_app(&mut app, policy, cx).expect("retire the mounted action");
+    }
+    let fuel = context.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).expect("retire the addressed caller");
 }
 
 #[test]

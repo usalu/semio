@@ -80,22 +80,39 @@ impl ControlledCore {
     fn step_with(&mut self,owner:&mut dyn OriginalSlot,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,invoke:Invoke<'_>)->crate::OriginalRetirementPoll{
         self.step_progress=Default::default();self.last_work=0;
         let probe=(effect.grant(),body,effect.maximum_work_units());
+        let mut work_denied=false;
         let result=(||{
           if !owner.ready(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original owner requires recovery before retirement").into())}
           if owner.present()&&!owner.supported(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"typed owner has no controlled retirement authority").into())}
-          {let need=self.next_computational_work(owner,body)?;if need>effect.maximum_work_units(){return Ok(Some(RetainedCloneStep::Progress(Default::default())))}}
+          let need=self.next_computational_work(owner,body)?;
+          if need>effect.maximum_work_units(){
+              work_denied=true;
+              return Ok(Some(RetainedCloneStep::Progress(Default::default())));
+          }
           self.step_original(owner,body,effect,invoke)
         })();
-        let result=self.refuse_repeated_denial(owner,probe,result);
+        let result=self.refuse_repeated_denial(owner,probe,result,work_denied);
         self.finish_step_result(result)
     }
 
     /// 🚨️ The same denied grant against an unchanged quote [`DENIAL_REPEAT_LIMIT`] times in a row is a livelock, so it faults; grant [`ControlledRetirement::next_demand`].
-    fn refuse_repeated_denial(&mut self,owner:&dyn OriginalSlot,probe:(RetainedCloneGrant,usize,u64),result:Result<Option<RetainedCloneStep>,crate::OriginalRetirementFailure>)->Result<Option<RetainedCloneStep>,crate::OriginalRetirementFailure>{
+    fn refuse_repeated_denial(&mut self,owner:&dyn OriginalSlot,probe:(RetainedCloneGrant,usize,u64),result:Result<Option<RetainedCloneStep>,crate::OriginalRetirementFailure>,work_denied:bool)->Result<Option<RetainedCloneStep>,crate::OriginalRetirementFailure>{
         if !(matches!(&result,Ok(Some(RetainedCloneStep::Progress(p))) if *p==Default::default())&&self.last_work==0&&!self.terminal_is_empty(owner)){self.last_denial=None;return result}
         let key=(probe.0,probe.1,probe.2,self.next_demand(owner,probe.1).ok());
         let count=self.last_denial.filter(|(last,_)|*last==key).map_or(1,|(_,count)|count+1);
-        if count>=DENIAL_REPEAT_LIMIT{self.last_denial=None;return Err(refusal("same insufficient grant repeated; grant next_demand").into())}
+        if count>=DENIAL_REPEAT_LIMIT{
+            self.last_denial=None;
+            let scope=if work_denied{
+                "retirement-work-demand"
+            }else{
+                match key.3{
+                    Some(demand) if !crate::retained_clone::retained_clone_grant_admits(probe.0,demand)=>"retirement-physical-demand",
+                    Some(_)=>"retirement-child-no-progress",
+                    None=>"retirement-demand-unavailable",
+                }
+            };
+            return Err(refusal("same insufficient grant repeated; grant next_demand").with_scope(scope).into());
+        }
         self.last_denial=Some((key,count));result
     }
 

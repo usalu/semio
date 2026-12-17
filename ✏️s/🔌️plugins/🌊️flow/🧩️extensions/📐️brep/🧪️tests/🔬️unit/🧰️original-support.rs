@@ -8,8 +8,8 @@ fn number(value:f64)->Value{Value::Dictionary(Dictionary::with_schema("number").
 
 fn demand(job:&dyn OperatorJob,copy:usize)->RetirementDemand{RetirementDemand{copy_bytes:job.next_close_copy_byte_demand().unwrap(),capacity_bytes:job.next_close_capacity_byte_demand(copy).unwrap(),release_bytes:job.next_close_release_byte_demand().unwrap(),depth:job.next_close_depth_demand().unwrap()}}
 
-fn drive_close(job:&mut Option<Box<dyn OperatorJob>>,d:RetirementDemand,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
- if !cx.retained_work_can_enter(d){return Ok(())}if job.as_ref().unwrap().terminal_is_empty(){let bytes=std::mem::size_of_val(&**job.as_ref().unwrap());drop(job.take());cx.consume_fuel(1);cx.consume_retained(Progress{copied_items:1,released_bytes:bytes,..Default::default()})?;}else{close_original_effect_step(cx,d,|effect|{let turn=job.as_mut().unwrap().close_step(effect);let work=match &turn{RetainedWorkPoll::Complete(outcome)=>outcome.work,RetainedWorkPoll::Pending{work}=>*work};assert!(work<=1);turn})?;}Ok(())
+fn drive_close(job:&mut Option<Box<dyn OperatorJob>>,d:RetirementDemand,work_limit:u64,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
+ if !cx.retained_work_can_enter(d){return Ok(())}if job.as_ref().unwrap().terminal_is_empty(){let bytes=std::mem::size_of_val(&**job.as_ref().unwrap());drop(job.take());cx.consume_fuel(1);cx.consume_retained(Progress{copied_items:1,released_bytes:bytes,..Default::default()})?;}else{close_original_effect_step(cx,d,|effect|{let turn=job.as_mut().unwrap().close_step(effect);let work=match &turn{RetainedWorkPoll::Complete(outcome)=>outcome.work,RetainedWorkPoll::Pending{work}=>*work};assert!(work<=u128::from(work_limit));turn})?;}Ok(())
 }
 
 fn fixture_xyz(raw: &serde_json::Value) -> [f64; 3] {
@@ -93,17 +93,98 @@ fn polygon_fixture_input(raw: &serde_json::Value) -> Dictionary {
 fn run_live_query(registry: &Registry, operator: &str, input: Dictionary, caller: &mut OriginalJobFixtureCaller, born: &mut usize, free: &mut usize) -> neural_engine::ColdOwner<Dictionary> {
     let mut job = Some(admit_live_job(registry, operator, input));
     let mut output = None;
-    for _ in 0..10000 {
-        run(caller, Grant { maximum_items: 1, maximum_copy_bytes: 128, ..stock() }, born, free, |cx| {
-            let (step, receipt) = job.as_mut().unwrap().step(cx).unwrap();
-            assert_eq!(receipt, job.as_ref().unwrap().normal_step_progress());
-            if let neural_engine::OperatorJobStep::Done(value) = step { output = Some(value); }
-            Ok(())
-        });
+    let mut verified_short_work = false;
+    let mut verified_output_admission = false;
+    let mut last_work = None;
+    let mut idle_turns = 0usize;
+    loop {
+        assert!(caller.fuel_remaining() > 0, "{operator} exhausted its original caller Work");
+        let previous = job.as_ref().unwrap().progress();
+        let previous_fuel = caller.fuel_remaining();
+        let quoted = matches!(operator, "brep.prim3d.box" | "brep.xform.translate" | "brep.solid.fillet" | "brep.measure.area" | "brep.measure.volume" | "brep.io.exportObj" | "brep.io.exportStl" | "brep.io.exportStep" | "brep.io.importStep");
+        let mut body = job.as_ref().unwrap().next_step_copy_byte_demand().unwrap().max(128);
+        let grant = if quoted {
+            let mut selected = None;
+            for _ in 0..32 {
+                let demand = job.as_ref().unwrap().next_step_demand(body).unwrap();
+                if demand.copy_bytes <= body { selected = Some(demand); break; }
+                body = demand.copy_bytes;
+            }
+            let demand = selected.unwrap_or_else(|| panic!("{operator} has no bounded physical quote at body {body}"));
+            let grant = caller.within_stock(Grant { maximum_items: 1, maximum_copy_bytes: body, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) });
+            assert!(grant.maximum_copy_bytes >= body && grant.maximum_capacity_bytes >= demand.capacity_bytes && grant.maximum_release_bytes >= demand.release_bytes && grant.maximum_depth >= demand.depth, "{operator} exceeds caller stock: {demand:?}");
+            grant
+        } else {
+            caller.within_stock(Grant { maximum_items: 1, maximum_copy_bytes: body, ..stock() })
+        };
+        if quoted {
+            let (_, allocated, released) = observe(|| caller.turn(grant, |cx| {
+                let body = cx.retained_grant().maximum_copy_bytes;
+                let work = job.as_ref().unwrap().next_step_work_demand(body)?;
+                if operator == "brep.prim3d.box" && job.as_ref().unwrap().progress().phase == "solid-primitive-output" && !verified_output_admission {
+                    assert!(work >= 1);
+                    cx.with_original_work_loan(0, 1500, |cx| {
+                        let (step, receipt) = job.as_mut().unwrap().step(cx).unwrap();
+                        assert!(matches!(step, neural_engine::OperatorJobStep::Working(_)));
+                        assert_eq!(receipt, Progress::default());
+                        Ok(())
+                    })?;
+                    verified_output_admission = true;
+                }
+                if work > 1 && !verified_short_work {
+                    cx.with_original_work_loan(work - 1, 1500, |cx| {
+                        let (step, receipt) = job.as_mut().unwrap().step(cx).unwrap();
+                        assert!(matches!(step, neural_engine::OperatorJobStep::Working(_)));
+                        assert_eq!(receipt, Progress::default());
+                        Ok(())
+                    })?;
+                    verified_short_work = true;
+                }
+                cx.with_original_work_loan(work, 1500, |cx| {
+                    let before = (cx.fuel_remaining(), cx.should_yield(), cx.retained_grant());
+                    let (step, receipt) = job.as_mut().unwrap().step(cx).unwrap();
+                    last_work = Some((work, before, cx.fuel_remaining(), cx.should_yield()));
+                    assert_eq!(receipt, job.as_ref().unwrap().normal_step_progress());
+                    if let neural_engine::OperatorJobStep::Done(value) = step { output = Some(value); }
+                    Ok(())
+                })
+            }).unwrap());
+            let progress = caller.receipt();
+            assert!(progress.fits(grant));
+            assert_eq!((allocated, released), (progress.retained_capacity_bytes, progress.released_bytes));
+            *born += allocated;
+            *free += released;
+        } else {
+            run(caller, grant, born, free, |cx| {
+                let (step, receipt) = job.as_mut().unwrap().step(cx).unwrap();
+                assert_eq!(receipt, job.as_ref().unwrap().normal_step_progress());
+                if let neural_engine::OperatorJobStep::Done(value) = step { output = Some(value); }
+                Ok(())
+            });
+        }
         if output.is_some() { break; }
+        let current = job.as_ref().unwrap().progress();
+        if caller.fuel_remaining() == previous_fuel && caller.receipt() == Progress::default()
+            && (current.phase, current.units_done, current.units_total) == (previous.phase, previous.units_done, previous.units_total) {
+            idle_turns += 1;
+            assert!(idle_turns <= 64, "{operator} made no observable progress for {idle_turns} turns: {last_work:?}");
+        } else {
+            idle_turns = 0;
+        }
     }
+    if operator == "brep.prim3d.box" && output.is_some() {
+        assert!(verified_short_work);
+        assert!(verified_output_admission);
+    }
+    let diagnostic = output.is_none().then(|| {
+        let owner = job.as_ref().unwrap();
+        let remaining = caller.remaining_grant();
+        (owner.progress(), owner.normal_step_progress(), caller.fuel_remaining(), remaining,
+         owner.next_step_copy_byte_demand(), owner.next_step_capacity_byte_demand(remaining.maximum_copy_bytes),
+         owner.next_step_release_byte_demand(), owner.next_step_depth_demand(), last_work)
+    });
     close_live_job(&mut job, caller, born, free);
-    neural_engine::ColdOwner::new(output.unwrap_or_else(|| panic!("{operator} should complete with one fuel")))
+    neural_engine::ColdOwner::new(output.unwrap_or_else(|| panic!("{operator} should complete with one fuel: {diagnostic:?}")))
 }
 
 fn admit_live_job(registry: &Registry, operator: &str, input: Dictionary) -> Box<dyn OperatorJob> {
@@ -121,13 +202,23 @@ fn admit_live_job(registry: &Registry, operator: &str, input: Dictionary) -> Box
 
 fn close_live_job(job: &mut Option<Box<dyn OperatorJob>>, caller: &mut OriginalJobFixtureCaller, born: &mut usize, free: &mut usize) {
     for _ in 0..10000 {
-        let Some(owner) = job.as_ref() else { break };
-        let d = if owner.terminal_is_empty() {
-            RetirementDemand { release_bytes: std::mem::size_of_val(&**owner), depth: 1, ..Default::default() }
-        } else {
-            demand(&**owner, stock().maximum_copy_bytes)
-        };
-        run(caller, stock(), born, free, |cx| drive_close(job, d, cx));
+        if job.is_none() { break; }
+        let grant = stock();
+        let (_, allocated, released) = observe(|| caller.retirement_turn(grant, |cx| {
+            let owner = job.as_ref().unwrap();
+            let body = cx.retained_grant().maximum_copy_bytes;
+            let (d, work) = if owner.terminal_is_empty() {
+                (RetirementDemand { release_bytes: std::mem::size_of_val(&**owner), depth: 1, ..Default::default() }, 1)
+            } else {
+                (demand(&**owner, body), owner.next_close_work_demand(body)?)
+            };
+            cx.with_original_work_loan(work, 1500, |cx| drive_close(job, d, work, cx))
+        }).unwrap());
+        let progress = caller.receipt();
+        assert!(progress.fits(grant));
+        assert_eq!((allocated, released), (progress.retained_capacity_bytes, progress.released_bytes));
+        *born += allocated;
+        *free += released;
     }
     assert!(job.is_none());
 }

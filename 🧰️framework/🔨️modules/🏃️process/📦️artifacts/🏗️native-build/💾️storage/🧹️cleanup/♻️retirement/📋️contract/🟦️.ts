@@ -15,9 +15,9 @@ const protocol=Object.freeze({...exportedSchema.definitions.Protocol.const,opera
 /** 🧬️ Captures finite cleanup policy independently of mutable public schema DATA. */
 export function nativeImageCleanupProtocolV1():typeof protocol{return protocol;}
 
-import{withIssuedResourceOperationV1,withAcceptedPhysicalCleanupV1,beginAcceptedPhysicalCleanupV1,requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1}from"../../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+import{withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1,withAcceptedPhysicalCleanupV1,beginAcceptedPhysicalCleanupV1,requireIssuedResourceControlInvocationV1,requireIssuedResourceControlDescendantV1,requireIssuedResourceControlRefinementV1}from"../../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import type{AcceptedPhysicalCleanupV1}from"../../../../../../🧭️routing/📥️invocation/🏃️process/🧹️cleanup/🟦️.ts";
-import{checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../../../🔒️leases/🟦️.ts";
+import{checkResourceLeaseControl,requireResourceLeaseWriterProofV1,resourceLeasePathV1,type ResourceLeaseControl,type ResourceLeaseWriterProofV1}from"../../../../../../🔒️leases/🟦️.ts";
 import type{NativeImageStorageV1}from"../../../🌐️platform/📋️contract/🟦️.ts";
 import{readNativeStorageImageReservationV1,type NativeStorageReservationV1}from"../../../🟦️.ts";
 import type{NativeStorageAllocationV1}from"../../../📜️journal/🟦️.ts";
@@ -34,14 +34,104 @@ import{nativeStorageStateV1,nativeStorageEventV1}from"../../../📜️journal/�
 /** 📜️ Derives exact retirement bytes only for an empty image or its sole authentically bound allocation. */
 export function nativeDisposableJournalV1(bytes:Uint8Array,capacity:number,allocation:NativeStorageAllocationV1|undefined):Uint8Array{const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);if(text&&!text.endsWith("\n"))throw Error("Complete disposable allocation journal required");let state=nativeStorageStateV1();for(const line of text?text.slice(0,-1).split("\n"):[])state=nativeStorageEventV1(state,JSON.parse(line),capacity);if(state.allocations.length!==(allocation?1:0))throw Error("Exact disposable allocation census required");if(!allocation)return bytes.slice();const held=state.allocations[0]!;if((["id","owner","kind","bytes"]as const).some(key=>held[key]!==allocation[key])||held.kind==="persistent-state")throw Error("Exact disposable allocation identity required");let suffix="";if(held.phase!=="retiring"){const event={type:"retiring"as const,id:held.id};state=nativeStorageEventV1(state,event,capacity);suffix+=JSON.stringify(event)+"\n";}state=nativeStorageEventV1(state,{type:"retired",id:held.id},capacity);if(state.allocations.length)throw Error("Disposable allocations remain held");return Buffer.from(text+suffix+JSON.stringify({type:"retired",id:held.id})+"\n");}
 
-import{withNativeStorageFundedChildReservationV1,settleEnteredNativeStorageFundedChildV1,retainNativeStorageFundedChildV1,type NativeStorageFailedBirthRetirementV1}from"../../../🟦️.ts";
+import{requireNativeStorageReservationV1,withNativeStorageFundedChildReservationV1,settleEnteredNativeStorageFundedChildV1,retainNativeStorageFundedChildV1,type NativeStorageFailedBirthRetirementV1}from"../../../🟦️.ts";
 import type{NativeStorageChildRequestV1}from"../../../📜️journal/🟦️.ts";
 import{readNativeStorageFundedFactoryV1,type NativeStorageChildFundingV1}from"../../../🌱️birth/🟦️.ts";
 import type{NativeFixedPlatformOptionsV1}from"../../../🔌️port/🟦️.ts";
+/** 🧰️ Identifies the allocated child and its live sibling writer during physical staging. */
+export type NativeFundedImageStageReceiptV1=Readonly<{receiptSha256:string}>;
+type NativeFundedImageAuthorityV1=Readonly<{reservation:NativeStorageReservationV1;request:NativeStorageChildRequestV1;issuance:ResourceLeaseControl;control:ResourceLeaseControl;writer:ResourceLeaseWriterProofV1;check():void}>;
+export type NativeFundedImageStageV1=(authority:NativeFundedImageAuthorityV1)=>Promise<NativeFundedImageStageReceiptV1|void>;
+type NativeFundedMountObservationV1=Readonly<{image:string;root:string;device:string;mountedDevice:number;backingIdentity:string;receiptSha256:string}>;
+/** 🔍️ Checks the observed mount while the original funded creator still owns the sibling writer. */
+export type NativeFundedImageMountedVerificationV1=(authority:NativeFundedImageAuthorityV1&Readonly<{observation:NativeFundedMountObservationV1}>)=>Promise<void>;
+type NativeFundedCreatorMountedVerificationV1=(writer:ResourceLeaseWriterProofV1,writerControl:ResourceLeaseControl,observation:NativeFundedMountObservationV1,checkMounted:()=>void)=>Promise<void>;
+type NativeFundedCreatorStageV1=(writer:ResourceLeaseWriterProofV1,writerControl:ResourceLeaseControl,checkCreator:()=>void)=>Promise<Readonly<{receiptSha256:string;totalChargeBytes:number;owner:string}>|void>;
 /** 🖼️ Actual backends keep their private EX and failed-preparation settlement inside these callbacks. */
-export interface NativeFundedImagePortV1{prepare(control:ResourceLeaseControl,enrollment:AcceptedPhysicalCleanupV1):Promise<void>;open(request:NativeStorageChildRequestV1,control:ResourceLeaseControl):Promise<NativeImageStorageV1>;settle(enrollment:AcceptedPhysicalCleanupV1):Promise<NativeStorageFailedBirthRetirementV1|undefined>;unresolved(failure:unknown):void;}
+export interface NativeFundedImagePortV1{prepare(control:ResourceLeaseControl,enrollment:AcceptedPhysicalCleanupV1):Promise<void>;open(request:NativeStorageChildRequestV1,control:ResourceLeaseControl,stage?:NativeFundedCreatorStageV1,verifyMounted?:NativeFundedCreatorMountedVerificationV1):Promise<NativeImageStorageV1>;settle(enrollment:AcceptedPhysicalCleanupV1):Promise<NativeStorageFailedBirthRetirementV1|undefined>;finish?(enrollment:AcceptedPhysicalCleanupV1,retirement:NativeStorageFailedBirthRetirementV1):Promise<void>;unresolved(failure:unknown):void;}
+/** 🎚️ Uses a live writer descendant without dropping restrictions inherited from the original allocation issuance. */
+function withNativeFundedImageWriterControlV1<T>(issuance:ResourceLeaseControl,writerControl:ResourceLeaseControl,run:(control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
+ let base=writerControl;
+ try{requireIssuedResourceControlDescendantV1(writerControl,issuance);base=issuance;}catch{}
+ requireIssuedResourceControlRefinementV1(issuance,base);
+ return withRequestedIssuedResourceControlV1(base,0,run);
+}
+
 /** 🏦️ Joins real durable birth and reader close before the same preaccepted cleanup phase begins. */
-export function runNativeFundedImageV1<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,fundingInput:NativeStorageChildFundingV1,port:NativeFundedImagePortV1,body:(image:NativeImageStorageV1,reservation:NativeStorageReservationV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{const captured=readNativeStorageFundedFactoryV1(input,fundingInput),options=captured.options,funding=captured.funding;requireIssuedResourceControlInvocationV1(options.control,funding.invocation);return withIssuedResourceOperationV1(options.control,()=>{let failed=false,primary:unknown,value:T|undefined;const failures:unknown[]=[],retain=(error:unknown)=>{if(!failed){failed=true;primary=error;}if(!failures.some(value=>Object.is(value,error)))failures.push(error);},finish=()=>{if(failed)throw primary;return value as T;};return withAcceptedPhysicalCleanupV1(options.control,{version:1,kind:"native-image",resource:"native-fixed-image:"+options.directory,reserveMilliseconds:protocol.disposableReserveMilliseconds},async(enrollment,actual)=>{let fundingStarted=false,opened:NativeImageStorageV1|undefined;try{await port.prepare(actual,enrollment);fundingStarted=true;await withNativeStorageFundedChildReservationV1({policy:funding.policy,port:parent.port,control:actual,bodyControl:actual,invocation:funding.invocation,enrollment,owner:funding.owner,bytes:captured.bytes,child:{directory:options.directory,filesystemBytes:options.filesystemBytes,maximumPhysicalBytes:options.maximumPhysicalBytes,policySha256:funding.policySha256}},async(reservation,request,selected)=>{try{opened=await port.open(request,selected);value=await body(opened,reservation,selected);checkResourceLeaseControl(selected);}catch(error){retain(error);}if(opened)try{await opened.close();}catch(error){retain(error);}if(failed)throw primary;return value as T;});}catch(error){retain(error);}try{await beginAcceptedPhysicalCleanupV1(enrollment);}catch(error){retain(error);}if(failed){let settled=false,retirement:NativeStorageFailedBirthRetirementV1|undefined;try{retirement=await port.settle(enrollment);settled=true;}catch(error){retain(error);try{port.unresolved(error);}catch(secondary){retain(secondary);}}if(settled&&fundingStarted)try{if(retirement)await settleEnteredNativeStorageFundedChildV1(enrollment,retirement);else await retainNativeStorageFundedChildV1(enrollment);}catch(error){retain(error);try{port.unresolved(error);}catch(secondary){retain(secondary);}}}}).then(finish,error=>{const include=(value:unknown)=>{if(failures.some(prior=>Object.is(prior,value)))return;if(value instanceof AggregateError)for(const item of value.errors)include(item);else retain(value);};include(error);return finish();});});}
+export function runNativeFundedImageV1<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,fundingInput:NativeStorageChildFundingV1,port:NativeFundedImagePortV1,body:(image:NativeImageStorageV1,reservation:NativeStorageReservationV1,control:ResourceLeaseControl)=>Promise<T>,stage?:NativeFundedImageStageV1,verifyMounted?:NativeFundedImageMountedVerificationV1):Promise<T>{if(verifyMounted&&!stage)throw Error("Mounted verification requires funded staging");const captured=readNativeStorageFundedFactoryV1(input,fundingInput),options=captured.options,funding=captured.funding;requireIssuedResourceControlInvocationV1(options.control,funding.invocation);return withIssuedResourceOperationV1(options.control,()=>{let failed=false,primary:unknown,value:T|undefined;const failures:unknown[]=[],retain=(error:unknown)=>{if(!failed){failed=true;primary=error;}if(!failures.some(value=>Object.is(value,error)))failures.push(error);},finish=()=>{if(failed)throw primary;return value as T;};return withAcceptedPhysicalCleanupV1(options.control,{version:1,kind:"native-image",resource:"native-fixed-image:"+options.directory,reserveMilliseconds:protocol.disposableReserveMilliseconds},async(enrollment,actual)=>{let fundingStarted=false,opened:NativeImageStorageV1|undefined;try{await port.prepare(actual,enrollment);fundingStarted=true;await withNativeStorageFundedChildReservationV1({policy:funding.policy,port:parent.port,control:actual,bodyControl:actual,invocation:funding.invocation,enrollment,owner:funding.owner,bytes:captured.bytes,child:{directory:options.directory,filesystemBytes:options.filesystemBytes,maximumPhysicalBytes:options.maximumPhysicalBytes,policySha256:funding.policySha256}},async(reservation,request,selected)=>{
+ let accepting=true,staging:ReturnType<NativeFundedCreatorStageV1>|undefined,mounting:Promise<void>|undefined;
+ const checkHeld=(writer:ResourceLeaseWriterProofV1,control:ResourceLeaseControl)=>{
+  requireNativeStorageReservationV1(reservation,control);
+  requireIssuedResourceControlRefinementV1(selected,control);
+  const resource="native-fixed-image:"+request.directory;
+  requireResourceLeaseWriterProofV1(writer,{directory:options.leaseDirectory,resource,path:resourceLeasePathV1(options.leaseDirectory,resource)},control);
+ };
+ const create:NativeFundedCreatorStageV1|undefined=stage&&((writer,writerControl,checkCreator)=>{
+  if(!accepting||staging)throw Error("One live funded stager required");
+  staging=withNativeFundedImageWriterControlV1(selected,writerControl,async control=>{
+   let live=true;
+   const check=()=>{
+    if(!live)throw Error("Funded staging ended");
+    checkHeld(writer,control);
+    checkCreator();
+   };
+   try{
+    check();await parent.recheck(selected);check();
+    const receipt=await stage(Object.freeze({reservation,request,issuance:selected,control,writer,check}));
+    const receiptSha256=receipt?receipt.receiptSha256:undefined;
+    check();await parent.recheck(selected);check();
+    if(receiptSha256!==undefined){
+     if(!/^[a-f0-9]{64}$/u.test(receiptSha256))throw Error("Exact funded staged receipt digest required");
+     return Object.freeze({receiptSha256,totalChargeBytes:reservation.allocation.bytes,owner:reservation.allocation.owner});
+    }
+   }finally{live=false;}
+  });
+  void staging.catch(()=>{});
+  return staging;
+ });
+ const mounted:NativeFundedCreatorMountedVerificationV1|undefined=verifyMounted&&((writer,writerControl,observed,checkMounted)=>{
+  if(!accepting||mounting||!staging)throw Error("One live mounted verification after funded staging required");
+  mounting=withNativeFundedImageWriterControlV1(selected,writerControl,control=>verifyNativeFundedMountedObservationV1({
+   reservation,request,issuance:selected,control,writer,
+   staging,observed,verifyMounted,
+   check:()=>{checkHeld(writer,control);checkMounted();},
+   recheckParent:()=>parent.recheck(selected),
+  }));
+  void mounting.catch(()=>{});
+  return mounting;
+ });
+ try{opened=create?await port.open(request,selected,create,mounted):await port.open(request,selected);}catch(error){retain(error);}finally{accepting=false;}
+ if(create)try{if(!staging)throw Error("Actual funded staging required before reader handoff");await staging;}catch(error){retain(error);}
+ if(mounted)try{if(!mounting)throw Error("Actual mounted verification required before reader handoff");await mounting;}catch(error){retain(error);}
+ if(!failed&&opened)try{value=await body(opened,reservation,selected);checkResourceLeaseControl(selected);}catch(error){retain(error);}
+ if(opened)try{await opened.close();}catch(error){retain(error);}if(failed)throw primary;return value as T;});}catch(error){retain(error);}try{await beginAcceptedPhysicalCleanupV1(enrollment);}catch(error){retain(error);}if(failed){let settled=false,retirement:NativeStorageFailedBirthRetirementV1|undefined;try{retirement=await port.settle(enrollment);settled=true;}catch(error){retain(error);try{port.unresolved(error);}catch(secondary){retain(secondary);}}if(settled&&fundingStarted)try{if(retirement){await settleEnteredNativeStorageFundedChildV1(enrollment,retirement);if(port.finish)await port.finish(enrollment,retirement);}else await retainNativeStorageFundedChildV1(enrollment);}catch(error){retain(error);try{port.unresolved(error);}catch(secondary){retain(secondary);}}}}).then(finish,error=>{const include=(value:unknown)=>{if(failures.some(prior=>Object.is(prior,value)))return;if(value instanceof AggregateError)for(const item of value.errors)include(item);else retain(value);};include(error);return finish();});});}
+
+/** 📍️ Holds authenticated writer and mount checks only during the matching verification callback. */
+async function verifyNativeFundedMountedObservationV1(input:Readonly<Omit<NativeFundedImageAuthorityV1,"check">&{
+ staging:ReturnType<NativeFundedCreatorStageV1>;
+ observed:NativeFundedMountObservationV1;
+ verifyMounted:NativeFundedImageMountedVerificationV1;
+ check():void;
+ recheckParent():Promise<void>;
+}>):Promise<void>{
+ const {reservation,request,issuance,control,writer,staging,observed,verifyMounted}=input,observation=Object.freeze({...observed});
+ const staged=await staging;
+ if(!staged||staged.receiptSha256!==observation.receiptSha256)throw Error("Original funded staged digest required for mounted verification");
+ const directory=request.directory;
+ if(resolve(directory)!==directory||observation.image!==join(directory,"fixed.dmg")||observation.root!==join(directory,"m"))
+  throw Error("Original funded mounted image and root required");
+ let live=true,checks=0;
+ const check=()=>{
+  if(!live)throw Error("Funded mounted verification ended");
+  if(++checks>protocol.mountedVerificationMaximumChecks)throw Error("Funded mounted verification check budget exhausted");
+  input.check();
+ };
+ try{
+  check();await input.recheckParent();check();
+  await verifyMounted(Object.freeze({reservation,request,issuance,control,writer,observation,check}));
+  check();await input.recheckParent();check();
+ }finally{live=false;}
+}
 
 type NativeTerminalDescriptorV1=Readonly<{stamp:BigIntStats;guard:NativeSelectedDescriptorGuardV1;recheck():Promise<void>}>;
 const sameNativeTerminalDescriptorV1=(a:BigIntStats,b:BigIntStats)=>a.dev===b.dev&&a.ino===b.ino&&a.mode===b.mode&&a.size===b.size&&a.nlink===b.nlink&&a.mtimeNs===b.mtimeNs&&a.ctimeNs===b.ctimeNs;

@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-repo-blockers"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "repo blockers: event-sourced fleet blocker reports, fingerprint deduplication, triage and ranking over the append-only event store"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-events = { path = "../../../📡️events/📦️packages/🦀️rust" }
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+semio-framework-test-fixtures = { path = "../../../../../../🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }

@@ -1,0 +1,9 @@
+# MCP Inline Task Plan Results
+
+`plan_task` previously reported success when the native child's output exceeded the capture limit. A complete report larger than the MCP data limit could also skip validation and return success with instructions to pass a file option the tool does not expose.
+
+The native MCP runner now requires complete JSON that passes the authored `DryRunPlan` schema and preserves the existing requirement that each task ID match its map key. Incomplete, invalid, and oversized plans return an explicit tool error. A valid plan too large for the inline result reports its compact byte count. Failed inline results with a successful child exit do not return the raw plan fragment. Child exit status and stderr remain available. Ordinary run and other result paths keep their existing behavior.
+
+Repo capacity run `20261217T061900105Z-50139-f5wr74` passed two Rust tests and an independent Ajv check of eight neutral task-plan outcomes, including cancellation, truncation, invalid oversized output, and a valid plan above the inline limit. It linked the current native MCP and wire sources against authenticated retained dependencies and passed the remote-cache stdio and Ajv regression. An earlier proof linked the current source and passed the leaf assertions but failed in the ticket harness because its local fixture name shadowed the remote-cache fixture. The passing run corrected the harness.
+
+The retained proof capsule did not contain the regex archive required by the owning task argument generator. Verification therefore covers the exact plan-response decoder and the current MCP link, with the full stdio regression running the pattern-free remote-cache route. It does not claim a new installed MCP generation or a `plan_task` stdio negotiation through the generated target pattern.

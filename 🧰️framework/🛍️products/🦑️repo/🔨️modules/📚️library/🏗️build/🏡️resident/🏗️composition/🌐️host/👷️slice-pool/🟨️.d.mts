@@ -1,3 +1,5 @@
+/** ✂️ Describes a cut without inventing missing memory measurements. */
+export function sliceCutProgressV1(error:Readonly<{currentMegabytes?:number;limitMegabytes?:number;offeredMegabytes?:number;neededMegabytes?:number}>,used:number,budget:number,measured?:string):Readonly<{key:string;used:number;budget:number;kind?:string;limit?:number}>;
 /** 💓 One worker's memory row: its position, whether it runs, the heap and the extra memory it reported, its object census and the age of the report. */
 export type SliceWorkerMemoryRowV1={index:number;running:boolean;heapMb:number;extraMb:number;objectCount:number;objectTypes:unknown[];ageMilliseconds:number};
 /** 🚦️ What the host asks one slice pool to load (any further field travels to the worker as its data); loads with the same root, arguments, tool and policy share one worker. */
@@ -21,6 +23,8 @@ export type SlicePoolOptionsV1=Readonly<{
 /** 🔢️ Clamps a request priority to 0..9; 5 when it is no such integer. */
 export function slicePriorityV1(priority:unknown):number;
 export function sliceWorkerEnvironmentV1(base:Readonly<Record<string,string|undefined>>,request?:Readonly<{owner?:string}>):Record<string,string|undefined>;
+/** 📉 Keeps explicit service limits when a retry or grant proposes a larger child limit. */
+export function sliceWorkerLimitsV1(base:Readonly<Record<string,string|undefined>>,generated:Readonly<Record<string,string|undefined>>,cutPolicy?:Readonly<{concurrencyEnvironment:string}>):Record<string,string|undefined>;
 /** 🔑️ The key under which loads of the same request share one worker. */
 export function shareKeyV1(request:Readonly<{root:unknown;arguments?:readonly string[]|null;tool?:string|null;graphPolicy?:string|null}&Readonly<Record<string,unknown>>>):string;
 /** 🏊️ Creates a pool of slice worker processes that loads one graph slice per request within the memory budget of the host. */

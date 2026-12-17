@@ -49,6 +49,14 @@
       "claude": "Use when Claude Code must extend tests before claiming coverage for new paths.",
       "codex": "Use when Codex must extend tests before claiming coverage for new paths."
     },
+    "res_blockers": {
+      "generic": "Fetch when the agent triages the fleet: the ranked open blockers with confirmations, origins and suggested fixes.",
+      "cursor": "Fetch when the Cursor agent triages the fleet: the ranked open blockers with confirmations, origins and suggested fixes.",
+      "kiro": "Fetch when the Kiro agent triages the fleet: the ranked open blockers with confirmations, origins and suggested fixes.",
+      "copilot": "Fetch when the Copilot agent triages the fleet: the ranked open blockers with confirmations, origins and suggested fixes.",
+      "claude": "Fetch when Claude Code triages the fleet: the ranked open blockers with confirmations, origins and suggested fixes.",
+      "codex": "Fetch when Codex triages the fleet: the ranked open blockers with confirmations, origins and suggested fixes."
+    },
     "res_bundle_one": {
       "generic": "Fetch when a single bundle context gate is required before editing that bundle.",
       "cursor": "Fetch when the Cursor agent needs one bundle context gate before editing that bundle.",
@@ -233,6 +241,46 @@
       "claude": "Fetch when ticket inventory is required before Claude Code chooses where to attach work.",
       "codex": "Fetch when ticket inventory is required before Codex chooses where to attach work."
     },
+    "tool_blocker_confirm": {
+      "generic": "Call when the agent hits a known blocker again instead of reporting a duplicate; it raises the blocker's weight.",
+      "cursor": "Call when the Cursor agent hits a known blocker again instead of reporting a duplicate; it raises the blocker's weight.",
+      "kiro": "Call when the Kiro agent hits a known blocker again instead of reporting a duplicate; it raises the blocker's weight.",
+      "copilot": "Call when the Copilot agent hits a known blocker again instead of reporting a duplicate; it raises the blocker's weight.",
+      "claude": "Call when Claude Code hits a known blocker again instead of reporting a duplicate; it raises the blocker's weight.",
+      "codex": "Call when Codex hits a known blocker again instead of reporting a duplicate; it raises the blocker's weight."
+    },
+    "tool_blocker_list": {
+      "generic": "Call when the agent needs the ranked blockers, filtered by status, category or origin; the same ranking as repo://blockers.",
+      "cursor": "Call when the Cursor agent needs the ranked blockers, filtered by status, category or origin; the same ranking as repo://blockers.",
+      "kiro": "Call when the Kiro agent needs the ranked blockers, filtered by status, category or origin; the same ranking as repo://blockers.",
+      "copilot": "Call when the Copilot agent needs the ranked blockers, filtered by status, category or origin; the same ranking as repo://blockers.",
+      "claude": "Call when Claude Code needs the ranked blockers, filtered by status, category or origin; the same ranking as repo://blockers.",
+      "codex": "Call when Codex needs the ranked blockers, filtered by status, category or origin; the same ranking as repo://blockers."
+    },
+    "tool_blocker_report": {
+      "generic": "Call as soon as a blocker, workaround or friction costs you time; keep working afterwards. Give the one-line suggested long-term fix and its scope.",
+      "cursor": "Call as soon as a blocker, workaround or friction costs you time; keep working afterwards. Give the one-line suggested long-term fix and its scope.",
+      "kiro": "Call as soon as a blocker, workaround or friction costs you time; keep working afterwards. Give the one-line suggested long-term fix and its scope.",
+      "copilot": "Call as soon as a blocker, workaround or friction costs you time; keep working afterwards. Give the one-line suggested long-term fix and its scope.",
+      "claude": "Call as soon as a blocker, workaround or friction costs you time; keep working afterwards. Give the one-line suggested long-term fix and its scope.",
+      "codex": "Call as soon as a blocker, workaround or friction costs you time; keep working afterwards. Give the one-line suggested long-term fix and its scope."
+    },
+    "tool_blocker_resolve": {
+      "generic": "Call when the agent has fixed a blocker, so it leaves the ranked list.",
+      "cursor": "Call when the Cursor agent has fixed a blocker, so it leaves the ranked list.",
+      "kiro": "Call when the Kiro agent has fixed a blocker, so it leaves the ranked list.",
+      "copilot": "Call when the Copilot agent has fixed a blocker, so it leaves the ranked list.",
+      "claude": "Call when Claude Code has fixed a blocker, so it leaves the ranked list.",
+      "codex": "Call when Codex has fixed a blocker, so it leaves the ranked list."
+    },
+    "tool_blocker_triage": {
+      "generic": "Call when the agent acts as coordinator and decides on an open blocker: accept with a priority and a ticket, mark a duplicate, defer or reject.",
+      "cursor": "Call when the Cursor agent acts as coordinator and decides on an open blocker: accept with a priority and a ticket, mark a duplicate, defer or reject.",
+      "kiro": "Call when the Kiro agent acts as coordinator and decides on an open blocker: accept with a priority and a ticket, mark a duplicate, defer or reject.",
+      "copilot": "Call when the Copilot agent acts as coordinator and decides on an open blocker: accept with a priority and a ticket, mark a duplicate, defer or reject.",
+      "claude": "Call when Claude Code acts as coordinator and decides on an open blocker: accept with a priority and a ticket, mark a duplicate, defer or reject.",
+      "codex": "Call when Codex acts as coordinator and decides on an open blocker: accept with a priority and a ticket, mark a duplicate, defer or reject."
+    },
     "tool_goal_close": {
       "generic": "Call when a goal is fulfilled and must be closed with an evidence summary.",
       "cursor": "Call when the Cursor agent has fulfilled a goal and must close it with an evidence summary.",
@@ -265,9 +313,6 @@
       "claude": "Use only when the Claude Code task is finished, the summary is final, the touched paths list is complete, and any bound plan should be archived into the ticket folder. Oversized ticket-folder artifacts (files above 5 MiB, folders above 10 MiB) are deleted automatically on close.",
       "codex": "Use only when the Codex task is finished, the summary is final, the touched paths list is complete, and any bound memory should be archived into the ticket folder. Oversized ticket-folder artifacts (files above 5 MiB, folders above 10 MiB) are deleted automatically on close."
     },
-    "tool_ticket_page": {
-      "generic": "Read the next bounded page of the ticket listing. Use the cursor from repo://tickets or the preceding page; a changed listing requires restarting."
-    },
     "tool_ticket_open": {
       "generic": "Use at the start of any tracked task that will touch the repository and needs a durable workspace folder.",
       "cursor": "Use at the start of a Cursor agent task that will touch the repository and needs a durable workspace folder; use when a plan id should be bound for later archival on close.",
@@ -275,6 +320,9 @@
       "copilot": "Use at the start of a Copilot agent task that will touch the repository and needs a durable workspace folder; use when a memory plan id should be bound for later archival on close.",
       "claude": "Use at the start of a Claude Code task that will touch the repository and needs a durable workspace folder; use when a plan id should be bound for later archival on close.",
       "codex": "Use at the start of a Codex task that will touch the repository and needs a durable workspace folder; use when a memory id should be bound for later archival on close."
+    },
+    "tool_ticket_page": {
+      "generic": "Read the next bounded page of the ticket listing. Use the cursor from repo://tickets or the preceding page; a changed listing requires restarting."
     },
     "tool_ticket_reopen": {
       "generic": "Use when work must continue on a closed ticket before any new edits land.",

@@ -22,7 +22,7 @@ pub fn evaluation_fixture() -> serde_json::Value {
 }
 
 pub fn caller() -> OriginalJobFixtureCaller {
-    OriginalJobFixtureCaller::admit(allocate_operation_id(), Generation(1), STOCK, || Some(1000), 1500, TURN_LIMIT as u64)
+    OriginalJobFixtureCaller::admit(allocate_operation_id(), Generation(1), STOCK, || Some(1000), 1500, 50_000_000)
 }
 
 fn quoted(demand: RetirementDemand) -> RetainedCloneGrant {
@@ -136,14 +136,17 @@ pub fn invoke_original_on(
     mut advance: impl FnMut(&mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::ExtensionInvokeStep, semio_framework::Fault>,
     mut observe: impl FnMut(u64),
 ) -> Result<Vec<u8>, OriginalTurnFailure> {
+    let grant = RetainedCloneGrant { maximum_items: 256, ..TURN };
+    let mut turns_without_retained_progress = 0usize;
     for _ in 0..TURN_LIMIT {
         let started = std::time::Instant::now();
-        let step = caller.refreshed_turn(TURN, |cx| advance(cx).map_err(Into::into))?;
+        let step = caller.refreshed_turn(grant, |cx| advance(cx).map_err(Into::into))?;
+        turns_without_retained_progress = if step.retained_progress == Default::default() { turns_without_retained_progress + 1 } else { 0 };
         observe(started.elapsed().as_micros() as u64);
         if let Some(failure) = step.refusal { return Err(failure); }
         if let Some(bytes) = step.payload { return Ok(bytes); }
     }
-    panic!("native preview extension did not publish a canonical answer")
+    panic!("native preview extension did not publish a canonical answer; final turns without retained progress: {turns_without_retained_progress}")
 }
 
 pub fn deliver(

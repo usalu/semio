@@ -1,0 +1,1 @@
+{"id":"picked-size","granularity":"meshSize","point":[1.0,2.0,3.0],"size":0.2,"radius":0.5,"actions":["patchMeshSize","removeMeshSize"],"createTargets":["node","element","solid"]}

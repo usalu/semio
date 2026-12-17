@@ -163,6 +163,18 @@ mod arena_starved_tests {
         assert_eq!(dirty.surfaces.len(), 1);
     }
 
+    /// ⚖️ A hidden surface cannot be re-dirtied when arena credit returns; another mounted surface remains eligible.
+    #[test]
+    fn hiding_a_starved_surface_forgets_only_its_retry() {
+        let mut table = starved();
+        let mut dirty = DirtyPollOwners::new();
+        table.note(1, "1:left", 3);
+        table.note(1, "1:right", 3);
+        table.note(1, "1:left", 0);
+        assert_eq!(table.redirty(3, &mut dirty).unwrap(), 1);
+        assert_eq!(dirty.surfaces.iter().next().unwrap().1.as_ref(), "1:right");
+    }
+
     /// ⚖️ LAW: a retry that gains rows is followed by another retry for the rest, and a complete render forgets the surface.
     #[test]
     fn a_starved_surface_whose_retry_gains_rows_is_retried_until_complete() {

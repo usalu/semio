@@ -48,8 +48,8 @@ test.skipIf(native===undefined)("the existing remote operation uses the launcher
  const root=dirname(import.meta.path),claim=new Set<string>(),controller=new AbortController(),phases:string[]=[];
  const named={origin:"selected",properties:[{name:"OSFamily",value:"windows"},{name:"Arch",value:"amd64"}],concurrency:1,running:0,draining:false};
  const basis={root,memoRoot:root,environment:{SEMIO_FLEET_NATIVE_READER:native!,SEMIO_TOOL_REPO:native!},signal:controller.signal,id:"leases status",arguments:{},target:{kind:"worker" as const,name:"selected"},budget:{seconds:1,memoryMegabytes:1},language:"en" as const,claim};
- const ports={fleetWorkers:async()=>({own:"requester",workers:[named]}),replica:{origin:"requester",async cut(){return {requester:{segment:1,bytes:1}};},async ready(){return{ready:true,detail:""};},digest(){return "1".repeat(64);},async peers(platform?:string,signal?:AbortSignal,origin?:string){
-  expect(signal).toBe(controller.signal);phases.push(`${origin}:${platform}`);return ["decoy","selected"];
+ const ports={fleetWorkers:async()=>({own:"requester",workers:[named]}),replica:{origin:"requester",async cut(){return {requester:{segment:1,bytes:1}};},async ready(){return{ready:true,detail:""};},digest(){return "1".repeat(64);},async namedSetup({origin,platform}:{origin:string;platform?:string},signal:AbortSignal){
+   expect(signal).toBe(controller.signal);phases.push(`${origin}:${platform}`);return {ready:true,detail:"ready"};
  }},async openSession(){claim.add("selected");return {endpoint:"http://fixture",content:{} as never,instance:"main",token:undefined,executionToken:undefined,workspace:undefined};}};
  const raced=await runRemoteOperationV1({...basis,ports});
  expect(raced).toMatchObject({kind:"fault",fault:{code:"worker-claimed",en:expect.stringContaining("selected"),de:expect.stringContaining("selected")}});

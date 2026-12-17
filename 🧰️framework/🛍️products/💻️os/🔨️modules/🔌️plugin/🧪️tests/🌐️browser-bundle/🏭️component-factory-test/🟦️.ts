@@ -39,7 +39,7 @@ export function createClosedBrowserComponentFactoryTest(dependencies: import("..
     const input = JSON.parse(probe.stdout);
     const cores = input.cores.map((core: { name: string; hex: string }) => ({ name: core.name, bytes: Buffer.from(core.hex, "hex") }));
     const factory = await closedBrowserComponentFactory(input.source, cores);
-    const explicitAsync = await closedBrowserComponentFactory(input.source.replace("export function instantiate(getCoreModule, imports, instantiateCore = WebAssembly.instantiate) {", "export async function instantiate(getCoreModule, imports, instantiateCore = WebAssembly.instantiate) { await Promise.resolve();"), cores);
+    const explicitAsync = await closedBrowserComponentFactory(input.source.replace("export function instantiate(getCoreModule, imports, instantiateCore, options) {", "export async function instantiate(getCoreModule, imports, instantiateCore, options) { await Promise.resolve();"), cores);
     assert(explicitAsync.startsWith("async function __semioInstantiate"));
     writeFileSync(join(evidence, "factory.json"), JSON.stringify({ factory, explicitAsync, fixture, core: input.cores[0].hex }));
     const runtime = await captureOwnedProcess("node", ["--input-type=module", "-e", `
@@ -70,6 +70,17 @@ export function createClosedBrowserComponentFactoryTest(dependencies: import("..
         await assert.rejects(module.instantiateFreshComponent({ "semio:framework/pure@1.0.0": {} }), /runtime import manifest/);
         cancelledBeforeCompile = { compilations, instances };
         assert.deepEqual(cancelledBeforeCompile, fixture.cancelledBeforeCompile);
+        const decode = new AbortController();
+        const nativeImmediate = globalThis.setImmediate;
+        const nativeTimer = globalThis.setTimeout;
+        let continuations = 0, timers = 0;
+        globalThis.setImmediate = (run, ...args) => nativeImmediate(() => { continuations++; decode.abort(); run(...args); });
+        globalThis.setTimeout = (...args) => { timers++; return nativeTimer(...args); };
+        try {
+          const decoder = await import("data:text/javascript;base64," + Buffer.from(factory + "\\nexport { instantiateFreshComponent };\\n// decode cancellation oracle").toString("base64"));
+          await assert.rejects(decoder.instantiateFreshComponent({}, { signal: decode.signal }), /cancelled/);
+          assert.deepEqual({ continuations, timers, compilations, instances }, fixture.cancelledDuringDecode);
+        } finally { globalThis.setImmediate = nativeImmediate; globalThis.setTimeout = nativeTimer; }
         const during = new AbortController();
         WebAssembly.compile = async bytes => { compilations++; staging = bytes; during.abort(); return compiled; };
         await assert.rejects(module.instantiateFreshComponent({}, { signal: during.signal }), /cancelled/);
@@ -96,10 +107,14 @@ export function createClosedBrowserComponentFactoryTest(dependencies: import("..
     ];
     assert.equal(hostile.length, fixture.forbidden.length);
     for (const reject of hostile) await assert.rejects(reject);
+    await assert.rejects(closedBrowserComponentFactory(input.source.replace("`./${name}`", "`https://host/${name}`"), cores), /unrecognized module fallback/);
+    const knownCore = `getCoreModule('${cores[0]!.name}')`;
+    assert(input.source.includes(knownCore));
+    await assert.rejects(closedBrowserComponentFactory(input.source.replace(knownCore, "getCoreModule('unapproved.core.wasm')"), cores));
     let builderProgress = 0;
     await assert.rejects(closedBrowserComponentFactory(input.source, cores, { cancelled: () => true, progress: () => builderProgress++ }), /cancelled/);
     assert.equal(builderProgress, 0);
-    console.log(`browser-component-factory: AJV=1 JCO=1 native-Wasm-oracle=1 actors=2 hostile=${hostile.length} cancellation=3 bytes=${factory.length} evidence=${evidence}`);
+    console.log(`browser-component-factory: AJV=1 JCO=1 native-Wasm-oracle=1 actors=2 hostile=${hostile.length} cancellation=4 bytes=${factory.length} evidence=${evidence}`);
   }
   return { testClosedBrowserComponentFactory };
 }

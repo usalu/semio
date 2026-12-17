@@ -364,3 +364,64 @@ fn every_job_supersession_row_lets_only_the_owning_job_quiesce_the_session() {
         assert_eq!(clears_port, expected["clearsPort"].as_bool().unwrap(), "{id}: clears the link's port");
         assert_eq!(link.port.is_none(), clears_port, "{id}: a superseded job may never take the live run's port away");
     }}
+
+#[test]
+fn settled_clean_verdict_follows_the_shared_census_rows() {
+    for row in fixture()["observations"].as_array().unwrap() {
+        let status = row["statusJson"].as_str().map(str::to_owned).unwrap_or_else(|| row["statusJson"].to_string());
+        let eval = row["evalJson"].as_str().map(str::to_owned).unwrap_or_else(|| row["evalJson"].to_string());
+        let ids = row["previewWidgetIds"].as_array().unwrap().iter().map(|value| text(value).to_owned()).collect::<Vec<_>>();
+        let observed = observe_preview_eval(&status, &eval, &ids, |handle| match row["meshStates"][handle].as_str() { Some("ready") => PreviewEvalMeshState::Ready, Some("diagnostics") => PreviewEvalMeshState::Diagnostics, _ => PreviewEvalMeshState::Pending }, row["settled"].as_bool().unwrap());
+        let expected = row["expected"]["nodes"].as_object().unwrap();
+        let clean = !expected.is_empty() && expected.values().all(|value| matches!(value.as_str(), Some("evaluated" | "tessellated")));
+        assert_eq!(observed.clean, clean, "{}", row["id"]);
+    }
+}
+
+#[test]
+fn direct_geometry_selector_obeys_shared_fallback_boundaries() {
+    use semio_framework_artifact_flow_flow::{FlowHostSnapshot, SynapseSpec, Widget};
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
+    use semio_os_flow::neural::{Atom, Dictionary, EvalChannels, Value, channel_output};
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔎️direct-export.json")).unwrap();
+    for row in rows["cases"].as_array().unwrap() {
+        let mut snapshot = FlowHostSnapshot::default(); snapshot.widgets.clear(); snapshot.synapses.clear();
+        let mut channels = EvalChannels::default();
+        for i in 0..row["previews"].as_u64().unwrap() { snapshot.widgets.push(Widget::OutputPreview { id: format!("preview-{i}"), preview: Dictionary::new(), expanded: Default::default() }); }
+        for i in 0..row["exports"].as_u64().unwrap() { snapshot.widgets.push(Widget::OutputExport { id: format!("export-{i}"), format: "stl".into() }); }
+        let target = if row["mode"] == "export" { "export-0" } else { "preview-0" };
+        for i in 0..row["wires"].as_u64().unwrap() {
+            let source = format!("source-{i}");
+            snapshot.widgets.push(Widget::InputNote { id: source.clone(), text: String::new() });
+            snapshot.synapses.push(SynapseSpec { id: format!("wire-{i}"), from: source.clone(), to: target.into(), from_port: text(&row["port"]).into(), to_port: "geometry".into() });
+            let geometry = Dictionary::with_schema(text(&row["schema"])).insert("handle", Value::Atom(Atom::String(text(&row["handle"]).into())));
+            if row["mode"] == "preview" {
+                let incoming = if row["sameInput"].as_bool().unwrap() { geometry.clone() } else { Dictionary::with_schema(text(&row["schema"])).insert("handle", Value::Atom(Atom::String(text(&row["handle"]).into()))) };
+                channels.inputs.insert(target.into(), channel_output("geometry", incoming));
+            }
+            channels.outputs.insert(source, channel_output(text(&row["port"]), geometry));
+        }
+        let target_id = (row["mode"] == "export").then_some("export-0");
+        let mut selector = DirectExportSelector::default();
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(91), Generation(1), tick_grant(), || Some(1), u64::MAX, 1 << 30);
+        caller.renew_each_turn(1024, u64::MAX);
+        let mut outcome = None;
+        for _ in 0..100_000 {
+            let demand = selector.demand();
+            let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_depth: demand.depth, ..Default::default() };
+            let denied = semio_framework_value::RetainedCloneGrant { maximum_items: 0, ..grant };
+            assert!(matches!(caller.bare_turn(denied, |cx| selector.step(&snapshot, &channels, target_id, cx)), Ok(DirectExportSelection::Progress)));
+            let short = semio_framework_value::RetainedCloneGrant { maximum_copy_bytes: demand.copy_bytes - 1, ..grant };
+            assert!(matches!(caller.bare_turn(short, |cx| selector.step(&snapshot, &channels, target_id, cx)), Ok(DirectExportSelection::Progress)));
+            assert_eq!(selector.handle(&snapshot, &channels, target_id).unwrap(), None);
+            match caller.bare_turn(grant, |cx| selector.step(&snapshot, &channels, target_id, cx)).unwrap() {
+                DirectExportSelection::Progress => {},
+                value => { outcome = Some(value); break; },
+            }
+        }
+        let outcome = outcome.expect("selector must terminate");
+        assert_eq!(matches!(outcome, DirectExportSelection::Selected), row["expected"] == "selected", "{}", row["name"]);
+        if matches!(outcome, DirectExportSelection::Selected) { assert_eq!(selector.handle(&snapshot, &channels, target_id).unwrap(), Some(text(&row["handle"]))); }
+        caller.retire(tick_grant()); channels.retire_cold(); semio_os_flow::FlowHost::from_host_snapshot(snapshot).retire_cold();
+    }
+}

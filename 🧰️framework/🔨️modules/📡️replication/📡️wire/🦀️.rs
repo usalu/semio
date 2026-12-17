@@ -99,3 +99,4 @@ mod tests;
 /// 📦️ Bounded JSON document-original socket messages.
 #[path = "🧬️original/🦀️.rs"]
 pub mod original;
+pub use original::ErrorCode as OriginalErrorCode;

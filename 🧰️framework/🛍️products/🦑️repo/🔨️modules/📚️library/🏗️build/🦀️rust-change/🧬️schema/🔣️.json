@@ -2,6 +2,22 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Rust change gate: scope, verdict and the held-change record",
   "definitions": {
+    "GraphScanLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maximumEntries", "maximumDepth", "maximumManifests", "maximumFileBytes", "maximumManifestBytes", "maximumReadBytes", "maximumMountedFiles", "maximumMountedPathCharacters", "maximumMountCacheBytes"],
+      "properties": {
+        "maximumEntries": {"type": "integer", "minimum": 1},
+        "maximumDepth": {"type": "integer", "minimum": 1},
+        "maximumManifests": {"type": "integer", "minimum": 1},
+        "maximumFileBytes": {"type": "integer", "minimum": 1},
+        "maximumManifestBytes": {"type": "integer", "minimum": 1},
+        "maximumReadBytes": {"type": "integer", "minimum": 1},
+        "maximumMountedFiles": {"type": "integer", "minimum": 1},
+        "maximumMountedPathCharacters": {"type": "integer", "minimum": 1},
+        "maximumMountCacheBytes": {"type": "integer", "minimum": 0}
+      }
+    },
     "Crate": {
       "type": "string",
       "minLength": 1,

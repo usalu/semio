@@ -40,12 +40,18 @@ export async function snapshotReuseTakeV1(base:string,retain:SnapshotRetainV1,mo
  if(retain.pin!=="last"&&retain.pin!==record.digest)return {kind:"refused",reason:"other",values:{recorded:record.digest,digest:retain.pin??""}};
  const release=await snapshotLeaseTakeV1(base,record.lane,limits.storage.lockSuffix,process.pid,false);
  if(release===undefined)return {kind:"refused",reason:"busy",values:{lane:record.lane}};
+ let handedOff=false;
  try{
+  signal?.throwIfAborted();
   const receipt=JSON.parse(readFileSync(join(base,record.lane+".receipt.json"),"utf8")) as SnapshotReceiptV1,manifest=join(base,record.lane+"."+limits.storage.manifestFile);
   const sealed=await snapshotSealedDigestV1(manifest,()=>snapshotReadManifestV1(manifest).entries,signal);
-  if(receipt.digest===record.digest&&sealed.digest===record.digest&&receipt.consistent&&receipt.mode===mode&&existsSync(receipt.snapshotRoot))return {kind:"reused",lane:record.lane,release,receipt};
+  signal?.throwIfAborted();
+  if(receipt.digest===record.digest&&sealed.digest===record.digest&&receipt.consistent&&receipt.mode===mode&&existsSync(receipt.snapshotRoot)){
+   handedOff=true;
+   return {kind:"reused",lane:record.lane,release,receipt};
+  }
  }catch{signal?.throwIfAborted();}
- release();
+ finally{if(!handedOff)release();}
  return {kind:"refused",reason:"moved",values:{lane:record.lane,digest:record.digest}};
 }
 

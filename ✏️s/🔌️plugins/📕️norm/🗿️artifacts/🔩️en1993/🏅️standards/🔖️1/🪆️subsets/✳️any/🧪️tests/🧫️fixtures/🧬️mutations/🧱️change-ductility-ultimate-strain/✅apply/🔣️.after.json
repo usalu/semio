@@ -1,5 +1,4 @@
 {
-  "cases": [],
   "annex": "De",
   "materials": [
     {
@@ -519,5 +518,6 @@
       "ultimateStrain": 1.15
     }
   ],
-  "fastenedJoints": []
+  "fastenedJoints": [],
+  "cases": []
 }

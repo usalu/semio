@@ -28,3 +28,15 @@ export function judge(check, res, measured, step = null) {
   if (slow.length) return { ...fields, status: "SLOW", slow: slow.join("; ") };
   return { ...fields, status: "PASS", unmeasured: effectMs === null && !check.static };
 }
+
+/** 🏠️ Measured browser wall time (ms) of one House static solve in headless Chromium (ws30-house.mjs, 2026-12-15: load to settled caption, 21 754 nodes, 65 073 DOFs, 245 s). Every House wait derives from it. */
+export const HOUSE_SOLVE_MEASURED_MS = 245000;
+
+/** ⏳️ The wait (ms) a row gives one House solve: twice the measurement, so machine load never fails a correct solve while a real regression still does. */
+export const HOUSE_SOLVE_WAIT_MS = 2 * HOUSE_SOLVE_MEASURED_MS;
+
+/** 🪜️ Measured browser wall time (ms) of the 3D Demo adaptive loop (target error 1 %, 2 iterations, enable to stop reason; ws30-adaptive3d.mjs, 2026-12-15, build with ws31 to ws35: 417, 3 987 and 68 544 elements: 346 s by probe and 413 s in the row, the slower one is used; the build before ws35 took 342 s). The 2D loop takes 3.5 s. */
+export const ADAPTIVE_3D_MEASURED_MS = 413000;
+
+/** ⏳️ The wait (ms) a row gives the adaptive loop of one app: twice the measurement in 3D, a generous 60 s in 2D (measured 3.5 s). */
+export const adaptiveWaitMs = dim => dim === 3 ? 2 * ADAPTIVE_3D_MEASURED_MS : 60000;

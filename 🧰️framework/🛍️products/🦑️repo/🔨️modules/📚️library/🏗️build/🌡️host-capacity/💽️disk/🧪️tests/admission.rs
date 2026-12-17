@@ -79,6 +79,39 @@ fn disk_admission_wait_laws() {
 }
 
 #[test]
+fn one_disk_publication_read_enforces_the_cargo_admission_contract() {
+    use std::io::Write;
+    let rows: Value = serde_json::from_str(include_str!("cargo-publication.json")).unwrap();
+    let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let directory = artifacts.join(format!("disk-once-{}", std::process::id()));
+    fs::create_dir(&directory).unwrap();
+    let result = std::panic::catch_unwind(|| {
+        let path = directory.join("disk-watermark.json");
+        let mut published = fixture()["state"].clone();
+        published["volume"] = json!({"partition":"/","totalBytes":1000,"freeBytes":25});
+        published["thresholds"] = json!({"softBytes":35,"hardBytes":30,"targetBytes":50});
+        for row in rows.as_array().unwrap() {
+            let _ = fs::remove_file(&path);
+            let mode = row["mode"].as_str().unwrap();
+            let mut sample = published.clone();
+            if mode == "extra-member" { sample["unexpected"] = json!(1); }
+            if mode != "missing" {
+                let mut file = fs::File::create(&path).unwrap();
+                serde_json::to_writer(&mut file, &sample).unwrap();
+                if mode == "oversized" {
+                    let chunk = [b' '; 65536];
+                    for _ in 0..=read_limit()/chunk.len() { file.write_all(&chunk).unwrap(); }
+                }
+            }
+            assert_eq!(state_once(&directory, row["now"].as_u64().unwrap()).is_some(),
+                       row["accepted"].as_bool().unwrap(), "{}",row["name"]);
+        }
+    });
+    fs::remove_dir_all(&directory).unwrap();
+    if let Err(payload) = result { std::panic::resume_unwind(payload); }
+}
+
+#[test]
 fn disk_admission_physical_publication() {
     let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     let directory = artifacts.join(format!("disk-state-{}", std::process::id()));
@@ -117,6 +150,20 @@ fn disk_admission_physical_marks() {
         let actual=physical::hard_mark(case["platform"].as_str().unwrap(),case["total"].as_u64().unwrap(),
             case.get("override"));
         assert_eq!(json!(actual),case["expected"],"{case}");
+    }
+}
+
+#[test]
+fn disk_admission_keeps_both_host_and_directory_free_space_limits() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("🔣️binding-volume.json")).unwrap();
+    for row in rows {
+        let volumes = row["volumes"].as_array().unwrap().iter().map(|volume| Volume {
+            name: volume["name"].as_str().unwrap().into(),
+            free: volume["free"].as_u64().unwrap(),
+            minimum: volume["minimum"].as_u64().unwrap(),
+        });
+        let actual = physical::limiting_volume(volumes).map(|volume| volume.name);
+        assert_eq!(json!(actual), row["binding"]);
     }
 }
 
@@ -249,4 +296,30 @@ fn disk_contract_ignores_prose_and_refuses_shape_edits() {
     let mut tuned = policy.clone();
     tuned["alignBytes"] = Value::from(1);
     assert!(!contract_holds(&tuned, &schema));
+}
+
+#[test]
+fn cargo_host_room_measures_every_required_root() {
+    use semio_framework_repo_cas_status::DiskAdmissionPartition;
+
+    let cases: Value = serde_json::from_str(include_str!("cargo-host-room.json")).unwrap();
+    let roots = ["cas", "workspace", "machine"].map(Path::new);
+    let gib = 1 << 30;
+    for case in cases.as_array().unwrap() {
+        let volume = physical::host_room(roots, "linux", &Value::Null, |path| {
+            let at = roots.iter().position(|root| *root == path).unwrap();
+            let facts = &case["volumes"][at];
+            Ok(facts.as_array().map(|facts| DiskAdmissionPartition {
+                mount: path.display().to_string(),
+                total_bytes: facts[0].as_u64().unwrap() * gib,
+                free_bytes: facts[1].as_u64().unwrap() * gib,
+            }))
+        });
+        assert_eq!(json!(volume.as_ref().map(|volume| volume.name.as_str())), case["selected"], "{}", case["name"]);
+        if let Some(volume) = volume {
+            let at = roots.iter().position(|root| *root == Path::new(&volume.name)).unwrap();
+            assert_eq!(volume.free, case["volumes"][at][1].as_u64().unwrap() * gib);
+            assert_eq!(volume.minimum, case["volumes"][at][2].as_u64().unwrap() * gib);
+        }
+    }
 }

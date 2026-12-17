@@ -1,6 +1,6 @@
 import { runNativeCargoTestsV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { resolveTestLevel } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
-import Ajv from "ajv";
+import { compileJsonSchemaSubset } from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { SCHEMA_INDEX_DIRECTORY, schemaIndexShardPlanV1 } from "../../🗂️schema-index/🟦️.ts";
@@ -39,10 +39,8 @@ export function mutationAuthorityProjection(repoRoot: string): string {
     mutationAggregateSources: taxonomy.mutationAggregateSources ?? {},
   };
   const document = JSON.parse(readFileSync(join(SCRIPT_DIR, "../../🧬️schema/🔣️.json"), "utf8"));
-  const ajv = new Ajv({ strict: true, allErrors: true });
-  ajv.addSchema(document);
-  const validate = ajv.getSchema(`${document.$id}#/$defs/MutationSourceAuthorityProjectionV1`)!;
-  if (!validate(projection)) throw new Error(`mutation authority projection is outside its schema: ${JSON.stringify(validate.errors)}`);
+  const validation = compileJsonSchemaSubset(document.$defs.MutationSourceAuthorityProjectionV1, document).validate(projection);
+  if (validation.length) throw new Error(`mutation authority projection is outside its schema: ${validation.join("; ")}`);
   return `${JSON.stringify(projection, null, 2)}\n`;
 }
 

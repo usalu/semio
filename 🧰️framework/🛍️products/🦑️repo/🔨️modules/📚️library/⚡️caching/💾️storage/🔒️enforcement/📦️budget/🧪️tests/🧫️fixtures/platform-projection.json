@@ -1,0 +1,5 @@
+[
+  {"platform":"macos","includesParent":true,"partitionCount":10,"extraBytes":17179869184},
+  {"platform":"linux","includesParent":false,"partitionCount":9,"extraBytes":0},
+  {"platform":"windows","includesParent":false,"partitionCount":9,"extraBytes":0}
+]

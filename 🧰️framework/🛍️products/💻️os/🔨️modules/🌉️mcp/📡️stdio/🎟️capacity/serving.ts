@@ -1,0 +1,75 @@
+import type { ScriptServiceCapacityV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+
+/** 🛎️ Serializes every admitted activity against the original root service grant. */
+export function createMcpServingCapacityV1(port: ScriptServiceCapacityV1 | undefined) {
+  let active = 0;
+  let live = 0;
+  let warm = false;
+  let reduced = false;
+  let closed = false;
+  let failure: { error: unknown } | undefined;
+  let tail = Promise.resolve();
+  let drained = () => {};
+
+  const serial = <T>(body: () => Promise<T>): Promise<T> => {
+    const next = tail.then(body);
+    tail = next.then(() => {}, () => {});
+    return next;
+  };
+  const idle = () => serial(async () => {
+    if (closed || failure || active > 0 || (!warm && live === 0) || reduced || !port) return;
+    try { reduced = await port.serve(); }
+    catch (error) { failure = { error }; }
+  });
+  const requireOpen = () => {
+    if (closed) throw Error("MCP capacity owner is closed");
+    if (failure) throw failure.error;
+  };
+  const begin = async (signal: AbortSignal): Promise<() => void> => {
+    requireOpen();
+    active++;
+    let ended = false;
+    const end = () => {
+      if (ended) return;
+      ended = true;
+      active--;
+      if (active === 0) drained();
+      void idle();
+    };
+    try {
+      await serial(async () => {
+        signal.throwIfAborted();
+        requireOpen();
+        if (reduced && port) {
+          if (!await port.rebuild(signal)) throw Error("MCP capacity could not be rebooked");
+          reduced = false;
+        }
+        signal.throwIfAborted();
+      });
+      return end;
+    } catch (error) {
+      end();
+      throw error;
+    }
+  };
+  return Object.freeze({
+    begin,
+    warmReady: () => {
+      if (closed) return;
+      warm = true;
+      void idle();
+    },
+    ready: () => {
+      if (closed) return;
+      live++;
+      void idle();
+    },
+    settled: () => { live = Math.max(0, live - 1); },
+    close: async () => {
+      closed = true;
+      if (active > 0) await new Promise<void>(resolve => { drained = resolve; });
+      await tail;
+      if (failure) throw failure.error;
+    },
+  });
+}

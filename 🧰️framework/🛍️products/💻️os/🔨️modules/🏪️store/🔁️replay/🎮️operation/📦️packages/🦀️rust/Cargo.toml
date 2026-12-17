@@ -29,6 +29,7 @@ path = "../../🧪️tests/🔬️unit/🦀️.rs"
 hot-path-census = ["semio-os-store-ledger/hot-path-census"]
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-os-store-replay-post = { path = "../../🧬️native/👁️post/📦️packages/🦀️rust" }
 semio-os-store-snapshot-clone = { path = "../../../../🧬️snapshot-clone/📦️packages/🦀️rust" }
 semio-os-spr = { path = "../../../../../📡️spr/📦️packages/🦀️rust" }

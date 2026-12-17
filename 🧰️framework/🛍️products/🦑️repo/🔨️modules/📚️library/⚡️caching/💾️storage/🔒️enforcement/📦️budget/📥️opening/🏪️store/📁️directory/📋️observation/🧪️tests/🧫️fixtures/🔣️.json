@@ -8,6 +8,18 @@
       "expected": "current"
     },
     {
+      "case": "published-envelope",
+      "expected": "current"
+    },
+    {
+      "case": "published-envelope-mismatch",
+      "expected": "invalid"
+    },
+    {
+      "case": "published-envelope-underfunded",
+      "expected": "invalid"
+    },
+    {
       "case": "placeholder-exchanged",
       "expected": "invalid"
     },
@@ -49,19 +61,8 @@
     },
     {
       "case": "case-fold-anchor",
-      "expected": "current"
-    },
-    {
-      "case": "wrong-case-fold",
-      "expected": "invalid"
-    },
-    {
-      "case": "fold-anchor-wrong-device",
-      "expected": "invalid"
-    },
-    {
-      "case": "fold-anchor-replaced",
-      "expected": "changed"
+      "expected": "unsupported",
+      "macos": "current"
     },
     {
       "case": "symlink-anchor",

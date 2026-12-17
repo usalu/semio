@@ -1,0 +1,5 @@
+# Decoder retirement live source audit
+
+The failing frozen cut used the old decoder retirement module as a standalone crate root. Current live source has a different topology: the retirement package manifest points to its own `📦️packages/🦀️rust/🦀️.rs`, which declares only `NativePreparedDecodeControl` and depends on the physical-control owner for its public `ValueError`. The parent decoder still mounts the original retirement module and re-exports that trait; its manifest genuinely depends on the standalone package. The framework workspace includes the package. The job-context-step manifest also declares it, although no Rust source reference was found in that step subtree.
+
+The framework lock is stale relative to these manifests: its retirement package row still lists the former expanded dependencies including the parent decoder, whereas the root lock's retirement row correctly names only physical control. A fresh capture needs the framework lock settled against the current manifest graph. This audit used static source inspection only; no build or source changes were made.

@@ -1,0 +1,4 @@
+[
+  { "name": "EOF joins a successful child settlement", "reject": false, "exit": 0 },
+  { "name": "EOF reports a failed child settlement", "reject": true, "exit": 1 }
+]

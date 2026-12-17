@@ -1,0 +1,42 @@
+[
+  {
+    "phase": "claimed",
+    "claim": true,
+    "returned": false,
+    "terminal": false,
+    "next": "return-claim",
+    "cellRetirable": false
+  },
+  {
+    "phase": "reserved",
+    "claim": true,
+    "returned": true,
+    "terminal": false,
+    "next": "retire-reserved",
+    "cellRetirable": false
+  },
+  {
+    "phase": "ordinary",
+    "claim": false,
+    "returned": false,
+    "terminal": false,
+    "next": "close-original",
+    "cellRetirable": false
+  },
+  {
+    "phase": "terminal",
+    "claim": false,
+    "returned": false,
+    "terminal": true,
+    "next": "remove-slot",
+    "cellRetirable": false
+  },
+  {
+    "phase": "empty",
+    "claim": false,
+    "returned": false,
+    "terminal": true,
+    "next": "retire-cell",
+    "cellRetirable": true
+  }
+]

@@ -4,7 +4,7 @@ import { BundleScript, ScriptRouter } from "../../../../🧰️framework/🔨️
 import { PLAY_HOST } from "../🧩️runtime/📇️catalog/🟦️.ts";
 import { publishPlayPageCohortV1 } from "./📄pages/📦️publication/🟦️.ts";
 import { runExportScript } from "./📄pages/📦️publication/📤️export/🟦️.ts";
-import { runBuildScript, runMapTilesScript, runBundleSiteScript, runVerifyScript } from "./🟦️.ts";
+import { runBuildScript, runMapTilesScript, runBundleSiteScript, runVerifyScript, runAcceptReleaseNormsScript } from "./🟦️.ts";
 
 /** 🚀️ `build`: the whole play release as ONE build driver, then the pages assembly — the components of every pane's closure in one Cargo pass per workspace, each streamed through
  * describe, transpile, `wasm-opt` and its module probe as it links; the descriptor emitter, fonts, browser support, map tiles and the wasm-bindgen engines as
@@ -56,5 +56,12 @@ class ExportScript extends BundleScript {
   }
 }
 
-const router = new ScriptRouter(import.meta.dir).register("build", BuildScript).register("map-tiles", MapTilesScript).register("bundle", BundleSiteScript).register("pages", PagesScript).register("verify", VerifyScript).register("export", ExportScript);
+/** 🏁️ `accept-release-norms`: builds and publishes the release, verifies it and runs every Norm browser route against exactly that cohort, all under one captured source snapshot. */
+class AcceptReleaseNormsScript extends BundleScript {
+  async run(args: string[]): Promise<void> {
+    await runAcceptReleaseNormsScript({ root: this.root, repoRoot: this.repoRoot, invocation: this.invocation }, args);
+  }
+}
+
+const router = new ScriptRouter(import.meta.dir).register("build", BuildScript).register("map-tiles", MapTilesScript).register("bundle", BundleSiteScript).register("pages", PagesScript).register("verify", VerifyScript).register("export", ExportScript).register("accept-release-norms", AcceptReleaseNormsScript);
 if (import.meta.main) await receiveScriptProcessInvocation(process.env, original => (router).run(process.argv.slice(2), original));

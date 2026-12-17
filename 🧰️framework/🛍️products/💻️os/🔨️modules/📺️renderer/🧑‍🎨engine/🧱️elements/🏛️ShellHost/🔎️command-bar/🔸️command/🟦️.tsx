@@ -12,6 +12,7 @@ import { OPEN_HUB_COMMAND_ID, OPEN_TASK_MANAGER_COMMAND_ID, resolveManifestLabel
 import { controlOwnsKeyboardEvent, keyboardEventMatchesChord, resolveKeybindingIntent } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { saveCommandUnavailableReasonV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { commandRoutesThroughInputFunnelV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+import { beginDirectCommandReceiptV1 } from "./🧾️receipt/🟦️.ts";
 import type { ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { manifestLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { appFaultNoticeV1, historyFaultNoticeV1, historySilentRefusalOfFaultV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
@@ -86,7 +87,7 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
       }
       let dispatchViewState: ReturnType<typeof injectActiveUtility>;
       try {
-        dispatchViewState = withMountedScenePagingV1(injectActiveUtility(resolvedTargetViewState(target)), target.app.windowKinds);
+        dispatchViewState = withMountedScenePagingV1(injectActiveUtility(resolvedTargetViewState(target, true)), target.app.windowKinds);
       } catch {
         showTransientNotice(shellLabel("ui.common.renderError"), "error");
         return;
@@ -101,7 +102,13 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
         return;
       }
       if (directBrowserActor !== null) {
-        void dispatchDirectBrowserActorCommand(directBrowserActor, invocation, dispatchViewState).catch((error) => {
+        const root = scope.rootRef.current;
+        const receipt = root ? beginDirectCommandReceiptV1(root, commandAddressKey(address), target.instanceId) : undefined;
+        const current = () => scope.rootRef.current === root && directBrowserActor.current() && isCurrentDialogOrigin(commandOrigin);
+        void dispatchDirectBrowserActorCommand(directBrowserActor, invocation, dispatchViewState).then(result => {
+          receipt?.settle(result.outcome, current, result.commit);
+        }).catch((error) => {
+          receipt?.settle("failed", current);
           showTransientNotice(shellLabel("ui.common.renderError"), "error");
         });
         return;

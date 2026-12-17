@@ -54,7 +54,7 @@ export function rustWarningScopeChecks(root: string): number {
     try { rustWarningTargetScope(root, target); } catch { rejected = true; }
     if (!rejected) throw refuseVerifyV1("invalid","rust-warnings.verify-rust-warnings-unsupported-target-was-accepted",{target:String(target)});
   }
-  const cargo = Bun.spawnSync(["cargo", "metadata", "--no-deps", "--format-version=1"], { cwd: root });
+  const cargo = Bun.spawnSync(["cargo", "metadata", "--locked", "--no-deps", "--format-version=1"], { cwd: root });
   if (cargo.exitCode !== 0) throw refuseVerifyV1("failed","rust-warnings.verify-rust-warnings-cargo-metadata-failed",{stderr:cargo.stderr.toString()});
   const metadata = JSON.parse(cargo.stdout.toString()) as { packages: { name: string; metadata?: { semio?: { role?: string } } | null }[] };
   const oracle = metadata.packages.filter((pkg) => ["plugin", "extension"].includes(pkg.metadata?.semio?.role ?? "") || (pkg.name.startsWith("semio-s-artifact-") || pkg.name.startsWith("semio-framework-artifact-"))).map((pkg) => pkg.name).sort();

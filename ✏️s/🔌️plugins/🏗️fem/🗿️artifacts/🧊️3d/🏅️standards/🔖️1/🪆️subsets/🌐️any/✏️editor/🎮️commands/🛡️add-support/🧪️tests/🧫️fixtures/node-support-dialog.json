@@ -1,0 +1,10 @@
+{
+  "seed": {
+    "nodeId": "n20_l1"
+  },
+  "dialog": "addSupportOnNode",
+  "support": {
+    "fixed": "tx,ty",
+    "springTz": 2000000
+  }
+}

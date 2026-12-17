@@ -130,3 +130,52 @@ Report behavior was matched to the uniquely named live module and test context. 
 - Memory: the Warden collector memory gate and capacity changes are described behaviorally; its report does not enumerate exact source paths. The memory-carve report uses relative and paired filenames. Resolve each against its stated root before inclusion.
 - Artifact step tree: model/events, editor UI, tree inference and B-Rep kernel reports describe extensive changes using `S`, `I`, shortened paths, or implicit roots. Their exact files and any overlapping later Process edits need source-by-source attribution; the inference report also records later pending verification.
 - A listed historical touch can have subsequently changed or been reverted by another replica. A recorded snapshot hash applies only to its stated immutable cut, not automatically to the current file. Ticket-owned reports and scripts are not enumerated here.
+
+## Later attributed additions, 17 December
+
+These entries supplement the earlier shortlist from the specifically named reports; their hashes are historical verification snapshots in those reports, not a claim about current replicated bytes. Existing paths may overlap earlier entries. Inspected-only files are excluded from the changed-source lists.
+
+### GET-PROCESS-WORKING-END-TO-END
+
+The four exact paths and historical SHA-256 values are in `serve-hook-canonical-move.md`, relative to `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/`:
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️serve-receipt/🧪️tests/🔬️joined.test.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️serve-receipt/🧪️tests/🔣️joined.json`
+
+Durable ticket reports added for the later investigations: `📓️native-same-cut-retry-freshness.md`, `📓️product-cut-retirement-evidence-20261217.md`, `📓️retained-hub-profile-audit-20261217.md`, and this updated `completion-file-inventory.md`. These are reports, not generated logs.
+
+### PREVENT-OUT-OF-APPLICATION-MEMORY-PAUSES-ON-LOW-RESOURCE-MACHINES
+
+The 17 December sections of `warden-policy-attaches-drift.md` report changes to the following exact owners; the report records their historical hashes and test limitations:
+
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📡️sample/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧬️schema/🔣️.json`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🚪️entry-sites/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🚪️entry-sites/entry-owners.json`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts`
+
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🌐️remote-execution.json` — live SHA-256 `ba6c7b6b541b643c412d26f69db977c3e1fcbf83d0b993158ccd632bd2aa71f6` confirmed against the original edit.
+
+`warden-sqlite-oracle-verification.md` identifies the final changed sources below, relative to `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/`. The report also hashes Rust queue and schema for comparison; hashing alone does not establish that the Rust queue was changed in this slice.
+
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔮️sqlite/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧫️fixtures/🔣️.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧪️tests/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts`
+
+Durable ticket reports added: `warden-collector-timeout-trace-20261217.md` and `disk-candidate-scope-20261217.md`. These are reports, not generated logs.
+
+### Additional disk escalation repair
+
+The changed source and regression are listed in `warden-hard-escalation-ownership-20261217.md`:
+
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/host-running-scope.test.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/host-running-scope.json`
+
+The durable memory ticket reports for this slice are `warden-hard-escalation-ownership-20261217.md` and `orphan-process-custody-20261217.md`.

@@ -1,25 +1,69 @@
 {
  "$schema": "http://json-schema.org/draft-07/schema#",
- "$id": "https://semio.tech/framework/repo/build/resident/consent/identity/v1",
+ "$id": "https://semio.tech/framework/repo/build/resident/consent/identity/v2",
  "title": "Stable code identity of the repo binaries",
- "description": "macOS binds a consent (Files & Folders) to the designated requirement of the binary. An ad-hoc signed binary has only its code directory hash as requirement, so every rebuild is a new identity and asks again. A binary signed with the fixed identifier and the fixed requirement of `Policy` keeps one identity across rebuilds: the requirement does not name the bytes.",
+ "description": "macOS binds a consent (Files & Folders, Full Disk Access, background items) to the designated requirement of the binary. A linker-signed binary has only its code directory hash as requirement, so every rebuild is a new identity and asks again. Every binary the repo runs on macOS is signed with a per-machine self-signed code-signing certificate and a fixed identifier, so its requirement is `identifier \"<fixed>\" and certificate leaf = H\"<sha1 of the certificate>\"`: it names neither the bytes nor a build, a consent is given once per machine and survives rebuilds and new generations. The certificate and its key live in a dedicated keychain whose password is a 0600 file, so signing never prompts. Windows and Linux have no such consent: nothing there is signed or hosted.",
  "definitions": {
   "Policy": {
    "const": {
-    "version": 1,
-    "identifier": "semio.repo",
-    "requirement": "designated => identifier \"semio.repo\"",
+    "version": 2,
+    "identifiers": {
+     "repo": "tech.semio.repo",
+     "host": "tech.semio.fleet.host",
+     "status": "tech.semio.fleet.worker-status.client"
+    },
+    "requirement": "designated => identifier \"{identifier}\" and certificate leaf = H\"{sha1}\"",
     "platforms": ["darwin"],
     "tool": "codesign",
     "timeoutMilliseconds": 20000,
     "environment": "SEMIO_REPO_SIGNING",
-    "modes": ["auto", "off"]
+    "modes": ["auto", "off"],
+    "machine": {
+     "directory": ["Library", "Application Support", "semio", "signing"],
+     "keychain": "semio-signing.keychain-db",
+     "password": "keychain.pass",
+     "state": "identity.json",
+     "certificate": "certificate.pem",
+     "lock": "lock",
+     "lockStaleMilliseconds": 120000,
+     "lockWaitMilliseconds": 60000,
+     "subject": "semio code signing {host}",
+     "days": 36500,
+     "bits": 2048,
+     "keychainTool": "security",
+     "opensslCandidates": ["/usr/bin/openssl", "openssl"],
+     "extensions": ["basicConstraints=critical,CA:false", "keyUsage=critical,digitalSignature", "extendedKeyUsage=critical,codeSigning"],
+     "partitions": "apple-tool:,apple:,codesign:"
+    },
+    "host": {
+     "directory": ["Library", "Application Support", "semio", "fleet", "host"],
+     "app": "SemioFleetHost.app",
+     "executable": "SemioFleetHost",
+     "name": "Semio Fleet Host",
+     "source": "host.c",
+     "compilers": ["clang", "cc"],
+     "grant": "Full Disk Access"
+    }
    }
   },
   "Class": {
-   "description": "`stable` the fixed requirement of the policy, `certificate` a requirement bound to a certificate (survives rebuilds as well), `cdhash` bound to the bytes (every rebuild asks again), `unsigned`, `unknown` (not readable or not a platform with signatures).",
+   "description": "`stable` the requirement of the policy (a fixed identifier and a certificate leaf, no bytes), `certificate` another requirement bound to a certificate, `cdhash` bound to the bytes (every rebuild asks again), `unsigned`, `unknown` (not readable or not a platform with signatures).",
    "type": "string",
    "enum": ["stable", "certificate", "cdhash", "unsigned", "unknown"]
+  },
+  "State": {
+   "description": "The machine state `identity.json` below the signing directory; it is written last, so a file that exists proves a complete identity.",
+   "type": "object",
+   "required": ["version", "sha1", "subject", "keychain", "notAfter", "createdAtMs"],
+   "properties": {
+    "version": {"const": 2},
+    "sha1": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "subject": {"type": "string"},
+    "keychain": {"type": "string"},
+    "notAfter": {"type": "string"},
+    "createdAtMs": {"type": "integer"}
+   },
+   "additionalProperties": false
   }
  }
 }

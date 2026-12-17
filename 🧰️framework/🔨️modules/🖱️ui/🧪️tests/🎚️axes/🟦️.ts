@@ -79,3 +79,17 @@ describe("UI axes source and projections", () => {
     for (const suffix of requiredInputs) expect(contract.inputPatterns.some((path) => path.endsWith(suffix))).toBe(true);
   });
 });
+
+test("the generate target declares issued routing without Cargo testing", async () => {
+  const project = JSON.parse(readFileSync(join(repoRoot, "🧰️framework/🔨️modules/🖱️ui/📦️packages/🦀️rust/📋️project.json"), "utf8"));
+  expect(project.targets.generate.options.command).toBe("repo ./🎚️generate.ts generate");
+  const entry = join(repoRoot, "🧰️framework/🔨️modules/🖱️ui/📦️packages/🦀️rust/🎚️generate.ts");
+  const code = readFileSync(entry, "utf8");
+  expect(code).toContain("receiveScriptProcessInvocation(process.env");
+  expect(code).toContain("runScriptMain(new ScriptRouter(import.meta.dirname).register(\"generate\", GenerateAxesScript)");
+  const bundle = await createRequire(import.meta.url)("esbuild").build({ entryPoints: [entry], bundle: true, write: false, metafile: true, platform: "node", format: "esm" });
+  const inputs = Object.keys(bundle.metafile.inputs);
+  expect(inputs.some(path => path.includes("source-witness"))).toBe(false);
+  expect(inputs.some(path => path.includes("🧪️testing/🦀️cargo"))).toBe(false);
+  expect(inputs.some(path => path.includes("🎚️axes/🏭️generate"))).toBe(true);
+});

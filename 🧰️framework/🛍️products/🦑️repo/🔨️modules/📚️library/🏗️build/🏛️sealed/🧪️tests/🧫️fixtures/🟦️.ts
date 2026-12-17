@@ -2,7 +2,7 @@
 import{mkdirSync,mkdtempSync,readFileSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join,resolve}from"node:path";
-import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBytesV1,nxAuthorizerCapturedImportsV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
+import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBytesV1,nxAuthorizerCapturedHeldV1,nxAuthorizerCapturedImportsV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
 import{readNxAuthorizerMemoV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧊️memo/🟦️.ts";
 import{sourceClosureLoaderV1}from"../../../📥️source/🔏️closure/🍞️bun/🟦️.ts";
 import{sealedPolicyV1,type SealedPolicyV1}from"../../🟦️.ts";
@@ -36,11 +36,12 @@ export const liveLabelV1=(root:string):string|undefined=>{const content=readFile
 /** 📸️ The capture dependency of a fixture workspace: the real capture and its memo, assembled exactly like the compiler capture assembles a snapshot. */
 export function fixtureCaptureV1(root:string,entry=fixtureEntryV1,count?:()=>void,memoPath=join(root,".memo.json"),installed=true):(signal:AbortSignal)=>Promise<SealedCandidateV1>{
  const file=memoPath;
- return async signal=>{
+ return async(signal,proven)=>{
   count?.();
-  const captured=await captureNxAuthorizerSourcesV1(root,entry,signal,{installed,memo:{file}}),bytes=nxAuthorizerCapturedBytesV1(captured),imports=nxAuthorizerCapturedImportsV1(root,captured),files=captured.manifest.sources.map(row=>({...row,base64:Buffer.from(bytes.get(row.path)!).toString("base64"),imports:imports.get(row.path)!}));
+  const captured=await captureNxAuthorizerSourcesV1(root,entry,signal,{installed,...proven?{proven}:{},memo:{file}}),bytes=nxAuthorizerCapturedBytesV1(captured),imports=nxAuthorizerCapturedImportsV1(root,captured),files=captured.manifest.sources.map(row=>({...row,base64:Buffer.from(bytes.get(row.path)!).toString("base64"),imports:imports.get(row.path)!}));
   const memo=await readNxAuthorizerMemoV1(file);
-  return{snapshot:{version:1,root:resolve(root),entry,files},...(memo?{structure:{directories:memo.directories,observations:memo.observations}}:{})};
+  const kept=[...nxAuthorizerCapturedHeldV1(captured)].map(([path,live])=>({path,base64:Buffer.from(live).toString("base64")}));
+  return{snapshot:{version:1,root:resolve(root),entry,files},...(kept.length?{held:kept}:{}),...(memo?{structure:{directories:memo.directories,observations:memo.observations}}:{})};
  };
 }
 /** 🍞️ The stream loader text a canary boots a candidate with. */

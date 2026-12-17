@@ -1,0 +1,10 @@
+{
+  "seed": {
+    "elementId": "e1",
+    "caseId": "live"
+  },
+  "dialog": "addThermalLoadOnElement",
+  "load": {
+    "deltaT": 30
+  }
+}

@@ -1,6 +1,6 @@
 mod typed_command_full_operation_tests {
     use semio_framework_actor::typed_operation_page::{TypedOperationResultPage,TypedOperationResultToken,TYPED_OPERATION_RESULT_PAGE_BYTES};
-    use semio_plugin_decl_app::tool_contract::TYPED_OPERATION_FAULT_BYTES;
+    use semio_plugin_decl_tool_records::TYPED_OPERATION_FAULT_BYTES;
     use semio_plugin_instance_app::typed_operation_document_is_fresh;
     use semio_plugin_operation::TOOL_CANCELLATION_SLOTS;
     use semio_plugin_job::reserved_jobs::{plugin_job_yield_once,QualifiedToolProof};

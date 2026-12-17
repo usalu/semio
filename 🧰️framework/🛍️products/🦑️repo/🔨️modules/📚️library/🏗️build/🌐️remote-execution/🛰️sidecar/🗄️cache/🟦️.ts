@@ -3,7 +3,7 @@ import {execFile} from "node:child_process";
 import {join} from "node:path";
 import {fleetGroupViewV1,fleetNetworkV1,publishFleetCacheFactsV1} from "../../../🌐️remote-cache/🛰️fleet/📣️publication/🟦️.ts";
 import {fleetBindHostV1} from "../../../../../🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts";
-import {serverNetworksV1} from "../../../../../🤝️shared-worktree/🗺️topology/🟦️.ts";
+import {serverNetworksV1} from "../../../../../🤝️shared-worktree/🗺️topology/🌐️networks/🟦️.ts";
 import {createFleetPeerReadThroughV1,directPeerTransportV1,fleetPeerEndpointsV1,relayedPeerTransportV1,servePeerExchangeV1,FLEET_HOP_HEADER_V1,type FleetPeerTransportV1} from "../../../🌐️remote-cache/🧭️peers/🟦️.ts";
 import {readLocalFleetCacheFactsV1} from "../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
 import {createSealedFetchV1} from "../../../🌐️remote-cache/🔐️sealed/🟦️.ts";
@@ -17,6 +17,7 @@ import {remeasureStaleCasUsageV1} from "../../../🗄️cas/📏️remeasure/�
 import {readRemoteCachePolicyV1} from "../../../🌐️remote-cache/🟦️.ts";
 import {RemoteCacheDirectoryBusyV1,startRemoteCacheServerV1} from "../../../🌐️remote-cache/🖥️server/🟦️.ts";
 import {remoteCacheSizingTextV1,startRemoteCacheSizingV1} from "../../../🌐️remote-cache/📏️sizing/🟦️.ts";
+import {ensureProductsImageAttachedV1} from "./🧷️products-image/🟦️.ts";
 import {sidecarRestartPolicyForV1,sidecarRestartTextV1} from "../🟦️.ts";
 import {cacheStatusMetricsSourcesV1,startFleetScopeMetricsV1} from "../📈️metrics/🟦️.ts";
 import {createActivityWakeV1,sidecarHandsOverV1,settleSidecarSuccessorV1,createLoopLagWatchV1,createStallProfilerV1,type RemoteExecutionSidecarContextV1,sleep} from "../🧰️shared/🟦️.ts";
@@ -49,6 +50,7 @@ export async function runCache(context:RemoteExecutionSidecarContextV1):Promise<
   transports.push(link?.transport==="relayed"?relayedPeerTransportV1({group:peer,ownGroup:machine.group,ownStore:machine.storeRoot,peerStore:peerStores[peer]!,maximumBytes:peerBytes}):directPeerTransportV1({group:peer,endpoints:()=>fleetPeerEndpointsV1(peerStores[peer],link?.endpoints),fetch:sealedPeer(peer,link?.serverKey),maximumBytes:peerBytes}));
  }
  const pinned=Object.fromEntries(Object.entries(view?.links??{}).filter(([,link])=>link.serverKey!==undefined).map(([peer,link])=>[`${peer}-server`,link.serverKey!]));
+ await ensureProductsImageAttachedV1(context.root);
  const served=await remoteCacheServedHomeV1(context.root),directory=served.directory,maximumBytes=served.maximumBytes,{createCasStoreV1,casRootV1}=await import("../../../🗄️cas/🗃️store/🟦️.ts");
  const hostCasRoot=casRootV1(environment);
  if(environment.SEMIO_CAS_ROOT===undefined){const{ensureCasVolumeV1}=await import("../../../🗄️cas/🧊️volume/🟦️.ts");await ensureCasVolumeV1(casRootV1(environment),{say,signal:context.signal}).catch(error=>say(String(error)));}

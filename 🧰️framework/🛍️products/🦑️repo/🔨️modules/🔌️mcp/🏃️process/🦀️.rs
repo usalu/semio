@@ -1,37 +1,15 @@
 //! 🏃 Runs a public repo command with bounded stream capture and request cancellation.
 
 use super::{BuildPolicy, Context};
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 use std::io::{self, Read};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, SyncSender};
 use std::time::{Duration, Instant};
 
-#[derive(Default)]
-pub(super) struct Capture {
-    pub head: Vec<u8>,
-    tail: VecDeque<u8>,
-    pub total: usize,
-}
-
-impl Capture {
-    fn append(&mut self, data: &[u8], head_limit: usize, tail_limit: usize) {
-        self.total = self.total.saturating_add(data.len());
-        let head_count = head_limit.saturating_sub(self.head.len()).min(data.len());
-        self.head.extend_from_slice(&data[..head_count]);
-        let keep = data.len().min(tail_limit);
-        let discard = self.tail.len().saturating_sub(tail_limit - keep);
-        self.tail.drain(..discard);
-        self.tail.extend(&data[data.len()-keep..]);
-    }
-
-    pub fn text(&self) -> String {
-        String::from_utf8_lossy(&self.tail.iter().copied().collect::<Vec<_>>()).replace('\0', "")
-    }
-
-    pub fn truncated(&self) -> bool { self.total > self.tail.len() }
-}
+mod capture;
+use capture::Capture;
 
 #[derive(Default)]
 pub(super) struct Outcome {
@@ -205,22 +183,6 @@ impl Process<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::Value;
-
-    #[test]
-    fn bounded_streams_match_neutral_capture_vectors() {
-        let cases: Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/build-output.json")).unwrap();
-        for case in cases["cases"].as_array().unwrap() {
-            let mut capture = Capture::default();
-            for chunk in case["chunks"].as_array().unwrap() {
-                capture.append(chunk.as_str().unwrap().as_bytes(), case["headLimit"].as_u64().unwrap() as usize, case["tailLimit"].as_u64().unwrap() as usize);
-            }
-            assert_eq!(capture.head, case["head"].as_str().unwrap().as_bytes());
-            assert_eq!(capture.text(), case["tail"]);
-            assert_eq!(capture.total as u64, case["bytes"].as_u64().unwrap());
-            assert_eq!(capture.truncated(), case["truncated"]);
-        }
-    }
 
     #[test]
     fn child_wait_fixture() {

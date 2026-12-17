@@ -11,28 +11,47 @@ import { parseLocalSessionBrokerRecordV1, parseLocalSessionRequestV1, parseLocal
 import { randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { buildAdmittedCargoArtifactsV1 } from "@semio-tech/process/cargo-test";
 import { workspaceCargoVersion } from "@semio-tech/repo-lib/cargo";
 import { packageNativeRelease, signExecutableForDistribution } from "@semio-tech/process/native-build";
 import { OS_HUB_PORT, OS_HUB_PORT_ENV } from "@semio-tech/repo-lib/dev";
 import { runCmd, orchestratorBudgetOpts } from "@semio-tech/process/execution";
-import { BundleScript } from "@semio-tech/process/routing";
+import { BundleScript, withHandledScriptInvocationSignalV1 } from "@semio-tech/process/routing";
+import type { ResourceLeaseControl } from "@semio-tech/process/leases";
 import { hubSchemaExport } from "../../📦️packages/🟦️typescript/🟦️.ts";
-import { deliverNativeCredentialEnvelope } from "../../🔐️auth/📤️credential-delivery/🟦️.ts";
+import { deliverCredentialEnvelopeToChild, sealedDirectChildEnvironment } from "../../🔐️auth/📤️credential-delivery/🟦️.ts";
 import { proveMcpCredentialSourceOrder, proveNativeCredentialSourceOrder } from "../../🔐️auth/🧪️tests/🧭️credential-source-order/🟦️.ts";
 import { issueLocalCredential, parseLocalAdminCapabilityV1, withLocalSessionBrokerV1 } from "../../🚀️local-bootstrap/🔐️credential-issuance/🟦️.ts";
 import { type LocalProfile } from "../../🚀️local-bootstrap/🛂authentication/🟦️.ts";
-import { ensureHubBackend, finishLocalHub, HUB_BINARY_SOURCES_FILE, HUB_DEV_BINARY_TARGET, hubBackendIdentity, hubBackendName, type HubBackendName, hubDevBinaryPath, LOCAL_HUB_ADMINISTRATOR_PROFILE, LOCAL_HUB_ADMINISTRATOR_SUBJECT, LOCAL_HUB_DEVELOPMENT_CATALOG_PACKAGES, LOCAL_HUB_DEVELOPMENT_PROFILES, stopLocalHubV1, waitForLocalHubExitV1, withPublishedDevelopmentLocalHubHostV1, startLocalHub, waitForReadiness } from "../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
+import { ensureHubBackend, finishLocalHub, HUB_BINARY_SOURCES_FILE, HUB_DEV_BINARY_TARGET, hubBackendIdentity, hubBackendName, type HubBackendName, hubDevBinaryPath, LOCAL_HUB_ADMINISTRATOR_PROFILE, LOCAL_HUB_ADMINISTRATOR_SUBJECT, LOCAL_HUB_DEVELOPMENT_CATALOG_PACKAGES, LOCAL_HUB_DEVELOPMENT_PROFILES, waitForLocalHubExitV1, withPublishedDevelopmentLocalHubHostV1, startLocalHub, waitForReadiness } from "../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
 import { trustedBootstrapBuildControl, UNLIMITED_TRUSTED_BUILD_DEADLINE_MS } from "../../🏗️bootstrap/🧾️provenance/🗃️bootstrap-bundle/🟦️.ts";
 import { validateAndPublishTrustedStdioGisCandidate } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts";
 import { withMaterializedTrustedCatalogBundleV1 } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts";
 import { trustedBootstrapCurrent } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🔄️rotation-and-current-pointer/🟦️.ts";
 import { trustedBootstrapSelectPackages } from "../../🏗️bootstrap/🧾️provenance/🧭️bootstrap-selection/🟦️.ts";
-import { buildAdminSpa, nativeWgpuExecutable, openExternalBrowser, startMcpWorkspaceChild, waitForUiReadiness } from "../../🚀️local-bootstrap/🧰️mcp-process-support/🟦️.ts";
+import { buildAdminSpa, openExternalBrowser, startMcpWorkspaceChild, waitForUiReadiness } from "../../🚀️local-bootstrap/🧰️mcp-process-support/🟦️.ts";
 import { type LocalAdminRelay, type LocalBrowserRelay, startLocalAdminRelay, startLocalBrowserRelay } from "../../🚀️local-relay/🛰️servers/🟦️.ts";
 import { startToolV1 } from "../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import { runtimeCommandNameV1 } from "../../../🧰️framework/🔨️modules/⚙️runtime/🏷️identity/🟦️.ts";
+
+/** 🪢️ Retains the exact Native child through exit or the owning Script's cancellation. */
+export function awaitNativeHubChildV1(child:ChildProcess,control:ResourceLeaseControl):Promise<void>{
+ return new Promise<void>((resolveExit,rejectExit)=>{
+  const cancel=()=>{terminateOwnedChildTree(child);};
+  if(child.exitCode!==null||child.signalCode!==null){rejectExit(Error("secure native WGPU child exited before ownership settled"));return;}
+  let failure:Error|undefined;
+  control.signal.addEventListener("abort",cancel,{once:true});if(control.signal.aborted)cancel();
+  child.once("error",error=>{failure=error;cancel();});
+  child.once("close",(code,signal)=>{control.signal.removeEventListener("abort",cancel);if(failure)rejectExit(failure);else if(control.signal.aborted)rejectExit(control.signal.reason);else if(code===0&&signal===null)resolveExit();else rejectExit(Error(`secure native WGPU child exited with status ${code} signal ${signal}`));});
+ });
+}
+
+/** 🪢️ Retains the exact MCP child through its stream-closing terminal event. */
+export function awaitMcpHubChildV1(child:ChildProcess):Promise<Readonly<{code:number|null;signal:NodeJS.Signals|null;error?:Error}>>{return new Promise(resolve=>{let failure:Error|undefined;child.once("error",error=>{failure=error});child.once("close",(code,signal)=>resolve(Object.freeze({code,signal,...(failure?{error:failure}:{})})));});}
+
+/** 🧹️ Retires the exact MCP child before closing its issuing Hub. */
+export async function retireMcpBeforeHubV1(terminal:Promise<unknown>|undefined,finish:()=>Promise<void>):Promise<void>{await terminal;await finish();}
 
 /** ⏳️ Proves the two launch-route boundaries a fresh `OS_HUB_DATA` boot depends on: an unset
  * `SEMIO_BUILD_BUDGET_MS` (the repository's unlimited budget, `0`) never presents as an already expired
@@ -205,6 +224,8 @@ export class DevScript extends BundleScript {
     const secureNative = secureSuite || segments[0] === "secure-native";
     const secureMcp = secureSuite || segments[0] === "secure-mcp";
     const secureAdmin = secureSuite || segments[0] === "secure-admin";
+    const nativeDocument = secureNative && (segments.length === 4 || segments.length === 6 && segments[4] === "--surface") && segments[1] === "--document" ? {spaceId:segments[2]!,documentId:segments[3]!,...(segments.length===6?{surfaceId:segments[5]!}:{})} : undefined;
+    if(secureNative&&segments.length!==1&&!nativeDocument)throw Error("Expected secure-native or secure-suite with optional --document <space> <document> [--surface <id>]");
     if (secureNative) {
       proveNativeCredentialSourceOrder(this.repoRoot);
       runCmd("bun", ["repo", "run", "@semio-tech/framework-renderer-wgpu:native-build", "--", process.env.SEMIO_PLUGIN ?? "s"], { cwd: this.repoRoot, ...orchestratorBudgetOpts() });
@@ -239,15 +260,21 @@ export class DevScript extends BundleScript {
     });
     let relay: LocalBrowserRelay | undefined;
     let adminRelay: LocalAdminRelay | undefined;
-    let stopping:ReturnType<typeof stopLocalHubV1>|undefined;
     let ui: ChildProcess | undefined;
     let native: ChildProcess | undefined;
+    let nativeWork: Promise<void> | undefined;
+    let nativeSelection:Awaited<ReturnType<typeof import("../../🚀️local-bootstrap/🎯️native-selection/🟦️.ts").issueNativeDocumentSelectionV1>>|undefined;
+    let nativeSurface:string|undefined;
+    const nativeStop = new AbortController();
+    const suiteStop = new AbortController();
     let mcp: ChildProcess | undefined;
+    let mcpWork:Promise<void>|undefined;
+    let mcpTerminal:ReturnType<typeof awaitMcpHubChildV1>|undefined;
+    const mcpOperations={spawnChild:(launch:import("../../🔐️auth/📤️credential-delivery/🟦️.ts").CredentialChildLaunch)=>{const child=spawn(launch.executable,[...launch.args],{shell:false,env:launch.env,stdio:[...launch.stdio],cwd:launch.cwd});mcp=child;mcpTerminal=awaitMcpHubChildV1(child);if(suiteStop.signal.aborted)terminateOwnedChildTree(child);return child;},terminateChild:terminateOwnedChildTree};
     const stop = (): void => {
-      void relay?.stop();
-      void adminRelay?.stop();
+      suiteStop.abort();
+      nativeStop.abort(Error("local Hub native child stopped"));
       for (const child of [ui, native, mcp]) if (child) terminateOwnedChildTree(child);
-      stopping??=stopLocalHubV1(run,"graceful");void stopping.catch(()=>{});
     };
     process.once("SIGINT", stop);
     process.once("SIGTERM", stop);
@@ -255,15 +282,44 @@ export class DevScript extends BundleScript {
       await waitForReadiness(run);
       console.log(`[INFO] secure local hub ready at http://127.0.0.1:${run.port}`);
       if (secureNative) {
-        const envelope = await issueLocalCredential(run, "developer", "native");
-        native = await deliverNativeCredentialEnvelope(nativeWgpuExecutable(this.repoRoot), ["--plugin", process.env.SEMIO_PLUGIN ?? "s"], envelope, `http://127.0.0.1:${run.port}`);
+        const {runRunScript}=await import("../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🟦️.ts");
+        const {readNativeCallerAuthorityV1}=await import("../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");
+        let started!: (child:ChildProcess)=>void;
+        const ready=new Promise<ChildProcess>(resolve=>{started=resolve;});
+        nativeWork=withHandledScriptInvocationSignalV1(this.invocation,nativeStop.signal,async childInvocation=>runRunScript({root:this.root,repoRoot:this.repoRoot,invocation:childInvocation},[process.env.SEMIO_PLUGIN??"s",readNativeCallerAuthorityV1(childInvocation.capabilities).original.buildMode],async(binary,args,environment,cwd,control,mountedPlugins)=>{
+          control.signal.throwIfAborted();
+          const envelope=await issueLocalCredential(run,"developer","native");
+          let child:ChildProcess;let terminal:Promise<void>|undefined;
+          try{control.signal.throwIfAborted();let childArgs=args;
+          if(nativeDocument){const {issueNativeDocumentSelectionV1}=await import("../../🚀️local-bootstrap/🎯️native-selection/🟦️.ts");const selection=await issueNativeDocumentSelectionV1(run,envelope,{...nativeDocument,mountedPlugins},control.signal,value=>{nativeSurface=value;});control.signal.throwIfAborted();const projected:string[]=[];for(let i=0;i<args.length;i++){if(args[i]==="--app"){i++;continue;}projected.push(args[i]!);}childArgs=[...projected,"--app",selection.appId,"--document-selection-json",JSON.stringify(selection)];nativeSelection=selection;}
+          child=await deliverCredentialEnvelopeToChild(binary,childArgs,envelope,"native",`http://127.0.0.1:${run.port}`,environment,{
+            spawnChild:launch=>{const spawned=spawn(launch.executable,[...launch.args],{shell:false,env:launch.env,stdio:[...launch.stdio],cwd:launch.cwd});terminal=awaitNativeHubChildV1(spawned,control);void terminal.catch(()=>{});return spawned;},
+            terminateChild:terminateOwnedChildTree,
+          },cwd);}catch(error){await terminal?.catch(()=>{});throw error;}finally{envelope.capability="";}
+          if(!terminal)throw Error("Native child terminal owner required");native=child;started(child);
+          await terminal;
+        })).then(()=>{});
+        void nativeWork.catch(()=>{});
+        native=await Promise.race([ready,nativeWork.then(()=>{throw Error("Native launcher settled before child admission");})]);
         native.stdout?.pipe(process.stdout);
         native.stderr?.pipe(process.stderr);
         console.log("[INFO] secure native WGPU child started with an fd3 credential endpoint");
       }
       if (secureMcp) {
         const envelope = await issueLocalCredential(run, "developer", "mcp", secureNative ? 3 : 2);
-        ({ child: mcp } = await startMcpWorkspaceChild(this.repoRoot, run, envelope));
+        if(nativeDocument){try{
+          if(!nativeSelection||!nativeSurface){envelope.capability="";throw Error("Exact authorized native selection required");}
+          const {withSuiteDelegatedCredentialV1}=await import("../../🚀️local-bootstrap/🧰️mcp-process-support/delegated.ts");
+          const {requireMcpBinary}=await import("@semio-tech/framework-os-mcp");
+          let started!:(child:ChildProcess)=>void;const ready=new Promise<ChildProcess>(resolve=>{started=resolve;});
+          mcpWork=withSuiteDelegatedCredentialV1(run,envelope,nativeSelection,nativeSurface,this.invocation,phaseControl,async(path)=>{
+            if(suiteStop.signal.aborted)throw Error("secure suite stopped before delegated child admission");
+            const child=spawn(requireMcpBinary(this.repoRoot,process.env),["stdio","--scopes","workspace.read,artifact.write","--hub",nativeSelection!.origin,"--space",nativeSelection!.spaceId,"--credential-file",path,"--no-bridge"],{cwd:this.repoRoot,env:sealedDirectChildEnvironment(process.env),shell:false,stdio:["pipe","pipe","pipe"]});
+            mcp=child;mcpTerminal=awaitMcpHubChildV1(child);started(child);const result=await mcpTerminal;
+            if(result.error)throw result.error;if(!suiteStop.signal.aborted&&(result.code!==0||result.signal!==null))throw Error(`secure MCP child exited with status ${result.code} signal ${result.signal}`);
+          }).finally(()=>{envelope.capability="";});
+          void mcpWork.catch(()=>{});mcp=await Promise.race([ready,mcpWork.then(()=>{throw Error("delegated MCP settled before child admission")})]);
+        }catch(error){envelope.capability="";throw error;}}else{try{({ child: mcp } = await startMcpWorkspaceChild(this.repoRoot, run, envelope,process.env,mcpOperations));}finally{envelope.capability="";}}
         mcp.stdout?.pipe(process.stdout);
         mcp.stderr?.pipe(process.stderr);
         console.log("[INFO] secure MCP child started with an fd3 credential endpoint");
@@ -298,20 +354,24 @@ export class DevScript extends BundleScript {
       await withLocalSessionBrokerV1(run,profiles,2+[secureNative,secureMcp,secureSuite,secureAdmin].filter(Boolean).length,undefined,async broker=>{
       console.log(`[INFO] local session broker for ${broker.record.profiles.join(",")} — every \`dev s\` row signs in through it`);
       await new Promise<void>((resolveExit, rejectExit) => {
+        if(suiteStop.signal.aborted)resolveExit();else suiteStop.signal.addEventListener("abort",()=>resolveExit(),{once:true});
         void waitForLocalHubExitV1(run).then(result=>result.status===0&&result.signal===null?resolveExit():rejectExit(Error(`hub child exited with status ${result.status} signal ${result.signal}`)),rejectExit);
         ui?.once("exit", (code) => (code === 0 ? resolveExit() : rejectExit(new Error(`secure local UI child exited with status ${code}`))));
-        native?.once("exit", (code) => (code === 0 ? resolveExit() : rejectExit(new Error(`secure native WGPU child exited with status ${code}`))));
-        mcp?.once("exit", (code) => (code === 0 ? resolveExit() : rejectExit(new Error(`secure MCP child exited with status ${code}`))));
+        if(nativeWork)void nativeWork.then(resolveExit,rejectExit);
+        if(mcpWork)void mcpWork.then(resolveExit,rejectExit);else if(mcpTerminal)void mcpTerminal.then(result=>result.error?rejectExit(result.error):result.code===0&&result.signal===null?resolveExit():rejectExit(Error(`secure MCP child exited with status ${result.code} signal ${result.signal}`)),rejectExit);
       });
       });
     } finally {
       process.off("SIGINT", stop);
       process.off("SIGTERM", stop);
-      await relay?.stop();
-      await adminRelay?.stop();
-      for (const child of [ui, native, mcp]) if (child) terminateOwnedChildTree(child);
-      await stopping;
-      await finishLocalHub(run);
+      const cleanup:unknown[]=[];
+      for(const stopRelay of [()=>relay?.stop(),()=>adminRelay?.stop()])try{await stopRelay();}catch(error){cleanup.push(error);}
+      for (const child of [ui, native, mcp]) if (child) try{terminateOwnedChildTree(child);}catch(error){cleanup.push(error);}
+      nativeStop.abort(Error("local Hub native child retired"));
+      await nativeWork?.catch(()=>{});
+      try{await mcpWork;}catch(error){cleanup.push(error);}
+      try{await retireMcpBeforeHubV1(mcpTerminal,()=>finishLocalHub(run));}catch(error){cleanup.push(error);}
+      if(cleanup.length)throw new AggregateError(cleanup,"secure local Hub cleanup failed");
     }
     }));
   }

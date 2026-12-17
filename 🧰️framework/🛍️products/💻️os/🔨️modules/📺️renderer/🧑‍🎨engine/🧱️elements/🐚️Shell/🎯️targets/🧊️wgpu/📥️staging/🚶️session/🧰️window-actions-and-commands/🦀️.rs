@@ -188,7 +188,7 @@ impl<'ctx> SessionCtx<'ctx> {
             let staged = self.commands.staged_command_args.get(&key).cloned().unwrap_or_default();
             let staged_dsl = semio_framework_value::DslValue::from(Value::Object(staged.clone()));
             let effective_dsl = semio_framework::effective_action_args(&expanded.definition.args, &staged_dsl, None);
-            let missing = !semio_framework::unresolved_action_args(&expanded.definition.args, &effective_dsl).is_empty();
+            let missing = resolved_execute_args(&expanded.definition.args, &staged).is_none();
             let effective = Value::from(&effective_dsl).as_object().cloned().unwrap_or_default();
             let mut rows = Vec::new();
             for arg in &expanded.definition.args {

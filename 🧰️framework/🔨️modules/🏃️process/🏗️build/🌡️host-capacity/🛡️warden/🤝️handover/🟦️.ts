@@ -7,6 +7,7 @@ export function acceptWardenReadyV1(value:unknown,expected:Readonly<{pid:number;
 
 export type WardenOwnerV1=Readonly<{pid:number;start:string}>;
 export type WardenOfferPortV1=Readonly<{pid:number;live:()=>boolean;send:(message:unknown,done:(error:Error|null)=>void)=>void;disconnect:()=>void}>;
+export type WardenOfferV1=ReturnType<typeof createWardenOfferV1>;
 /** 🧷️ Keeps a receipt tied to its exact child and original lock until the bounded release is delivered. */
 export function createWardenOfferV1(port:WardenOfferPortV1,owner:WardenOwnerV1,code:string,deadline:number){
  let receipt:unknown,phase:"waiting"|"sending"|"sent"|"failed"="waiting";

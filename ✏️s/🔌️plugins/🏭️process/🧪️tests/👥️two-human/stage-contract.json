@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "maxReportBytes": 8388608,
+  "readBudgetMilliseconds": 30000,
+  "packages": "stdio,gis,space,process",
+  "journeys": [
+    "edit",
+    "cross-undo",
+    "concurrent",
+    "reconnect"
+  ],
+  "locales": [
+    "en",
+    "de"
+  ]
+}

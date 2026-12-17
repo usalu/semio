@@ -38,4 +38,4 @@ def space(case):
 
 
 corpus = json.load(open(sys.argv[1], encoding="utf8"))
-print(json.dumps({"orphans": [orphans(c, corpus["graceMilliseconds"]) for c in corpus["orphans"]], "cap": [cap(c) for c in corpus["cap"]], "space": [space(c) for c in corpus["space"]]}))
+print(json.dumps({"orphans": [orphans(c, corpus["graceMilliseconds"]) for c in corpus["orphans"]], "cap": [cap(c) for c in corpus["cap"]], "space": [space(c) for c in corpus["space"]], "spaceSamples": [min(r["logical"],r["physical"]) if r["logical"] is not None and r["physical"] is not None else None for r in corpus["spaceSamples"]], "filesystems": [r["target"] is not None and r["lane"] is not None and r["target"] == r["lane"] for r in corpus["filesystems"]]}))

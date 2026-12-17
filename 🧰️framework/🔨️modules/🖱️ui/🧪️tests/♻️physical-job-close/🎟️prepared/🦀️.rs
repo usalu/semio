@@ -73,7 +73,7 @@ fn prepared_original_atlas_owner_preserves_denials_and_reports_every_physical_re
             let (outcome, births, frees) = measured(|| close_caller.turn(grant, |cx| InteractiveJob::close_step(&mut job, cx)));
             assert!(matches!(outcome, Ok(Close::Pending { progress }) if progress == Default::default()) || matches!(&outcome, Err(failure) if failure.primary_value().is_some_and(|error| error.kind == semio_framework_value::ValueRefusalKind::DepthLimit)));
             assert_eq!((births, frees), (0, 0));
-            let PreparedRenderUpload::GlyphAtlasPages { pixels } = job.input.as_ref().unwrap().uploads.get(0).unwrap() else { panic!("original atlas owner changed") };
+            let PreparedRenderUpload::GlyphAtlasPages { pixels } = job.input().unwrap().uploads.get(0).unwrap() else { panic!("original atlas owner changed") };
             assert_eq!(pixels.page(0).unwrap().0.as_ptr(), original);
             assert_eq!(pixels.page(0).unwrap().0, &source[..atlas["pageBytes"].as_u64().unwrap() as usize]);
         }

@@ -554,10 +554,22 @@ pub mod derived_construction {
     use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
     use semio_plugin::ArtifactBuilder;
 
-    #[derive(Clone, Debug, Default)]
+    #[derive(Clone, Debug)]
     pub struct Generation3dBuilderConstruction {
-        snapshot: Generation3dSnapshot,
+        snapshot: Option<Generation3dSnapshot>,
         diagnostics: Vec<semio_framework_diagnostic::Diagnostic>,
+    }
+
+    impl Default for Generation3dBuilderConstruction {
+        fn default() -> Self {
+            Self { snapshot: Some(Generation3dSnapshot::default()), diagnostics: Vec::new() }
+        }
+    }
+
+    impl Drop for Generation3dBuilderConstruction {
+        fn drop(&mut self) {
+            if let Some(snapshot) = self.snapshot.take() { snapshot.retire_cold(); }
+        }
     }
 
     impl ArtifactBuilder for Generation3dBuilderConstruction {
@@ -565,10 +577,10 @@ pub mod derived_construction {
         type Mutation = Generation3dMutation;
         type Diff = Generation3dDiff;
         fn empty() -> Self {
-            Self { snapshot: Generation3dSnapshot::default(), diagnostics: Vec::new() }
+            Self::default()
         }
         fn from_snapshot(snapshot: Self::Snapshot) -> Self {
-            Self { snapshot, diagnostics: Vec::new() }
+            Self { snapshot: Some(snapshot), diagnostics: Vec::new() }
         }
         fn from_text(text: &str) -> Result<Self, semio_framework_diagnostic::TextError> {
             Ok(Self::from_snapshot(<Generation3dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text)?))
@@ -577,26 +589,31 @@ pub mod derived_construction {
             Ok(Self::from_snapshot(<Generation3dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes)?))
         }
         fn mutate(mut self, mutation: Self::Mutation) -> (Self, protocol::MutationOutcome<Self::Diff>) {
-            let outcome = <Self::Mutation as protocol::ColdMutation<Self::Snapshot>>::diff(&mutation, &self.snapshot);
-            match protocol::apply_diff_cold(outcome.diff(), &self.snapshot) {
-                Ok(snapshot) => self.snapshot = snapshot,
+            let base = self.snapshot.as_ref().expect("builder owns its snapshot");
+            let outcome = <Self::Mutation as protocol::ColdMutation<Self::Snapshot>>::diff(&mutation, base);
+            mutation.retire_cold();
+            match protocol::apply_diff_cold(outcome.diff(), base) {
+                Ok(snapshot) => self.snapshot.replace(snapshot).expect("builder owns its snapshot").retire_cold(),
                 Err(error) => self.diagnostics.push(semio_framework_diagnostic::Diagnostic::error("build.apply", semio_framework_diagnostic::TextSpan::at(1, 1), error.to_string())),
             }
             (self, outcome)
         }
         fn absorb(mut self, diff: Self::Diff) -> protocol::MutationApplyResult<Self> {
-            let snapshot = protocol::apply_diff_cold(&diff, &self.snapshot)?;
-            self.snapshot = snapshot;
+            let result = protocol::apply_diff_cold(&diff, self.snapshot.as_ref().expect("builder owns its snapshot"));
+            diff.retire_cold();
+            let snapshot = result?;
+            self.snapshot.replace(snapshot).expect("builder owns its snapshot").retire_cold();
             Ok(self)
         }
-        fn build(self) -> Result<Self::Snapshot, Vec<semio_framework_diagnostic::Diagnostic>> {
+        fn build(mut self) -> Result<Self::Snapshot, Vec<semio_framework_diagnostic::Diagnostic>> {
             if self.diagnostics.is_empty() {
-                Ok(self.snapshot)
+                Ok(self.snapshot.take().expect("builder owns its snapshot"))
             } else {
-                Err(self.diagnostics)
+                Err(std::mem::take(&mut self.diagnostics))
             }
         }
     }
+
 }
 pub use derived_construction::*;
 
@@ -626,14 +643,14 @@ pub mod derived_analysis {
             for source in sources {
                 match source {
                     AnalyzeSource::Text(text) => match <Generation3dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text) {
-                        Ok(snapshot) => parts.snapshot = Some(snapshot),
+                        Ok(snapshot) => { if let Some(previous) = parts.snapshot.replace(snapshot) { previous.retire_cold(); } },
                         Err(err) => {
                             confidence = semio_plugin::io::Confidence::Low;
                             diagnostics.push(semio_framework_diagnostic::Diagnostic::error("analyze.text", semio_framework_diagnostic::TextSpan::at(1, 1), err.to_string()));
                         }
                     },
                     AnalyzeSource::Binary(bytes) => match <Generation3dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes) {
-                        Ok(snapshot) => parts.snapshot = Some(snapshot),
+                        Ok(snapshot) => { if let Some(previous) = parts.snapshot.replace(snapshot) { previous.retire_cold(); } },
                         Err(err) => {
                             confidence = semio_plugin::io::Confidence::Low;
                             diagnostics.push(semio_framework_diagnostic::Diagnostic::error("analyze.binary", semio_framework_diagnostic::TextSpan::at(1, 1), err.to_string()));
@@ -657,3 +674,7 @@ semio_plugin::derive_artifact_facets!(
     analyzer: Generation3dAnalyzer,
     composer: Generation3dComposer,
 );
+
+#[path = "🎬️app-io/🦀️.rs"]
+mod app_io;
+pub use app_io::generation3d_io;

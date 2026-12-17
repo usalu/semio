@@ -1,0 +1,24 @@
+{
+  "initial": [
+    "left",
+    "right"
+  ],
+  "insertIndex": 1,
+  "created": "local",
+  "afterCreate": [
+    "left",
+    "local",
+    "right"
+  ],
+  "afterDelete": [
+    "left",
+    "right"
+  ],
+  "afterAppendSibling": [
+    "local",
+    "right"
+  ],
+  "afterUndoFirst": [
+    "right"
+  ]
+}

@@ -24,6 +24,32 @@ fn protocol() -> &'static Value { &CONTRACT["definitions"]["Protocol"]["const"] 
 
 fn maximum_bytes() -> usize { protocol()["maximumBytes"].as_u64().expect("named placement input bound") as usize }
 
+/// 📋️ Applies named placement's registration and platform checks to one scheduler roster.
+pub fn scheduler_registration(worker: &str, records: &Value) -> Result<(), &'static str> {
+    let rows = records.as_array().ok_or("invalid")?;
+    if rows.iter().any(|row| row["origin"].as_str().is_none_or(str::is_empty)
+        || row["concurrency"].as_f64().is_none() || row["running"].as_f64().is_none()) { return Err("invalid"); }
+    let properties = |row: &Value, key: &str| {
+        row["properties"].as_array().into_iter().flatten()
+            .filter(|property| property["name"] == protocol()["property"][key])
+            .filter_map(|property| property["value"].as_str())
+            .map(|value| if value.encode_utf16().count() <= protocol()["maximumPropertyLength"].as_u64().unwrap() as usize { value } else { "" })
+            .take(protocol()["maximumProperties"].as_u64().unwrap() as usize)
+            .map(str::to_owned).collect::<Vec<_>>()
+    };
+    let registrations: Vec<_> = rows.iter().filter(|row| row["origin"] == worker).take(2)
+        .map(|row| json!({"os":properties(row, "os"),"arch":properties(row, "arch")})).collect();
+    let request = json!({"version":protocol()["version"],"kind":"platform","observation":{"state":"observed","registrations":registrations}});
+    let result = receive(request.to_string().as_bytes()).ok_or("invalid")?;
+    match result["fault"].as_str() {
+        None => Ok(()),
+        Some("worker-registration-missing") => Err("missing"),
+        Some("worker-registration-ambiguous") => Err("ambiguous"),
+        Some("worker-platform-invalid") => Err("invalid-platform"),
+        _ => Err("invalid"),
+    }
+}
+
 fn platform(observation: &JsonValue) -> Result<String, &'static str> {
     match observation["state"].as_str() {
         Some("timeout") => return Err("worker-observation-timeout"),

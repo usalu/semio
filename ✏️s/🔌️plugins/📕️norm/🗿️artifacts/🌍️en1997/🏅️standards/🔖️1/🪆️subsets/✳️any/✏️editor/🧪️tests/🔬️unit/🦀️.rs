@@ -321,3 +321,146 @@ fn compiled_input_metadata_matches_all_native_schema_rows() {
 fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
     semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
 }
+
+#[test]
+fn registered_family_routes_owned_selection_to_its_committed_live_pool() {
+    use semio_s_plugin_norm_compliance::{NormEvaluationFamily, NormFamily, NormOwnedSelection};
+    use semio_s_plugin_norm_compliance::incremental_evaluation::{CancelToken, EvaluationSource, SelectionAdvance};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("family-selected.json")).unwrap();
+    assert!(<En1997PlayApp as semio_s_plugin_norm_app_surface::NormRetainedEditor>::TOOL_IDS.contains(&fixture["tool"].as_str().unwrap()));
+    let source = EvaluationSource { app_instance_id: fixture["instance"].as_u64().unwrap() as u32, generation: fixture["generation"].as_u64().unwrap(), canonical_revision: [fixture["revisionOctet"].as_u64().unwrap() as u8; 32] };
+    let request = semio_s_plugin_norm_compliance::LiveRequest::new("window:en1997-owned-family-test", CancelToken::never()).with_source(Some(source));
+    let document = En1997Snapshot::default();
+    <En1997Family as NormFamily>::live_responsive(&document, std::time::Duration::from_secs(1), &request);
+    let mut ids = Vec::with_capacity(4); ids.extend(fixture["selection"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_string()));
+    let allocation = ids.as_ptr(); let capacity = ids.capacity();
+    let invalid = EvaluationSource { canonical_revision: [fixture["invalidRevisionOctet"].as_u64().unwrap() as u8; 32], ..source };
+    let (error, recovered) = match <En1997Family as NormEvaluationFamily>::admit_owned_selection(request.owner(), invalid, Some(ids), &CancelToken::never(), &|| true) { Err(value) => value, Ok(_) => panic!("wrong source was admitted") };
+    assert_eq!(error, fixture["refusal"].as_str().unwrap()); let ids = recovered.unwrap(); assert_eq!((ids.as_ptr(), ids.capacity()), (allocation, capacity));
+    let mut run = match <En1997Family as NormEvaluationFamily>::admit_owned_selection(request.owner(), source, Some(ids), &CancelToken::never(), &|| true) { Ok(run) => run, Err(_) => panic!("committed source was refused") };
+    assert_eq!(NormOwnedSelection::step(&mut run, &|| true, &mut |_| {}), SelectionAdvance::Finished);
+    let (_, ids, _, _) = NormOwnedSelection::close(run).into_parts(); let ids = ids.unwrap();
+    assert_eq!((ids.as_ptr(), ids.capacity()), (allocation, capacity)); assert_eq!(fixture["result"], "finished");
+    <En1997Family as NormFamily>::retire_live(request.owner());
+}
+
+#[test]
+fn registered_family_reservation_does_not_keep_retired_or_evicted_sessions_alive() {
+    use semio_s_plugin_norm_compliance::{NormEvaluationFamily, NormFamily};
+    use semio_s_plugin_norm_compliance::incremental_evaluation::{CancelToken, EvaluationSource, ReservationPoll};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("family-selected.json")).unwrap();
+    let expected: serde_json::Value = serde_json::from_str(include_str!("family-reservation.json")).unwrap();
+    let source = EvaluationSource { app_instance_id: fixture["instance"].as_u64().unwrap() as u32, generation: fixture["generation"].as_u64().unwrap(), canonical_revision: [fixture["revisionOctet"].as_u64().unwrap() as u8; 32] };
+    let document = En1997Snapshot::default();
+    let paint = |window: &str| {
+        let request = semio_s_plugin_norm_compliance::LiveRequest::new(&format!("window:{window}"), CancelToken::never()).with_source(Some(source));
+        <En1997Family as NormFamily>::live_responsive(&document, std::time::Duration::from_secs(1), &request);
+    };
+    let window = "en1997-reservation-retire";
+    paint(window);
+    let mut reservation = match <En1997Family as NormEvaluationFamily>::reserve_window(window, source, Some(Vec::new()), &|| true) { Ok(value) => value, Err(_) => panic!("reservation refused") };
+    assert_eq!(<En1997Family as NormEvaluationFamily>::poll_window(window, &mut reservation, false), ReservationPoll::Ready);
+    assert_eq!(expected["initial"], "ready");
+    <En1997Family as NormFamily>::retire_live(&format!("window:{window}"));
+    paint(window);
+    assert_eq!(<En1997Family as NormEvaluationFamily>::poll_window(window, &mut reservation, false), ReservationPoll::Superseded);
+    assert_eq!(expected["retired"], "superseded");
+    assert!(reservation.close().unwrap().is_empty());
+    <En1997Family as NormFamily>::retire_live(&format!("window:{window}"));
+
+    let pool = semio_s_plugin_norm_compliance::incremental_evaluation::SessionPool::<En1997Family>::new();
+    let window = "en1997-reservation-evict";
+    let original = pool.session_of(&format!("window:{window}"), || document.clone());
+    original.report_for(&document, &CancelToken::never());
+    assert!(original.background_from_source(&document, source).unwrap().is_none());
+    drop(original);
+    let mut reservation = match pool.reserve_window(window, source, None, &|| true) { Ok(value) => value, Err(_) => panic!("reservation refused") };
+    for index in 0..semio_s_plugin_norm_compliance::incremental_evaluation::SessionPool::<En1997Family>::MAX_OWNERS {
+        pool.session_of(&format!("window:en1997-reservation-other-{index}"), || document.clone());
+    }
+    assert_eq!(pool.poll_window(window, &mut reservation, false), ReservationPoll::Superseded);
+    assert_eq!(expected["evicted"], "superseded");
+    assert!(reservation.close().is_none());
+}
+
+#[test]
+fn evaluation_request_donates_and_retires_the_original_selection() {
+    use semio_framework_action_bus::{admit_original_tool_construction_settled, ToolJobAdmissionDemand};
+    use semio_framework_job::{Generation, OperationId, OriginalConstructionAdmission, OriginalJobFixtureCaller};
+    use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress};
+    use semio_s_plugin_norm_app_surface::{EvaluateUnitsArguments, OriginalEvaluateRequest};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("evaluation-custody.json")).unwrap();
+    let stock = RetainedCloneGrant { maximum_items: 65536, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 20, maximum_depth: 4096 };
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(1997001), Generation(1), stock, || Some(0), u64::MAX, 1_000_000);
+    let mut admission = OriginalConstructionAdmission::default();
+    let mut output = None;
+    let bytes = 2 * std::mem::size_of::<OriginalEvaluateRequest>();
+    while output.is_none() {
+        caller.turn(stock, |cx| admit_original_tool_construction_settled(cx, &mut admission, &mut output, ToolJobAdmissionDemand { items: 1, copy_bytes: bytes, capacity_bytes: 0, release_bytes: 0, depth: 1 }, |scope| Ok((OriginalEvaluateRequest::new(scope.identity()), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })))).unwrap();
+    }
+    let mut custody = output.unwrap();
+    let ids = fixture["units"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+    let pointer = ids.as_ptr();
+    let mut command = En1997Command::EvaluateUnits(EvaluateUnitsArguments { units: Some(ids), reason: fixture["reason"].as_str().unwrap().to_owned() });
+    let denied = RetainedCloneGrant { maximum_copy_bytes: 0, ..stock };
+    assert!(!caller.turn(denied, |cx| custody.receive::<En1997PlayApp>(&mut command, cx)).unwrap());
+    let En1997Command::EvaluateUnits(arguments) = &command else { panic!("command") };
+    assert_eq!(arguments.units.as_ref().unwrap().as_ptr() == pointer, fixture["deniedPreservesOwner"].as_bool().unwrap());
+    let mut foreign = OriginalJobFixtureCaller::admit(OperationId(1997002), Generation(1), stock, || Some(0), u64::MAX, 1_000_000);
+    assert_eq!(foreign.turn(stock, |cx| custody.receive::<En1997PlayApp>(&mut command, cx)).is_err(), fixture["foreignRefused"].as_bool().unwrap());
+    assert!(caller.turn(stock, |cx| custody.receive::<En1997PlayApp>(&mut command, cx)).unwrap());
+    assert_eq!(custody.reason(), Some("manual"));
+    let mut loan = None;
+    assert!(caller.turn(stock, |cx| custody.take_selection(&mut loan, cx)).unwrap());
+    assert_eq!(loan.as_ref().unwrap().as_ref().unwrap().as_ptr(), pointer);
+    assert!(custody.close_demand(4096).is_err());
+    caller.cancel().cancel_now();
+    assert!(caller.turn(stock, |cx| custody.return_selection(&mut loan, cx)).unwrap());
+    assert_eq!(fixture["cancelReturnsOwner"], true);
+    for _ in 0..65536 { if custody.terminal_is_empty() { break; } caller.turn(stock, |cx| custody.close_step(cx)).unwrap(); }
+    assert!(custody.terminal_is_empty());
+    for _ in 0..65536 { if admission.terminal_is_empty() { break; } caller.turn(stock, |cx| admission.close_step(cx)).unwrap(); }
+    assert!(admission.terminal_is_empty());
+}
+
+#[test]
+fn evaluation_selection_returns_empty_original_after_cancellation() {
+    use semio_framework_action_bus::{admit_original_tool_construction_settled, ToolJobAdmissionDemand};
+    use semio_framework_job::{Generation, OperationId, OriginalConstructionAdmission, OriginalJobFixtureCaller};
+    use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress};
+    use semio_s_plugin_norm_app_surface::{EvaluateUnitsArguments, NormEvaluationSelection, NormSelectionStep};
+    use semio_s_plugin_norm_compliance::{NormFamily, incremental_evaluation::{CancelToken, EvaluationSource, LiveRequest}};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("evaluation-custody.json")).unwrap();
+    let stock = RetainedCloneGrant { maximum_items: 65536, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 20, maximum_depth: 4096 };
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(1997003), Generation(1), stock, || Some(0), u64::MAX, 1_000_000);
+    let mut admission = OriginalConstructionAdmission::default(); let mut output = None;
+    let bytes = 2 * std::mem::size_of::<NormEvaluationSelection>();
+    while output.is_none() {
+        caller.turn(stock, |cx| admit_original_tool_construction_settled(cx, &mut admission, &mut output, ToolJobAdmissionDemand { items: 1, copy_bytes: bytes, capacity_bytes: 0, release_bytes: 0, depth: 1 }, |scope| Ok((NormEvaluationSelection::new(scope.identity()), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })))).unwrap();
+    }
+    let mut selection = output.unwrap();
+    let mut command = En1997Command::EvaluateUnits(EvaluateUnitsArguments { units: Some(Vec::new()), reason: "manual".into() });
+    assert!(caller.turn(stock, |cx| selection.receive::<En1997PlayApp>(&mut command, cx)).unwrap());
+    let source = EvaluationSource { app_instance_id: 37, generation: 9, canonical_revision: [23; 32] };
+    let window = "en1997-empty-custody";
+    let request = LiveRequest::new("window:en1997-empty-custody", CancelToken::never()).with_source(Some(source));
+    <En1997Family as NormFamily>::live_responsive(&En1997Snapshot::default(), std::time::Duration::from_secs(1), &request);
+    let mut finished = false;
+    for _ in 0..65536 {
+        match caller.turn(stock, |cx| selection.advance::<En1997Family>(window, source, "unused", &|| true, cx)).unwrap() {
+            NormSelectionStep::Pending => {}, NormSelectionStep::Finished => { finished = true; break; }, _ => panic!("empty selection was not accepted"),
+        }
+    }
+    assert!(finished); assert_eq!(fixture["emptySelection"], "finished");
+    let mut producer = Some(String::from("original-paid-owner")); let pointer = producer.as_ref().unwrap().as_ptr();
+    let mut displaced: Option<Vec<semio_s_plugin_norm_compliance::CheckResult>> = None;
+    let mut foreign = OriginalJobFixtureCaller::admit(OperationId(1997004), Generation(1), stock, || Some(0), u64::MAX, 1_000_000);
+    let refused = foreign.turn(stock, |cx| selection.handoff::<En1997Family, String>(window, &mut producer, &mut displaced, &|| true, |_| panic!("foreign dispatch transferred producer"), cx));
+    assert!(refused.is_err()); assert_eq!(producer.as_ref().unwrap().as_ptr() == pointer, fixture["foreignHandoffPreserved"].as_bool().unwrap()); assert!(displaced.is_none());
+    caller.cancel().cancel_now();
+    for _ in 0..65536 { if selection.terminal_is_empty() { break; } caller.turn(stock, |cx| selection.close_step(cx)).unwrap(); }
+    assert!(selection.terminal_is_empty());
+    <En1997Family as NormFamily>::retire_live(request.owner());
+    for _ in 0..65536 { if admission.terminal_is_empty() { break; } caller.turn(stock, |cx| admission.close_step(cx)).unwrap(); }
+    assert!(admission.terminal_is_empty());
+}

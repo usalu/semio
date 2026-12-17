@@ -422,7 +422,11 @@ pub fn detail_lines(snapshot: Option<&Snapshot>, view: &FleetView, text: &Dashbo
             Liveness::Working => text.fleet_ready_running,
             Liveness::Idle => text.fleet_worker_idle,
         };
-        lines.push(Line::plain(text.fleet_worker_health.fill(&[("state", state.as_str()), ("attempts", &worker.attempts.to_string())]).as_str().to_string()));
+        let health = match snapshot.store {
+            StoreState::SavedRefreshing | StoreState::SavedUnavailable => text.fleet_worker_health_saved,
+            _ => text.fleet_worker_health,
+        };
+        lines.push(Line::plain(health.fill(&[("state", state.as_str()), ("attempts", &worker.attempts.to_string())]).as_str().to_string()));
         if let Some(refusal) = &worker.refusal {
             let reason = if language == "de" { &refusal.de } else { &refusal.en };
             diagnostic_lines(&mut lines,text.fleet_worker_refusal.fill(&[("code", &refusal.code), ("reason", reason)]).as_str(),width);

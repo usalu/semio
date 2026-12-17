@@ -164,7 +164,13 @@ impl Drop for PreparedAtlasPages {
 }
 
 impl PreparedRasterPages {
+    /// 🧾️ Borrows the exact attempt associated with these prepared bytes.
+    pub fn upload_attempt(&self) -> Option<&RasterUploadAttempt> {
+        self.upload_attempt.as_ref()
+    }
+
     pub(super) fn next_close_release_byte_demand(&self, key: &String) -> Result<usize, ValueError> {
+        if let Some(attempt) = self.upload_attempt.as_ref() { return Ok(attempt.release_byte_ceiling()); }
         if !self.slots.is_empty() || !self.backing.is_empty() { return Ok(0); }
         if !self.backing_released { return prepared_vec_bytes(&self.backing); }
         if !key.is_empty() { return Ok(0); }
@@ -176,6 +182,7 @@ impl PreparedRasterPages {
     pub(super) fn close_with_key_granted(&mut self, key: &mut String, grant: RetainedCloneGrant) -> Result<CloseStep,ValueError> {
         let demand = self.next_close_release_byte_demand(key);
         if let Some(step) = prepared_close_gate(grant, self.terminal_is_empty() && key.capacity() == 0, demand.clone()) { return step; }
+        if let Some(attempt) = self.upload_attempt.take() { return prepared_close_progress(attempt.retire()); }
         let phase = self.close_phase;
         let credit = self.credit.is_some();
         self.retire_with_key_step(key);
@@ -286,7 +293,7 @@ impl PreparedRasterPages {
     }
 
     pub(super) fn terminal_is_empty(&self) -> bool {
-        self.close_phase >= 10 && self.slots.is_empty() && self.slots.capacity() == 0 && self.backing.is_empty() && self.backing.capacity() == 0 && self.backing_released && self.key_released && self.credit.is_none()
+        self.close_phase >= 10 && self.slots.is_empty() && self.slots.capacity() == 0 && self.backing.is_empty() && self.backing.capacity() == 0 && self.backing_released && self.key_released && self.credit.is_none() && self.upload_attempt.is_none()
     }
 
     #[cfg(any(test, feature = "testkit"))]

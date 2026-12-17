@@ -19,10 +19,10 @@ export function admitObservationV1(value: unknown): UnitObservationV1 {
 }
 
 /** 🧷️ Whether a row is a complete row of the older shape: it satisfies `ObservationV1` as it was before the resident and charged peaks were recorded apart (`peakRssBytes` merged both and `peakChargedBytes` and `pressured` do not exist). Such a row measured another quantity, so the ledger reader drops it as a miss and compaction evicts it; any other row is judged by `ObservationV1`. */
+const currentObservationV1 = schema.definitions.ObservationV1;
+const oldObservationV1 = { ...currentObservationV1, required: currentObservationV1.required.filter((name) => name !== "peakChargedBytes" && name !== "pressured"), properties: Object.fromEntries(Object.entries(currentObservationV1.properties).filter(([name]) => name !== "peakChargedBytes" && name !== "pressured")) };
 export function olderObservationShapeV1(value: unknown): boolean {
-  if (typeof value !== "object" || value === null) return false;
-  const row = value as Record<string, unknown>, integer = (field: string): boolean => Number.isSafeInteger(row[field]) && (row[field] as number) >= 0;
-  return row.v === 1 && typeof row.key === "string" && row.pressured === undefined && row.peakChargedBytes === undefined && ["peakRssBytes", "outputBytes", "wallMs", "cpuMs", "remainingMs", "atMs"].every(integer) && (row.lines === undefined || integer("lines"));
+  return validateJsonSchemaSubset(oldObservationV1, value, schema).length === 0;
 }
 
 /** 🤝️ Whether a row may enter a forecast: a row recorded under memory pressure is untrusted and never raises a prediction. */

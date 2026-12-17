@@ -1,0 +1,20 @@
+[
+  {
+    "name": "native",
+    "background": true,
+    "binary": false,
+    "defer": true
+  },
+  {
+    "name": "repo-mcp",
+    "background": false,
+    "binary": true,
+    "defer": true
+  },
+  {
+    "name": "dependencies",
+    "background": false,
+    "binary": false,
+    "defer": false
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "unobserved",
+    "reserved": 9000,
+    "mandatory": 7680,
+    "observed": null,
+    "expectedMinimum": 7680
+  },
+  {
+    "id": "empty",
+    "reserved": 9000,
+    "mandatory": 7680,
+    "observed": 0,
+    "expectedMinimum": 7680
+  },
+  {
+    "id": "idle",
+    "reserved": 9000,
+    "mandatory": 7680,
+    "observed": 500,
+    "expectedMinimum": 7680
+  },
+  {
+    "id": "busy",
+    "reserved": 9000,
+    "mandatory": 7680,
+    "observed": 8000,
+    "expectedMinimum": 8000
+  }
+]

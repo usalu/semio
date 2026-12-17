@@ -88,18 +88,24 @@ export async function runRemoteOperationV1(input:Readonly<{root:string;memoRoot:
    if(!("platform" in resolution))throw refuseBuildV1("invalid","remote-execution.named-placement-platform-required");
    platform=resolution.platform;
   }
-  const refusedWhy=async(where:CheckoutExecutionPlatformV1|undefined,selected?:string):Promise<Readonly<{en:{why:string};de:{why:string}}>>=>{try{const why=await replica.refused?.(where,cancelled,selected);return{en:{why:why?.en??""},de:{why:why?.de??""}};}catch{return{en:{why:""},de:{why:""}};}};
- const host=checkoutExecutionHostV1(platform),ready=ports.candidates===undefined?(await replica.peers?.(platform,cancelled,target.kind==="worker"?target.name:undefined)??[]).map(origin=>({origin})):await ports.candidates(platform);
-  const readLoad=ports.load??(ports.candidates===undefined?async()=>{const {readRemoteExecutionFleetLoadV1}=await import("../../../🚢️status/🟦️.ts");return (await readRemoteExecutionFleetLoadV1({root:input.root,environment:input.environment,signal:cancelled,timeoutMilliseconds:1000}))?.table;}:undefined);
-  let workers:readonly string[];
-  if(target.kind==="worker"){
-   const worker=target.name,placement=await decide({kind:"placement",ready:ready.some(row=>row.origin===worker),claimed:input.claim?.has(worker)??false});
+  const wanted=target.kind==="any"?target.capability:resolved.row.spec.capability;
+  const refusedWhy=async(where:CheckoutExecutionPlatformV1|undefined,selected?:string):Promise<Readonly<{en:{why:string};de:{why:string}}>>=>{try{const why=await replica.refused?.(where,cancelled,selected,wanted);return{en:{why:why?.en??""},de:{why:why?.de??""}};}catch{return{en:{why:""},de:{why:""}};}};
+   const host=checkoutExecutionHostV1(platform);
+   let workers:readonly string[];
+   if(target.kind==="worker"){
+    const worker=target.name;
+    const ready=ports.candidates===undefined
+     ?worker!==replica.origin&&(await replica.namedSetup?.({origin:worker,capability:wanted,platform},cancelled))?.ready===true
+     :(await ports.candidates(platform)).some(row=>row.origin===worker);
+    const placement=await decide({kind:"placement",ready,claimed:input.claim?.has(worker)??false});
    if("fault" in placement)return fault(placement.fault,{worker},placement.fault==="worker-checkout-unavailable"?await refusedWhy(platform,worker):undefined);
    if(!("selected" in placement))throw refuseBuildV1("invalid","remote-execution.named-placement-decision-required");
    workers=[worker];
-  }else{
-   if(cancelled.aborted)return fault("cancelled",{operation:input.id});
-   if(ready.length===0)return fault("worker-checkout-unavailable",{worker:platform??process.platform+"-"+process.arch},await refusedWhy(platform));
+   }else{
+    const ready=ports.candidates===undefined?(await replica.peers?.(platform,cancelled,undefined,wanted)??[]).map(origin=>({origin})):await ports.candidates(platform);
+    const readLoad=ports.load??(ports.candidates===undefined?async()=>{const {readRemoteExecutionFleetLoadV1}=await import("../../../🚢️status/🟦️.ts");return (await readRemoteExecutionFleetLoadV1({root:input.root,environment:input.environment,signal:cancelled,timeoutMilliseconds:1000}))?.table;}:undefined);
+    if(cancelled.aborted)return fault("cancelled",{operation:input.id});
+    if(ready.length===0)return fault("worker-checkout-unavailable",{worker:platform??process.platform+"-"+process.arch},await refusedWhy(platform));
    const ranked=readLoad===undefined?ready:await rankRemoteWorkersByLoadV1(ready,readLoad);
    const native=reader===undefined?undefined:await nativeRemoteRankingV1(reader,target,ranked,input.claim,cancelled);
    if(cancelled.aborted)return fault("cancelled",{operation:input.id});

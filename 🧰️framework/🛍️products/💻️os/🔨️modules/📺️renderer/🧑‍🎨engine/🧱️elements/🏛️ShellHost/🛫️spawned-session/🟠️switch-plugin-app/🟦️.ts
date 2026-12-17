@@ -2,7 +2,6 @@
 import { DOCUMENT_SERVICE_TOPIC_V1 } from "@semio-tech/framework/inference/service";
 import { admitDocumentServiceWireDeclarationV1 } from "@semio-tech/framework/inference/service/io";
 import { transferDocumentSurfaceV1 } from "../../🔀️surface-switch/📄️document/🟦️.ts";
-import { ROLE_RESIDENCY_TOPIC_V1, admitRoleResidencyV1, planRoleSwitchV1 } from "../../🔀️surface-switch/🔁️role-residency/🟦️.ts";
 import { documentLoadCancelledV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { createAdmittedShellInstanceV1 } from "../../🗨️dialog-origin/🟦️.ts";
@@ -44,14 +43,6 @@ export function useSwitchPluginAppState({ pluginOpInFlightRef, admitProgramRetir
       const predecessor = sessionRef.current;
       const predecessorHandle = loadedPluginsRef.current.find(entry => entry.handle.pluginId === predecessor?.pluginId)?.handle;
       const documentSourceCurrent = (): boolean => documentSource !== undefined && sessionRef.current?.pluginId === documentSource.pluginId && sessionRef.current?.instanceId === documentSource.instanceId;
-      const inPlaceRolePlan = (target: AppDefinition): boolean => {
-        const entry = loadedPluginsRef.current.find((candidate) => candidate.handle.pluginId === pluginId);
-        if (entry === undefined || predecessor === null || entry.handle.switchAppRole === undefined) return false;
-        const apps = entry.manifest.apps.flatMap(app => app.dialect ? [{ id: app.id,role: app.role,dialect: app.dialect }] : []);
-        const declarations = (entry.manifest.topicContributions ?? []).filter(topic => topic.topic === ROLE_RESIDENCY_TOPIC_V1).map(topic => admitRoleResidencyV1(pluginId,apps,topic.payload));
-        const plan = planRoleSwitchV1(apps,declarations,{ inPlace: true },predecessor.app.id,target.id);
-        return plan.ok && plan.path === "in-place";
-      };
       try {
         if (prepared && (hostMode || !prepared.current() || predecessor === null || (predecessorHandle === prepared.handle && predecessor.instanceId === prepared.instanceId))) return null;
         if (documentSource === undefined && predecessor !== null && (prepared !== undefined || predecessor.pluginId !== pluginId || predecessor.app.id !== appId)) {
@@ -115,26 +106,6 @@ export function useSwitchPluginAppState({ pluginOpInFlightRef, admitProgramRetir
                     await handle.destroyApp(instanceId);
                   },
                 });
-              },
-              inPlace: (_retiring, app) => documentSource !== undefined && inPlaceRolePlan(app),
-              switchInPlace: async (retiring, app) => {
-                const handle = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === pluginId)?.handle;
-                const switchRole = handle?.switchAppRole;
-                if (!handle || !switchRole || documentSource === undefined || !documentSourceCurrent() || !app.dialect) throw new Error("surface-document.predecessor-stale");
-                const owners = [...openDocumentSessionsRef.current.values()].filter(entry => entry.plugin === handle && entry.session.instanceId === retiring.instanceId);
-                if (owners.length !== 1) throw new Error("surface-document.owner-unavailable");
-                const owner = owners[0]!;
-                const surfaceId = canonicalSurfaceId(app.dialect,app.role);
-                await switchRole(retiring.instanceId,app.id);
-                try {
-                  const nextSession: ActiveSession = { pluginId,instanceId: retiring.instanceId,app,viewState: viewState ?? defaultViewState(app),documentInitialized: true };
-                  const bindings = owner.persistenceBindings.map(binding => binding.kind === "hub" ? { ...binding,requestedSurfaceId: surfaceId } : binding);
-                  const receipt = await openDocumentRef.current(owner.openingReference,bindings,{ plugin: handle,session: nextSession,current: documentSourceCurrent,predecessorClientInstanceId: owner.clientInstanceId });
-                  if (receipt === null) throw new Error("surface-document.attachment-refused");
-                } catch (refused) {
-                  await switchRole(retiring.instanceId,retiring.app.id);
-                  throw refused;
-                }
               },
               retire: async retired => { try { if (globalThis.localStorage?.getItem("SEMIO_RUNTIME_DIAGNOSTICS") === "1" || globalThis.localStorage?.getItem("SEMIO_RUNTIME_DIAGNOSTICS_INSTANCE_RETIREMENT") === "1") { const name = "semio.session.predecessor.retiring"; if (performance.getEntriesByName(name, "mark").length >= 128) performance.clearMarks(name); performance.mark(name, { detail: { pluginId: retired.pluginId, instanceId: retired.instanceId } }); } } catch {} if (retirement === null) return retireSessionInstance(retired as ActiveSession); if (!await retirement.retire()) throw new Error("program-retirement.owner-stale"); },
               defaultViewState,

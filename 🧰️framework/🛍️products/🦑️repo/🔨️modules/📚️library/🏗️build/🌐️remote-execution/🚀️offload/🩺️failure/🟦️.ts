@@ -90,3 +90,28 @@ export function offloadIncompleteDetailV1(stderr:string):string{
  }
  return(stderr.split("\n")[0]??"").slice(0,240);
 }
+
+const RETRY_V1=FAILURE_V1.retry;
+
+/** 🩺️ Why an infrastructure failure happened: `worker-killed` (the compiler was killed from outside: warden or kernel, exit 137 or -9, 143 or -15), `worker-restart` (the worker or the scheduler lost the operation: it was restarted, replaced or fell silent), `not-runnable` (the shell of the worker could not run the compiler: exit 126 or 127) or `other` (a cause that is the unit's own or unknown). */
+export type OffloadInfrastructureCauseV1="worker-killed"|"worker-restart"|"not-runnable"|"other";
+
+/** 🩺️ What the requester does about it: `retry-elsewhere` (offer the unit to another worker), `mark-unhealthy` (the same, and remember the worker as unhealthy) or `local` (compile the unit here). */
+export type OffloadInfrastructureActionV1="retry-elsewhere"|"mark-unhealthy"|"local";
+
+/** 🩺️ Classifies an infrastructure failure by its cause, never by compiler text: the exit status of the remote compiler when it ran, else the scheduler's own words for a lost operation (`lostDetails`). */
+export function classifyOffloadInfrastructureV1(input:Readonly<{exitCode?:number;detail?:string}>):Readonly<{cause:OffloadInfrastructureCauseV1;action:OffloadInfrastructureActionV1}>{
+ if(input.exitCode!==undefined){
+  if(FAILURE_V1.notRunnable.includes(input.exitCode))return {cause:"not-runnable",action:"mark-unhealthy"};
+  if(RETRY_V1.killedExits.includes(input.exitCode))return {cause:"worker-killed",action:"retry-elsewhere"};
+  return {cause:"other",action:"local"};
+ }
+ const detail=input.detail??"";
+ return RETRY_V1.lostDetails.some(prefix=>detail===prefix||detail.startsWith(prefix+" "))?{cause:"worker-restart",action:"retry-elsewhere"}:{cause:"other",action:"local"};
+}
+
+/** 📌️ Whether a unit that failed on its pinned machine for this reason may be offered to any eligible worker instead of compiling here: the pinned machine's own state (no room, none compatible, the queue, infrastructure, an environmental failure) says nothing about the others; a refusal by policy, missing inputs, a path-dependent output or a missing credential would be the same everywhere. */
+export const offloadPinRelocatableV1=(reason:OffloadReasonV1):boolean=>RETRY_V1.relocatable.includes(reason);
+
+/** 🔁️ The numbers of the retry: how many rounds one unit gets in all (the first and the retries) and how long a worker stays unhealthy. */
+export const OFFLOAD_RETRY_V1=Object.freeze({maximumRounds:RETRY_V1.maximumRounds,unhealthyMilliseconds:RETRY_V1.unhealthyMilliseconds});

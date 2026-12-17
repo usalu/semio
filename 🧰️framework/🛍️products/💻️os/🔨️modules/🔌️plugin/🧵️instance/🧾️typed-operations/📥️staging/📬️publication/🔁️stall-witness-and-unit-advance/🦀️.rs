@@ -89,19 +89,28 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// to borrow the app, and the flag makes it exactly one pass per operation.
     async fn advance_typed_operation_publication_unit(&mut self,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         let retained=semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(self.mounted_policy.preparation,cx.retained_grant());if cx.fuel_exhausted(){return Ok(())}
-        if !cx.should_yield() && !self.tools.latest_wins_commands.is_empty() && (self.tools.latest_wins_turn || self.tools.tool_operations.is_empty()) {
+        let projection = self.ingest.projection_capture_worker(cx).and_then(|wanted| self.tools.tool_operations.entries_from(0).find(|(_, (_, mounted))| mounted.operation.operation == wanted && (mounted.stage == MountedTypedCommandFullOperationStage::Worker || self.ingest.projection_capture_closing(cx) && mounted.stage == MountedTypedCommandFullOperationStage::Retiring)).map(|(index, (id, _))| (index, *id)));
+        if projection.is_none() && !cx.should_yield() && !self.tools.latest_wins_commands.is_empty() && (self.tools.latest_wins_turn || self.tools.tool_operations.is_empty()) {
             self.tools.latest_wins_turn = false;
             record_typed_operation_unit(TypedOperationUnitKind::LatestWins);
             return self.advance_latest_wins_command_one(retained, cx).await.map_err(Into::into);
         }
         self.tools.latest_wins_turn = true;
-        let Some((index, operation_id)) = self.tools.next_advanceable_typed_operation() else {
+        let Some((index, operation_id)) = projection.or_else(|| self.tools.next_advanceable_typed_operation_for_source(cx)) else {
             record_typed_operation_unit(TypedOperationUnitKind::Idle);
             return Ok(());
         };
         self.tools.typed_publication_cursor = (index + 1) % ARTIFACT_LIVE_OUTPUT_SLOTS;
+        if let Some(mounted)=self.tools.tool_operations.get_mut(operation_id) {
+            if (mounted.page_publication.witness_abandon_requested || mounted.witness_ack_needs_admission()) && !mounted.source_identity.matches(cx) { return Ok(()); }
+            if mounted.page_publication.witness_abandon_requested { mounted.pump_witness_abandon(cx)?; return Ok(()); }
+            if mounted.witness_ack_needs_admission() { mounted.pump_witness_ack_request(cx)?; return Ok(()); }
+        }
         if self.tools.tool_operations.get(operation_id).is_some_and(|operation| operation.stage == MountedTypedCommandFullOperationStage::Worker) {
             record_typed_operation_unit(TypedOperationUnitKind::Worker);
+            if projection.is_some() && !cx.is_cancelled() && !self.ingest.projection_capture_closing(cx) && !self.tools.tool_operations.get(operation_id).is_some_and(|mounted| mounted.user_cancel_requested) {
+                return self.ingest.advance_projection_capture_worker(self.tools, &self.mounted_policy, &self.stores.store, identity, cx);
+            }
             return self.tools.drive_typed_operation_worker(&self.mounted_policy, operation_id, cx);
         }
         if self.tools.tool_operations.get(operation_id).is_some_and(|operation| operation.stage == MountedTypedCommandFullOperationStage::Retiring) {

@@ -17,6 +17,7 @@ import birthSchema from "./🧫️fixtures/close-birth-ledger.schema.json";
 import semanticStep from "./🧫️fixtures/semantic-step.json";
 import semanticStepSchema from "./🧫️fixtures/semantic-step.schema.json";
 
+
 test("single-step ceilings compose independently of original work fuel", () => {
  expect(new Ajv().compile(semanticStepSchema)(semanticStep)).toBe(true);
  using db = new Database(":memory:");

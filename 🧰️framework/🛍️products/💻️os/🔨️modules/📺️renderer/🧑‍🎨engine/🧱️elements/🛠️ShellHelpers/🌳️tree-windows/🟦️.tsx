@@ -21,10 +21,14 @@ import {
   type ViewTreeWindowRequest
 } from "@semio-tech/framework";
 // #endregion 🔌️Adapters
-import { TREE_WINDOW_BODY_NODE_BUDGET, type TreePanelConfig, UI_TERMINOLOGY_NATIVE } from "@semio-tech/ui-react";
+import { TREE_WINDOW_BODY_NODE_BUDGET, type TreePanelConfig, UI_TERMINOLOGY_NATIVE, useTranslation } from "@semio-tech/ui-react";
 import { WINDOW_RESOURCE } from "@semio-tech/ui-contract/window-resource";
+import { useCallback, useEffect, useSyncExternalStore } from "../../⚛️react-port/🟦️.ts";
+import { beginSelectionGuardV1, cancelSelectionGuardV1, observeInspectorRevisionV1, ownerSelectionBlockedV1, acknowledgeInspectorV1, subscribeSelectionGuardV1 } from "./🎯️selection-guard/🟦️.ts";
 import { ShellFaultBoundary } from "../../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
-import { builtNodeToSnapshot, UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
+import { builtNodeToSnapshot, rowActivationBinding, UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
+import type { UiInterpreterContext } from "../../🗣️Interpreter/🧷️interpreter-context/🟦️.ts";
+import type { LocalDocumentOwnerV1 } from "../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { InterpretedUiNode } from "../../🗣️Interpreter/🟦️.tsx";
 import { uiIntentToActionDescriptor } from "../../🗣️Interpreter/🎬️intent-descriptor/🟦️.ts";
 import { TreeWindowContext, type TreeWindowContextValue, type TreeWindowReportV1 } from "../../🗣️Interpreter/🪟️tree-windows/🟦️.ts";
@@ -45,7 +49,7 @@ import {
  * go to the shell's `onAction`. A tab without a store yet shows the pending body — never the local instance's stale one. */
 export type BrowserActorPanelHostV1 = Readonly<{
   stores: ReadonlyMap<string, UiDocumentStore>;
-  onIntent: (tabId: string, intent: UiIntent) => void;
+  onIntent: (tabId: string, intent: UiIntent) => void | Promise<void | import("../../🏛️ShellHost/🎯️input-ledger/🟦️.ts").InputOutcomeV1>;
   onAction: (action: ActionDescriptor) => void;
 }>;
 
@@ -464,7 +468,7 @@ function treeWindowOpenSignatureV1(openStates: Readonly<Record<string, boolean>>
  * body refreshing re-parsed and remounted EVERY open tab's tree (📓️audit-host-tree-pipeline.md §8).
  * With a windowed tree that is not merely wasteful: a remount throws away the `<Tree>` instance the
  * scroll observer is attached to, on every scroll of a sibling panel. */
-export type PanelTreeConfigCacheV1 = Map<string, { readonly source: BuiltNode | UiDocumentStore; readonly onAction: unknown; readonly bodyKey: string; readonly treeWindows: TreeWindowHostV1 | null; readonly openSignature: string; readonly config: TreePanelConfig }>;
+export type PanelTreeConfigCacheV1 = Map<string, { readonly source: BuiltNode | UiDocumentStore; readonly onAction: unknown; readonly bodyKey: string; readonly treeWindows: TreeWindowHostV1 | null; readonly openSignature: string; readonly owner?: LocalDocumentOwnerV1 | null; readonly hostAction?: unknown; readonly config: TreePanelConfig }>;
 
 function cachedTreePanelConfigV1(cache: PanelTreeConfigCacheV1 | undefined, tabId: string, node: BuiltNode, bodyKey: string, onAction: (action: ActionDescriptor) => void, treeWindows: TreeWindowHostV1 | null): TreePanelConfig {
   const openSignature = treeWindows ? treeWindowOpenSignatureV1(treeWindows.openStatesFor(bodyKey)) : "";
@@ -478,12 +482,12 @@ function cachedTreePanelConfigV1(cache: PanelTreeConfigCacheV1 | undefined, tabI
 /** 🗂️ A tree that hosts a retained body store itself — the shell's own panel body store or an actor's — so a reload or a
  * patch updates the mounted panel in place; the config is rebuilt only when the store, the intent `route` or the
  * tree-window inputs move. */
-function cachedStoreTreePanelConfigV1(cache: PanelTreeConfigCacheV1 | undefined, tabId: string, store: UiDocumentStore, bodyKey: string, treeWindows: TreeWindowHostV1 | null, route: unknown, build: () => TreePanelConfig): TreePanelConfig {
+function cachedStoreTreePanelConfigV1(cache: PanelTreeConfigCacheV1 | undefined, tabId: string, store: UiDocumentStore, bodyKey: string, treeWindows: TreeWindowHostV1 | null, route: unknown, owner: LocalDocumentOwnerV1 | null, hostAction: unknown, build: () => TreePanelConfig): TreePanelConfig {
   const openSignature = treeWindows ? treeWindowOpenSignatureV1(treeWindows.openStatesFor(bodyKey)) : "";
   const entry = cache?.get(tabId);
-  if (entry && entry.source === store && entry.onAction === route && entry.bodyKey === bodyKey && entry.treeWindows === treeWindows && entry.openSignature === openSignature) return entry.config;
+  if (entry && entry.source === store && entry.onAction === route && entry.owner === owner && entry.hostAction === hostAction && entry.bodyKey === bodyKey && entry.treeWindows === treeWindows && entry.openSignature === openSignature) return entry.config;
   const config = build();
-  cache?.set(tabId, { source: store, onAction: route, bodyKey, treeWindows, openSignature, config });
+  cache?.set(tabId, { source: store, onAction: route, owner, hostAction, bodyKey, treeWindows, openSignature, config });
   return config;
 }
 
@@ -496,19 +500,19 @@ export function panelActionRoutesThroughHostV1(action: ActionDescriptor): boolea
 
 /** 🗂️ A shell-rendered panel over its body store ({@link cachedStoreTreePanelConfigV1}); a tab whose body has no store yet
  * shows the pending body. */
-export function cachedBodyStoreTreePanelConfigV1(cache: PanelTreeConfigCacheV1 | undefined, tabId: string, store: UiDocumentStore | undefined, bodyKey: string, onAction: (action: ActionDescriptor) => void, treeWindows: TreeWindowHostV1 | null): TreePanelConfig {
+export function cachedBodyStoreTreePanelConfigV1(cache: PanelTreeConfigCacheV1 | undefined, tabId: string, store: UiDocumentStore | undefined, bodyKey: string, onAction: (action: ActionDescriptor) => void, treeWindows: TreeWindowHostV1 | null, owner: LocalDocumentOwnerV1 | null = null, onIntent?: UiInterpreterContext["onIntent"]): TreePanelConfig {
   if (store === undefined) return cachedTreePanelConfigV1(cache, tabId, pendingPanelUiNodeV1(), bodyKey, onAction, treeWindows);
-  return cachedStoreTreePanelConfigV1(cache, tabId, store, bodyKey, treeWindows, onAction, () => interpretedTreePanelConfigV1(store, tabId, onAction, (intent) => onAction(uiIntentToActionDescriptor(intent)), bodyKey, treeWindows));
+  return cachedStoreTreePanelConfigV1(cache, tabId, store, bodyKey, treeWindows, onIntent ?? onAction, owner, onAction, () => interpretedTreePanelConfigV1(store, tabId, onAction, onIntent ?? ((intent) => onAction(uiIntentToActionDescriptor(intent))), bodyKey, treeWindows, owner));
 }
 
 /** 🎭️ An actor-rendered panel over the actor's retained store ({@link cachedStoreTreePanelConfigV1}). */
-export function cachedActorTreePanelConfigV1(cache: PanelTreeConfigCacheV1 | undefined, tabId: string, actorPanels: BrowserActorPanelHostV1, bodyKey: string, treeWindows: TreeWindowHostV1 | null): TreePanelConfig {
+export function cachedActorTreePanelConfigV1(cache: PanelTreeConfigCacheV1 | undefined, tabId: string, actorPanels: BrowserActorPanelHostV1, bodyKey: string, treeWindows: TreeWindowHostV1 | null, owner: LocalDocumentOwnerV1 | null = null): TreePanelConfig {
   const store = actorPanels.stores.get(tabId);
   if (store === undefined) return cachedTreePanelConfigV1(cache, tabId, pendingPanelUiNodeV1(), bodyKey, actorPanels.onAction, treeWindows);
-  return cachedStoreTreePanelConfigV1(cache, tabId, store, bodyKey, treeWindows, actorPanels.onIntent, () => interpretedTreePanelConfigV1(store, tabId, actorPanels.onAction, (intent) => {
+  return cachedStoreTreePanelConfigV1(cache, tabId, store, bodyKey, treeWindows, actorPanels.onIntent, owner, actorPanels.onAction, () => interpretedTreePanelConfigV1(store, tabId, actorPanels.onAction, (intent) => {
     const action = uiIntentToActionDescriptor(intent);
     return panelActionRoutesThroughHostV1(action) ? actorPanels.onAction(action) : actorPanels.onIntent(tabId, intent);
-  }, bodyKey, treeWindows));
+  }, bodyKey, treeWindows, owner));
 }
 
 /** 🦴 The ONE pending body — `pendingPanelUiNode()` mints a fresh object per call, which would miss
@@ -532,9 +536,44 @@ export function uiNodeToTreePanelConfig(node: BuiltNode, onAction: (action: Acti
   return interpretedTreePanelConfigV1(store, node.key, onAction, (intent) => onAction(uiIntentToActionDescriptor(intent)), bodyKey, treeWindows);
 }
 
+function inspectorTarget(store:UiDocumentStore):string|null {
+  const ids=new Set<string>();
+  for(const node of store.getState().nodes.values()){
+    const binding=rowActivationBinding(node),args=binding?.args;
+    if(args&&typeof args==="object"&&!Array.isArray(args)&&"layerId" in args&&typeof args.layerId==="string")ids.add(args.layerId);
+  }
+  return ids.size===1?[...ids][0]!:null;
+}
+
+function PanelSelectionBoundary({store,tabId,owner,onAction,onIntent}:{store:UiDocumentStore;tabId:string;owner:LocalDocumentOwnerV1|null;onAction:UiInterpreterContext["onAction"];onIntent:UiInterpreterContext["onIntent"]}) {
+  const {i18n}=useTranslation();
+  const revision=useSyncExternalStore(store.subscribeRevision,store.getRevisionSnapshot,store.getRevisionSnapshot);
+  const isInspector=!!owner&&owner.identity.pluginId==="raster"&&tabId==="framework.panel.inspection";
+  const target=isInspector?inspectorTarget(store):null;
+  const subscribe=useCallback((listener:()=>void)=>owner?subscribeSelectionGuardV1(owner,listener):()=>{},[owner]);
+  const snapshot=useCallback(()=>!!owner&&isInspector&&ownerSelectionBlockedV1(owner,store.getRevisionSnapshot(),inspectorTarget(store)),[owner,isInspector,store]);
+  const blocked=useSyncExternalStore(subscribe,snapshot,snapshot);
+  useEffect(()=>{if(owner&&isInspector){observeInspectorRevisionV1(owner,revision,target);acknowledgeInspectorV1(owner,revision,target);}},[owner,isInspector,revision,target]);
+  const route=useCallback((intent:UiIntent,windowId?:string)=>{
+    if(owner&&isInspector&&ownerSelectionBlockedV1(owner,store.getRevisionSnapshot(),inspectorTarget(store)))return;
+    let generation:number|null=null;
+    if(owner?.active&&owner.identity.pluginId==="raster"&&tabId==="framework.panel.artifact"&&intent.action.name==="interactionSelect") {
+      const args=intent.args as {domainId?:unknown}|null,input=intent.input as {merge?:unknown;targets?:unknown}|null;
+      if(args?.domainId==="layers"&&input?.merge==="replace"&&typeof input.targets==="string")try {const targets=JSON.parse(input.targets);if(Array.isArray(targets)&&targets.length===1&&targets[0]?.granularity==="layer"&&typeof targets[0]?.id==="string")generation=beginSelectionGuardV1(owner,targets[0].id);}catch{}
+    }
+    let result:ReturnType<UiInterpreterContext["onIntent"]>;
+    try {result=onIntent(intent,windowId);} catch(error) {if(owner&&generation!==null)cancelSelectionGuardV1(owner,generation);throw error;}
+    if(owner&&generation!==null&&result instanceof Promise)void result.then(outcome=>{if(outcome&&typeof outcome==="object"&&"kind" in outcome&&(outcome.kind==="refused"||outcome.kind==="superseded"))cancelSelectionGuardV1(owner,generation!);},()=>cancelSelectionGuardV1(owner,generation!));
+    return result;
+  },[owner,isInspector,store,tabId,onIntent]);
+  const locale=i18n.resolvedLanguage?.split("-")[0];
+  const pendingText=locale==="de"?"Auswahl wird aktualisiert":locale==="en"?"Updating selection":null;
+  return <>{blocked&&pendingText&&<p role="status" aria-live="polite">{pendingText}</p>}<div aria-busy={blocked} inert={blocked}><InterpretedUiNode store={store} localDocumentOwner={owner} onAction={onAction} onIntent={route}/></div></>;
+}
+
 /** 🌲️ Hosts one retained panel store full-width in a tree leaf, with its tree-window context — shared by the
  * authored-body path ({@link uiNodeToTreePanelConfig}) and the actor-rendered path ({@link BrowserActorPanelHostV1}). */
-function interpretedTreePanelConfigV1(store: UiDocumentStore, boundaryKey: string, onAction: (action: ActionDescriptor) => void, onIntent: (intent: UiIntent) => void | Promise<void>, bodyKey: string, treeWindows?: TreeWindowHostV1 | null): TreePanelConfig {
+function interpretedTreePanelConfigV1(store: UiDocumentStore, boundaryKey: string, onAction: (action: ActionDescriptor) => void, onIntent: UiInterpreterContext["onIntent"], bodyKey: string, treeWindows?: TreeWindowHostV1 | null, owner: LocalDocumentOwnerV1 | null = null): TreePanelConfig {
   const treeWindowContext = treeWindows ? createTreeWindowContextV1(bodyKey, treeWindows) : null;
   return {
     sections: [],
@@ -542,7 +581,7 @@ function interpretedTreePanelConfigV1(store: UiDocumentStore, boundaryKey: strin
       <ShellFaultBoundary boundaryId={`panel-${boundaryKey}`} fallbackLabel={shellLabel("ui.common.renderError")}>
         <div className="min-h-0 min-w-0 w-full flex-1">
           <TreeWindowContext.Provider value={treeWindowContext}>
-            <InterpretedUiNode store={store} onAction={onAction} onIntent={onIntent} />
+            <PanelSelectionBoundary store={store} tabId={boundaryKey} owner={owner} onAction={onAction} onIntent={onIntent} />
           </TreeWindowContext.Provider>
         </div>
       </ShellFaultBoundary>

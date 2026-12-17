@@ -1,7 +1,7 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {createIssuedResourceControlV1,createScriptProcessEnvelope,scriptInvocationEnvironment,withScriptProcessEnvelope} from "@semio-tech/process/routing";
-import {CAD_ROOT_COMPLETION_MARKER_V1,requireCadRootCompletionCountV1,createCadRootCompletionCounterV1} from "../../🧾️completion/🟦️.ts";
+import {CAD_ROOT_COMPLETION_MARKER_V1,SIGNED_ORIGINAL_COMPLETION_MARKER_V1,requireCadRootCompletionCountV1,requireSignedOriginalCompletionCountV1,createCadRootCompletionCounterV1} from "../../🧾️completion/🟦️.ts";
 import {captureHubTestOutputV1} from "../🟦️.ts";
 import fixture from "./🔣️.json";
 
@@ -31,4 +31,17 @@ test("owned decoding preserves a split UTF-8 sequence before a split marker",asy
   const output=await captureHubTestOutputV1("node",["-e",source],process.cwd(),control,scriptInvocationEnvironment(invocation,process.env),{maximumBytes:fixture.outputBytes,maximumLines:fixture.outputLines});
   expect(output.stdout).toContain("é\n");expect(output.completionCount).toBe(1);
  });
+},10000);
+
+test("signed and CAD counters survive tail truncation independently",async()=>{
+ const db=new Database(":memory:");
+ try{await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:hub-signed-output",maximumElapsedMilliseconds:10000},{},Date.now()),async invocation=>{
+  const control=createIssuedResourceControlV1(invocation,"test:hub-signed-output",10000),environment=scriptInvocationEnvironment(invocation,process.env);
+  for(const count of [0,1,2]){
+   const cad=CAD_ROOT_COMPLETION_MARKER_V1,signed=SIGNED_ORIGINAL_COMPLETION_MARKER_V1;
+   const source=`const marker=${JSON.stringify(signed)};process.stdout.write(${JSON.stringify(cad+"\nprefix ")}+marker+${JSON.stringify("\n")}+marker+${JSON.stringify(" suffix\n")});for(let i=0;i<${count};i++)process.stdout.write(marker+${JSON.stringify("\r\n")});process.stdout.write(${JSON.stringify("long diagnostic\n")}.repeat(5000)+${JSON.stringify("last stdout\n")});process.stderr.write(${JSON.stringify("long error\n")}.repeat(5000)+${JSON.stringify("last stderr\n")});`;
+   const output=await captureHubTestOutputV1("node",["-e",source],process.cwd(),control,environment,{maximumBytes:fixture.outputBytes,maximumLines:fixture.outputLines});
+   const oracle=db.query("select count(*) as n from json_each(?) where value = ?").get(JSON.stringify(["prefix "+signed,signed+" suffix",...Array(count).fill(signed)]),signed) as {n:number};expect(output.completionCount).toBe(1);expect(output.signedCompletionCount).toBe(oracle.n);expect(output.stdout).toContain("last stdout");expect(output.stderr).toContain("last stderr");expect(Buffer.byteLength(output.stdout)+Buffer.byteLength(output.stderr)).toBeLessThanOrEqual(fixture.outputBytes);if(count===1)expect(()=>requireSignedOriginalCompletionCountV1(output.signedCompletionCount)).not.toThrow();else expect(()=>requireSignedOriginalCompletionCountV1(output.signedCompletionCount)).toThrow();
+  }
+ });}finally{db.close();}
 },10000);

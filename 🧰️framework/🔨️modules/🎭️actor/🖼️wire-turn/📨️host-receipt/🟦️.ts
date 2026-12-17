@@ -39,3 +39,19 @@ export function decodeHostCancel(bytes:Uint8Array):HostEffectToken|null{if(bytes
 export function encodeHostProgress(token:HostEffectToken,completed:bigint):Uint8Array{if(typeof completed!=="bigint"||completed<0n||completed>0xffffffffffffffffn)throw new RangeError("invalid host progress");const identity=encodeHostCancel(token);const bytes=new Uint8Array(progressMagic.length+33);bytes.set(progressMagic);bytes.set(identity.subarray(cancelMagic.length),progressMagic.length);new DataView(bytes.buffer).setBigUint64(progressMagic.length+25,completed,true);return bytes;}
 /** 📊️ Decode a complete exact-token host progress message. */
 export function decodeHostProgress(bytes:Uint8Array):{token:HostEffectToken;completed:bigint}|null{if(bytes.length!==progressMagic.length+33||!progressMagic.every((byte,index)=>bytes[index]===byte))return null;const cancel=new Uint8Array(cancelMagic.length+25);cancel.set(cancelMagic);cancel.set(bytes.subarray(progressMagic.length,progressMagic.length+25),cancelMagic.length);const token=decodeHostCancel(cancel);return token?{token,completed:new DataView(bytes.buffer,bytes.byteOffset).getBigUint64(progressMagic.length+25,true)}:null;}
+
+/** 🪪️ Names the complete original effect token without narrowing its integer identities. */
+export function hostEffectKey(token:HostEffectToken):string{encodeHostCancel(token);return `${token.receiver}/${token.operation}/${token.generation}/${token.sequence}/${token.attempt}`;}
+/** 🤝️ Matches the exact host outcome with the guest's acknowledgement. */
+export function hostReceiptMatchesV1(request:Uint8Array,response:Uint8Array):boolean{const a=decodeHostReceipt(request),b=decodeHostReceiptAck(response);return a!==null&&b!==null&&hostEffectKey(a)===hostEffectKey(b)&&a.outcome===b.outcome;}
+/** 📬️ Retains bounded effect custody through delivery and exact terminal settlement. */
+export class HostEffectLedger{
+ readonly #entries=new Map<string,{claimed:boolean;settled:boolean}>();
+ constructor(readonly capacity=4096){if(!Number.isSafeInteger(capacity)||capacity<1)throw Error("host-effect.capacity");}
+ adopt(key:string):void{if(this.#entries.has(key))return;if(this.#entries.size>=this.capacity)throw Error("host-effect.capacity");this.#entries.set(key,{claimed:false,settled:false});}
+ claim(key:string):boolean{this.adopt(key);const entry=this.#entries.get(key)!;if(entry.claimed||entry.settled)return false;entry.claimed=true;return true;}
+ has(key:string):boolean{return this.#entries.has(key);}
+ settled(key:string):boolean{return this.#entries.get(key)?.settled===true;}
+ settle(key:string):void{const entry=this.#entries.get(key);if(!entry)throw Error("host-effect.unowned");entry.settled=true;}
+ retire():void{this.#entries.clear();}
+}

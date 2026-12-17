@@ -15,22 +15,22 @@ pub mod connect_synapse {
 pub use connect_synapse::connect_synapse;
 #[path = "."]
 pub mod replace_synapse {
-    #[path = "../🔄️replace/🦀️.rs"]
+    #[path = "../🔄️replace-synapse/🦀️.rs"]
     mod component;
-    #[path = "../🔄️replace/🔺️diff/🦀️.rs"]
+    #[path = "../🔄️replace-synapse/🔺️diff/🦀️.rs"]
     pub mod diff;
-    #[path = "../🔄️replace/↩️inverse/🦀️.rs"]
+    #[path = "../🔄️replace-synapse/↩️inverse/🦀️.rs"]
     pub mod inverse;
     pub use component::*;
 }
 pub use replace_synapse::replace_synapse;
 #[path = "."]
 pub mod disconnect_synapse {
-    #[path = "../✂️disconnect/🦀️.rs"]
+    #[path = "../✂️disconnect-synapse/🦀️.rs"]
     mod component;
-    #[path = "../✂️disconnect/🔺️diff/🦀️.rs"]
+    #[path = "../✂️disconnect-synapse/🔺️diff/🦀️.rs"]
     pub mod diff;
-    #[path = "../✂️disconnect/↩️inverse/🦀️.rs"]
+    #[path = "../✂️disconnect-synapse/↩️inverse/🦀️.rs"]
     pub mod inverse;
     pub use component::*;
 }

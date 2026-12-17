@@ -47,3 +47,16 @@ async fn the_analysis_is_stepped_with_progress_and_a_cancel_keeps_what_it_finish
     }
     assert!(inference::report(Some(&instance)).reused >= report.computed, "the finished nodes were not computed again");
 }
+
+#[test]
+fn analysis_milestones_require_observed_work() {
+    use inference::{analysis_milestone, AnalysisPhase};
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🔣️milestones.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let flag = |name| row[name].as_bool().unwrap();
+        let (phase, advanced) = analysis_milestone(flag("entered"), flag("hadRun"), flag("hasRun"), flag("paid"), row["before"].as_u64().unwrap() as usize, row["after"].as_u64().unwrap() as usize, flag("done"));
+        let actual = match phase { AnalysisPhase::Session => "session", AnalysisPhase::RunAdmission => "admit", AnalysisPhase::Graph => "graph", AnalysisPhase::Finish => "finish" };
+        assert_eq!(actual, row["phase"].as_str().unwrap(), "{}", row["id"]);
+        assert_eq!(advanced, flag("advanced"), "{}", row["id"]);
+    }
+}

@@ -80,6 +80,11 @@
         "after": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
       }
     },
+    "RetainedSourceRequest": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "digest"],
+      "properties": {"version": {"const": 1}, "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+    },
     "NativeSourceRequest": {
       "type": "object", "additionalProperties": false,
       "required": ["version", "source", "platform", "arch"],
@@ -109,6 +114,7 @@
         "version": {"const": 1},
         "kind": {"const": "operation"},
         "nonce": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        "retainedSource": {"$ref": "#/definitions/RetainedSourceRequest"},
         "nativeSource": {"$ref": "#/definitions/NativeSourceRequest"},
         "operation": {
           "type": "object",
@@ -208,9 +214,9 @@
     "cancel": {"graceMilliseconds": 2000},
     "registry": {"directory": "f/remote-operations", "maximumAgeSeconds": 172800, "watchKind": "remote-operation"},
     "clean": {"namePattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "maximumNames": 32},
-    "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean"],
+    "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean", "process-matrix"],
     "faults": ["refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "behind", "base", "failed", "result-identity", "cancelled", "timeout", "too-large", "adoption", "upload-timeout", "fleet-store-full", "unavailable", "worker-observation-missing", "worker-observation-timeout", "worker-registration-missing", "worker-registration-ambiguous", "worker-platform-invalid", "worker-checkout-unavailable", "worker-claimed", "worker-unknown"],
-    "fallback": {"faults": ["worker-checkout-unavailable"], "variable": "SEMIO_FLEET_RUN_FALLBACK", "off": "off", "worker": "local"}
+    "fallback": {"faults": ["worker-checkout-unavailable"], "worker": "local"}
   },
   "messages": {
     "en": {
@@ -255,6 +261,7 @@
       "line.eta": ", about {eta} left",
       "line.done": "{operation} finished on {worker} in {seconds} s.",
       "line.fallback-local": "{operation}: no worker could take it ({reason}); running locally instead.",
+      "line.fallback-output-truncated": "Local output was truncated to at most {maximum} trailing characters per stream.",
       "line.test-receipt-unverified": "Could not verify the test result from {worker}.",
       "line.adopted": "Sealed graph generation {generation} ({owners} owners) adopted from {worker} by digest {digest}.",
       "line.cleaned": "Removed {count} folder(s) of {base}: {names}.",
@@ -307,6 +314,7 @@
       "line.eta": ", noch etwa {eta}",
       "line.done": "{operation} auf {worker} in {seconds} s beendet.",
       "line.fallback-local": "{operation}: kein Worker konnte sie annehmen ({reason}); läuft stattdessen lokal.",
+      "line.fallback-output-truncated": "Die lokale Ausgabe wurde auf höchstens {maximum} abschließende Zeichen je Stream gekürzt.",
       "line.test-receipt-unverified": "Das Testergebnis von {worker} konnte nicht verifiziert werden.",
       "line.adopted": "Versiegelte Graph-Generation {generation} ({owners} Owner) von {worker} über den Digest {digest} übernommen.",
       "line.cleaned": "{count} Ordner von {base} entfernt: {names}.",

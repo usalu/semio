@@ -68,8 +68,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
                     let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<bool>(), ..Default::default() };
                     if !cx.retirement_should_yield() && cx.retained_grant().maximum_depth > 0
                         && progress.fits(cx.retained_grant()) && cx.fuel_remaining() != 0 {
+                        let lease = mounted.cancellation_lease.as_ref().ok_or_else(|| ValueError::invariant("picker mounted cancellation lacks its original lease"))?;
                         cx.consume_retained(progress)?;
                         cx.consume_fuel(1);
+                        lease.cancel();
                         mounted.user_cancel_requested = true;
                     }
                 }

@@ -22,7 +22,14 @@ pub use workspace_paste::WorkspacePasteRequest;
 /// 📄️ `DocumentState`: the active session, per-window documents, spawned apps and document identities.
 ///
 /// Fields keep the names they had on the former `ShellState`; the composer owns one value of this struct as `docs`.
+#[derive(Clone, Copy)]
+pub struct DrawRosterDocumentScope { epoch:u64, generation:u64, revision:u64, instance:u32, component:[u8;32] }
+impl DrawRosterDocumentScope {
+    fn matches(self,epoch:u64,generation:u64,revision:u64,instance:u32,component:Option<[u8;32]>)->bool { self.epoch==epoch&&self.generation==generation&&self.revision==revision&&self.instance==instance&&Some(self.component)==component }
+}
+
 pub struct DocumentState {
+    pub draw_roster_documents: [Option<DrawRosterDocumentScope>; UI_DOCUMENT_LEASE_SLOTS],
     pub session: Option<ActiveSession>,
     pub workspace_clipboard: Option<semio_framework::kernel::ClipboardFragment>,
     #[cfg(not(target_arch = "wasm32"))]
@@ -49,6 +56,17 @@ pub struct DocumentState {
 }
 
 impl DocumentState {
+    /// 🪪️ Records host-proven provenance on the exact retained document allocation.
+    pub fn record_draw_roster_document(&mut self, document:&UiDocumentLease, surface:&str, instance:u32, component:Option<[u8;32]>) {
+        let Some((slot,epoch))=document.slot_epoch() else{return};
+        let scope=component.and_then(|component|{let header=document.header().ok()?;if instance==0||header.surface.0.as_str()!=surface{return None}Some(DrawRosterDocumentScope{epoch,generation:header.generation,revision:header.revision.0,instance,component})});
+        if let Some(target)=self.draw_roster_documents.get_mut(slot){*target=scope;}
+    }
+    /// 🔎️ Rechecks the original lease, revision, app instance and currently pinned component.
+    pub fn has_draw_roster_document(&self, document:&UiDocumentLease, instance:u32, component:Option<[u8;32]>)->bool {
+        let Some((slot,epoch))=document.slot_epoch() else{return false};let Some(scope)=self.draw_roster_documents.get(slot).copied().flatten() else{return false};let Ok(header)=document.header() else{return false};
+        scope.matches(epoch,header.generation,header.revision.0,instance,component)
+    }
     /// 📋️ Resolves the Paste fragment while preserving the original invocation and its placement.
     pub fn bind_workspace_paste(&self, invocation: &mut semio_framework::manifest::CommandInvocation) -> Result<(), &'static str> {
         use semio_framework_value::{DslValue, ToValue};
@@ -84,5 +102,18 @@ impl DocumentState {
             invocation.arguments.insert("fragment".into(), fragment);
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod roster_document_scope_tests {
+    use super::*;
+    #[test]
+    fn authority_is_bound_to_original_lease_revision_instance_and_component() {
+        let scope=DrawRosterDocumentScope{epoch:3,generation:4,revision:5,instance:6,component:[7;32]};
+        assert!(scope.matches(3,4,5,6,Some([7;32])));
+        assert!(!scope.matches(4,4,5,6,Some([7;32])));assert!(!scope.matches(3,5,5,6,Some([7;32])));
+        assert!(!scope.matches(3,4,6,6,Some([7;32])));assert!(!scope.matches(3,4,5,7,Some([7;32])));
+        assert!(!scope.matches(3,4,5,6,None));assert!(!scope.matches(3,4,5,6,Some([8;32])));
     }
 }

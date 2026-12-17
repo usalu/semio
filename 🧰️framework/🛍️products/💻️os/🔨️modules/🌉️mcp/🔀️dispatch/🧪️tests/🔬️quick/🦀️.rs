@@ -43,7 +43,7 @@ fn synthetic_capability(id: &str, scopes: &[&str], approval: ApprovalMode, destr
         output_schema: serde_json::json!({"type": "object"}),
         effects: CapabilityEffects { destructive, writes: vec![ResourceSelector::new("artifact:{self}")], ..Default::default() },
         policy: CapabilityPolicy { scopes: scopes.iter().map(|scope| kernel::CapabilityId(scope.to_string())).collect(), approval },
-        execution: CapabilityExecution::default(),
+        execution: CapabilityExecution { preview: semio_framework::manifest::PreviewMode::Diff, ..Default::default() },
         exposure: ToolExposure::CatalogOnly,
         presentation: CapabilityPresentation { icon_id: None, category: None, keys: None, in_palette: false, args: Vec::new() },
         examples: Vec::new(),
@@ -163,6 +163,47 @@ fn genuine_command_results_reach_preview_commit_and_replay_only_as_untrusted_con
 }
 
 //#region 🔖️PreviewVsCommit
+
+#[test]
+fn no_preview_defers_execution_until_authorized_guarded_invoke() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/deferred-action.json")).unwrap();
+    let id = fixture["capability"].as_str().unwrap();
+    let (adapter, channel, _, _) = harness(AutoApprovePolicy::Never);
+    let mut capability = synthetic_capability(id, &[], ApprovalMode::Never, false);
+    capability.execution.preview = semio_framework::manifest::PreviewMode::None;
+    let catalog = single_capability_catalog(capability);
+    let session = SessionHandle::new("deferred-action");
+    let principal = principal(&[]);
+    let mut context = semio_framework::ViewModel::new(Locale::En, Terminology::Native);
+    context.active_mode_id = Some(fixture["mode"].as_str().unwrap().into());
+    channel.force_empty_preview(0);
+    channel.force_result_output(0, Some(fixture["output"].clone()), None);
+    let prepare = || adapter.prepare_in_context(&catalog, &principal, &session, id, fixture["input"].clone(), 0, Some(context.clone()), 0).unwrap();
+    let stale = prepare();
+    assert_eq!(stale.preview["deferred"], true);
+    assert!(!channel.frame_log().iter().any(|(_, command)| matches!(command, AppCommand::PureCommand { .. })));
+    assert!(adapter.transaction_begin(&session, &[stale.prepared_handle.clone()], 1).is_err());
+    channel.bump_generation(0);
+    assert_eq!(adapter.invoke(&catalog, &principal, &session, InvokeRequest { prepared_handle: Some(stale.prepared_handle), ..Default::default() }, 0, 1).unwrap_err().code, GatewayErrorCode::RevisionConflict);
+    assert!(!channel.frame_log().iter().any(|(_, command)| matches!(command, AppCommand::PureCommand { .. })));
+    let prepared = prepare();
+    let report = adapter.invoke(&catalog, &principal, &session, InvokeRequest { prepared_handle: Some(prepared.prepared_handle.clone()), ..Default::default() }, 0, 1).unwrap();
+    assert_eq!(report.status, InvocationStatus::Succeeded);
+    assert_eq!(report.untrusted["content"], fixture["output"]);
+    assert!(!report.warnings.contains(&NO_CHANGE_WARNING.to_string()));
+    assert!(report.undo_token.is_none());
+    let commands = channel.frame_log();
+    let dispatched: Vec<_> = commands.iter().filter_map(|(_, command)| match command {
+        AppCommand::PureCommand { capability_id, input, view_state } => Some((capability_id, input, view_state)),
+        _ => None,
+    }).collect();
+    assert_eq!(dispatched.len(), 1);
+    assert_eq!(dispatched[0].0, id);
+    assert_eq!(dispatched[0].1, &fixture["input"]);
+    assert_eq!(dispatched[0].2.as_ref(), Some(&context));
+    assert!(!commands.iter().any(|(_, command)| matches!(command, AppCommand::TransactionPrepare { .. } | AppCommand::TransactionCommit { .. })));
+    assert!(adapter.invoke(&catalog, &principal, &session, InvokeRequest { prepared_handle: Some(prepared.prepared_handle), ..Default::default() }, 0, 2).is_err());
+}
 
 /// 🪞️ The exact PureCommand op payload (preview) and the exact TransactionPrepare op payload
 /// (commit) sent over the wire must be byte-identical — asserted on the recorded frame log, not
@@ -1135,5 +1176,96 @@ fn history_actions_keep_their_revision_and_never_enter_a_reversible_saga() {
         assert_eq!(report.revision_before, next.expected_revision);
         assert_ne!(report.revision_before, report.revision_after);
         assert!(report.undo_token.is_none());
+    }
+}
+
+#[test]
+fn cancelled_prepare_reaches_the_inflight_scoped_exchange() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/prepare-inflight-cancellation.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let stage = row["stage"].as_str().unwrap().to_owned();
+        let id = serde_json::json!(format!("prepare-inflight-{stage}"));
+        let (adapter, channel, _, _) = harness(AutoApprovePolicy::Never);
+        let catalog = single_capability_catalog(synthetic_capability("test.editor.cmd.inspect", &[], ApprovalMode::Never, false));
+        let admissions = semio_os_mcp_wire::notify::RequestAdmissions::default();
+        let admission = admissions.admit(&id).unwrap();
+        let cancellation = id.clone();
+        let owner = admissions.clone();
+        let cancelled = std::sync::atomic::AtomicBool::new(false);
+        channel.before_scoped_exchange(move |command| {
+            if matches!((stage.as_str(), command), ("history", AppCommand::ReadHistory) | ("preview", AppCommand::PureCommand { .. })) && !cancelled.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                assert!(owner.cancel(&cancellation));
+            }
+        });
+        {
+            let _scope = semio_os_mcp_wire::notify::enter_admitted_request_scope(admission);
+            let error = adapter.prepare(&catalog, &principal(&[]), &SessionHandle::new("inflight"), "test.editor.cmd.inspect", serde_json::json!({}), 0, 0).unwrap_err();
+            assert_eq!(error.code, GatewayErrorCode::Cancelled);
+            assert_eq!(channel.frame_log().len(), row["commands"].as_u64().unwrap() as usize);
+        }
+        assert!(adapter.prepare(&catalog, &principal(&[]), &SessionHandle::new("after"), "test.editor.cmd.inspect", serde_json::json!({}), 0, 0).is_ok());
+    }
+}
+
+#[test]
+fn cancelled_target_selection_does_not_consume_a_session_target() {
+    let row: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/target-cancellation.json")).unwrap();
+    let artifact = row["artifact"].as_str().unwrap();
+    let capability = row["capability"].as_str().unwrap();
+    let request_id = serde_json::json!("cancel-target-selection");
+    let admissions = semio_os_mcp_wire::notify::RequestAdmissions::default();
+    let admission = admissions.admit(&request_id).unwrap();
+    let owner = admissions.clone();
+    let cancellation = request_id.clone();
+    let once = std::sync::atomic::AtomicBool::new(false);
+    let (adapter, channel, _, _) = harness(AutoApprovePolicy::Never);
+    channel.register_artifact(artifact, row["plugin"].as_str().unwrap(), row["app"].as_str().unwrap());
+    channel.before_scoped_target(move || {
+        if !once.swap(true, std::sync::atomic::Ordering::Relaxed) { assert!(owner.cancel(&cancellation)); }
+    });
+    let catalog = single_capability_catalog(synthetic_capability(capability, &[], ApprovalMode::Never, false));
+    let target = semio_os_mcp_port::channel_port::ActionTarget { artifact_ref: Some(artifact.to_owned()), ..Default::default() };
+    {
+        let _scope = semio_os_mcp_wire::notify::enter_admitted_request_scope(admission);
+        let error = adapter.target_instance(&catalog, &principal(&[]), capability, &target).unwrap_err();
+        assert_eq!(error.code.wire_name(), row["cancelledCode"].as_str().unwrap());
+    }
+    let instance = adapter.target_instance(&catalog, &principal(&[]), capability, &target).unwrap();
+    assert_eq!(u64::from(instance), row["firstInstance"].as_u64().unwrap());
+}
+
+#[test]
+fn action_activation_progress_is_real_monotonic_and_request_scoped() {
+    use semio_os_mcp_port::channel_port::ActivationPhase;
+    use semio_os_mcp_wire::notify::{answer_active_call, enter_progress_scope, notification_slot, NotificationSink, ProgressBinding, RecordingSink};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/action-progress.json")).unwrap();
+    let sink = Arc::new(RecordingSink::new());
+    let slot = notification_slot();
+    slot.set(sink.clone() as Arc<dyn NotificationSink>).ok().unwrap();
+    let _progress = enter_progress_scope(Some(ProgressBinding::new(serde_json::json!("action-token"), slot)));
+    let target = crate::actions::action_activation_scope(0.0, 0.2);
+    let prepare = crate::actions::action_activation_scope(0.2, 0.8);
+    for step in fixture["steps"].as_array().unwrap() {
+        let phase = ActivationPhase::ALL.into_iter().find(|phase| phase.id() == step["phase"].as_str().unwrap()).unwrap();
+        let scope = if step["scope"] == "target" { &target } else { &prepare };
+        scope.advance(phase, step["fraction"].as_f64().unwrap()).unwrap();
+    }
+    let records = sink.taken();
+    let expected = fixture["expected"].as_array().unwrap();
+    assert_eq!(records.len(), expected.len());
+    for (record, expected) in records.iter().zip(expected) {
+        let params = record.params.as_ref().unwrap();
+        assert_eq!(params["progressToken"], "action-token");
+        assert_eq!(params["message"], expected["message"]);
+        assert!((params["progress"].as_f64().unwrap() - expected["progress"].as_f64().unwrap()).abs() < 1e-9);
+    }
+    answer_active_call();
+    prepare.advance(ActivationPhase::ReadingDocument, 1.0).unwrap();
+    assert!(sink.taken().is_empty());
+    {
+        let _without_token = enter_progress_scope(None);
+        let unobserved = crate::actions::action_activation_scope(0.0, 0.2);
+        unobserved.advance(ActivationPhase::OpeningGuest, 0.5).unwrap();
+        assert!(sink.taken().is_empty());
     }
 }

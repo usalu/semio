@@ -1,16 +1,187 @@
 {
   "codes": [
-    {"ran": {"ok": false, "message": "spawnSync /usr/sbin/diskutil ETIMEDOUT", "timedOut": true}, "code": "attach-timeout"},
-    {"ran": {"ok": false, "message": "Resource busy"}, "code": "attach-busy"},
-    {"ran": {"ok": false, "message": "hdiutil: attach failed - Resource busy"}, "code": "attach-busy"},
-    {"ran": {"ok": false, "message": "image is already attached"}, "code": "attach-busy"},
-    {"ran": {"ok": false, "message": "No such file"}, "code": "attach-refused"},
-    {"ran": {"ok": false, "message": ""}, "code": "attach-refused"}
+    {
+      "ran": {
+        "ok": false,
+        "message": "spawnSync /usr/sbin/diskutil ETIMEDOUT",
+        "timedOut": true
+      },
+      "code": "attach-timeout"
+    },
+    {
+      "ran": {
+        "ok": false,
+        "message": "Resource busy"
+      },
+      "code": "attach-busy"
+    },
+    {
+      "ran": {
+        "ok": false,
+        "message": "hdiutil: attach failed - Resource busy"
+      },
+      "code": "attach-busy"
+    },
+    {
+      "ran": {
+        "ok": false,
+        "message": "image is already attached"
+      },
+      "code": "attach-busy"
+    },
+    {
+      "ran": {
+        "ok": false,
+        "message": "No such file"
+      },
+      "code": "attach-refused"
+    },
+    {
+      "ran": {
+        "ok": false,
+        "message": ""
+      },
+      "code": "attach-refused"
+    }
   ],
   "runs": [
-    {"name": "busy twice then ok, dead owner forced", "script": [{"message": "Resource busy"}, {"message": "Resource busy"}, {"ok": true}], "stale": [{"device": "/dev/disk7", "pid": 111}, {"device": "/dev/disk8", "pid": 222}], "dead": [111]},
-    {"name": "timeout every time ends typed", "script": [{"timedOut": true, "message": "ETIMEDOUT"}, {"timedOut": true, "message": "ETIMEDOUT"}, {"timedOut": true, "message": "ETIMEDOUT"}, {"timedOut": true, "message": "ETIMEDOUT"}], "stale": [], "dead": []},
-    {"name": "refusal is not retried", "script": [{"message": "No such file"}], "stale": [{"device": "/dev/disk7", "pid": 111}], "dead": [111]},
-    {"name": "late attach after a timeout counts as attached", "script": [{"timedOut": true, "message": "ETIMEDOUT", "mountsAfter": true}], "stale": [], "dead": []}
+    {
+      "name": "busy twice then ok, dead owner forced",
+      "script": [
+        {
+          "message": "Resource busy"
+        },
+        {
+          "message": "Resource busy"
+        },
+        {
+          "ok": true
+        }
+      ],
+      "stale": [
+        {
+          "device": "/dev/disk7",
+          "pid": 111
+        },
+        {
+          "device": "/dev/disk8",
+          "pid": 222
+        }
+      ],
+      "dead": [
+        111
+      ]
+    },
+    {
+      "name": "timeout every time ends typed",
+      "script": [
+        {
+          "timedOut": true,
+          "message": "ETIMEDOUT"
+        },
+        {
+          "timedOut": true,
+          "message": "ETIMEDOUT"
+        },
+        {
+          "timedOut": true,
+          "message": "ETIMEDOUT"
+        },
+        {
+          "timedOut": true,
+          "message": "ETIMEDOUT"
+        }
+      ],
+      "stale": [],
+      "dead": []
+    },
+    {
+      "name": "refusal is not retried",
+      "script": [
+        {
+          "message": "No such file"
+        }
+      ],
+      "stale": [
+        {
+          "device": "/dev/disk7",
+          "pid": 111
+        }
+      ],
+      "dead": [
+        111
+      ]
+    },
+    {
+      "name": "late attach after a timeout counts as attached",
+      "script": [
+        {
+          "timedOut": true,
+          "message": "ETIMEDOUT",
+          "mountsAfter": true
+        }
+      ],
+      "stale": [],
+      "dead": []
+    }
+  ],
+  "ownership": [
+    {
+      "table": "/dev/x on /a/m (apfs, local, noowners)",
+      "mount": "/a/m",
+      "disabled": true
+    },
+    {
+      "table": "/dev/x on /a/more (apfs, noowners)\n/dev/y on /a/m (apfs, owners)",
+      "mount": "/a/m",
+      "disabled": false
+    },
+    {
+      "table": "/dev/x on /a/m (apfs, noowners-extra)",
+      "mount": "/a/m",
+      "disabled": false
+    }
+  ],
+  "quarantine": [
+    {
+      "mode": "safe",
+      "allowed": true
+    },
+    {
+      "mode": "unknown",
+      "allowed": false
+    },
+    {
+      "mode": "attached",
+      "allowed": false
+    },
+    {
+      "mode": "foreign",
+      "allowed": false
+    },
+    {
+      "mode": "wrong-mount",
+      "allowed": false
+    },
+    {
+      "mode": "unknown-inventory",
+      "allowed": false
+    },
+    {
+      "mode": "extra-event",
+      "allowed": false
+    },
+    {
+      "mode": "nonempty-marker",
+      "allowed": false
+    },
+    {
+      "mode": "symlink-marker",
+      "allowed": false
+    },
+    {
+      "mode": "unknown-mount",
+      "allowed": false
+    }
   ]
 }

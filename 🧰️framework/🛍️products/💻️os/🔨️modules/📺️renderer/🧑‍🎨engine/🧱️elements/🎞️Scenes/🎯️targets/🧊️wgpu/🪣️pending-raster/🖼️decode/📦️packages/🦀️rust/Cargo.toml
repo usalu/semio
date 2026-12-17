@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../../../../../../.."
+name = "semio-renderer-wgpu-raster-decode"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Funded pending raster decoding and FIFO ownership"
+
+[package.metadata.semio]
+role = "framework"
+id = "os-renderer-wgpu-raster-decode"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[features]
+testkit = ["semio-ui-prepared/testkit"]
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-ui-prepared = { path = "../../../../../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📦️packages/🦀️rust", features = ["browser-presenter"] }
+
+[dev-dependencies]
+serde_json = "1.0.140"

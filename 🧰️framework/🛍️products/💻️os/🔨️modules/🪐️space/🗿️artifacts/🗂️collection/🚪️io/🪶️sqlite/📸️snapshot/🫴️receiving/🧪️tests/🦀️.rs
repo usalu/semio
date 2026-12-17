@@ -1,4 +1,5 @@
 //! 🧪️ Collection semantic SQLite laws measure original boxed and partial receiving custody.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_os_kernel::sqlite_snapshot::receiving::{SqliteSnapshotDecodeReceiving,SqliteSnapshotEncodeReceiving};
 use pack::snapshot::ArtifactSqliteSnapshot as _;
 use super::*;

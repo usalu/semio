@@ -1,11 +1,14 @@
-/** 🛢️ Tank shell evidence event wire contract. */
-import { normWireInteger, normWireLiteral, normWireNullable, normWireNumber, normWireObject, normWireOptional, normWireRange, normWireRefuse, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
-import { type En1998TankShellAssessment, parseEn1998TankShellAssessment, type En1998TankShellSection, parseEn1998TankShellSection } from "../../../📸️snapshot/🟦️.ts";
+/** 🛢️ `record-tank-shell-basis` wire twin: the leaf payload `RecordTankShellBasis`, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
+ * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
+ * @see ./🔣️.json */
+import { normWireLiteral, normWireNumber, normWireObject, normWireRange, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
+
 export interface RecordTankShellBasis {
   mutation: "recordTankShellBasis";
   assessmentId: string;
   tankId: string;
-  scope: "unconfirmed" | "cylindrical-steel";
+  scope: string;
   heightM: number;
 }
-export const parseRecordTankShellBasis: NormWireReader<RecordTankShellBasis> = normWireObject<RecordTankShellBasis>({ mutation: normWireRequired(normWireLiteral("recordTankShellBasis")), assessmentId: normWireRequired(normWireString), tankId: normWireRequired(normWireString), scope: normWireRequired(normWireLiteral("unconfirmed", "cylindrical-steel")), heightM: normWireRequired(normWireNumber) });
+
+export const parseRecordTankShellBasis: NormWireReader<RecordTankShellBasis> = normWireObject<RecordTankShellBasis>({ mutation: normWireRequired(normWireLiteral("recordTankShellBasis")), assessmentId: normWireRequired(normWireString), tankId: normWireRequired(normWireString), scope: normWireRequired(normWireString), heightM: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

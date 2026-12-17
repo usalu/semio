@@ -34,7 +34,7 @@ pub fn receive_step(cx: &mut StepContext<'_>, step: Result<RetainedCloneStep, Va
 }
 
 /// 🔁️ Maps one paid close receipt onto the job close protocol; completion is the job's own terminal witness.
-pub(crate) fn close_result(step:Result<RetainedCloneStep,ValueError>)->Result<InteractiveJobCloseStep,ValueError>{
+pub fn close_result(step:Result<RetainedCloneStep,ValueError>)->Result<InteractiveJobCloseStep,ValueError>{
     step.map(|step|InteractiveJobCloseStep::Pending{progress:step.progress()})
 }
 

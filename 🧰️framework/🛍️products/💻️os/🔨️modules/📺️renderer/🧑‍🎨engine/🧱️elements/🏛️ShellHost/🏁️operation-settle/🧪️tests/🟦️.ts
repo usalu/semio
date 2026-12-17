@@ -30,3 +30,22 @@ test("limits and watchdog remain global across handles",async()=>{
   const evicted=ring.wait(owners[0]!,fixture.instanceId,row.operation);await vi.advanceTimersByTimeAsync(fixture.watchdogMs);expect(await evicted).toBeNull();
   expect(await ring.wait(owners[1]!,fixture.instanceId,row.operation)).toBe(row);
 });
+
+test("duplicate early completion is consumed only once",async()=>{
+  vi.useFakeTimers();const ring=createOperationSettleV1(),handle={} as never,row=completion();
+  ring.settle(handle,row as never);ring.settle(handle,row as never);
+  expect(await ring.wait(handle,fixture.instanceId,row.operation)).toBe(row);
+  const next=ring.wait(handle,fixture.instanceId,row.operation);
+  await vi.advanceTimersByTimeAsync(fixture.watchdogMs);
+  expect(await next).toBeNull();
+});
+
+test("aborting an exact waiter releases its slot for immediate reuse",async()=>{
+  const ring=createOperationSettleV1(),handle={} as never,row=completion(),abort=new AbortController();
+  const first=ring.wait(handle,fixture.instanceId,row.operation,abort.signal);
+  abort.abort();
+  const second=ring.wait(handle,fixture.instanceId,row.operation);
+  ring.settle(handle,row as never);
+  expect(await first).toBeNull();
+  expect(await second).toBe(row);
+});

@@ -28,7 +28,8 @@ impl InstalledDispatch {
         Self::for_executable(std::env::current_exe()?)
     }
 
-    fn for_executable(executable: PathBuf) -> io::Result<Option<Self>> {
+    /// 📍️ Selects the active immutable generation for the given stable native entry.
+    pub fn for_executable(executable: PathBuf) -> io::Result<Option<Self>> {
         let Some(root) = installed_root(&executable) else { return Ok(None) };
         let Some(frontend) = selected_frontend(&root)? else { return Ok(None) };
         Ok(Some(Self { executable, root, frontend }))

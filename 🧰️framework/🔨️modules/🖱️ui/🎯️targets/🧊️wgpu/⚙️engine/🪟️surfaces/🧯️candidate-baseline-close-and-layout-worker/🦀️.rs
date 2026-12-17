@@ -54,13 +54,10 @@ impl UiCandidateBaseline {
             return self.refuse(UiDocumentReconcileFault::MissingRecord);
         }
         if self.next_record < source.node_count() {
-            let record = match source.credited_record_at(self.next_record) {
-                Ok(record) => record,
-                Err(UiDocumentTreeFault::Credits) => return self.refuse(UiDocumentReconcileFault::DocumentCredits),
+            match candidate.try_copy_credited_record(source, self.next_record) {
+                Ok(()) => {},
+                Err(UiDocumentTreeFault::Credits | UiDocumentTreeFault::NodeCapacity) => return self.refuse(UiDocumentReconcileFault::DocumentCredits),
                 Err(_) => return self.refuse(UiDocumentReconcileFault::MissingRecord),
-            };
-            if candidate.try_upsert_record(record).is_err() {
-                return self.refuse(UiDocumentReconcileFault::DocumentCredits);
             }
             self.next_record += 1;
             return UiCandidateBaselineStep::Pending;

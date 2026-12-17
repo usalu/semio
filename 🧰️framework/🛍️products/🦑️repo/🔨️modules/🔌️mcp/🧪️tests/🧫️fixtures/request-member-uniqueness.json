@@ -1,0 +1,41 @@
+{
+  "error": {
+    "code": -32600,
+    "message": "duplicate request member"
+  },
+  "cases": [
+    {
+      "id": "duplicate-escaped-language",
+      "duplicate": true,
+      "request": "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"remote_cache_status\",\"arguments\":{\"language\":\"en\",\"lang\\u0075age\":\"de\"}}}"
+    },
+    {
+      "id": "duplicate-method",
+      "duplicate": true,
+      "request": "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"ping\",\"method\":\"tools/call\",\"params\":{\"name\":\"remote_cache_status\",\"arguments\":{\"language\":\"en\"}}}"
+    },
+    {
+      "id": "duplicate-identical-id",
+      "duplicate": true,
+      "request": "{\"jsonrpc\":\"2.0\",\"id\":13,\"id\":13,\"method\":\"ping\"}"
+    },
+    {
+      "id": "duplicate-inside-array",
+      "duplicate": true,
+      "request": "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"ping\",\"params\":{\"extra\":[{\"key\":null,\"key\":false}]}}"
+    },
+    {
+      "id": "independent-member-scopes",
+      "duplicate": false,
+      "replyId": 15,
+      "request": "{\"jsonrpc\":\"2.0\",\"id\":15,\"method\":\"ping\",\"params\":{\"left\":{\"language\":\"en\"},\"right\":{\"language\":\"de\"}}}"
+    },
+    {
+      "id": "explicit-valid-language",
+      "duplicate": false,
+      "replyId": 16,
+      "childLanguage": "de",
+      "request": "{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"tools/call\",\"params\":{\"name\":\"remote_cache_status\",\"arguments\":{\"language\":\"de\"}}}"
+    }
+  ]
+}

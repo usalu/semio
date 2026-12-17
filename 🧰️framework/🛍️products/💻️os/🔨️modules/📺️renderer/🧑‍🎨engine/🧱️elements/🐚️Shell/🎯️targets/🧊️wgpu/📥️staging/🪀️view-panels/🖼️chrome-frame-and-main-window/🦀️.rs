@@ -741,6 +741,11 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                     cursor.phase = 8;
                     return false;
                 };
+                let authored_roster=self.docs.window_document_session(&window_id,&self.plugins).and_then(|session|{
+                    let kind=self.dock.window_kind_of(session,&window_id)?;
+                    Some(kind.surface_kind==ui_contract::SurfaceKind::Canvas2d && self.plugins.permits_draw_authored_raster_roster(&session.plugin_id,session.instance_id,&session.app,&kind.id,&kind.body_key) && self.docs.has_draw_roster_document(&document,session.instance_id,self.plugins.trusted_draw_roster_digest(session.instance_id)))
+                }).unwrap_or(false);
+                cursor.document.set_authored_raster_roster(authored_roster);
                 let complete = {
                     let scroll_offsets = &mut self.input.scroll_offsets;
                     let collapsed_sections = &mut self.input.collapsed_sections;

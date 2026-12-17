@@ -1,0 +1,1 @@
+[{"id":"verified-live","claim":"verified","emits":true},{"id":"unverified-live","claim":"unverified","emits":false},{"id":"unknown","claim":"unknown","emits":false},{"id":"settled","claim":"settled","emits":false}]

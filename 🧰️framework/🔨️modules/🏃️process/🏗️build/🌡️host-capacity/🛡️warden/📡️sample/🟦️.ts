@@ -19,10 +19,10 @@ export function observedWardenCounterV1(input:CounterEvidenceV1):boolean{
 }
 
 /** 🧾️ Captures provenance from the exact raw platform query used by the canonical sample. */
-export async function readWardenHostSampleV1(policy:HostCapacityPolicyV1,probe:HostProbeV1,previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>,now:()=>number=Date.now,environment:Readonly<Record<string,string|undefined>>=process.env){
+export async function readWardenHostSampleV1(policy:HostCapacityPolicyV1,probe:HostProbeV1,previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>,now:()=>number=Date.now,environment:Readonly<Record<string,string|undefined>>=process.env,options:Readonly<{skipsAttachedImages?:boolean}>={}){
  let raw:CounterEvidenceV1={platform:probe.platform};
  const windows=probe.platform==="win32"?(probe.windows??systemWindowsMemoryPortV1()):undefined;
- const tracked:HostProbeV1={...probe,run:async(command,args,signal)=>{const text=await probe.run(command,args,signal);if(probe.platform==="darwin"&&command==="vm_stat")raw={platform:probe.platform,text};return text;},read:async path=>{const text=await probe.read(path);if(probe.platform==="linux"&&path==="/proc/meminfo")raw={platform:probe.platform,text};return text;},...windows===undefined?{}:{windows:{...windows,memory:()=>{const facts=windows.memory();raw=facts.known?{platform:probe.platform,known:true,available:facts.availableBytes,commit:facts.commitAvailableBytes,total:facts.totalBytes,limit:facts.commitLimitBytes}:{platform:probe.platform,known:false};return facts;}}}};
+ const tracked:HostProbeV1={...probe,...options.skipsAttachedImages?{attachedImages:async()=>null}:{},run:async(command,args,signal)=>{const text=await probe.run(command,args,signal);if(probe.platform==="darwin"&&command==="vm_stat")raw={platform:probe.platform,text};return text;},read:async path=>{const text=await probe.read(path);if(probe.platform==="linux"&&path==="/proc/meminfo")raw={platform:probe.platform,text};return text;},...windows===undefined?{}:{windows:{...windows,memory:()=>{const facts=windows.memory();raw=facts.known?{platform:probe.platform,known:true,available:facts.availableBytes,commit:facts.commitAvailableBytes,total:facts.totalBytes,limit:facts.commitLimitBytes}:{platform:probe.platform,known:false};return facts;}}}};
  const record=await readHostSampleV1(policy,tracked,previous,now,environment),host=record.host;
  return {record,evidence:{atMs:host.atMs,availableObserved:host.counters!=="partial"&&isHostCapacityV1("Host",host)&&observedWardenCounterV1(raw)}};
 }

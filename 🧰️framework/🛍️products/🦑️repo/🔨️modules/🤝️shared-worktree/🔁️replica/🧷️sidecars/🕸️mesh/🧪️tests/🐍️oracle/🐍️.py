@@ -7,6 +7,7 @@ FIXTURE=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🔣️.json"),
 POLICY=json.load(open(os.path.join(HERE,"..","..","🧬️schema","🔣️.json"),encoding="utf-8"))["definitions"]["Policy"]["const"]
 IDENTITY=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🪪️identity.json"),encoding="utf-8"))
 BINARIES=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🧰️binaries.json"),encoding="utf-8"))
+PAUSED=json.load(open(os.path.join(HERE,"..","🧫️fixtures","🛟️paused.json"),encoding="utf-8"))
 MANAGED=POLICY["managed"]
 DAY=86400000
 
@@ -105,6 +106,19 @@ def reason_summary(reasons):
     for r in reasons: counts[r]=counts.get(r,0)+1
     return ", ".join("%s %d"%(r,c) for r,c in counts.items()) or "none"
 
+def paused(case):
+    rule=POLICY["paused"];now=case["nowMs"]
+    calm=case["pressure"] in rule["resumeLevels"] and case["calmSinceMs"] is not None and now-case["calmSinceMs"]>=rule["calmSeconds"]*1000
+    out={"calm":calm,"resume":[],"held":[],"waiting":[],"exhausted":[]}
+    for row in case["stopped"]:
+        if row.get("heldByWarden"): out["held"].append(row["pid"]);continue
+        if row["stoppedForMs"]<rule["minimumStoppedSeconds"]*1000: continue
+        tried=case["attempts"].get("%d:%s"%(row["pid"],row["comm"]))
+        if tried is not None and tried["count"]>=rule["maximumAttempts"]: out["exhausted"].append(row["pid"])
+        elif not calm or (tried is not None and now<tried["atMs"]+min(rule["backoffMaximumMilliseconds"],rule["backoffBaseMilliseconds"]*(2**(tried["count"]-1)))): out["waiting"].append(row["pid"])
+        else: out["resume"].append(row["pid"])
+    return out
+
 failures=[];checks=[0]
 def same(got,want,label):
     checks[0]+=1
@@ -128,6 +142,7 @@ for case in BINARIES["repoCandidates"]: same(repo_candidates(case["platform"],ca
 for case in BINARIES["acl"]: same([case["file"],"/inheritance:r","/grant:r",case["user"]+":(F)","/grant:r","*S-1-5-18:(F)"],case["expected"],"acl "+case["file"])
 for case in IDENTITY["identityPaths"]: same(identity_path(case["worktree"],case["environment"]),case["expected"],"identity "+case["name"])
 for case in IDENTITY["reasonSummaries"]: same(reason_summary(case["reasons"]),case["expected"],"reason summary %r"%(case["reasons"],))
+for case in PAUSED["cases"]: same(paused(case),case["expected"],"paused "+case["name"])
 for line in failures: print(line)
 print("%d checks, %d mismatches"%(checks[0],len(failures)))
 sys.exit(1 if failures or checks[0]==0 else 0)

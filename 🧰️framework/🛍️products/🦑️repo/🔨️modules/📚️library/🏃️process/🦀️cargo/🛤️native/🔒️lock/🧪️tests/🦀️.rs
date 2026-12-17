@@ -105,7 +105,7 @@ fn summary(diagnostic: &Diagnostic) -> Value {
 fn a_scripted_ensure_makes_the_calls_reports_and_refusals_of_the_typescript_module() {
     for row in vectors()["ensure"].as_array().unwrap() {
         let script = Script::new(row["steps"].as_array().unwrap());
-        let request = Request { workspace_root: Path::new("/original"), manifest: Path::new("/original/Cargo.toml"), receipt_directory: None, offline: row["offline"].as_bool().unwrap(), force: row["force"].as_bool().unwrap(), immutable: row["immutable"].as_bool().unwrap() };
+        let request = Request { workspace_root: Path::new("/original"), manifest: Path::new("/original/Cargo.toml"), receipt_directory: None, offline: row["offline"].as_bool().unwrap(), force: row["force"].as_bool().unwrap(), refresh: !row["immutable"].as_bool().unwrap() };
         let result = ensure(&request, &script);
         let (english, german) = (&row["en"], &row["de"]);
         assert_eq!(serde_json::json!(script.calls.borrow().clone()), english["calls"], "{}", row["name"]);
@@ -134,7 +134,7 @@ fn the_bounded_diagnostics_equal_the_typescript_streams_on_the_authored_corpus()
         let (stderr, stdout) = (row["stderr"].as_str().unwrap().repeat(repeat), row["stdout"].as_str().unwrap().repeat(repeat));
         let status = row["status"].as_i64().map(|code| code as i32);
         let script = Script { on_run: Some(Box::new(move |args| Some(if args[0] == "locate-project" { Run { status: Some(0), stdout: "/original/Cargo.toml\n".into(), stderr: String::new() } } else { Run { status, stdout: stdout.clone(), stderr: stderr.clone() } }))), ..Script::new(&[]) };
-        let request = Request { workspace_root: Path::new("/original"), manifest: Path::new("/original/Cargo.toml"), receipt_directory: None, offline: false, force: true, immutable: false };
+        let request = Request { workspace_root: Path::new("/original"), manifest: Path::new("/original/Cargo.toml"), receipt_directory: None, offline: false, force: true, refresh: true };
         let Err(Failure::Refused(refused)) = ensure(&request, &script) else { panic!("refused") };
         assert_eq!(summary(&refused.diagnostic), expected["diagnostic"], "{}", row["name"]);
         assert_eq!(third_party_sha(&refused.en), expected["enSha"].as_str().unwrap());
@@ -156,7 +156,7 @@ fn the_receipt_is_written_like_the_typescript_one_vouches_until_a_manifest_chang
         "metadata" => Some(Run { status: Some(0), stdout: serde_json::json!({"packages": [{"manifest_path": manifest_a.to_string_lossy()}]}).to_string(), stderr: String::new() }),
         _ => Some(Run { status: Some(0), ..Run::default() }),
     } })), ..Script::new(&[]) };
-    let request = Request { workspace_root: &base, manifest: &manifest_a, receipt_directory: Some(&receipts), offline: true, force: false, immutable: false };
+    let request = Request { workspace_root: &base, manifest: &manifest_a, receipt_directory: Some(&receipts), offline: true, force: false, refresh: true };
     assert_eq!(ensure(&request, &script).unwrap().name(), row["first"].as_str().unwrap());
     let calls: Vec<Vec<String>> = script.calls.borrow().iter().map(|call| call.iter().map(|arg| arg.replace(&root, "<root>")).collect()).collect();
     assert_eq!(serde_json::json!(calls), row["calls"]);
@@ -220,7 +220,7 @@ fn the_real_cargo_corpus_of_the_typescript_tests_ends_as_expected_and_cargo_agre
         let (sink, never) = (|_: &str| {}, || false);
         let leases = root.join(".leases");
         let port = ProcessPort { program: &program, prefix: &[], cwd: &root, environment: &environment, lease_directory: &leases, cancelled: &never, sink: &sink };
-        let request = |force: bool| Request { workspace_root: &root, manifest: &manifest, receipt_directory: Some(&receipts), offline: !online, force, immutable: false };
+        let request = |force: bool| Request { workspace_root: &root, manifest: &manifest, receipt_directory: Some(&receipts), offline: !online, force, refresh: true };
         for step in case["steps"].as_array().unwrap() {
             let expect = &step["expect"];
             match step["do"].as_str().unwrap() {
@@ -252,4 +252,15 @@ fn the_real_cargo_corpus_of_the_typescript_tests_ends_as_expected_and_cargo_agre
         }
         let _ = std::fs::remove_dir_all(&root);
     }
+}
+
+#[test]
+fn a_stale_lock_is_refused_with_the_lock_command_and_no_unlocked_call_is_made() {
+    let stale = "error: the lock file /original/Cargo.lock needs to be updated but --locked was passed to prevent this";
+    let script = Script { on_run: Some(Box::new(move |args| Some(if args[0] == "locate-project" { Run { status: Some(0), stdout: "/original/Cargo.toml\n".into(), stderr: String::new() } } else { Run { status: Some(101), stdout: String::new(), stderr: stale.into() } }))), ..Script::new(&[]) };
+    let request = Request { workspace_root: Path::new("/original"), manifest: Path::new("/original/Cargo.toml"), receipt_directory: None, offline: false, force: true, refresh: false };
+    let Err(Failure::Refused(refused)) = ensure(&request, &script) else { panic!("refused") };
+    for text in [&refused.en, &refused.de] { assert!(text.contains("repo cargo --store=shared --configuration=prototype -- update --workspace --manifest-path /original/Cargo.toml"), "{text}"); }
+    assert!(refused.en.contains("never rewrites") && refused.de.contains("schreibt nie"));
+    assert!(script.calls.borrow().iter().filter(|call| call[0] != "locate-project").all(|call| call.iter().any(|word| word == "--locked")));
 }

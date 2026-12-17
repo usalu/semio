@@ -548,6 +548,8 @@ export type TreeWalkContextV1 = {
    * `PanelTreeBuilder::interaction_domain`, which is what makes a bare `granularity` row a pick target
    * that costs zero argument arena. */
   readonly pick?: { readonly record: UiNodeRecord; readonly binding: ActionBinding };
+  /** 🕹️ The ids the tree's own interaction domain selects right now, `undefined` while the shell has observed no selection: a pick row is painted from this authority alone, never from a mark the guest did not retire. */
+  readonly domainSelection?: ReadonlySet<string>;
   /** 🕹️ Filled while walking: DOM id → the interaction target that row stands for. */
   readonly pickTargets?: Map<string, { readonly key: string; readonly granularity: string }>;
   /** ♻️ The cache that hands an unchanged row or section back as the same object; absent for a one-shot conversion. */

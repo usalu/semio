@@ -13,6 +13,13 @@ use semio_plugin_ownership::bounded_ownership::{
 };
 use semio_plugin_decl_media::original_media::{FormatReceipt, RawMediaInput, RawMediaPicker};
 
+/// 🧾 Names the mounted operation and the Store revision its picker edit became durable at.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Commit {
+    pub operation: OperationId,
+    pub revision: u64,
+}
+
 /// 📌 Remembers the exact picker, actor, and freshly mounted operation until its ownership is returned.
 pub struct PickerPublication {
     pub source: OriginalSourceBinding,
@@ -20,13 +27,18 @@ pub struct PickerPublication {
     pub input: Option<Box<RawMediaInput>>,
     pub operation: Option<Operation>,
     pub mount_id: Option<OperationId>,
-    pub committed: Option<OperationId>,
+    pub committed: Option<Commit>,
     pub receipt: Option<FormatReceipt>,
     input_donated: bool,
     input_close: RetainedCloneClose,
 }
 
 impl PickerPublication {
+    /// ✅ Records the one committed operation and revision that settles this picker as published.
+    pub fn mark_committed(&mut self, operation: u64, revision: u64) {
+        self.committed = Some(Commit { operation: OperationId(operation), revision });
+    }
+
     /// 📥 Creates the stable action metadata and pre-funds the eventual Store result.
     pub fn admit(
         picker: &RawMediaPicker, actor: &SharedUtf8, cx: &mut StepContext<'_>,

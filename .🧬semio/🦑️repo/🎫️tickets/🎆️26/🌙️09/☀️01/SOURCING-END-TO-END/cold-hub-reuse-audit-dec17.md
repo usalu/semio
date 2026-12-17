@@ -1,0 +1,7 @@
+# Cold Hub reuse audit
+
+At the bounded sample, canonical `.cache/b/r` and its `m/u/e` semantic-entry index were absent; `.r/u` was absent too. The current unit-cache root is `storeRoot/u`, so previous same-image entry-presence counts cannot prove local replay after the image loss. Explicit `SEMIO_UNIT_CACHE_REMOTE=off` selects the local sealed wrapper and propagates the setting while keeping semantic cache enabled; a new owned store can populate entries. No surviving previous entry index and verified object closure were established here.
+
+The earlier c121 owner emitted 2,038 Cargo frames, including XLSX prerequisites, but no `os-hub` frame. An older ordinary owner did emit an `os-hub` artifact, but its handover evidence was tied to the former q369692 output and live owner custody. The normal publication resolver's release and prototype paths are under the now-absent Rust image. No separately retained executable with exact current source, producer and publication proofs was established. A linker or Cargo frame alone does not satisfy the owned Host's capture, publication receipt and digest checks.
+
+The supported next route is a genuinely admitted new Rust store and normal producer, with local-only wrapper enabled if the selected owner carries that setting, preserving its actual cache and Cargo outcome evidence. Do not count historical entries as hits or infer a completion estimate from prior frame counts. No build, network/fleet request, cache mutation or broad census was performed.

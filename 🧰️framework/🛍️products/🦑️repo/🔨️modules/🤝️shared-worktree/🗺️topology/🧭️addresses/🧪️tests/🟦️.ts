@@ -231,6 +231,11 @@ test("DNS-SD: the record is named by the origin and carries group, roles and por
  expect(()=>fleetServiceRecordV1({origin:"Ueli Mac",group:"g1",roles:{member:0}})).toThrow("origin");
  expect(fleetAdvertiseCommandV1(record,"darwin")).toEqual({command:"dns-sd",args:["-R","g1-server","_semio-fleet._tcp","local","6094",...record.txt]});
  expect(fleetAdvertiseCommandV1(record,"win32").command).toBe("dns-sd.exe");
+ const proxied=fleetServiceRecordV1({origin:"g1-m18",group:"g1",roles:{member:0},addresses:["fe80::1","169.254.1.2","127.0.0.1","192.168.178.88"]});
+ expect([proxied.host,proxied.address],"the host name derives from the origin, the address is the first routable IPv4 one").toEqual(["semio-g1-m18","192.168.178.88"]);
+ expect(fleetAdvertiseCommandV1(proxied,"darwin")).toEqual({command:"dns-sd",args:["-P","g1-m18","_semio-fleet._tcp","local","0","semio-g1-m18","192.168.178.88",...proxied.txt]});
+ expect(fleetAdvertiseCommandV1(proxied,"linux").command,"avahi keeps its own host record").toBe("avahi-publish");
+ expect(fleetServiceRecordV1({origin:"g1-m18",group:"g1",roles:{member:0}}).host,"without an address the plain registration stays").toBeUndefined();
  expect(fleetAdvertiseCommandV1(record,"linux")).toEqual({command:"avahi-publish",args:["-s","g1-server","_semio-fleet._tcp","6094",...record.txt]});
 });
 
@@ -267,22 +272,22 @@ test("DNS-SD: the advertiser follows the conflict gate, says so in the chosen la
  expect(missing[0]).toContain("avahi-publish");expect(missing[0]).toContain("gemeinsamen Speicher");
 });
 
-test("the conflict gate: unique host names advertise; a duplicate or a macOS conflict rename, an unusable name and an alive origin without a published set keep a machine silent and name the duplicates",()=>{
+test("the gate: every machine advertises under a host name derived from its origin; a duplicate operating system name, a macOS conflict rename, an unusable name or an unverified origin only report and never silence it",()=>{
  expect(fleetHostLabelV1("Uelis-Mac-mini.local")).toBe("uelis-mac-mini");
  expect(fleetHostLabelV1("Uelis Mac mini.fritz.box")).toBe("uelis-mac-mini");
  expect(fleetHostLabelV1("..")).toBeNull();
  const others=[{origin:"g1-m08",hostLabel:"uelis-mac-mini"},{origin:"g1-m10",hostLabel:"uelis-mac-mini"},{origin:"g1-m01",hostLabel:"semio-g1-m01"},{origin:"g1-m02",hostLabel:null}];
- expect(fleetAdvertiseGateV1({origin:"g1-m13",hostLabel:"uelis-mac-mini",others})).toEqual({enabled:false,duplicates:["g1-m08","g1-m10"],namedAs:null});
- expect(fleetAdvertiseGateV1({origin:"g1-m13",hostLabel:"uelis-mac-mini-2",others}),"the name macOS gave after a conflict").toEqual({enabled:false,duplicates:["g1-m08","g1-m10"],namedAs:null});
+ expect(fleetAdvertiseGateV1({origin:"g1-m13",hostLabel:"uelis-mac-mini",others})).toEqual({enabled:true,duplicates:["g1-m08","g1-m10"],namedAs:null});
+ expect(fleetAdvertiseGateV1({origin:"g1-m13",hostLabel:"uelis-mac-mini-2",others}),"the name macOS gave after a conflict").toEqual({enabled:true,duplicates:["g1-m08","g1-m10"],namedAs:null});
  expect(fleetAdvertiseGateV1({origin:"g1-m09",hostLabel:"semio-g1-m09",others})).toEqual({enabled:true,duplicates:[],namedAs:null});
- expect(fleetAdvertiseGateV1({origin:"g1-m09",hostLabel:null,others}).enabled).toBe(false);
- expect(fleetAdvertiseGateV1({origin:"g1-m09",hostLabel:"semio-g1-m09",others,unverified:["g1-m04"]}).enabled,"an alive origin whose name is not known yet").toBe(false);
+ expect(fleetAdvertiseGateV1({origin:"g1-m09",hostLabel:null,others}).enabled,"an unusable operating system name is no identity").toBe(true);
+ expect(fleetAdvertiseGateV1({origin:"g1-m09",hostLabel:"semio-g1-m09",others,unverified:["g1-m04"]}).enabled,"an alive origin whose name is not known yet is not waited for").toBe(true);
  expect(fleetAdvertiseGateV1({origin:"g1-m08",hostLabel:"uelis-mac-mini",others:[{origin:"g1-m08",hostLabel:"uelis-mac-mini"}]}).enabled,"a machine is no duplicate of itself").toBe(true);
- expect(fleetAdvertiseGateV1({origin:"g1-server",hostLabel:"semio-g1-m08",others}),"a copy-pasted name of another origin").toEqual({enabled:false,duplicates:[],namedAs:"g1-m08"});
+ expect(fleetAdvertiseGateV1({origin:"g1-server",hostLabel:"semio-g1-m08",others}),"a copy-pasted name of another origin").toEqual({enabled:true,duplicates:[],namedAs:"g1-m08"});
  expect(fleetAdvertiseGateV1({origin:"g1-m08",hostLabel:"semio-g1-m08",others:[]})).toEqual({enabled:true,duplicates:[],namedAs:null});
 });
 
-test("the watcher publishes the host label and the gate, warns in the chosen language about a duplicate",async()=>{
+test("the watcher publishes the host label and the gate and stays quiet about a duplicate operating system name",async()=>{
  const store=scratch(),lines:string[]=[],control=new AbortController();
  try{
   await publishFleetAddressSetV1({storeRoot:store,origin:"g1-m08",interfaces:home("10.1","2"),now:500,hostLabel:"uelis-mac-mini",advertise:{enabled:false,duplicates:["g1-m10"],namedAs:null}});
@@ -290,8 +295,8 @@ test("the watcher publishes the host label and the gate, warns in the chosen lan
   await watchFleetAddressSetV1({storeRoot:store,origin:"g1-m10",hostname:"Uelis-Mac-mini.local",interfaces:()=>home("10.1","3"),signal:control.signal,language:"de",report:line=>lines.push(line),now:()=>time,wait:async()=>{turns++;time+=1000;if(turns===2)control.abort();}});
   const own=await readFleetAddressSetV1(store,"g1-m10",time);
   expect(own?.set.hostLabel).toBe("uelis-mac-mini");
-  expect(own?.set.advertise).toEqual({enabled:false,duplicates:["g1-m08"],namedAs:null});
-  expect(lines.some(line=>line.includes("g1-m08")&&line.includes("semio-g1-m10"))).toBe(true);
+  expect(own?.set.advertise,"a duplicate operating system name is reported and never silences the machine").toEqual({enabled:true,duplicates:["g1-m08"],namedAs:null});
+  expect(lines.some(line=>line.includes("semio-g1-m10")&&line.includes("g1-m08")),"no silence warning").toBe(false);
  }finally{rmSync(store,{recursive:true,force:true});}
 });
 

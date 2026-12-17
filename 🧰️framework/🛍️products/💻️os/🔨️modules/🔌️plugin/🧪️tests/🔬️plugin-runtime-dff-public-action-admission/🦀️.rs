@@ -16,15 +16,20 @@ mod dff_public_action_admission_tests {
     }
 
     #[doc(hidden)]
-pub fn owner(controller_id: &str) -> semio_plugin_decl_app::tool_contract::ToolOwnerWitness {
-        let owner_type_name = match controller_id {
-            "s.draw.draw@1/*#editor" => "semio_plugin::app::EditorApp<semio_s_plugin_draw::editor::draw::DrawPlayApp>",
-            "s.flow.flow@1/*#editor" => "semio_plugin::app::EditorApp<semio_s_plugin_flow::editor::flow::FlowPlayApp>",
-            "s.forms.forms@1/*#editor" => "semio_plugin::app::EditorApp<semio_s_plugin_forms::editor::forms::FormsPlayApp>",
-            "s.remodel.remodel@1/*#editor" => "semio_plugin::app::EditorApp<semio_s_plugin_remodel::editor::remodel::RemodelPlayApp>",
-            _ => "unproved::Owner",
-        };
-        semio_plugin_decl_app::tool_contract::ToolOwnerWitness::test_with_name(owner_type_name)
+    pub fn owner(controller_id: &str) -> semio_plugin_decl_app::tool_contract::ToolOwnerWitness {
+        use semio_plugin_decl_app::tool_contract::ToolOwnerWitness;
+        struct Draw;
+        struct Flow;
+        struct Forms;
+        struct Remodel;
+        struct Unproved;
+        match controller_id {
+            "s.draw.draw@1/*#editor" => ToolOwnerWitness::of::<Draw>(),
+            "s.flow.flow@1/*#editor" => ToolOwnerWitness::of::<Flow>(),
+            "s.forms.forms@1/*#editor" => ToolOwnerWitness::of::<Forms>(),
+            "s.remodel.remodel@1/*#editor" => ToolOwnerWitness::of::<Remodel>(),
+            _ => ToolOwnerWitness::of::<Unproved>(),
+        }
     }
 
     /// 🧾️ The interactive wire caps are no longer a frozen framework table keyed by verb: since the

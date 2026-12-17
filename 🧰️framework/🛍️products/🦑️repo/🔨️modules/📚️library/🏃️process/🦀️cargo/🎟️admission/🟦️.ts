@@ -43,6 +43,11 @@ export async function runRepositoryCargoTests(packages:string[],cwd:string,invoc
 
 /** 🎚️ Renders the inline `--config profile.<mode>.*` selectors of one Cargo operation on the workspace that owns `manifest`, by the same policy the compiler ingress applies: the repository workspaces carry their authored package constraints, any other workspace is isolated. */
 export function cargoProfileSelectorsV1(workspace:string,manifest:string,mode:BuildMode,operation:CargoProfilePolicyRequestV1["operation"]):readonly string[]{
+ return cargoProfileConfigurationV1(workspace,manifest,{version:1,mode,target:rustupHostTripleV1(process.platform,process.arch),producer:"artifact",operation}).selectors;
+}
+
+/** 🎚️ Resolves the selected workspace's Cargo profile for the requested compiler target and composition. */
+export function cargoProfileConfigurationV1(workspace:string,manifest:string,request:CargoProfilePolicyRequestV1){
  const owner=cargoWorkspaceForManifest(workspace,relative(workspace,resolve(workspace,manifest))).manifest,document=runtimeParseTomlV1(readFileSync(join(workspace,owner),"utf8")) as {workspace?:{metadata?:{semio?:{repository?:unknown}}}};
- return renderCargoProfileConfigurationV1({version:1,mode,target:rustupHostTripleV1(process.platform,process.arch),producer:"artifact",operation},owner,document.workspace?.metadata?.semio?.repository===undefined?"isolated":"repository").selectors;
+ return renderCargoProfileConfigurationV1(request,owner,document.workspace?.metadata?.semio?.repository===undefined?"isolated":"repository");
 }

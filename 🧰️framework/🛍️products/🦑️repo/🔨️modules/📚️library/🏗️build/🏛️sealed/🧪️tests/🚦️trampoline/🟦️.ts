@@ -1,18 +1,19 @@
 /** 🚦️ Contract of the front door's trampoline with real processes: it starts the front door from the stored snapshot, so a live edit that does not parse (or a live edit at all) does not reach a started command; there is no live mode (it is refused like any unknown value); a store without a snapshot that cannot be promoted ends with exit 75; a sealed door that ends before it reported its start (a snapshot that no longer loads) says so in English and German, withdraws the pointer and ends with exit 75, and the next start promotes again; the exit code and the stop signals pass through. */
 import{afterAll,expect,test}from"bun:test";
 import{spawn}from"node:child_process";
-import{chmodSync,rmSync,statSync,writeFileSync}from"node:fs";
+import{chmodSync,readFileSync,rmSync,statSync,writeFileSync}from"node:fs";
 import{fileURLToPath}from"node:url";
 import{findBuildDoorRootV1}from"../../../🚪️door/🟦️.ts";
 import doorPolicy from"../../../🚪️door/🔣️.json";
-import{findSealedRootV1,implementationModeV1,type ImplementationModeV1,sealedLightCommandV1,readSealedBlockedV1,readSealedPointerV1,sealedEntryOfV1}from"../../🟦️.ts";
+import{findSealedRootV1,implementationModeV1,type ImplementationModeV1,sealedLightCommandV1,readSealedBlockedV1,readSealedPointerV1,sealedEntryOfV1,sealedHashV1,writeSealedFileV1}from"../../🟦️.ts";
 import{runCapturedBuildSourceV1,sealedDoorRoleV1}from"../../🚪️entry/🟦️.ts";
 import{resolveSealedImplementationV1}from"../../📤️promotion/🟦️.ts";
 import policyData from"../../🔣️.json";
 import kernelSchema from"../../../⌨️command/🧭️selection/🧬️schema/🔣️.json";
 import kernelFixture from"../../../⌨️command/🧭️selection/🔣️.json";
 import pinnedFixture from"../../../⌨️command/🧭️selection/🧪️tests/🔣️.json";
-import{repositoryCommandKernelV1,repositoryCommandMemoryCappedV1}from"../../../⌨️command/🧭️selection/🟦️.ts";
+import{repositoryCommandKernelKeyV1,repositoryCommandKernelV1,repositoryCommandMemoryCappedV1}from"../../../⌨️command/🧭️selection/🟦️.ts";
+import{acquirePartitionGroupV1,partitionGroupDigestV1,partitionGroupV1,releasePartitionPinV1}from"../../🔀️partition/📌️retention/🟦️.ts";
 import{Database}from"bun:sqlite";
 import memoryPolicy from"../../../🧠️memory/🧬️schema/🔣️.json";
 import hostPolicy from"../../../🏡️resident/🧬️schema/🔣️.json";
@@ -222,10 +223,10 @@ test("explicit promotion: a drifted tree that stayed quiet for the settle window
 test("background cache collection serves the verified snapshot without starting detached promotion",async()=>{
  const db=new Database(":memory:");try{for(const row of [{args:["cache","gc","--idle"],background:"1"},{args:["repo","cache","gc","--area=unit-cache"],background:"1"},{args:["cache","gc","--idle"],background:undefined},{args:["cache","status"],background:"1"}]){
   const root=await fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1),env={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit",FIXTURE_SETTLE:"1",SEMIO_CACHE_BACKGROUND:row.background};
-  expect(await run(root,row.args,env)).toMatchObject({code:0,out:`DOOR A ${row.args.join(",")}\n`});setFixtureTreeV1(root,"B");await new Promise(accept=>setTimeout(accept,50));
-  const expected=(db.query<{skip:number},[number,string,string]>("select ?1=1 and ?2='cache' and ?3='gc' as skip").get(Number(row.background==="1"),...((row.args[0]==="repo"?row.args.slice(1):row.args).slice(0,2) as [string,string]))!).skip===1;
+  expect((await run(root,["cache","status"],{...env,SEMIO_CACHE_BACKGROUND:undefined})).code).toBe(0);setFixtureTreeV1(root,"B");await new Promise(accept=>setTimeout(accept,50));
+  const expected=(db.query<{skip:number},[number,string,string]>("select ?1=1 and ?2='cache' and ?3='gc' as skip").get(Number(row.background==="1"||row.args.includes("--idle")),...((row.args[0]==="repo"?row.args.slice(1):row.args).slice(0,2) as [string,string]))!).skip===1;
   const result=await run(root,row.args,env);expect(result).toMatchObject({code:0,out:`DOOR A ${row.args.join(",")}\n`});expect(result.err.includes("background-promotion")).toBe(!expected);if(expected)expect(readSealedPointerV1(entry)).toBeDefined();
- }const env={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit",FIXTURE_SETTLE:"1",SEMIO_CACHE_BACKGROUND:"1"},missing=await fresh();setFixtureTreeV1(missing,"S");expect((await run(missing,["cache","gc"],env)).code).toBe(75);const current=await fresh();expect((await run(current,["cache","gc"],env)).code).toBe(0);setFixtureTreeV1(current,"S");expect((await run(current,["run","repo:install"],env)).code).toBe(75);
+ }const env={SEMIO_REPO_SEAL:"sealed",FIXTURE_PROMOTION:"explicit",FIXTURE_SETTLE:"1",SEMIO_CACHE_BACKGROUND:"1"},missing=await fresh();setFixtureTreeV1(missing,"S");expect((await run(missing,["cache","gc"],env)).code).toBe(75);const current=await fresh();expect((await run(current,["cache","status"],{...env,SEMIO_CACHE_BACKGROUND:undefined})).code).toBe(0);setFixtureTreeV1(current,"S");expect((await run(current,["run","repo:install"],env)).code).toBe(75);
  }finally{db.close();}
 },300_000);
 
@@ -284,19 +285,73 @@ test("a current command promotes with the wait demand and refuses (exit 75) when
 
 test("a command that runs other repo commands pins the door and every kernel of the table, a leaf command only its own kernel: the nested front door is admitted to the group of its parent, so test-file must cover run",async()=>{
  const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),exit=process.exitCode,total=Object.keys(kernelSchema.properties.kernels.const).length,db=new Database(":memory:");
+ const promotionCapacity:NonNullable<import("../../🚦️trampoline/🟦️.ts").TrampolineOptionsV1["promotionCapacity"]>=(environment,_write,signal,work)=>work(environment,signal??new AbortController().signal);
  try{
   for(const row of kernelFixture.nestingCases){
    const root=await fresh(),calls:string[]=[];
-   await startImplementationV1(root,["repo",...row.args],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,entry)=>{calls.push(entry);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
+   await startImplementationV1(root,["repo",...row.args],{SEMIO_REPO_SEAL:"sealed"},{promotionCapacity,promote:async(_root,entry)=>{calls.push(entry);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
    const model=db.query<{n:number},[number,number]>("SELECT CASE WHEN ?1 THEN ?2 + 1 ELSE 2 END AS n").get(Number(row.nests),total)!.n;
    expect(new Set(calls).size,row.args.join(" ")).toBe(model);
   }
   const nested=await fresh(),inner:string[]=[],outer:string[]=[];
-  await startImplementationV1(nested,["repo","test-file","x"],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,entry)=>{outer.push(entry);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
-  await startImplementationV1(nested,["repo","run","x:y"],{SEMIO_REPO_SEAL:"sealed"},{promote:async(_root,entry)=>{inner.push(entry);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
+  await startImplementationV1(nested,["repo","test-file","x"],{SEMIO_REPO_SEAL:"sealed"},{promotionCapacity,promote:async(_root,entry)=>{outer.push(entry);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
+  await startImplementationV1(nested,["repo","run","x:y"],{SEMIO_REPO_SEAL:"sealed"},{promotionCapacity,promote:async(_root,entry)=>{inner.push(entry);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
   expect(new Set(inner).size,"the nested kernel is one the parent pinned").toBeLessThanOrEqual(new Set(outer).size);
  }finally{process.exitCode=exit??0;db.close();}
 },120_000);
+
+test("a cold named fleet run launches once with only its pinned runtime and cannot widen the pin for automatic placement",async()=>{
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts");
+ const {join}=await import("node:path"),root=await fresh(),exit=process.exitCode;
+ const door=repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../🚪️entry/🟦️.ts",import.meta.url)));
+ const args=["--language=en","fleet","run","tools","verify","rust","--on=g1-m17"];
+ const runtime=repositoryCommandKernelKeyV1(repositoryCommandKernelV1(args,{}).entry);
+ const observed=join(root,"launch.jsonl"),calls:string[]=[];
+ const environment={SEMIO_REPO_SEAL:"sealed",SEMIO_FLEET_RUN_FALLBACK:"on",NAMED_FLEET_OBSERVATION:observed};
+ const options:import("../../🚦️trampoline/🟦️.ts").TrampolineOptionsV1={
+  policy:testPolicyV1,promotionCapacity:(env,_say,signal,work)=>work(env,signal??new AbortController().signal),
+  promote:async(_root,entry)=>{
+   calls.push(entry);
+   if(entry!==door&&entry!==runtime)throw Error("unexpected kernel promotion");
+   const code=entry===runtime?"export const fixture=true;":`
+    import {appendFileSync,writeSync} from "node:fs";
+    export async function runCapturedBuildSourceV1(args) {
+     writeSync(4,"ready\\n");
+     appendFileSync(process.env.NAMED_FLEET_OBSERVATION,JSON.stringify({
+      args:args.slice(1),fallback:process.env.SEMIO_FLEET_RUN_FALLBACK,
+      pinned:Boolean(process.env.SEMIO_SEALED_PARTITION_PIN)
+     })+"\\n");
+     process.exitCode=23;
+    }`;
+   const text=JSON.stringify({version:1,root,entry,files:[{path:entry,sha256:sealedHashV1(code),base64:Buffer.from(code).toString("base64"),imports:{}}]});
+   const store=sealedEntryOfV1(root,entry,testPolicyV1),digest=sealedHashV1(text),loader=sealedHashV1(fixtureLoaderV1),now=Date.now();
+   const pointer={version:1 as const,entry,digest,loader,promotedAtMs:now,bytes:Buffer.byteLength(text),files:1,previous:[]};
+   writeSealedFileV1(store.snapshot(digest),text);
+   writeSealedFileV1(store.loader(loader),fixtureLoaderV1);
+   writeSealedFileV1(store.receipt(digest),JSON.stringify({version:1,entry,digest,loader,createdAtMs:now,capturedAtMs:now,
+    changes:{previous:null,added:1,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:0,loadMilliseconds:0},
+    tree:{files:[],directories:[],listings:[],absent:[]}}));
+   writeSealedFileV1(store.pointer,JSON.stringify(pointer));
+   return{status:"promoted",pointer};
+  },
+ };
+ try{
+  await startImplementationV1(root,["repo",...args],environment,options);
+  expect(process.exitCode).toBe(23);expect(calls).toEqual([door,runtime]);
+  const launches=()=>readFileSync(observed,"utf8").trim().split("\n").map(line=>JSON.parse(line));
+  expect(launches()).toEqual([{args:["repo",...args],fallback:"off",pinned:true}]);
+  expect(environment.SEMIO_FLEET_RUN_FALLBACK).toBe("on");
+  const doorPointer=readSealedPointerV1(sealedEntryOfV1(root,door,testPolicyV1))!;
+  const runtimePointer=readSealedPointerV1(sealedEntryOfV1(root,runtime,testPolicyV1))!;
+  const group=partitionGroupV1(doorPointer,[runtimePointer]),admission=acquirePartitionGroupV1(root,door,[runtime],group,testPolicyV1);
+  try{
+   const inherited={...environment,SEMIO_SEALED_PARTITION_PIN:admission.token,SEMIO_SEALED_PARTITION_DIGEST:partitionGroupDigestV1(group),SEMIO_SEALED_DOOR_DIGEST:doorPointer.digest,SEMIO_SEALED_PARTITION_ROOT:root};
+   calls.length=0;
+   await startImplementationV1(root,["repo",...args.slice(0,-1),"--on=any"],inherited,options);
+   expect(process.exitCode).toBe(1);expect(calls).toEqual([]);expect(launches()).toHaveLength(1);
+  }finally{releasePartitionPinV1(root,admission.token,testPolicyV1);}
+ }finally{process.exitCode=exit??0;}
+},30_000);
 
 test("a current command never adopts the stale partition pin of the process that started it: it promotes first, an ordinary command still keeps the strict inherited admission",async()=>{
  const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode,demands:unknown[]=[],pinned={SEMIO_REPO_SEAL:"sealed",SEMIO_SEALED_PARTITION_PIN:"pin-of-a-stale-parent",SEMIO_SEALED_PARTITION_ROOT:root,SEMIO_SEALED_PARTITION_DIGEST:"a".repeat(64),SEMIO_SEALED_DOOR_DIGEST:"b".repeat(64)};
@@ -307,7 +362,7 @@ test("a current command never adopts the stale partition pin of the process that
   for(const environment of seen)for(const name of["SEMIO_SEALED_PARTITION_PIN","SEMIO_SEALED_PARTITION_ROOT","SEMIO_SEALED_PARTITION_DIGEST","SEMIO_SEALED_DOOR_DIGEST"])expect(environment[name],name).toBeUndefined();
   process.exitCode=0;demands.length=0;
   await startImplementationV1(root,["repo","run","os-hub-ts:two-client-e2e"],{...pinned},{promote:async(_root,_entry,_environment,_write,_stage,_generation,demand)=>{demands.push(demand?.current);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
-  expect(process.exitCode).toBe(1);expect(demands.every(value=>value===undefined)).toBe(true);
+  expect(process.exitCode).toBe(1);expect(demands).toEqual([]);
  }finally{process.exitCode=exit??0;}
 });
 

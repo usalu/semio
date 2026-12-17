@@ -1,0 +1,6 @@
+[
+  { "role": "current", "events": ["exit", "deadline"] },
+  { "role": "current", "events": ["deadline", "exit"] },
+  { "role": "retiring", "events": ["exit", "deadline"] },
+  { "role": "retiring", "events": ["deadline", "exit"] }
+]

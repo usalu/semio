@@ -45,6 +45,12 @@
       "blocked": false
     },
     {
+      "id": "published mounted image",
+      "layout": ["image.json", "fixed.dmg", "m/"],
+      "disk": "none",
+      "blocked": false
+    },
+    {
       "id": "publication in progress",
       "layout": [
         "image.json",

@@ -1,0 +1,27 @@
+# Process fleet acceptance route — 2026-12-17
+
+No existing fleet operation can prove the complete owned Process acceptance run. The remote catalogue offers test-file and other specifically allowed operations, but no Process conformance owner. The worker explicitly limits signed held-source evidence to exactly one JSON test-file. A catalogue-only registration or an arbitrary script execution would not establish Hub custody or eight verified journeys.
+
+The ticket-local run-process-two-peer.py executes four journeys in two locales while keeping a local Hub owner alive. Its owned mode binds capability directory, origin, run ID, profile and source digest to the retained readiness record, checks the trusted catalog pointer and bundle SHA-256, verifies the Process component and publication throughout, and checks each browser report. Its external mode excludes source-cut options and cannot establish the owned matching-source claim. The local admin capability is scoped to the retained owner directory; no inspected route provides a separately signed transferable admin credential that proves remote custody.
+
+## Implemented prerequisite
+
+The Process two-human test domain now contains conformance.schema.json, conformance.fixture.json, conformance.ts and conformance.test.ts. The bounded schema describes a terminal evidence record. The pure verifier checks exact keys, field bounds, nonce, worker and source against caller-provided expected bindings and requires exactly one of each four-journey-by-two-locale pair. It does not authenticate the evidence, verify actual reports or establish ownership; its caller must do all three. AJV independently checks the language-neutral fixture and negative schema cases. Pinned Bun ran two focused tests successfully; first test run failed as expected before implementation.
+
+## Required next seam
+
+Implement a first-party typed worker-local acceptance owner that retains the authenticated source and local Hub through all eight independently verified journeys, checks publication and owner liveness throughout, and joins all children and releases leases on success, failure, cancellation and timeout. The admin capability must stay local to that owner. Port the ticket verifier semantics into first-party domain-owned code and reuse the exact-matrix verifier.
+
+Register only the fixed command and explicitly bounded arguments in the Repo operation catalogue, with a dedicated capability and existing worker admission. Extend the remote-operation request and evidence schema and worker finish path with a distinct signed conformance evidence variant; validate bounded record, source, nonce, worker, publication and terminal bindings, and verify the worker signature on the requester. Do not reinterpret the existing single-test nativeSource evidence or accept caller-controlled commands, paths or URLs. A successful record must only be emitted after the owner has checked each actual journey report. Add tests for source/publication changes, missing or duplicated cases, wrong worker or nonce, forged evidence, owner death and cancellation cleanup.
+
+The worker currently checks replica readiness and revision, capability and memory headroom; it records and watches the child and stops its process group on timeout or cancellation. The new owner must keep its Hub and browser children under that containment and complete cleanup before evidence is accepted. These controls do not establish that a suitable worker, Hub release, browsers or physical disk are available. No live fleet submission, browser, build, tunnel or administrative mutation was made.
+
+Earlier related reports: fleet-reader-activation-and-remote-hub-20261217.md, fleet-reader-launcher-handoff-20261217.md, fleet-gate-placement-audit.md. Full Process acceptance remains unproven.
+
+## Local owner integration
+
+The domain-owned conformance.py now independently verifies the neutral contract and assembles it from an already checked retained session, trusted publication and eight verified case report SHA-256 values. The existing run-process-two-peer.py reads each report once, runs its journey verifier against those same bytes, and retains their hash. For a full owned run with retained source, it checks that the owner remains alive and the publication remains unchanged before assembling the record. status.json then includes localConformanceEvidence with authentication set to none-local and worker set to local; the random nonce is locally generated. This is a local unsigned record and does not establish a fleet signature or remotely authenticated worker identity.
+
+Partial journey or locale runs, external-Hub runs and owned runs without an authenticated retained source do not emit this evidence. A failed journey does not emit it. Existing receipt and partial-run behavior remains available. The reusable assembler checks retained source and profile against the publication pointer and checks pointer generation and bundle hash before verifying the matrix. It depends on the caller to validate the actual retained session, publication, reports and lifecycle.
+
+Validation: independent Python fixture and assembler tests passed (2 tests), the existing ticket Python owner suite including full, partial and failed owner paths passed (9 tests), and the previous Bun/Ajv contract tests passed (2 tests). These are focused mocked and fixture tests; no real browser run or remote operation occurred.

@@ -774,24 +774,47 @@ pub struct FrameBuffer {
 }
 
 impl FrameBuffer {
+    const COMPACT_BYTES: usize = 256 * 1024;
+
     pub fn extend(&mut self, bytes: &[u8]) {
+        self.release_drained_capacity();
         if self.start > 0 && self.start == self.bytes.len() { self.bytes.clear(); self.start = 0; }
-        if self.start > 256 * 1024 { self.bytes.drain(..self.start); self.start = 0; }
+        if self.start > Self::COMPACT_BYTES { self.bytes.drain(..self.start); self.start = 0; }
         self.bytes.extend_from_slice(bytes);
+    }
+
+    fn release_drained_capacity(&mut self) {
+        if self.start > 0 && self.bytes.capacity() > Self::COMPACT_BYTES && self.pending() <= Self::COMPACT_BYTES {
+            self.bytes = self.bytes[self.start..].to_vec();
+            self.start = 0;
+        }
     }
 
     /// 📏 How many received bytes still wait for the rest of their frame or for their turn.
     pub fn pending(&self) -> usize { self.bytes.len() - self.start }
 
-    pub fn next_frame(&mut self) -> std::io::Result<Option<(u8, &[u8])>> {
+    /// 📥️ The remaining budget, admitting a larger unread window only for the checked head frame.
+    pub fn read_capacity(&self, ordinary: usize) -> usize {
+        let limit = ordinary.max(self.frame_length().ok().flatten().unwrap_or_default());
+        limit.saturating_sub(self.pending())
+    }
+
+    fn frame_length(&self) -> std::io::Result<Option<usize>> {
         let rest = &self.bytes[self.start..];
         if rest.len() < 4 { return Ok(None); }
         let len = u32::from_le_bytes(rest[..4].try_into().expect("frame prefix is four bytes")) as usize;
         if len == 0 || len > MAX_FRAME_BYTES { return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "bad frame length")); }
-        if rest.len() < 4 + len { return Ok(None); }
+        Ok(Some(4 + len))
+    }
+
+    pub fn next_frame(&mut self) -> std::io::Result<Option<(u8, &[u8])>> {
+        let Some(length) = self.frame_length()?.filter(|length| *length <= self.pending()) else {
+            self.release_drained_capacity();
+            return Ok(None);
+        };
         let at = self.start;
-        self.start += 4 + len;
-        Ok(Some((self.bytes[at + 4], &self.bytes[at + 5..at + 4 + len])))
+        self.start += length;
+        Ok(Some((self.bytes[at + 4], &self.bytes[at + 5..self.start])))
     }
 }
 

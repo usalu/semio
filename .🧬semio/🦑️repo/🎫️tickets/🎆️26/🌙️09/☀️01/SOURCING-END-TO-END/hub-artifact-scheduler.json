@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "name": "held scheduler wins over product",
+      "retained": "/scheduler",
+      "host": false,
+      "expected": "/scheduler"
+    },
+    {
+      "name": "ordinary snapshot keeps product",
+      "retained": null,
+      "host": false,
+      "expected": "/product"
+    },
+    {
+      "name": "authorized host scheduler keeps workspace",
+      "retained": null,
+      "host": true,
+      "expected": "/repo"
+    }
+  ]
+}

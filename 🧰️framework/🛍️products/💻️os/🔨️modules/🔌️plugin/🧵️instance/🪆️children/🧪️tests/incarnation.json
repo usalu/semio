@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {"name":"same bytes restored","start":"0","steps":["commit","commit"],"expected":"2"},
+    {"name":"A to B to A","start":"8","steps":["commit","commit","commit"],"expected":"11"},
+    {"name":"failed admission and ordinary edit","start":"5","steps":["refuse","edit","commit","refuse"],"expected":"6"},
+    {"name":"exhaustion refuses publication","start":"18446744073709551615","steps":["commit"],"expected":"18446744073709551615"},
+    {"name":"rejected reset never commits","start":"9","steps":["reset-refused"],"expected":"9"},
+    {"name":"post-commit reset failure retains witness","start":"9","steps":["reset-commit","settlement-fault"],"expected":"10"},
+    {"name":"repeated identical head","start":"9","steps":["reset-commit","reset-commit"],"expected":"11"}
+  ]
+}

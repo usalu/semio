@@ -6,7 +6,7 @@
       "selection": {
         "platform": "darwin"
       },
-      "expect": "directory-partition"
+      "expect": "mounted-image"
     },
     {
       "id": "linux-default",
@@ -36,7 +36,7 @@
         "platform": "darwin",
         "backend": "mounted-image"
       },
-      "refusal": "unavailable"
+      "expect": "mounted-image"
     },
     {
       "id": "darwin-require-unprivileged",
@@ -56,7 +56,7 @@
           "kernel-quota"
         ]
       },
-      "refusal": "unsatisfied"
+      "expect": "mounted-image"
     },
     {
       "id": "darwin-prefer-envelope",
@@ -74,7 +74,7 @@
         "platform": "darwin",
         "prefer": []
       },
-      "expect": "directory-partition"
+      "expect": "mounted-image"
     },
     {
       "id": "linux-prefer-quota-falls-back",
@@ -140,7 +140,7 @@
           "unprivileged"
         ]
       },
-      "refusal": "unavailable"
+      "refusal": "unsatisfied"
     },
     {
       "id": "foreign-platform",
@@ -165,6 +165,8 @@
       "refusal": "capability"
     }
   ],
+  "fundedDarwinAdapter": {"backend": "mounted-image", "backing": "fixed.dmg", "platform": "darwin"},
+  "mountInventory": [{"mount":"/managed/m","image":"/managed/fixed.dmg","owned":"/managed/fixed.dmg"},{"mount":"/foreign/m","image":"/foreign/fixed.dmg","owned":null},{"mount":"/disagree/m","image":"/disagree/other.dmg","owned":"/disagree/fixed.dmg"},{"mount":"/duplicate/m","image":"/duplicate/fixed.dmg","owned":"/duplicate/fixed.dmg"},{"mount":"/duplicate/m","image":"/foreign/alternate.dmg","owned":"/duplicate/fixed.dmg"}],
   "refusalText": {
     "platform": "Declared native storage platform required",
     "unavailable": "Declared native storage backend unavailable on this host",

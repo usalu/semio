@@ -1,0 +1,5 @@
+{
+  "requests": ["cancelled", "active"],
+  "cancel": "cancelled",
+  "responses": ["cancelled", "active", "unsolicited", "active"]
+}

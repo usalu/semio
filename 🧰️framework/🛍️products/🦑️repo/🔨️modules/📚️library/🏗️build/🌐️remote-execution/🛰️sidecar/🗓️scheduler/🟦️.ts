@@ -9,10 +9,10 @@ import {createFleetGateV1} from "../../../🌐️remote-cache/🛰️fleet/🪪�
 import {httpRemoteExecutionContentV1} from "../../🗄️content/🟦️.ts";
 import {startRemoteExecutionServerV1,type RemoteExecutionServerV1} from "../../🖥️server/🟦️.ts";
 import {readRemoteExecutionPolicyV1} from "../../🟦️.ts";
-import {readSchedulerJournalV1,writeSchedulerJournalV1} from "../../🗓️scheduler/📓️journal/🟦️.ts";
+import {readSchedulerJournalV1,schedulerJournalSupersededV1,writeSchedulerJournalV1} from "../../🗓️scheduler/📓️journal/🟦️.ts";
 import {openCounterLedgerV1} from "../../../📈️counter-ledger/🟦️.ts";
 import {schedulerMetricsSourcesV1,startFleetScopeMetricsV1} from "../📈️metrics/🟦️.ts";
-import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1} from "../🧰️shared/🟦️.ts";
+import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1,settleSidecarSuccessorV1} from "../🧰️shared/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
@@ -31,17 +31,19 @@ export async function runScheduler(context:RemoteExecutionSidecarContextV1):Prom
  const gate=createFleetGateV1({verifier,...(view?.enforceNetwork===true?{networks}:{}),home:machine.group,tokens:{worker:workerToken}});
  const shown=(()=>{try{return new URL(cacheUrl).hostname;}catch{return hostname();}})();
  const record=context.environment.SEMIO_FLEET_SIDECAR_RECORD,journalPath=join(record===undefined||record===""?machinePathV1(context.root,".cache","f","sidecars"):dirname(record),"build-scheduler.operations.json");
- let flushing:ReturnType<typeof setTimeout>|undefined,service:RemoteExecutionServerV1|undefined,closed=false;
- const flush=():void=>{if(flushing!==undefined)clearTimeout(flushing);flushing=undefined;if(service!==undefined&&!closed)writeSchedulerJournalV1(journalPath,service.scheduler.journal());};
+ const startedMs=Date.now();let flushing:ReturnType<typeof setTimeout>|undefined,service:RemoteExecutionServerV1|undefined,closed=false;
+ const flush=():void=>{if(flushing!==undefined)clearTimeout(flushing);flushing=undefined;if(service!==undefined&&!closed&&!schedulerJournalSupersededV1(journalPath,{pid:process.pid,startedMs}))writeSchedulerJournalV1(journalPath,service.scheduler.journal());};
  const changed=():void=>{if(flushing===undefined){flushing=setTimeout(flush,250);flushing.unref();}};
  const restore=readSchedulerJournalV1(journalPath,Date.now(),server.resumeGraceSeconds*10_000),ledger=openCounterLedgerV1({path:join(dirname(journalPath),"build-scheduler.counters.json"),name:"remote-execution"});
  const running:RemoteExecutionServerV1=await startRemoteExecutionServerV1({
-  host:address,grpcPort:ports.grpc,workerPort:ports.worker,content:httpRemoteExecutionContentV1({endpoint:cacheUrl,fetch:remoteCacheFetchV1(environment,{root:context.root})}),cacheUrl,tokens:{},gate,maximumWorkers:server.maximumWorkers,maximumRequestBytes:server.maximumRequestBytes,advertise:shown,
+  host:address,grpcPort:ports.grpc,workerPort:ports.worker,reusePort:true,content:httpRemoteExecutionContentV1({endpoint:cacheUrl,fetch:remoteCacheFetchV1(environment,{root:context.root})}),cacheUrl,tokens:{},gate,maximumWorkers:server.maximumWorkers,maximumRequestBytes:server.maximumRequestBytes,advertise:shown,
   maximumMessageBytes:server.maximumMessageBytes,maximumBatchBytes:server.maximumBatchBytes,
   scheduler:{unmatchedSeconds:server.unmatchedSeconds,lingerSeconds:server.lingerSeconds,leaseSeconds:server.leaseSeconds,maximumAttempts:server.maximumAttempts,defaultActionSeconds:server.defaultActionSeconds,maximumActionSeconds:server.maximumActionSeconds,maximumQueued:server.maximumQueued,heartbeatSeconds:policy.worker.heartbeatSeconds,pollSeconds:policy.worker.pollSeconds,loadExpireSeconds:server.loadExpireSeconds,refusalCooldownSeconds:server.refusalCooldownSeconds,resumeGraceSeconds:server.resumeGraceSeconds,restore,ledger,onChange:changed,language:"none"},
   onEvent:event=>{if(event.stage!=="submitted"&&event.stage!=="completed"&&event.stage!=="assigned")say(`scheduler ${event.stage}: ${event.detail}`);},
  });
  service=running;changed();
+ try{process.send?.({type:"listening"});}catch{}
+ settleSidecarSuccessorV1(process.env);
  const stopMetrics=startFleetScopeMetricsV1(context,{source:"remote-execution",sources:schedulerMetricsSourcesV1({root:context.root,environment:context.environment,counts:()=>{if(closed)return null;const status=running.scheduler.status();return {running:status.running,queued:status.queued};}})});
  const endpoint=`http://${shown}:${new URL(running.grpcUrl.replace(/^grpc/u,"http")).port}`;
  say(`serving ${endpoint}, worker api ${running.workerUrl}`);
@@ -62,6 +64,6 @@ export async function runScheduler(context:RemoteExecutionSidecarContextV1):Prom
  }finally{
   flush();closed=true;stopMetrics();
   await running.stop().catch(()=>{});ledger.close();
-  if(context.signal.aborted&&storeRoot!==undefined)await setFleetExecutionV1(storeRoot,null).catch(()=>{});
+  if(context.signal.aborted&&storeRoot!==undefined&&context.handedOver?.()!==true)await setFleetExecutionV1(storeRoot,null).catch(()=>{});
  }
 }

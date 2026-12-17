@@ -76,7 +76,7 @@
     6061,
     6063,
     6274,
-    6275,
+    6277,
     8791,
     8793
   ],
@@ -125,8 +125,8 @@
       "label": "MCP Inspector",
       "onAutoForward": "notify"
     },
-    "6275": {
-      "label": "MCP Inspector Sandbox",
+    "6277": {
+      "label": "MCP Inspector Proxy",
       "onAutoForward": "silent"
     },
     "8787": {

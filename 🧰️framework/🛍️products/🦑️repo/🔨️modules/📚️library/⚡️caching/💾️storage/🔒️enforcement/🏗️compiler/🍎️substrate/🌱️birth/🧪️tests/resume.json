@@ -1,0 +1,20 @@
+[
+  {
+    "id": "original fully sized staged image",
+    "size": "reservation",
+    "root": "original",
+    "reuses": true
+  },
+  {
+    "id": "matching staged record and image are only seed size",
+    "size": "seed",
+    "root": "original",
+    "reuses": false
+  },
+  {
+    "id": "replacement empty mount directory",
+    "size": "reservation",
+    "root": "replacement",
+    "reuses": false
+  }
+]

@@ -70,6 +70,31 @@ impl OriginalConstructionPostIdentity {
     }
 }
 
+/// 🧷️ Binds a producer invocation to the exact original construction and Work Post.
+#[derive(Clone, Copy)]
+pub struct OriginalEffectPostIdentity {
+    post: OriginalConstructionPostIdentity,
+    invocation: control::OriginalEffectInvocationIdentity,
+}
+
+impl OriginalEffectPostIdentity {
+    /// 📍️ Captures both coordinates from the same actual producer effect.
+    pub fn from_effect(effect: &control::RetainedAllocationEffect<'_>) -> Result<Self, ValueError> {
+        let invocation = effect.invocation().ok_or_else(|| ValueError::invariant("tracked Post requires its original invocation"))?.identity();
+        Ok(Self { post: OriginalConstructionPostIdentity::from_effect(effect)?, invocation })
+    }
+
+    /// ✅️ Admits only the accepted original Post for this same invocation.
+    pub fn accepts(self, proof: &OriginalConstructionPostProof<'_>, invocation: control::OriginalEffectInvocationIdentity) -> bool {
+        self.invocation == invocation && proof.status() == control::OriginalConstructionAcceptStatus::Accepted && self.post.accepts(proof)
+    }
+
+    /// 🧾️ Checks the accepted Post bound to the invocation captured by this owner.
+    pub fn accepts_post(self, proof: &OriginalConstructionPostProof<'_>) -> bool {
+        proof.status() == control::OriginalConstructionAcceptStatus::Accepted && self.post.accepts(proof)
+    }
+}
+
 /// 🧾️ Borrows an original Post whose completion was published through its distinct payout.
 pub struct OriginalConstructionPublishedProof<'a>(OriginalConstructionPostProof<'a>);
 

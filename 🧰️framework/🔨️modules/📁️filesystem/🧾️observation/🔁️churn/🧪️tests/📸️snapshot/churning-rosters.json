@@ -1,0 +1,18 @@
+[
+  {
+    "name": "disappearance on the first inventory",
+    "scan": 1,
+    "removed": "nested/.draft",
+    "initial": {"keep.txt": "kept", "nested/.draft": "draft", "nested/.retained": "dotfile"},
+    "final": {"keep.txt": "kept", "nested/.retained": "dotfile"},
+    "consumed": ["keep.txt", "nested/.retained"]
+  },
+  {
+    "name": "disappearance during confirmation",
+    "scan": 2,
+    "removed": "nested/.draft",
+    "initial": {"keep.txt": "kept", "nested/.draft": "draft", "nested/.retained": "dotfile"},
+    "final": {"keep.txt": "kept", "nested/.retained": "dotfile"},
+    "consumed": ["keep.txt", "nested/.draft", "nested/.retained"]
+  }
+]

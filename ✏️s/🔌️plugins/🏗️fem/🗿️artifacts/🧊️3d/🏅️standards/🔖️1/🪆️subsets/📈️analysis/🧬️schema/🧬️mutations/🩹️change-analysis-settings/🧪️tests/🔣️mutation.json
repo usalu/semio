@@ -1,0 +1,6 @@
+{
+  "mutation": "changeAnalysisSettings",
+  "patch": {
+    "modalCount": 8
+  }
+}

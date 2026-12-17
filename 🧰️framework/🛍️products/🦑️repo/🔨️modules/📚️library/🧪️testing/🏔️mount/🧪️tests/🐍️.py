@@ -1,5 +1,8 @@
 """🐍 Independent oracle of the mount fold and plan admission: reads the vectors on stdin, prints the verdicts as JSON."""
 import json, re, sys
+from pathlib import Path
+
+POLICY = json.loads((Path(__file__).parent.parent / "🧬️schema" / "🔣️.json").read_text(encoding="utf-8"))["definitions"]["Policy"]["const"]
 
 def fold(plan, observations):
     statuses, failure = [], None
@@ -18,7 +21,7 @@ def valid(plan):
     if set(plan) != {"version", "app", "phases"} or plan["version"] != 1 or not re.fullmatch(r"[a-z][a-z0-9.-]{0,63}", plan["app"]):
         return False
     phases = plan["phases"]
-    if not 1 <= len(phases) <= 16 or len({p.get("id") for p in phases}) != len(phases):
+    if not 1 <= len(phases) <= POLICY["maximumPhases"] or len({p.get("id") for p in phases}) != len(phases):
         return False
     for p in phases:
         if set(p) != {"id", "budgetMs"} or not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", p["id"]) or not 50 <= p["budgetMs"] <= 60000:

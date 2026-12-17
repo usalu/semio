@@ -1,4 +1,5 @@
 //! 🌉️ Bounded funded step loops that bridge a value to its native owner and back, the same bridge as the FEM snapshot.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_value::{DslValue,ValueError,ValueRefusalKind};
 use semio_framework_value::{OriginalRetirementFailure,RetainedWorkPoll,retirement::{RetireOwned,controlled::ControlledRetirement},retained_clone::{OriginalEffectReply,OriginalEffectReplyComplete,RetainedCloneGrant,StagedSourceAdmission}};
 use semio_framework_value::RetainedAllocationEffect;

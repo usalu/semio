@@ -4,7 +4,8 @@
 use semio_plugin_ownership::bounded_ownership::{ARTIFACT_LIVE_OUTPUT_SLOTS, PluginLifecycleStep, plugin_demand_grant, plugin_retirement_fault};
 use semio_plugin_decl_views::AppRenderOperationContext;
 use semio_plugin_decl_app::ArtifactApp;
-use semio_plugin_decl_app::tool_contract::{ArtifactBoundedToolFault, ArtifactToolCompletionValue, TYPED_OPERATION_FAULT_PAGE_BYTES, TypedOperationResultLane};
+use semio_plugin_decl_app::tool_contract::{ArtifactToolCompletionValue,TypedOperationResultLane};
+use semio_plugin_decl_tool_records::{ArtifactBoundedToolFault,TYPED_OPERATION_FAULT_PAGE_BYTES};
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
 use pack::snapshot::ArtifactPack;
 use semio_framework_value::retirement::controlled::ControlledRetirement;
@@ -103,14 +104,14 @@ impl<A: ArtifactApp> ToolOperations<A> {
     /// 🚫️async: E1 pure census over an already-owned fixed table — see R9.
     pub fn next_advanceable_typed_operation(&self) -> Option<(usize, u64)> {
         self.tool_operations.entries_from(self.typed_publication_cursor)
-            .find(|(_, (_, operation))| operation.stage != MountedTypedCommandFullOperationStage::AwaitingAck)
+            .find(|(_, (_, operation))| (!operation.original_read_parked()) && (operation.stage != MountedTypedCommandFullOperationStage::AwaitingAck || operation.page_publication.witness_abandon_requested || operation.witness_ack_needs_admission()) && (!operation.witness_ack_waits_for_release() || operation.page_publication.witness_abandon_requested) && !(operation.stage == MountedTypedCommandFullOperationStage::Retiring && operation.witness_abandon_ready() && !operation.witness_ack_needs_admission()))
             .map(|(index, (id, _))| (index, *id))
     }
 
     /// 🧭️ Whether any mounted operation owes the guest a step: every operation except one that waits for the host's acknowledgement of its already presented result page, which no guest unit can move.
     /// 🚫️async: E1 pure census over an already-owned fixed table — see R9.
     pub fn has_runnable_tool_operation(&self) -> bool {
-        self.tool_operations.entries_from(0).any(|(_, (_, operation))| operation.stage.owes_guest_step(operation.result_page_presented))
+        self.tool_operations.entries_from(0).any(|(_, (_, operation))| (!operation.original_read_parked()) && (operation.page_publication.witness_abandon_requested || operation.witness_ack_needs_admission() || operation.stage.owes_guest_step(operation.result_page_presented)) && (!operation.witness_ack_waits_for_release() || operation.page_publication.witness_abandon_requested) && !(operation.stage == MountedTypedCommandFullOperationStage::Retiring && operation.witness_abandon_ready() && !operation.witness_ack_needs_admission()))
     }
 
     /// 🩺️ What the publication cursor is about to advance, as the four facts that decide whether the

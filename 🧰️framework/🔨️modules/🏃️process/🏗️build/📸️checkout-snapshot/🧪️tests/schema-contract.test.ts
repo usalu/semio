@@ -17,7 +17,7 @@ test("snapshot policy and captured receipt match the language-neutral contract",
  const validate=new Ajv({strict:false}).compile({definitions,$ref:"#/definitions/Receipt"});
  expect(validate(fixture.receipt)).toBe(true);
  expect(validate({...fixture.receipt,selection:{...fixture.receipt.selection,unexpected:true}})).toBe(false);
- expect(validate({...fixture.receipt,selection:{entries:[],omitGeneratedOutputLinks:"false"}})).toBe(false);
+ expect(validate({...fixture.receipt,selection:{entries:[],omitGeneratedOutputs:"false"}})).toBe(false);
 });
 
 test("captured selection validates and observer concurrency respects the declared bound",async()=>{

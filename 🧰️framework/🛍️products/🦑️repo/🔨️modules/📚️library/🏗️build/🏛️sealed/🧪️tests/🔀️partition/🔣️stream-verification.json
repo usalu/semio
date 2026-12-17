@@ -1,0 +1,1 @@
+{"cases":[{"prefixBytes":0,"tail":"","valid":true},{"prefixBytes":65535,"tail":"🌍️","valid":true},{"prefixBytes":65536,"tail":"é","valid":true},{"prefixBytes":65537,"tail":"end","valid":true}]}

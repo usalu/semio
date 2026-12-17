@@ -198,7 +198,7 @@ impl<S:LocalMemberSnapshot> OriginalOwnedRecordMemberSnapshotOpen<S>{
   if !opened? { return Ok(progress_step(Default::default())); }
   let scope = scope.ok_or_else(invalid)?;
   if issued.is_none() {
-   if scope.source_refusal.is_some() || scope.call.is_err() { return Err(OriginalTurnPrimary::NativeSource(scope).into()); }
+   if scope.is_refused() { return Err(OriginalTurnPrimary::NativeSource(scope).into()); }
    return Ok(progress_step(Default::default()));
   }
   let poll = reply.unwrap_or(RetainedWorkPoll::Complete(RetainedWorkOutcome { result: Ok(Default::default()), work: 0 }));
@@ -212,7 +212,7 @@ impl<S:LocalMemberSnapshot> OriginalOwnedRecordMemberSnapshotOpen<S>{
     RetainedWorkOutcome { result: turn.result.map(RetainedCloneStep::Progress).map_err(OriginalTurnPrimary::Receiving), work: turn.work.max(performed) }
    },
   };
-  let source_failed = scope.source_refusal.is_some() || scope.call.is_err();
+  let source_failed = scope.is_refused();
   let result = semio_framework_job::receive_original_receiving_work(cx, turn);
   if source_failed {
    return match result {
@@ -228,7 +228,7 @@ impl<S:LocalMemberSnapshot> OriginalOwnedRecordMemberSnapshotOpen<S>{
       Ok(()) => Ok(Err(child)),
       Err(call) => Err(semio_framework_value_native_owned::native_decoding::NativeCallFailure { output: Some(Err(child)), operation: call.operation, context: call.context, receipt_refusal: call.receipt_refusal }),
      };
-     failure.primary = OriginalTurnPrimary::NativeRetirementSource(semio_framework_job::OriginalNativeReceivingOutcome { call, source_refusal: scope.source_refusal });
+     failure.primary = OriginalTurnPrimary::NativeRetirementSource(semio_framework_job::OriginalNativeReceivingOutcome { call, source_refusal: scope.source_refusal, scope_refusal: scope.scope_refusal, observation_refusal: scope.observation_refusal, settlement_refusal: scope.settlement_refusal });
      Err(failure)
     },
    };

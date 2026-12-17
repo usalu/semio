@@ -1,3 +1,4 @@
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_value_testing_allocator as _;
 use super::*;
 /// 🏭️ The actual Drawing catalog declares every constructor currency and retains one shared semantic source.

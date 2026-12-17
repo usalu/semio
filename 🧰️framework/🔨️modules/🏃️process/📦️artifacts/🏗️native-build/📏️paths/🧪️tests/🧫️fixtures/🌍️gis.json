@@ -1,0 +1,52 @@
+{
+  "roots": [
+    {
+      "flavor": "posix",
+      "root": "/Users/name/Documents/semio/.cache/b/p/m/.gis-current/b/r/m/u/l/p27c7eb"
+    },
+    {
+      "flavor": "posix",
+      "root": "/workspaces/semio/.cache/b/r/m/u/l/p27c7eb"
+    },
+    {
+      "flavor": "win32",
+      "root": "C:\\work\\semio\\.cache\\b\\r\\m\\u\\l\\p27c7eb"
+    }
+  ],
+  "profile": "prototype",
+  "platform": "wasm32-wasip2",
+  "units": [
+    {
+      "packageName": "semio-s-artifact-stdio-contract-editing-artifact-tree-view",
+      "crateName": "semio_stdio_contract_editing_artifact_tree_view"
+    },
+    {
+      "packageName": "semio-s-artifact-stdio-dwg-snapshot-objects-associativity",
+      "crateName": "semio_stdio_dwg_snapshot_objects_associativity"
+    },
+    {
+      "packageName": "semio-s-artifact-stdio-dwg-snapshot-objects-constraints",
+      "crateName": "semio_stdio_dwg_snapshot_objects_constraints"
+    },
+    {
+      "packageName": "semio-s-artifact-stdio-gltf-inferences-projection-tests",
+      "crateName": "semio_stdio_gltf_inferences_projection_tests"
+    },
+    {
+      "packageName": "semio-s-artifact-stdio-gltf-inferences-repetition-ratio",
+      "crateName": "semio_stdio_gltf_inferences_repetition_ratio"
+    },
+    {
+      "packageName": "semio-s-artifact-stdio-svg-handcrafted-diff-codec-tests",
+      "crateName": "semio_stdio_svg_handcrafted_diff_codec_tests"
+    },
+    {
+      "packageName": "semio-s-artifact-gis-gisterrain-relocated-engine-tests",
+      "crateName": "semio_gis_gisterrain_relocated_engine_tests"
+    },
+    {
+      "packageName": "semio-s-artifact-stdio-dwg-read-objects-dynamic-blocks",
+      "crateName": "semio_stdio_dwg_read_objects_dynamic_blocks"
+    }
+  ]
+}

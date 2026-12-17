@@ -1,0 +1,1 @@
+[{"argv":["repo","--tool=semio","exec","--projects=os-hub","--","repo","--help"],"valid":true},{"argv":["repo","exec","--projects=os-hub"],"valid":false},{"argv":["repo","run","project:target","--","repo","--help"],"valid":false},{"argv":["dev","playground","bim","react","prototype"],"valid":false}]

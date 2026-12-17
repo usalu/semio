@@ -1,4 +1,5 @@
 //! 🧪️ The original sparse vectors use one finite, original decoder Source.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::*;
 
 fn quote<T:RetireOwned+Sync>(actor:&IssueProducer<T>,op:IssueOp)->(RetirementDemand,u64){

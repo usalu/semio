@@ -31,7 +31,7 @@ export class DevScript extends Script {
   async run(segments: string[]): Promise<void> {
     if (segments[0] === "hub") {
       const argv = ["dev", ...segments];
-      const {rootDevHubRequestV1} = await import("./🌱️birth/🟦️.ts");
+      const {rootDevHubRequestV1} = await import("./🌱️birth/🌐️hub-request/🟦️.ts");
       if (!rootDevHubRequestV1(argv)) throw Error("usage: dev hub [loopback-url] [--packages plugin,plugin,…] [--source-cut[=<digest>]]");
       const {readOwnedBuildInvocationV1} = await import("../../🏗️build/📥️caller/🟦️.ts");
       const original = readOwnedBuildInvocationV1(this.repoRoot, this.invocation, argv);
@@ -67,6 +67,10 @@ export class DevScript extends Script {
         import("../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts"),
       ]);
       const control = createIssuedResourceControlV1(this.invocation, "dev:playground:bootstrap", 0);
+      if (request.sourceCut && resolve(this.implementationRoot) === resolve(workspace)) {
+        const { preflightExistingRepositoryCompilerV1 } = await import("../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📥️preflight.ts");
+        await preflightExistingRepositoryCompilerV1(workspace, this.invocation, control);
+      }
       return withRepositoryCompilerRuntimeEntriesV1(original.codeRoot, this.invocation, control, async () => {
         if (request.sourceCut) {
           if (resolve(this.implementationRoot) === resolve(workspace)) {
@@ -215,25 +219,24 @@ export class DevScript extends Script {
       const control = createIssuedResourceControlV1(invocation, "dev:mcp:stdio", 0);
       const {projectOwnedBuildChildEnvironmentV1} = await import("../../🏗️build/📥️caller/📤️child/🟦️.ts");
       const [{ ensureRootDependenciesV1 }, { rootCommandRegistryV1 }] = await Promise.all([import("../🗂️registry/🥾️provision/🟦️.ts"), import("../🗂️registry/🟦️.ts")]);
-      const { withMcpBuildCapacityV1, mcpBuildChildEnvironmentV1, mcpStagingAdmissionKeyV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🟦️.ts");
-      const admitted = <T>(target: string, progress: (line: string) => void, signal: AbortSignal, body: () => Promise<T>, exclusiveKey?:string): Promise<T> => withMcpBuildCapacityV1(`mcp staging ${target}`, signal, progress, async () => {
-        await ensureRootDependenciesV1(this.root, rootCommandRegistryV1(), "dev", signal);
-        return body();
-      },{exclusiveKey});
+      const { withMcpBuildCapacityV1, withMcpStagingPrerequisiteV1, mcpBuildChildEnvironmentV1, mcpStagingAdmissionKeyV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🟦️.ts");
+      const withPrerequisite = <T>(signal: AbortSignal, stage: () => Promise<T>) => withMcpStagingPrerequisiteV1(process.env, signal,
+        (environment, active) => ensureRootDependenciesV1(this.root, rootCommandRegistryV1(), "dev", active, environment), stage);
       const stage = async (target: string, progress: (line: string) => void, signal: AbortSignal): Promise<number> => {
         if (isMcpBinaryStagingTargetV1(target)) {
           const mode=readBuildMode((invocation.capabilities as {buildMode?:unknown}).buildMode??"prototype");
-          const [{mcpPreparationKeyV1,runMcpPreparationFlightV1},{mcpPreparationEnvironmentV1,mcpPreparationIdentityV1},{runScheduledInvocationV1}] = await Promise.all([
+          const [{mcpPreparationKeyV1,runMcpPreparationFlightV1},{mcpPreparationEnvironmentV1,mcpPreparationIdentityV1},{runScheduledInvocationV1},{boundedMcpIdentityV1,mcpIdentityMaximumMillisecondsV1}] = await Promise.all([
             import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/flight.ts"),
             import("./mcp-identity.ts"),
             import("../../🏗️build/🧭️invocation/🗓️schedule/🟦️.ts"),
+            import("./mcp-identity-timeout.ts"),
           ]);
           const manifest=resolve(this.root,MCP_MANIFEST_REL), identityEnvironment=mcpPreparationEnvironmentV1(process.env);
           const probeKey=identityEnvironment===undefined?undefined:mcpPreparationKeyV1(resolve(this.root),manifest,mode,"source-probe",process.execPath,identityEnvironment);
           const identity=async():Promise<string|undefined>=>{
             if(probeKey===undefined)return undefined;
             const result=await runScheduledInvocationV1({args:["mcp-source-identity",manifest,mode],fingerprint:probeKey,workspace:this.root,environment:{...process.env},write:progress,signal,
-              work:async context=>{const active=AbortSignal.any([signal,context.signal]);const value=await withMcpBuildCapacityV1("mcp source identity",active,progress,()=>mcpPreparationIdentityV1(this.root,mode,process.env,active),{exclusiveKey:mcpStagingAdmissionKeyV1(manifest,mode)});return {output:value??""};}});
+              work:async context=>{const active=AbortSignal.any([signal,context.signal]);const value=await boundedMcpIdentityV1(active,mcpIdentityMaximumMillisecondsV1,signal=>withMcpBuildCapacityV1("mcp source identity",signal,progress,()=>mcpPreparationIdentityV1(this.root,mode,process.env,signal),{exclusiveKey:mcpStagingAdmissionKeyV1(manifest,mode)}));return {output:value??""};}});
             if(result.exit!=="ok"){signal.throwIfAborted();throw Error("MCP source identity "+result.exit);}
             return result.output||undefined;
           };
@@ -242,23 +245,47 @@ export class DevScript extends Script {
             if(result.exit!=="ok"){waiter.throwIfAborted();throw Error("MCP artifact preparation "+result.exit);}
           },async scheduled => {
             const active=AbortSignal.any([signal,scheduled]);
-            await admitted(target,progress,active,async()=>{
-              progress("[semio-os-mcp] building the owned native publication");
-              const built=await withContainedScriptInvocationV1(invocation,inner=>buildMcpArtifactV1(this.root,inner,scriptCompilerAdmissionControlV1(inner,"dev:mcp:build",0,active),progress));
-              if(built.status==="failed")throw built.error;
-            },mcpStagingAdmissionKeyV1(manifest,mode));
+            await withPrerequisite(active,async()=>{
+              if(process.platform==="darwin"){
+                const prepared=await withContainedScriptInvocationV1(invocation,async inner=>{
+                  const control=scriptCompilerAdmissionControlV1(inner,"dev:mcp:compiler-substrate",0,active);
+                  const [{requireDarwinRustBirthAuthorityV1},{provisionDarwinCompilerSubstrateV1}]=await Promise.all([
+                    import("../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🎟️authority.ts"),
+                    import("../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🛠️setup.ts"),
+                  ]);
+                  const root=requireDarwinRustBirthAuthorityV1(inner,control);
+                  if(resolve(root)!==resolve(this.root))throw Error("Exact MCP compiler substrate checkout required");
+                  const {repositoryFundedDarwinCompilerPlacementV1,repositoryFundedDarwinCompilerPresentV1}=await import("../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/⚓️active.ts");
+                  const {runMcpCompilerBirthV1}=await import("./mcp-compiler-birth.ts");
+                  await runMcpCompilerBirthV1(control.signal,()=>repositoryFundedDarwinCompilerPresentV1(repositoryFundedDarwinCompilerPlacementV1(root)),async()=>{
+                    const {gateConsentBlockedV1,refuseConsentBlockedV1}=await import("../../🏗️build/🏡️resident/🔐️consent/🚧️blocked/🟨️.mjs");
+                    const gated=await gateConsentBlockedV1(root,{door:"cli",commandTree:true,environment:process.env});
+                    if(gated.fault!==undefined)throw refuseConsentBlockedV1(gated.fault);
+                  },()=>provisionDarwinCompilerSubstrateV1(inner,control));
+                });
+                if(prepared.status==="failed")throw prepared.error;
+                active.throwIfAborted();
+              }
+              active.throwIfAborted();
+              return withMcpBuildCapacityV1(`mcp staging ${target}`,active,progress,async()=>{
+                progress("[semio-os-mcp] building the owned native publication");
+                const built=await withContainedScriptInvocationV1(invocation,inner=>buildMcpArtifactV1(this.root,inner,scriptCompilerAdmissionControlV1(inner,"dev:mcp:build",0,active),progress));
+                if(built.status==="failed")throw built.error;
+              },{exclusiveKey:mcpStagingAdmissionKeyV1(manifest,mode)});
+            });
           },signal,progress);
           return 0;
         }
-        await admitted(target, progress, signal, async () => undefined);
-        const phase = createRequestedIssuedResourceControlV1(control,0,signal);
-        const environment = mcpBuildChildEnvironmentV1(await projectOwnedBuildChildEnvironmentV1(this.root, ["run", target, "--output=stream"], invocation, phase));
-        return stageMcpBinaryAsync(this.root, progress, signal, target, environment);
+        return withPrerequisite(signal,async()=>{
+          const phase = createRequestedIssuedResourceControlV1(control,0,signal);
+          const environment = mcpBuildChildEnvironmentV1(await projectOwnedBuildChildEnvironmentV1(this.root, ["run", target, "--output=stream"], invocation, phase));
+          return stageMcpBinaryAsync(this.root, progress, signal, target, environment);
+        });
       };
       const launchEnvironment = scriptInvocationEnvironment(invocation, { ...process.env, ...catalog.env });
       return servePublishedMcpStdioV1(this.root, catalog.args, invocation, control, launchEnvironment, catalog.target, stage,reason=>stopped.abort(reason), createMcpPublicationProbeV1(launchEnvironment),undefined,nativeReply);
     });
-    process.exit(result.status==="completed"?result.value:0);
+    process.exitCode = result.status === "completed" ? result.value : 0;
   }
 
   private runMcpStdioRepo(slugs: string[]): void {

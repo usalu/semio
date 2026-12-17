@@ -7,6 +7,12 @@ mod original_decode_observer;
 pub use semio_framework_value_control_contract::*;
 pub use semio_framework_value_retirement::retirement;
 use semio_framework_value_native_outcome::{OriginalConstructionPostProof,OriginalConstructionPublishedProof,OriginalReceivingPrimary,NativeDecodeAllocationOutcome,NativeDecodeAllocationProgress,NativeDecodeAllocationAdmission};
+/// 🪪️ Identifies the original Work action whose semantic producer actually started.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct NativeReceivingPendingWitness{binding:OriginalWorkBindingIdentity,action:OriginalWorkActionIdentity}
+impl NativeReceivingPendingWitness{
+ pub fn semantic_identity(&self)->(OriginalWorkBindingIdentity,OriginalWorkActionIdentity){(self.binding,self.action)}
+}
 /// 🪪️ Evidence copied only from the frame's actually granted construction witness.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct NativeReceivingConstructionBinding{action:OriginalConstructionActionIdentity,work:OriginalWorkBindingIdentity,work_action:OriginalWorkActionIdentity,source:Option<OriginalSourceTurnIdentity>,grant:RetainedCloneGrant}
@@ -412,6 +418,14 @@ impl<E:NativeReceivingEffectError> NativeReceivingEffect<E>{
  /// 🛟️ Cleanup observes cancellation while retaining permission to drain its original owner.
  pub fn quote_retirement<H:NativeReceivingEffectHost+?Sized>(&mut self,control:&mut H,demand:RetirementDemand,maximum_work:u64)->Result<(),ValueError>{if self.phase!=NativeReceivingEffectPhase::Empty||self.ack_identity.is_some()||!control.has_retirement(){return Err(Self::invalid("retirement quote requires the Empty phase, no pending acknowledgement identity and a control that retains retirement"))}self.retiring=true;self.maximum_work=Some(maximum_work);control.observe_retirement()?;self.work_issuer=control.work_issuer();let identity=control.begin_construction(demand,&mut self.action)?;self.recipient=Some(identity);let mut recipient=Self::recipient(control)?;self.demand=demand;self.phase=NativeReceivingEffectPhase::GrantStarted;recipient.quote(self.action.as_mut().ok_or_else(||Self::invalid("retirement quote requires the construction action it just began"))?)?;self.recover_grant(control)?;Ok(())}
  pub fn same_work<H:NativeReceivingEffectHost+?Sized>(&self,control:&H)->bool{self.work_issuer.is_some()&&self.work_issuer==control.work_issuer()}
+ /// 🪪️ Observes only the started semantic action retained by the same Work and construction owners.
+ pub fn started_semantic_witness<H:NativeReceivingEffectHost+?Sized>(&self,control:&mut H)->Result<Option<NativeReceivingPendingWitness>,ValueError>{
+  if !self.same_work(control)||!self.same_recipient(control)||(!self.relay.is_producer()&&self.relay.child_ref().is_none()){return Ok(None)}
+  let Some(binding)=self.binding else{return Ok(None)};
+  if !binding.same_work(&control.original_work().binding_identity()?){return Ok(None)}
+  let action=self.work_action.or_else(||self.work_proof.as_ref().map(OriginalWorkActionProof::action_identity));
+  Ok(action.map(|action|NativeReceivingPendingWitness{binding,action}))
+ }
  pub fn valid_work_proof<H:NativeReceivingEffectHost+?Sized>(&self,control:&mut H)->Result<bool,ValueError>{if !self.same_work(control)||!self.work_settled{return Ok(false)}match self.child_work().zip(self.work_proof.as_ref()){Some((actual,proof)) if proof.is_finished()&&self.work_action.is_none()=>control.original_work().validates_finished(proof,actual),Some((actual,proof)) if Some(proof.action_identity())==self.work_action=>control.validate_work_proof(proof,actual),_=>Ok(false)}}
  /// 🧾️ Returns the child Work action in place while retaining its exact proof for payout.
  pub fn finish_child_work_for_payout<H:NativeReceivingEffectHost+?Sized>(&mut self,control:&mut H)->Result<(),ValueError>{if self.phase!=NativeReceivingEffectPhase::ReceiptStarted||self.action.as_ref().and_then(|action|action.recorded_accept_status())!=Some(semio_framework_value_control_contract::OriginalConstructionAcceptStatus::Refused)||!self.same_recipient(control)||!self.valid_work_proof(control)?||self.work_proof.as_ref().is_none_or(|proof|proof.is_finished()){return Err(Self::invalid("payout of refused child work requires a refused construction action, the frame's recipient and a valid unfinished work proof"))}control.original_work().finish_retained(&mut self.work_proof,&mut self.work_action)}
@@ -443,6 +457,31 @@ impl<E:NativeReceivingEffectError> NativeReceivingEffect<E>{
  pub fn resolve_unallocated_child<H:NativeReceivingEffectHost+?Sized>(&mut self,control:&mut H,turn:RetainedWorkOutcome<RetainedCloneStep,E>)->Result<(),(ValueError,RetainedWorkOutcome<RetainedCloneStep,E>)>{if self.phase!=NativeReceivingEffectPhase::EffectStarted||self.demand.capacity_bytes!=0||!self.unallocated_started||self.allocation.is_some()||self.relay.child_ref().is_some()||!self.same_recipient(control){return Err((Self::invalid("resolving an unallocated child requires EffectStarted, a demand without capacity bytes, an unallocated start, no allocation, no earlier child and the original recipient"),turn))}self.relay.set_child(turn);self.phase=NativeReceivingEffectPhase::EffectFinished;Ok(())}
  /// 🔄️ Restores a pre-allocation interruption only while no effect or callback request was born.
  pub fn retry_unstarted<H:NativeReceivingEffectHost+?Sized>(&mut self,control:&mut H)->Result<(),ValueError>{if self.phase!=NativeReceivingEffectPhase::EffectStarted||!self.same_recipient(control)||self.unallocated_started||self.allocation.is_some()||self.receipt_primary.native_allocation.is_some()||self.relay.child_ref().is_some()||self.actual.is_some(){return Err(Self::invalid("retrying an unstarted effect requires EffectStarted, the original recipient and no unallocated start, allocation, outcome, child or actual extent"))}self.phase=NativeReceivingEffectPhase::Granted;Ok(())}
+ /// 🪹️ Reports an allocation-free effect before its semantic operation begins.
+ pub fn unallocated_effect_unstarted(&self)->bool{self.phase==NativeReceivingEffectPhase::EffectStarted&&self.demand.capacity_bytes==0&&!self.unallocated_started&&self.allocation.is_none()&&self.receipt_primary.native_allocation.is_none()&&self.relay.child_ref().is_none()&&!self.relay.is_producer()&&self.actual.is_none()}
+ /// 🐚️ Retires a proved unstarted receiving effect through its original funding.
+ pub fn cancel_unstarted_recovery<H:NativeReceivingEffectHost+?Sized>(&mut self,control:&mut H)->Result<Option<bool>,ValueError>{
+  use NativeReceivingEffectPhase as Phase;
+  if self.actual.is_some()||self.unallocated_started||self.relay.is_producer()||self.relay.child_ref().is_some(){return Ok(None)}
+  match self.phase{
+   Phase::Granted=>{self.cancel_unstarted(control)?;Ok(Some(true))},
+   Phase::EffectStarted if self.unallocated_effect_unstarted()=>{self.retry_unstarted(control)?;self.cancel_unstarted(control)?;Ok(Some(true))},
+   Phase::EffectStarted if self.allocation.as_ref().is_some_and(|state|!state.operation_started())=>self.cancel_unstarted_allocation(control).map(Some),
+   Phase::EffectFinished if self.receipt_primary.native_allocation.as_ref().is_some_and(|outcome|outcome.actual.is_none())=>{self.receipt(control)?;Ok(Some(self.phase==Phase::Settled))},
+   _=>Ok(None),
+  }
+ }
+ /// ♻️ Returns an unstarted allocation through its original callback and recipients.
+ pub fn cancel_unstarted_allocation<H:NativeReceivingEffectHost+?Sized>(&mut self,control:&mut H)->Result<bool,ValueError>{
+  if self.phase!=NativeReceivingEffectPhase::EffectStarted||!self.same_work(control)||!self.same_recipient(control)||self.relay.child_ref().is_some()||self.relay.is_producer()||self.actual.is_some()||self.allocation.as_ref().is_none_or(|state|state.operation_started()){return Err(Self::invalid("allocation cancellation requires the original unstarted effect"))}
+  use semio_framework_value_native_outcome::NativeDecodeAllocationPhase as Phase;
+  if self.allocation.as_ref().is_some_and(|state|matches!(state.phase(),Phase::QuoteStarted|Phase::SettlementStarted))&&!self.recover_allocation_callback(control)?{return Ok(false)}
+  self.finish_allocation(control)?;
+  if self.phase==NativeReceivingEffectPhase::EffectStarted{return Ok(false)}
+  self.cancel_unperformed_work(control)?;
+  self.receipt(control)?;
+  Ok(self.phase==NativeReceivingEffectPhase::Settled)
+ }
  /// 🧳️ Resolves an interrupted child with its real retained result and work before allocation settlement.
  pub fn resolve_child<H:NativeReceivingEffectHost+?Sized>(&mut self,control:&mut H,turn:RetainedWorkOutcome<RetainedCloneStep,E>)->Result<(),(ValueError,RetainedWorkOutcome<RetainedCloneStep,E>)>{if self.phase!=NativeReceivingEffectPhase::EffectStarted||!self.same_recipient(control)||self.relay.child_ref().is_some()||self.allocation.as_ref().is_none_or(|state|!state.operation_started()){return Err((Self::invalid("resolving a child requires EffectStarted, the original recipient, no earlier child and a started allocation operation"),turn))}self.relay.set_child(turn);let progress=match &self.relay.child_ref().expect("retained original child").result{Ok(step)=>step.progress(),Err(error)=>error.receiving_progress()};self.receipt_primary.primary=marker_mismatch(self.actual,progress);Ok(())}
  /// 🧮️ Installs an actual owner-supplied marker only when it matches the retained child receipt.
@@ -606,6 +645,18 @@ impl<E:NativeReceivingEffectError> NativeReceivingEffect<E>{
  pub fn settled_progress(&self)->Option<RetainedCloneProgress>{self.transfer_ready().then_some(self.settled_progress)}
  /// 👓️ Reports a settled outcome without moving its child or independently retained refusals.
  pub fn transfer_ready(&self)->bool{self.ready&&self.phase==NativeReceivingEffectPhase::Settled}
+ /// 🪪️ Identifies the settled original action under its Work owner.
+ pub fn transfer_identity(&self,effect:&RetainedAllocationEffect<'_>)->Option<(OriginalWorkBindingIdentity,OriginalWorkActionIdentity)>{let binding=self.binding.filter(|binding|binding.matches_effect(effect))?;if !self.transfer_ready(){return None}Some((binding,self.finished_work_proof()?.action_identity()))}
+ /// 🪹️ Checks that no binding or retained custody occupies the frame.
+ pub fn is_pristine(&self)->bool{self.has_no_retained_custody()&&self.binding.is_none()&&self.recipient.is_none()&&self.work_issuer.is_none()}
+ /// 📐️ Quotes clearing the vacant binding metadata.
+ pub fn empty_binding_release_demand()->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<Option<OriginalWorkBindingIdentity>>()+std::mem::size_of::<Option<OriginalConstructionIssuerIdentity>>()+std::mem::size_of::<Option<OriginalWorkIssuerIdentity>>(),depth:1,..Default::default()}}
+ /// ♻️ Releases vacant binding metadata under its original Work.
+ pub fn release_empty_binding(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<bool,ValueError>{if !self.has_no_retained_custody()||self.binding.is_some_and(|binding|!binding.matches_effect(effect)){return Err(Self::invalid("empty binding release requires vacant custody and original Work"))}let demand=Self::empty_binding_release_demand();if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(false)}if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"empty binding release exceeded original Work"))}self.binding=None;self.recipient=None;self.work_issuer=None;Ok(true)}
+ /// 📐️ Quotes the outcome and its original transfer Post.
+ pub fn tracked_transfer_demand(&self)->Result<RetirementDemand,ValueError>{let mut demand=self.transfer_demand()?;demand.copy_bytes=demand.copy_bytes.checked_add(std::mem::size_of::<Option<semio_framework_value_native_outcome::OriginalEffectPostIdentity>>()).ok_or_else(||Self::invalid("tracked transfer demand overflow"))?;Ok(demand)}
+ /// 📤️ Transfers the outcome together with the actual invocation Post.
+ pub fn transfer_tracked_into<'reply,F:From<ValueError>>(&mut self,output:&mut Option<NativeReceivingEffectOutcome<E>>,post:&mut Option<semio_framework_value_native_outcome::OriginalEffectPostIdentity>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'reply,RetainedCloneStep,F>)->Result<OriginalEffectReplyComplete<'reply,RetainedCloneStep,F>,ValueError>{if output.is_some()||post.is_some()||self.transfer_identity(effect).is_none(){return Ok(reply.complete(Err(Self::invalid("tracked transfer requires the original ready action and vacant slots").into())))}let identity=semio_framework_value_native_outcome::OriginalEffectPostIdentity::from_effect(effect)?;let demand=self.tracked_transfer_demand()?;if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}if !effect.performed(1)?{return Ok(reply.complete(Err(ValueError::literal(ValueRefusalKind::WorkLimit,"tracked transfer exceeded original Work").into())))}drop(self.work_proof.take());*output=Some(self.take_assembled());*post=Some(identity);Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))))}
  /// 🪹️ Validates that only a successful child and settled native metadata remain resident.
  fn resident_success(&self)->bool{
   self.transfer_ready()&&self.binding.is_some()&&self.recorded_work()==self.work_reported&&self.relay.child_ref().is_some_and(|turn|turn.result.is_ok())&&self.receipt_primary.native_allocation.as_ref().is_none_or(|outcome|outcome.primary.is_none()&&outcome.quote_refusal.is_none()&&outcome.extent_refusal.is_none()&&outcome.settlement_refusal.is_none())&&!self.relay.is_producer()&&self.producer_refusal.is_none()&&self.action.is_none()&&self.performed.is_none()&&self.partial_work.is_none()&&self.work_claim.is_none()&&self.work_action.is_none()&&self.work_proof.as_ref().is_none_or(|proof|proof.is_finished())&&self.allocation.is_none()&&self.receipt_primary.quote_refusal.is_none()&&self.receipt_primary.primary.is_none()&&self.work_refusal.is_none()&&self.receipt_primary.work_refusal.is_none()&&self.receipt_primary.work_overrun.is_none()&&self.receipt_primary.receipt_refusal.is_none()&&self.receipt_primary.is_empty_apart_from_native_allocation()

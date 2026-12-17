@@ -155,3 +155,22 @@ pub fn acl_arguments(file: &str, user: &str) -> Vec<String> { [file, "/inheritan
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
+
+/// 🛟️ The plan of the self-heal for stopped processes as `meshPausedPlanV1`: nothing resumes before the pressure has been calm for `calmSeconds`, the warden's processes are only reported, per process the back-off doubles up to its maximum and `maximumAttempts` makes it exhausted.
+pub fn paused_plan(case: &Value, policy: &Value) -> Value {
+    let (rule, now) = (&policy["paused"], case["nowMs"].as_i64().unwrap_or(0));
+    let seconds = |key: &str| rule[key].as_i64().unwrap_or(0);
+    let calm = texts(&rule["resumeLevels"]).contains(&case["pressure"].as_str().unwrap_or("")) && case["calmSinceMs"].as_i64().is_some_and(|since| now - since >= seconds("calmSeconds") * 1000);
+    let (mut resume, mut held, mut waiting, mut exhausted) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for row in case["stopped"].as_array().into_iter().flatten() {
+        let pid = row["pid"].as_i64().unwrap_or(0);
+        if row["heldByWarden"] == json!(true) { held.push(pid); continue; }
+        if row["stoppedForMs"].as_i64().unwrap_or(0) < seconds("minimumStoppedSeconds") * 1000 { continue; }
+        let tried = &case["attempts"][format!("{pid}:{}", row["comm"].as_str().unwrap_or(""))];
+        let count = tried["count"].as_i64().unwrap_or(0);
+        if tried.is_object() && count >= seconds("maximumAttempts") { exhausted.push(pid); }
+        else if !calm || tried.is_object() && now < tried["atMs"].as_i64().unwrap_or(0) + seconds("backoffMaximumMilliseconds").min(seconds("backoffBaseMilliseconds").saturating_mul(1_i64 << (count - 1).clamp(0, 40))) { waiting.push(pid); }
+        else { resume.push(pid); }
+    }
+    json!({"calm": calm, "resume": resume, "held": held, "waiting": waiting, "exhausted": exhausted})
+}

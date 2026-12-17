@@ -22,10 +22,15 @@ test("host pressure retires the idle lanes of a hosted image beyond the newest o
     const at=new Date(Date.now()-lane.hours*3600_000);utimesSync(join(base,`${lane.name}.lane.json`),at,at);
     if(lane.leased){const release=await snapshotLeaseTakeV1(base,lane.name,policy.storage.lockSuffix,process.pid,false);expect(release).toBeDefined();held.push(release!);}
    }
+   for(const sidecar of row.protected??[]){
+    write(base,`${sidecar.name}/marker`,sidecar.name);
+    const at=new Date(Date.now()-sidecar.hours*3600_000);utimesSync(join(base,sidecar.name),at,at);
+   }
    const devices:Record<string,number>={[base]:row.hosted?2:3,"/host":1,"/mount":2,"/image":1};
    mkdirSync(join(directory,"host"),{recursive:true});
    const gone=await snapshotPruneBackingV1(base,join(directory,"host"),Date.now(),{targetAvailableBytes:100,quietMs:row.quietMs,availableBytes:()=>0},{recent:row.recent,hosted:[{mount:"/mount",backing:"/image"}],device:path=>path===base?devices[base]:path===join(directory,"host")?1:devices[path]});
    expect([...gone].sort(),row.name).toEqual([...row.gone].sort());
+   for(const sidecar of row.protected??[])expect(existsSync(join(base,sidecar.name,"marker")),sidecar.name).toBe(true);
    for(const lane of row.lanes)expect(existsSync(join(base,lane.name)),`${row.name}: ${lane.name}`).toBe(!row.gone.includes(lane.name));
   }finally{for(const release of held)release();rmSync(directory,{recursive:true,force:true});}
  }

@@ -210,3 +210,31 @@ fn expired_idempotency_entry_recomputes() {
 }
 
 //#endregion 🔖️Idempotency
+
+
+#[test]
+fn job_handle_resolution_requires_the_live_owner_and_exact_kind() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("🧾️job-owner.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let table = HandleTable::new();
+        let owner = session("owner");
+        let kind = if row["kind"] == "job" { HandleKind::Job } else { HandleKind::Prepared };
+        let id = table.mint(kind, owner.clone(), Attachment::None, serde_json::json!({"jobId":"private"}), 0);
+        let caller = if row["owner"] == true { owner } else { session("foreign") };
+        let now = if row["expired"] == true { kind.default_ttl_ms() } else { 1 };
+        let result = table.resolve_job(&id, &caller, now);
+        match row["expected"].as_str().unwrap() {
+            "ok" => assert_eq!(result.unwrap().payload["jobId"], "private"),
+            "permission" => assert_eq!(result.unwrap_err().code, GatewayErrorCode::PermissionDenied),
+            "invalid" => assert_eq!(result.unwrap_err().code, GatewayErrorCode::InputInvalid),
+            "not-found" => assert_eq!(result.unwrap_err().code, GatewayErrorCode::NotFound),
+            other => panic!("unknown case: {other}"),
+        }
+    }
+    let owner = session("owner");
+    let first = HandleTable::new();
+    let second = HandleTable::new();
+    let id = first.mint(HandleKind::Job, owner.clone(), Attachment::None, serde_json::Value::Null, 0);
+    assert_eq!(second.resolve_job(&id, &owner, 1).unwrap_err().code, GatewayErrorCode::NotFound);
+    assert_eq!(first.resolve_job("job_unissued", &owner, 1).unwrap_err().code, GatewayErrorCode::NotFound);
+}

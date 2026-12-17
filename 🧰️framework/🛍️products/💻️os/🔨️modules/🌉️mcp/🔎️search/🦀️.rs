@@ -158,19 +158,14 @@ fn weighted_doc_length(fields: &[WeightedField]) -> f64 {
 }
 
 /// 🔎️ Ranks every capability in `catalog` (after `filters`) against `query` via BM25F-style scoring
-/// over the weighted fields. Blank queries enumerate filtered capabilities in id order.
+/// over the five weighted fields. Empty/no-match query → empty result (never all-zero-score noise).
 /// Ties broken by capability id — deterministic across repeated calls on the same catalog.
 pub fn search(catalog: &Catalog, query: &str, filters: &SearchFilters) -> Vec<RankedHit> {
-    let candidates: Vec<&CapabilityDefinition> = catalog.entries.iter().filter(|capability| passes_filters(capability, filters)).collect();
-    if query.trim().is_empty() {
-        let mut hits: Vec<RankedHit> = candidates.iter().map(|capability| RankedHit { capability_id: capability.id.as_str().to_owned(), score: 0.0 }).collect();
-        hits.sort_unstable_by(|left, right| left.capability_id.cmp(&right.capability_id));
-        return hits;
-    }
     let query_tokens = tokenize(query);
     if query_tokens.is_empty() {
         return Vec::new();
     }
+    let candidates: Vec<&CapabilityDefinition> = catalog.entries.iter().filter(|capability| passes_filters(capability, filters)).collect();
     if candidates.is_empty() {
         return Vec::new();
     }
@@ -227,18 +222,12 @@ pub fn search(catalog: &Catalog, query: &str, filters: &SearchFilters) -> Vec<Ra
     scored.into_iter().map(|(capability, score)| RankedHit { capability_id: capability.id.as_str().to_owned(), score }).collect()
 }
 
-/// 🎛️ Groups variants of an editor verb or file conversion so one operation cannot fill a result page.
+/// 🎛️ Groups the same verb across standards and subsets, preserving its plugin, artifact kind and app role.
 fn dialect_intent(capability: &CapabilityDefinition) -> Option<(&str, &str, &str, &str)> {
-    let CapabilityOwner::Plugin { plugin_id, app_id, .. } = &capability.owner else { return None };
-    if let crate::catalog::CapabilitySource::Descriptor { category, id } = &capability.source {
-        if category != "io" { return None; }
-        let (owner, _) = id.split_once(':')?;
-        return Some((plugin_id, owner, category, ""));
-    }
-    let app = app_id.as_deref()?;
+    let CapabilityOwner::Plugin { plugin_id, app_id: Some(app), .. } = &capability.owner else { return None };
     let (kind, dialect) = app.split_once('@')?;
     let (_, role) = dialect.split_once('#')?;
-    let (_, verb) = capability.id.as_str().split_once(app)?;
+    let (_, verb) = capability.id.as_str().split_once(app.as_str())?;
     Some((plugin_id, kind, role, verb))
 }
 

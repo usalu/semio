@@ -43,6 +43,7 @@ pub trait RecordSlotView{
 pub trait RecordSlot<T>:RecordSlotView{
  fn slot_work(&self,source:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,body:usize)->Result<u64,ValueError>;
  fn slot_nested(&mut self,source:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,control:&mut NativeDecodeControl<'_>,witness:OriginalSourceTurnWitness<'_>,body:usize,maximum:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<Step,NativeReceivingFailure>;
+ fn slot_recover(&mut self,_source:Option<RetainedCloneRef<'_,dyn NativeValueSource>>,_control:&mut crate::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<Step,NativeReceivingFailure>{RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native record slot has no original recovery route").into()),work:0})}
  fn slot_retire(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Close;
  fn slot_begin(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Close;
  fn slot_close_plan(&self,body:usize)->Option<Result<(RetirementDemand,u64),ValueError>>;
@@ -68,6 +69,7 @@ impl<T> RecordSlot<T> for NoSlot{
 /// 🔖️ Short names of the arm signatures a derived record spells out.
 pub type Effect<'a>=RetainedAllocationEffect<'a>;
 pub type Control<'a>=NativeDecodeControl<'a>;
+pub type RecoveryControl<'a,'b>=crate::native_decoding::NativeRetirementDecodeControl<'a,'b>;
 pub type Witness<'a>=OriginalSourceTurnWitness<'a>;
 pub type Grant=RetainedCloneGrant;
 pub type Loan<'a>=OriginalRetirementCloseLoan<'a>;
@@ -169,6 +171,12 @@ pub fn field_nested<I:NativeValueSource+?Sized,N,T,P:RecordSlot<T>,M:RecordSlot<
  if let Some(index)=c.positions[i]{match(slot,project(input,spec,shape,i,index,true)){(Some(slot),Ok(child))=>slot.slot_nested(Some(child),control,witness,body,maximum,grant),(_,Err(error))=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0}),_=>failure()}}else{match default{Some(default)=>default.slot_nested(None,control,witness,body,maximum,grant),None=>failure()}}
 }
 
+/// 🛟️ Selects the same original field projection without starting another field advance.
+pub fn field_recover<I:NativeValueSource+?Sized,N,T,P:RecordSlot<T>,M:RecordSlot<T>,const C:usize>(c:&NativeRecordCore<I,N,C>,spec:&RecordSpec,shape:FieldShape,input:RetainedCloneRef<'_,I>,i:usize,control:&mut crate::native_decoding::NativeRetirementDecodeControl<'_, '_>,slot:Option<&mut P>,default:Option<&mut M>)->RetainedWorkPoll<Step,NativeReceivingFailure>{
+ let failure=||RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invalid().into()),work:0});
+ if let Some(index)=c.positions[i]{match(slot,project(input,spec,shape,i,index,true)){(Some(slot),Ok(child))=>slot.slot_recover(Some(child),control),(_,Err(error))=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0}),_=>failure()}}else{match default{Some(default)=>default.slot_recover(None,control),None=>failure()}}
+}
+
 /// ♻️ Retires the nested child of one field.
 pub fn field_retire<I:NativeValueSource+?Sized,N,T,P:RecordSlot<T>,M:RecordSlot<T>,const C:usize>(c:&NativeRecordCore<I,N,C>,i:usize,body:usize,effect:&mut RetainedAllocationEffect<'_>,slot:Option<&mut P>,default:Option<&mut M>)->Close{
  let failure=||RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invalid().into()),work:0});
@@ -263,6 +271,7 @@ pub trait NativeRecordArms<I:NativeValueSource+?Sized,N,const C:usize>:Send+'sta
  fn apply_field(&mut self,c:&mut NativeRecordCore<I,N,C>,i:usize,effect:&mut RetainedAllocationEffect<'_>,work:&mut u128)->Result<Option<Option<Step>>,OriginalReceivingPrimary>;
  fn leaf_field(&mut self,c:&mut NativeRecordCore<I,N,C>,i:usize,input:RetainedCloneRef<'_,I>,effect:&mut RetainedAllocationEffect<'_>,demand:RetirementDemand,work:&mut u128)->Result<(),OriginalReceivingPrimary>;
  fn nested_field(&mut self,c:&mut NativeRecordCore<I,N,C>,input:RetainedCloneRef<'_,I>,i:usize,control:&mut NativeDecodeControl<'_>,witness:OriginalSourceTurnWitness<'_>,body:usize,maximum:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<Step,NativeReceivingFailure>;
+ fn recover_field(&mut self,_c:&NativeRecordCore<I,N,C>,_input:RetainedCloneRef<'_,I>,_i:usize,_control:&mut crate::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<Step,NativeReceivingFailure>{RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native record field has no original recovery route").into()),work:0})}
  fn retire_field(&mut self,c:&mut NativeRecordCore<I,N,C>,i:usize,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Close;
  fn begin_field(&mut self,c:&mut NativeRecordCore<I,N,C>,i:usize,effect:&mut RetainedAllocationEffect<'_>)->Close;
  fn close_field(&mut self,c:&mut NativeRecordCore<I,N,C>,i:usize,original:Option<&mut OriginalRetirementCloseLoan<'_>>,body:usize,d:RetirementDemand,effect:&mut RetainedAllocationEffect<'_>)->Close;
@@ -492,6 +501,11 @@ impl<I:NativeValueSource+?Sized,N:RetireOwned+'static,F:NativeRecordArms<I,N,C>,
    *output=self.core.output.take();self.core.phase=6;RetainedWorkOutcome{result:Ok(Step::Complete(receipt(d))),work:1}})();
   Ok(reply.complete(turn.result))}
  fn advance_pending(&self)->bool{self.core.matcher.as_ref().is_some_and(|m|m.advance_pending())||(0..).map_while(|k|self.fields.slot(k)).any(|slot|slot.view_pending())}
+ fn recover_pending_advance(&mut self,input:RetainedCloneRef<'_,I>,control:&mut crate::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<Step,NativeReceivingFailure>{
+  if self.core.matcher.as_ref().is_some_and(|matcher|matcher.advance_pending()){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native schema matcher requires its own recovery route").into()),work:0})}
+  let field=self.core.field;if field>=self.fields.spec().count{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invalid().into()),work:0})}
+  self.fields.recover_field(&self.core,input,field,control)
+ }
  fn is_closing(&self)->bool{self.core.closing}
  fn begin_close_demand(&self)->Result<RetirementDemand,ValueError>{Ok(if self.core.closing{Default::default()}else{fixed(size_of::<bool>())})}
  fn begin_close_work_demand(&self)->Result<u64,ValueError>{Ok(u64::from(!self.core.closing))}

@@ -3,8 +3,56 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import fixture from "./release-acceptance.json";
+import scopeFixture from "../🧪️playscopes/🧫️fixtures/🔣️.json";
+import { Database } from "bun:sqlite";
 
 const read = (path: string) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
+
+test("the standalone Norm release target resolves to its registered runner", () => {
+  const { target, command, handler } = fixture.standalone;
+  const { targets } = JSON.parse(read("📋️project.json"));
+  expect(targets[target].options.command).toBe(command);
+  expect(targets[target].dependsOn).toContain(fixture.browserDependency);
+
+  const script = ts.createSourceFile("script.ts", read("🔨️modules/🧪️e2e/📜️script.ts"), ts.ScriptTarget.Latest, true);
+  const registrations: string[] = [];
+  function visit(node: ts.Node) {
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === "register") {
+      const [name, owner] = node.arguments;
+      if (name && ts.isStringLiteral(name) && name.text === target && owner) registrations.push(owner.getText(script));
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(script);
+  expect(registrations).toEqual([handler]);
+});
+
+for (const row of fixture.routeSelection) test(`route selection for ${row.source} source`, async () => {
+  const { heldNormRouteEnvironmentV1 } = await import("../../🔨️modules/🧪️e2e/📦️release/🛣️norm-routes/🟦️.ts");
+  const input = { NORM_ROUTE_IDS: row.requested, KEEP: "yes" };
+  const environment = heldNormRouteEnvironmentV1(input, row.source as "live" | "snapshot");
+  expect(environment.NORM_ROUTE_IDS ?? null).toBe(row.expected);
+  expect(environment.KEEP).toBe(input.KEEP);
+  expect(input.NORM_ROUTE_IDS).toBe(row.requested);
+});
+
+for (const row of fixture.moduleCohort) test(`exact Norm release cohort is ${row.name}`, async () => {
+  const { requirePublishedNormComponentsV1 } = await import("../../🔨️modules/🧪️e2e/📦️release/🛣️norm-routes/cohort.ts");
+  const expected = scopeFixture.find(item => item.scope === "standards")!.components;
+  const published = [...expected.filter(id => !row.remove.includes(id)), ...row.append].reverse();
+  const db = new Database(":memory:");
+  try {
+    const oracle = db.query(`WITH expected AS (SELECT value AS id FROM json_each(?)),
+      published AS (SELECT value AS id FROM json_each(?) WHERE value = 'norm' OR value GLOB 'norm-*')
+      SELECT NOT EXISTS(SELECT id FROM expected EXCEPT SELECT id FROM published)
+        AND NOT EXISTS(SELECT id FROM published EXCEPT SELECT id FROM expected)
+        AND (SELECT count(*) FROM published) = (SELECT count(*) FROM expected) AS exact`)
+      .get(JSON.stringify(expected), JSON.stringify(published)) as { exact: number };
+    expect(Boolean(oracle.exact)).toBe(row.accepted);
+    if (row.accepted) expect(() => requirePublishedNormComponentsV1(published, expected)).not.toThrow();
+    else expect(() => requirePublishedNormComponentsV1(published, expected)).toThrow("Published Norm modules must match");
+  } finally { db.close(); }
+});
 
 test("Norm release acceptance binds the publisher and both consumers in one captured task", () => {
   const { targets } = JSON.parse(read("📋️project.json"));
@@ -13,6 +61,8 @@ test("Norm release acceptance binds the publisher and both consumers in one capt
   expect(target.cache).toBe(false);
   expect(target.metadata.semio.orchestrator).toBe(true);
   expect(target.dependsOn).toEqual([...targets.build.metadata.semio.release.prerequisites, fixture.browserDependency]);
+  expect(target.dependsOn).toContain(fixture.catalogDependency);
+  expect(targets["release-verify"].dependsOn).toContain(fixture.catalogDependency);
   expect(target.metadata.semio.executionSource.roots).toEqual(targets.build.metadata.semio.executionSource.roots);
 
   const scripts = read("🔨️modules/📦️site/📜️script.ts");

@@ -114,6 +114,7 @@ impl NativePureHost for NativeBrowserHost {
 
     fn trace_span(&self, _name: &str) {}
 
+    fn original_query_actor(&self, _index: u32) -> i32 { -1 }
     fn operation_begin(&self) -> Result<u64, u32> {
         self.check().map(|turn| turn.maximum_capacity_bytes)
     }

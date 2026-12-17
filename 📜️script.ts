@@ -5,7 +5,7 @@
  */
 import type { TechnologyLinter } from "./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🚨️policy/🧩️linters/🟦️.ts";
 import { type BreachRecord } from "./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🚨️policy/🔖️breach/🟦️.ts";
-import { ScriptRouter } from "./🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { ScriptRouter, withHandledScriptInvocationSignalV1 } from "./🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { registerRootCommandsV1, rootCommandHelpV1, rootCommandRegistryV1 } from "./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🗂️registry/🟦️.ts";
 import { dependencyGateV1 } from "./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🗂️registry/🥾️provision/🟦️.ts";
 import { dirname } from "node:path";
@@ -47,20 +47,33 @@ if (import.meta.main) {
     await runBuildCliV1(WORKSPACE_ROOT, args);
   }
   else {
+    const early = args.slice(0,4).join(" ") === "dev mcp stdio os" ? (await import("./🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🚪️gateway/⏳️early/🟦️.ts")).beginEarlyMcpInputV1(process.stdin) : undefined;
+    try {
     const { dispatchPolicyArgv, runRootCommandWithRestartV1, runWorkspaceScriptMain } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🚨️policy/🧭️entrypoints/🟦️.ts");
     if (!(await dispatchPolicyArgv(args, import.meta.url))) {
-      const {rootCommandFreshCapabilitiesV1,rootCommandRetriesFreshBuildV1}=await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts");
+      const {prepareRootPlaygroundBirthV1,rootCommandFreshCapabilitiesV1,rootCommandRetriesFreshBuildV1}=await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts");
       const { withRootCommandCapacityV1, BUILD_HOST_CAPACITY_POLICY_V1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
       const { residentServerV1, residentBuildReservationV1, residentServiceReservationV1, residentGrantMegabytesV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛰️resident-servers/🟦️.ts");
       const { hostCapacityDirectoryV1, readHostEstimateStoreV1 } = await import("./🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts");
       const serviceMegabytes = residentServiceReservationV1(args, BUILD_HOST_CAPACITY_POLICY_V1, readHostEstimateStoreV1(hostCapacityDirectoryV1(process.env)), Date.now());
-      const outcome = await runRootCommandWithRestartV1(() => withRootCommandCapacityV1("root:" + args.slice(0, 3).join(" "), (capacityEnvironment,capacityPending) => runWorkspaceScriptMain(router,{argv:args,capacityEnvironment,capacityPending,freshCapabilities:()=>rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,{...process.env,...capacityEnvironment}),retryFreshBuild:rootCommandRetriesFreshBuildV1(args),
-        withReceivedInvocation: async (invocation, dispatch) => {
-          if (!sourceCutOptionV1(args.at(-1))) return dispatch();
-          const {withRootReceivedPlaygroundV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts");
-          return withRootReceivedPlaygroundV1(WORKSPACE_ROOT, args, invocation, dispatch);
-        }}), { background: residentServerV1(args), retainReservation: residentBuildReservationV1(args), ...serviceMegabytes !== undefined ? { service: true, megabytes: serviceMegabytes } : residentGrantMegabytesV1(args) !== undefined ? { megabytes: residentGrantMegabytesV1(args) } : {} }));
+      const outcome = await runRootCommandWithRestartV1(async () => {
+        early?.signal.throwIfAborted();
+        const prepared = await prepareRootPlaygroundBirthV1(args, process.env, () => rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,process.env));
+        early?.signal.throwIfAborted();
+        return withRootCommandCapacityV1("root:" + args.slice(0, 3).join(" "), (capacityEnvironment,capacityPending) => runWorkspaceScriptMain(router,{argv:args,capacityEnvironment,capacityPending,
+          freshCapabilities:async()=>{early?.signal.throwIfAborted();const value=await(prepared??rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,{...process.env,...capacityEnvironment}));early?.signal.throwIfAborted();return value;},retryFreshBuild:rootCommandRetriesFreshBuildV1(args),
+          withReceivedInvocation: async (invocation, dispatch) => {
+            const route = async (actual:typeof invocation) => {
+              if (!sourceCutOptionV1(args.at(-1))) return dispatch(actual);
+              const {withRootReceivedPlaygroundV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts");
+              return withRootReceivedPlaygroundV1(WORKSPACE_ROOT, args, actual, () => dispatch(actual));
+            };
+            if (!early) return route(invocation);
+            await withHandledScriptInvocationSignalV1(invocation,early.signal,route);
+          }}), { ...early ? {signal:early.signal} : {}, background: residentServerV1(args), retainReservation: residentBuildReservationV1(args), ...serviceMegabytes !== undefined ? { service: true, megabytes: serviceMegabytes } : residentGrantMegabytesV1(args) !== undefined ? { megabytes: residentGrantMegabytesV1(args) } : {} });
+      });
       if (outcome.status !== "completed") process.exitCode = outcome.code;
     }
+    } finally { early?.dispose(); }
   }
 }

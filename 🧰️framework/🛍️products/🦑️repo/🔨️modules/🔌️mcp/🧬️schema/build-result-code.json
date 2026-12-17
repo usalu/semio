@@ -1,0 +1,6 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "Why a successful Repo process could not supply its declared structured result.",
+  "type": "string",
+  "enum": ["incomplete-output", "invalid-output-contract", "output-identity-mismatch", "output-too-large", "output-validator-unavailable"]
+}

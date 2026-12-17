@@ -26,3 +26,11 @@ with TemporaryDirectory(dir=generated, prefix="s-") as directory:
         "imageBytes": 3,
     }
     assert (Path(model["root"]) / "📦️component.wasm").read_bytes() == component.read_bytes()
+
+    descriptor.write_bytes(b"descriptor without image")
+    stage(component, descriptor, None, "test", hashlib.sha256(component.read_bytes()).digest())
+    manifest = json.loads(json.loads((root / "tested-model-test.json").read_text(encoding="utf-8"))["SEMIO_MCP_COMPONENT_MODELS"])
+    model, = manifest["models"]
+    assert "preparedActor" not in model
+    assert not (Path(model["root"]) / "📦️actor.semio").exists()
+    assert (Path(model["root"]) / "📦️component.wasm").read_bytes() == component.read_bytes()

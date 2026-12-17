@@ -1,0 +1,6 @@
+[
+  {"id": 7, "message": {"method": "notifications/progress", "params": {"progressToken": "probe-7", "progress": 0.6, "total": 1, "message": "loading document"}}, "expected": {"requestId": 7, "progress": 0.6, "total": 1, "message": "loading document"}},
+  {"id": 7, "message": {"method": "notifications/progress", "params": {"progressToken": "probe-8", "progress": 0.8}}, "expected": null},
+  {"id": 7, "message": {"method": "notifications/message", "params": {"progressToken": "probe-7", "progress": 0.8}}, "expected": null},
+  {"id": 7, "message": {"method": "notifications/progress", "params": {"progressToken": "probe-7", "progress": "soon"}}, "expected": null}
+]

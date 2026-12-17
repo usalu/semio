@@ -4,7 +4,16 @@ use super::GraphImageReadLeases;
 use semio_framework_repo_cache_store::{observation_error, Charge, DirectoryAttachment, GraphMarker, GraphReservation, GraphReservationError, StoreIdentity};
 use semio_framework_process_lease_transaction::QueuedRead;
 
-enum Platform { Directory(DirectoryAttachment) }
+#[cfg(target_os = "macos")]
+use semio_framework_repo_cache_store::MountedGraphAttachment;
+#[cfg(target_os = "macos")]
+use std::time::Instant;
+
+enum Platform {
+    Directory(DirectoryAttachment),
+    #[cfg(target_os = "macos")]
+    Mounted(MountedGraphAttachment, Instant),
+}
 
 /// 📎️ The attachment observed under the original image and mapping grants.
 pub struct GraphAttachment { platform: Platform }
@@ -27,7 +36,25 @@ impl GraphAttachment {
                 maximum: store.maximum_physical_bytes(),
                 journal: store.journal_resource(),
             },
+            #[cfg(target_os = "macos")]
+            Platform::Mounted(store, _) => AttachmentBacking {
+                root: store.root(),
+                file: store.backing(),
+                identity: store.identity(),
+                maximum: store.maximum_physical_bytes(),
+                journal: store.journal_resource(),
+            },
         }
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(crate) fn require_compiler_mount(&self, deadline:Instant, cancelled:&dyn Fn()->bool) -> Result<(),GraphReservationError> {
+        match &self.platform { Platform::Mounted(store,_)=>Ok(store.require_case_sensitive(deadline,cancelled)?), Platform::Directory(_)=>Err(GraphReservationError::Unsupported) }
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(crate) fn recheck_at(&self, deadline:Instant, cancelled:&dyn Fn()->bool) -> Result<(),GraphReservationError> {
+        match &self.platform { Platform::Mounted(store,_)=>Ok(store.recheck(deadline,cancelled)?), Platform::Directory(store)=>Ok(store.recheck(cancelled)?) }
     }
 
     /// 🎟️ Returns the journal resource computed from the original backing.
@@ -38,6 +65,8 @@ impl GraphAttachment {
     pub(crate) fn recheck(&self, cancelled: &dyn Fn()->bool) -> Result<(),GraphReservationError> {
         match &self.platform {
             Platform::Directory(store) => Ok(store.recheck(cancelled)?),
+            #[cfg(target_os = "macos")]
+            Platform::Mounted(store, deadline) => Ok(store.recheck(*deadline, cancelled)?),
         }
     }
 }
@@ -49,6 +78,15 @@ impl<'a> GraphImageReadLeases<'a> {
         let attachment = DirectoryAttachment::observe(&self.keys.image_directory, filesystem_bytes, maximum_physical_bytes, cancelled)?;
         self.recheck()?;
         Ok(GraphAttachment { platform: Platform::Directory(attachment) })
+    }
+
+    /// 💽️ Verifies the image receipt and kernel attachment under their original queued grants.
+    #[cfg(target_os = "macos")]
+    pub fn observe_mounted(&self, filesystem_bytes: u64, maximum_physical_bytes: u64, deadline: Instant, cancelled: &dyn Fn() -> bool) -> Result<GraphAttachment, GraphReservationError> {
+        self.recheck()?;
+        let attachment = MountedGraphAttachment::observe(&self.keys.image_directory, filesystem_bytes, maximum_physical_bytes, deadline, cancelled)?;
+        self.recheck()?;
+        Ok(GraphAttachment { platform: Platform::Mounted(attachment, deadline) })
     }
 
     /// 📖️ Recovers the graph allocation under the exact third grant derived from the verified attachment.

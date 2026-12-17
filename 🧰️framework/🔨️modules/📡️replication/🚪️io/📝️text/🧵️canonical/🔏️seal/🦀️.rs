@@ -109,6 +109,11 @@ impl<M:RetireOwned+ArtifactCanonicalJsonTree> ArtifactCanonicalEditSealCursor<M>
  /// 🪟️ The work window a turn granted `grant` may chain: its copy credit, never below one narrow turn nor above sixteen pages.
  pub fn work_window(grant:RetainedCloneGrant)->usize{grant.maximum_copy_bytes.clamp(SEAL_TURN_BYTES,SEAL_MAXIMUM_WINDOW_BYTES)}
  fn chains(&self,window:usize)->bool{window>SEAL_TURN_BYTES&&!self.closing&&(self.hash_pending||self.tree.as_ref().is_some_and(|tree|!tree.terminal_is_empty()))}
+ /// 🪟️ Reserves copy credit for the same chained runs as the work quote.
+ pub fn widened_demand(&self,mut demand:RetirementDemand,window:usize)->RetirementDemand{
+  if self.chains(window){demand.copy_bytes=demand.copy_bytes.max(window);}
+  demand
+ }
  /// ⛽️ Quotes the work of one turn that may chain fill and hash windows up to `window`; a narrow window quotes exactly [`Self::next_work_demand`].
  pub fn next_work_demand_within(&self,window:usize)->Result<u64,ValueError>{if self.chains(window){Ok(window as u64)}else{self.next_work_demand()}}
  /// 🧮️ Reports the complete most recent call, including failed child work and zero on admission denial.

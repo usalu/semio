@@ -1,0 +1,6 @@
+[
+  {"name": "a darwin partition without a published directory and no mount directory", "darwin": true, "published": false, "mount": "absent", "refused": true},
+  {"name": "a darwin partition without a published directory and files below the bare mount point", "darwin": true, "published": false, "mount": "stray", "refused": true},
+  {"name": "a darwin partition with a published directory", "darwin": true, "published": true, "mount": "empty", "refused": false},
+  {"name": "a platform without directory receipts keeps its plain directory", "darwin": false, "published": false, "mount": "absent", "refused": false}
+]

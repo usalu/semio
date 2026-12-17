@@ -7,7 +7,7 @@ import {dirname,isAbsolute,join,resolve} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {readRemoteCachePolicyV1,readRemoteCacheTokenV1,resolveRemoteCacheContractV1,type RemoteCacheContractV1,type RemoteCachePolicyV1} from "../🟦️.ts";
-import {fleetSignedFetchV1,loadFleetSignerV1,readFleetOriginKeyV1,syncFleetIdentityV1} from "./🪪️identity/🟦️.ts";
+import {fleetRoleAudienceV1,fleetSignedFetchV1,loadFleetSignerV1,readFleetOriginKeyV1,syncFleetIdentityV1} from "./🪪️identity/🟦️.ts";
 import {countRemoteCacheClientV1} from "./🧮️client-counters/🟦️.ts";
 import {REMOTE_CACHE_MISS_HEADER_V1} from "../🪦️dropped-keys/🟦️.ts";
 import {CACHE_VOLUME_HEALING_V1,cacheRefusalStampV1,cacheVolumeHealingWaitV1,cacheRequestClassV1,classifyCacheRefusalV1,createCacheRefusalHoldsV1,heldCacheRefusalResponseV1} from "./🚧️refusal/🟦️.ts";
@@ -139,20 +139,28 @@ async function retryRefusedOnceV1(send:typeof fetch,input:RequestInfo|URL,init?:
  return send(input,init);
 }
 
-/** 🪝️ The `fetch` every client of the remote cache uses: it adds what the resolved credential needs. An operator token of the environment becomes a bearer header. Otherwise, for an origin that the fleet facts of this machine name (the cache endpoints and the scheduler), every request is signed with the machine's role key (`cache-read` for reads, `cache-write` for writes, `submit` or `worker` as `roleOf` says), so no secret is ever sent; any other URL is requested as it is. */
-export function remoteCacheFetchV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;base?:typeof fetch;retryRefused?:boolean;audience?:"cache"|"execution";maximumResponseBytes?:number;roleOf?:(method:string,pathname:string)=>import("./🪪️identity/🟦️.ts").FleetRoleV1}>={}):typeof fetch{
+/** 🪝️ The fleet transport applies endpoint-scoped bearer or role credentials. Observation requires credentials and skips client counters, refusal holds and identity refresh. */
+export function remoteCacheFetchV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;base?:typeof fetch;retryRefused?:boolean;observeOnly?:boolean;audience?:"cache"|"execution";maximumResponseBytes?:number;roleOf?:(method:string,pathname:string)=>import("./🪪️identity/🟦️.ts").FleetRoleV1}>={}):typeof fetch{
  const policy=readRemoteCachePolicyV1(),root=options.root??fleetCacheRootV1(environment),base=options.base??fetch,tokenName=filled(environment,policy.environment.tokenEnvironment)??policy.defaults.tokenEnvironment,token=filled(environment,tokenName),audience=options.audience??"cache";
  const signed=root===undefined?undefined:fleetSignedFetchV1({root,audience,...(options.roleOf===undefined?{}:{roleOf:options.roleOf}),fetch:base});
  const named=(url:string):boolean=>{if(root===undefined)return false;const copy=facted(root);if(copy===undefined)return false;const where=origin(url);return copy.candidates.some(endpoint=>origin(endpoint)===where)||(copy.selectedExecution!==null&&(origin(copy.selectedExecution)===where||sameHost(copy.selectedExecution,url)))||(copy.facts.execution!==undefined&&copy.candidates.some(endpoint=>sameHost(endpoint,url)));};
  const pointer=filled(environment,policy.environment.endpoint),explicitNow=():string|undefined=>pointer===undefined||pointerSupersededV1(environment,policy.environment.endpoint,root===undefined?undefined:facted(root)?.candidates)?undefined:pointer;
  const send=((input:RequestInfo|URL,init?:RequestInit)=>{
-  const url=typeof input==="string"||input instanceof URL?String(input):input.url,isNamed=named(url);
+  const url=typeof input==="string"||input instanceof URL?String(input):input.url,isNamed=named(url),method=(init?.method??(typeof input==="object"&&!(input instanceof URL)?input.method:"GET")).toUpperCase();
+  const role=isNamed?(options.roleOf?.(method,new URL(url).pathname)??(method==="GET"||method==="HEAD"?"cache-read":"cache-write")):undefined;
+  const canSign=role!==undefined&&root!==undefined&&fleetRoleAudienceV1(role,audience)&&loadFleetSignerV1(root,role)!==undefined;
+  const canUseToken=token!==undefined&&(isNamed||(explicit=>explicit!==undefined&&origin(url)===origin(explicit))(explicitNow()));
+  if(options.observeOnly){
+   if(method!=="GET")return Promise.reject(new Error("Only GET can observe the fleet"));
+   if(!canSign&&!canUseToken)return Promise.reject(new Error("Fleet observation credentials unavailable"));
+  }
   const copied=root===undefined||!isNamed?undefined:facted(root),facts=copied?.facts;
-  if(facts!==undefined&&facts.cache.transport==="sealed"&&copied?.candidates.some(endpoint=>origin(endpoint)===origin(url))===true&&root!==undefined&&loadFleetSignerV1(root,"cache-read")!==undefined)return sealedSignedV1(root,facts.group,audience,base,options.roleOf,options.maximumResponseBytes)(input,init);
-  if(isNamed&&signed!==undefined&&root!==undefined&&loadFleetSignerV1(root,"cache-read")!==undefined)return signed(input,init);
-  if(token!==undefined&&(isNamed||(explicit=>explicit!==undefined&&origin(url)===origin(explicit))(explicitNow()))){const headers=new Headers(init?.headers);headers.set("authorization",`Bearer ${token}`);return base(input,{...init,headers});}
+  if(canSign&&facts!==undefined&&facts.cache.transport==="sealed"&&copied?.candidates.some(endpoint=>origin(endpoint)===origin(url))===true&&root!==undefined)return sealedSignedV1(root,facts.group,audience,base,role!,options.maximumResponseBytes)(input,init);
+  if(canSign&&signed!==undefined)return signed(input,init);
+  if(canUseToken){const headers=new Headers(init?.headers);headers.set("authorization",`Bearer ${token}`);return base(input,{...init,headers});}
   return base(input,init);
  }) as typeof fetch;
+ if(options.observeOnly)return send;
  const counted=(input:RequestInfo|URL,init?:RequestInit):Promise<Response>=>{
   const pending=options.retryRefused===false?send(input,init):retryRefusedOnceV1(send,input,init);
   if(root===undefined)return pending;
@@ -194,8 +202,8 @@ export async function refreshFleetCredentialV1(root:string,token?:string):Promis
  return cacheRefusalStampV1(root,token);
 }
 const sealedFetchers=new Map<string,typeof fetch>();
-const sealedSignedV1=(root:string,group:string,audience:"cache"|"execution",base:typeof fetch,roleOf:Parameters<typeof fleetSignedFetchV1>[0]["roleOf"],maximumBytes?:number):typeof fetch=>{
- const key=`${root}\0${group}\0${audience}\0${maximumBytes??"standard"}`;
+const sealedSignedV1=(root:string,group:string,audience:"cache"|"execution",base:typeof fetch,role:import("./🪪️identity/🟦️.ts").FleetRoleV1,maximumBytes?:number):typeof fetch=>{
+ const key=`${root}\0${group}\0${audience}\0${role}\0${maximumBytes??"standard"}`;
  let found=sealedFetchers.get(key);
  if(found===undefined){
   let held:{key:string;at:number}|undefined;
@@ -206,7 +214,7 @@ const sealedSignedV1=(root:string,group:string,audience:"cache"|"execution",base
    if(read!==undefined)held={key:read,at:Date.now()};
    return read;
   };
-  found=fleetSignedFetchV1({root,audience,...(roleOf===undefined?{}:{roleOf}),fetch:createSealedFetchV1({group,serverKey,fetch:base,...maximumBytes===undefined?{}:{maximumBytes}})});
+  found=fleetSignedFetchV1({root,audience,roleOf:()=>role,fetch:createSealedFetchV1({group,serverKey,fetch:base,...maximumBytes===undefined?{}:{maximumBytes}})});
   if(sealedFetchers.size>64)sealedFetchers.clear();
   sealedFetchers.set(key,found);
  }

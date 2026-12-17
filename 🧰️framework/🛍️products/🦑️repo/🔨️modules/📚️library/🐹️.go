@@ -94,6 +94,10 @@ const (
 	EventMoveEnded                 EventKind = "move.ended"
 	EventPolicyCheckStarting       EventKind = "policy.check.starting"
 	EventPolicyCheckEnded          EventKind = "policy.check.ended"
+	EventBlockerReport             EventKind = "blocker.report"
+	EventBlockerConfirm            EventKind = "blocker.confirm"
+	EventBlockerTriage             EventKind = "blocker.triage"
+	EventBlockerResolve            EventKind = "blocker.resolve"
 )
 
 // #endregion 📋️EventKind

@@ -236,6 +236,23 @@
           "type": "object"
         },
         "expectedRevision": {
+          "additionalProperties": false,
+          "properties": {
+            "artifactId": {
+              "type": "string"
+            },
+            "cursor": {
+              "type": "string"
+            },
+            "headEditId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "artifactId",
+            "headEditId",
+            "cursor"
+          ],
           "type": "object"
         },
         "idempotencyKey": {
@@ -585,13 +602,68 @@
       ],
       "type": "object"
     },
+    "ConversationJobHandlePayloadV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": { "const": 1 },
+        "kind": { "const": "conversation" },
+        "jobId": { "type": "string", "minLength": 1 }
+      },
+      "required": ["version", "kind", "jobId"]
+    },
+    "ArtifactJobHandlePayloadV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": { "const": 1 },
+        "kind": { "const": "artifact" },
+        "jobId": { "type": "string", "minLength": 1 },
+        "artifactId": { "type": "string", "minLength": 1 }
+      },
+      "required": ["version", "kind", "jobId", "artifactId"]
+    },
     "ArtifactCreateOutput": {
       "properties": {
+        "jobHandle": {
+          "type": "string"
+        },
         "appId": {
           "type": "string"
         },
         "artifactId": {
           "type": "string"
+        },
+        "contentStamp": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "artifactId": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
+                  "type": "string"
+                },
+                "contentSha256": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "kind": {
+                  "const": "snapshot-content/v1"
+                }
+              },
+              "required": [
+                "kind",
+                "artifactId",
+                "contentSha256"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "jobId": {
           "type": "string"
@@ -601,23 +673,6 @@
         },
         "pluginId": {
           "type": "string"
-        },
-        "revision": {
-          "properties": {
-            "artifactId": {
-              "type": "string"
-            },
-            "cursor": {
-              "type": "string"
-            },
-            "headEditId": {
-              "type": "string"
-            }
-          },
-          "type": [
-            "object",
-            "null"
-          ]
         },
         "sizeBytes": {
           "minimum": 0,
@@ -674,6 +729,9 @@
     },
     "ArtifactExportOutput": {
       "properties": {
+        "jobHandle": {
+          "type": "string"
+        },
         "artifactId": {
           "type": "string"
         },
@@ -1139,26 +1197,40 @@
             "null"
           ]
         },
+        "contentStamp": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "artifactId": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
+                  "type": "string"
+                },
+                "contentSha256": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "kind": {
+                  "const": "snapshot-content/v1"
+                }
+              },
+              "required": [
+                "kind",
+                "artifactId",
+                "contentSha256"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "kind": {
           "type": [
             "string",
-            "null"
-          ]
-        },
-        "revision": {
-          "properties": {
-            "artifactId": {
-              "type": "string"
-            },
-            "cursor": {
-              "type": "string"
-            },
-            "headEditId": {
-              "type": "string"
-            }
-          },
-          "type": [
-            "object",
             "null"
           ]
         },
@@ -1233,22 +1305,29 @@
           "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
           "type": "string"
         },
-        "revision": {
+        "contentStamp": {
+          "additionalProperties": false,
           "properties": {
             "artifactId": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
               "type": "string"
             },
-            "cursor": {
+            "contentSha256": {
+              "pattern": "^[0-9a-f]{64}$",
               "type": "string"
             },
-            "headEditId": {
-              "type": "string"
+            "kind": {
+              "const": "snapshot-content/v1"
             }
           },
-          "type": [
-            "object",
-            "null"
-          ]
+          "required": [
+            "kind",
+            "artifactId",
+            "contentSha256"
+          ],
+          "type": "object"
         }
       },
       "required": [
@@ -1260,6 +1339,30 @@
       "properties": {
         "artifactId": {
           "type": "string"
+        },
+        "contentStamp": {
+          "additionalProperties": false,
+          "properties": {
+            "artifactId": {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]{0,126}[A-Za-z0-9_-])?$",
+              "type": "string"
+            },
+            "contentSha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "kind": {
+              "const": "snapshot-content/v1"
+            }
+          },
+          "required": [
+            "kind",
+            "artifactId",
+            "contentSha256"
+          ],
+          "type": "object"
         },
         "packBytes": {
           "type": "integer"
@@ -1430,6 +1533,7 @@
         "artifactId",
         "packBytes",
         "sprBytes",
+        "contentStamp",
         "untrusted"
       ],
       "type": "object"
@@ -1452,6 +1556,9 @@
     "ArtifactValidateOutput": {
       "additionalProperties": false,
       "properties": {
+        "jobHandle": {
+          "type": "string"
+        },
         "artifactId": {
           "type": "string"
         },
@@ -2104,6 +2211,9 @@
         },
         "inferenceSchema": {
           "type": "string"
+        },
+        "pluginId": {
+          "type": "string"
         }
       },
       "required": [
@@ -2275,6 +2385,7 @@
     },
     "InferenceRunOutput": {
       "properties": {
+        "jobHandle": { "type": "string" },
         "artifactKind": {
           "type": "string"
         },
@@ -2558,24 +2669,24 @@
     "JobCancelInput": {
       "additionalProperties": false,
       "properties": {
-        "jobId": {
+        "jobHandle": {
           "type": "string"
         }
       },
       "required": [
-        "jobId"
+        "jobHandle"
       ],
       "type": "object"
     },
     "JobGetInput": {
       "additionalProperties": false,
       "properties": {
-        "jobId": {
+        "jobHandle": {
           "type": "string"
         }
       },
       "required": [
-        "jobId"
+        "jobHandle"
       ],
       "type": "object"
     },

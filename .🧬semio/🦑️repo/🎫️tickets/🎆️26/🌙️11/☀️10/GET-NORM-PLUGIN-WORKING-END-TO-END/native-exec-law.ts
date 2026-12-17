@@ -6,8 +6,11 @@ import { Database } from "bun:sqlite";
 import { newHostCapacityIdV1, withHostCapacityV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
 import { BUILD_HOST_CAPACITY_POLICY_V1 as policy } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🎛️control/🟦️.ts";
 import { replayCapacity } from "./guarded-play.ts";
+import { formatStampProtocolV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧷️format-stamps/🟨️.mjs";
 
 const ticket = import.meta.dirname;
+const { maximumReexecutions, restartFailure } = formatStampProtocolV1();
+const restartWait = Array.from({ length: maximumReexecutions }, (_, index) => restartFailure.backoffMs[Math.min(index, restartFailure.backoffMs.length - 1)]).reduce((total, delay) => total + delay, 0);
 const scenarios = [
   { name: "fresh", live: true, plan: true, code: 0 },
   { name: "inherited", live: true, plan: true, code: 0 },
@@ -51,7 +54,7 @@ if (scenario) {
     process.exit(0);
   }
 }
-if (!scenario) console.log(JSON.stringify({live, retained, plan, planMegabytes, allowance, grants: readdirSync(join(directory, "grants")).length}));
+if (!scenario) console.log(JSON.stringify({live, retained, plan, planMegabytes, allowance, grants: readdirSync(join(directory, "grants")).filter(name => name.endsWith(".json")).length}));
 if (process.env.SEMIO_NATIVE_EXEC_LAW_WAIT) {
   process.once("SIGTERM", () => { writeFileSync(join(directory, "stopped"), ""); process.exit(0); });
   writeFileSync(join(directory, "started"), "");
@@ -126,7 +129,7 @@ for (const {name, exit, count} of [
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
-}, 30_000);
+}, 30_000 + (name === "repeated" ? restartWait : 0));
 
 test("publication and browser reentry require a sufficient retained grant", async () => {
   const { directory, env, run } = fixture(), db = new Database(":memory:");
@@ -142,7 +145,7 @@ await guardedPlay(import.meta.path, async () => {console.log("guarded fixture en
     for (const capacity of [envelope, replayCapacity]) for (const retained of [false, true]) {
       await withHostCapacityV1({ directory, environment: env, policy, control, write: () => undefined,
         request: {id:newHostCapacityIdV1(),operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:capacity.megabytes,minimumMegabytes:capacity.megabytes,perJobMegabytes:0,cpuPerJob:capacity.cpu,...retained?{retainReservation:true}:{}},
-        sample: async () => ({host:{version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:30000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10},swappedOutMegabytes:0}),
+        sample: async () => ({host:{version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:30000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760},swappedOutMegabytes:0}),
       }, async handle => {
         const browserChild = (...args:string[]) => Bun.spawn([process.execPath,browser,"--admitted",...args],{env:{...env,...handle.environment},stdout:"pipe",stderr:"pipe"});
         const commands = [[run(publication,handle.environment), {megabytes:2048,cpu:1}], [browserChild(), envelope], [browserChild("replay"), replayCapacity]] as const;

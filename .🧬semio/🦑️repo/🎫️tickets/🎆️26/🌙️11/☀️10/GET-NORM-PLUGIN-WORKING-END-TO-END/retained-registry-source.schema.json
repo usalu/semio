@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","required":["live","issuer","control","workspace","overlay","selection","accept"],"additionalProperties":false,"properties":{"live":{"type":"boolean"},"issuer":{"type":"boolean"},"control":{"type":"boolean"},"workspace":{"type":"boolean"},"overlay":{"type":"boolean"},"selection":{"type":"boolean"},"accept":{"type":"boolean"}}}}

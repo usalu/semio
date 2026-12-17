@@ -1,0 +1,8 @@
+[
+  {"mode":"text","input":"A & < > \" '\t\n\r","output":"A &amp; &lt; &gt; \" '\t\n&#13;"},
+  {"mode":"attribute","input":"A & < > \" '\t\n\r","output":"A &amp; &lt; > &quot; '&#9;&#10;&#13;"},
+  {"mode":"text","input":"Grüße 世界 🦑 &\r","output":"Grüße 世界 🦑 &amp;&#13;"},
+  {"mode":"attribute","input":"Grüße 世界 🦑 \"\n","output":"Grüße 世界 🦑 &quot;&#10;"},
+  {"mode":"text","input":"","output":""},
+  {"mode":"attribute","input":"","output":""}
+]

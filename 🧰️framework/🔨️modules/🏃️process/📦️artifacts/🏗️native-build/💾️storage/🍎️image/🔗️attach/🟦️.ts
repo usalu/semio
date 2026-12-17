@@ -1,4 +1,5 @@
 import{requireNativeImageMountPointBareV1}from"../../🌐️platform/📋️contract/📂️mount/🟦️.ts";
+import type{NativeImageCommandRunnerV1}from"../🔁️detach/🟦️.ts";
 import{requireNativeStorageRootCapabilityV1}from"../../🛂️root-capability/🟦️.ts";
 import schema from"../👟️kick/🧬️schema/🔣️.json" with { type: "json" };
 import storageSchema from"../../🧬️schema/🔣️.json" with { type: "json" };
@@ -10,7 +11,7 @@ import{nativeImageIsAsifV1,probeStorageKitV1,refuseStorageKitWedgedV1}from"../�
 import{nativeImageAttachCommandV1,nativeImageAttachProgramV1}from"../👤️owners/🟦️.ts";
 import{nativeImageProgramV1}from"../🛠️hdiutil/🟦️.ts";
 import{detachDiskImageAsyncV1,imageRunOfThrowingV1,requireImageDetachedV1}from"../../../../../💿️image-detach/🟦️.ts";
-type CommandRunnerV1=(program:string,args:readonly string[],signal?:AbortSignal)=>Promise<string>;
+type CommandRunnerV1=NativeImageCommandRunnerV1;
 type RecordV1=Record<string,unknown>;
 const detachOwn=async(run:CommandRunnerV1,image:string,device:string,force:"never"|"always")=>{const request={image,device,deviceAttachedByCaller:true,force} as const;requireImageDetachedV1(await detachDiskImageAsyncV1(request,{run:imageRunOfThrowingV1((program,args)=>run(program,args))}),request);};
 const mechanism=schema.definitions.Protocol.const.mechanisms.darwin,hdiutil=nativeImageProgramV1(mechanism.ownerProgram),list=(value:unknown):RecordV1[]=>Array.isArray(value)?value.filter((row):row is RecordV1=>row!==null&&typeof row==="object"):[];

@@ -156,6 +156,11 @@ impl RasterTextureTable {
         self.live.get(key).map(|entry| &entry.value)
     }
 
+    /// 📌️ Checks for a physical texture owned by the committed keep-set.
+    pub fn is_committed(&self, key: &str) -> bool {
+        self.live.get(key).is_some_and(|entry| self.residency.contains_committed_key(entry.key))
+    }
+
     #[allow(clippy::too_many_arguments, reason = "one arg per GPU resource/dimension; grouping into a struct is a T2 restructure, out of scope")]
     #[expect(clippy::result_large_err, reason = "GPU admission returns the exact resource and reservation owner without allocating during refusal.")]
     pub fn stage_gpu_bind_group(

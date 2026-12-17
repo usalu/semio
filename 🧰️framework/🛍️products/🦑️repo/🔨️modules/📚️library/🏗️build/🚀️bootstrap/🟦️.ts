@@ -114,11 +114,6 @@ export const completeBuildEnvironmentInstallerV1:BuildEnvironmentInstallerV1=asy
   const {withJavascriptDependencyStorageV1}=await import("../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts");checkResourceLeaseControl(phase);await withJavascriptDependencyStorageV1(root,original,phase,(store,control)=>installUnlessReadyV1(store,control,recheck,()=>prepareJavascriptDependencies("sync",root,store,control,{kind:"all"})).then(()=>undefined),{ready:recheck});checkResourceLeaseControl(phase);
 };
 
-/** 🎟️ The installer of `dependencies ensure`: the capacity grant is requested here, only when the receipt was stale and material must really be synchronised. */
-export const capacityBuildEnvironmentInstallerV1:BuildEnvironmentInstallerV1=async(root,original,phase,recheck)=>{
-  const {withBuildCapacityV1,requireRanHereV1}=await import("../🌡️host-capacity/🟦️.ts");
-  requireRanHereV1(await withBuildCapacityV1(["dependencies","ensure"],process.env,()=>completeBuildEnvironmentInstallerV1(root,original,phase,recheck),{control:phase,admitDeferred:true}));
-};
 
 /** 🪞️ The checkout whose machine state (dependency store, receipts, `node_modules` bindings) the parser bootstrap binds: the original live checkout, which a snapshot lane process reaches as `originalRoot` of its capabilities. The sources are the snapshot's by value, the state is never the snapshot's; a `requested` root that is neither the issued workspace nor its original is refused.
  * @see ../📸️snapshot/🪞️lane-root/🟦️.ts */

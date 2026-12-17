@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
 import Ajv from "ajv";
 import ts from "typescript";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, resolve } from "node:path";
-import { pythonEnvironmentInterpreterV1, pythonEnvironmentOfProjectV1 } from "../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts";
+import { pythonEnvironmentInterpreterV1, pythonEnvironmentMissingV1, pythonEnvironmentOfProjectV1 } from "../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts";
 import { createScriptProcessEnvelope, Script, ScriptRouter, withScriptProcessEnvelope, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { diskZeroTouchTreeV1, scanModuleSpecifiersV1 } from "../../../🏗️build/📥️source/🛗️zero-touch/🟦️.ts";
 import { readRootCommandHelpRequestV1, readRootCommandRegistryV1, registerRootCommandsV1, renderRootCommandHelpV1, rootCommandHelpV1, rootCommandRegistryV1, rootCommandRequirementV1, type RootCommandRequiresV1, type RootCommandRouteV1, type RootCommandV1 } from "../🟦️.ts";
@@ -12,6 +13,7 @@ import { buildOwnedInvocationV1, dependencyGateV1, dependencyProvisionPortsV1, e
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import data from "../🔣️.json" with { type: "json" };
 import fixture from "./🔣️.json" with { type: "json" };
+import stagedReadiness from "./staged-dependency-readiness.json" with { type: "json" };
 import catalogue from "../../../🏗️build/⚙️operations/🔣️catalog.json" with { type: "json" };
 
 const root = resolve(import.meta.dir, "../../../../../../../.."), registry = rootCommandRegistryV1();
@@ -136,15 +138,15 @@ const run = async <T>(capabilities: object, body: (invocation: ScriptInvocation)
 test("the router runs the gate before it loads a command and the loaders must match the registry", async () => {
   const order: string[] = [], small = readRootCommandRegistryV1(patched([{ op: "set", path: ["commands"], value: data.commands.slice(0, 2) }]));
   class First extends Script { run(): void { order.push("run"); } }
-  const loaders = { repo: async () => { order.push("load repo"); return First; }, os: async () => First };
+  const loaders = { repo: async () => { order.push("load repo"); return First; }, dev: async () => First };
   const router = registerRootCommandsV1(new ScriptRouter(root, root), small, loaders, async (command) => { order.push(`gate ${command.id}`); });
   await run({}, async (invocation) => { await router.run(["repo"], invocation); });
   expect(order).toEqual(["gate repo", "load repo", "run"]);
   const seen: string[] = [], routed = registerRootCommandsV1(new ScriptRouter(root, root), small, loaders, async (command, segments) => { seen.push(`${command.id}:${segments.join(",")}`); });
-  await run({}, async (invocation) => { await routed.run(["os", "mcp", "stdio", "os"], invocation); });
-  expect(seen).toEqual(["os:mcp,stdio,os"]);
-  expect(() => registerRootCommandsV1(new ScriptRouter(root, root), small, { repo: loaders.repo }, async () => {})).toThrow("missing: os");
-  expect(() => registerRootCommandsV1(new ScriptRouter(root, root), small, { ...loaders, extra: loaders.os }, async () => {})).toThrow("unknown: extra");
+  await run({}, async (invocation) => { await routed.run(["dev", "mcp", "stdio", "os"], invocation); });
+  expect(seen).toEqual(["dev:mcp,stdio,os"]);
+  expect(() => registerRootCommandsV1(new ScriptRouter(root, root), small, { repo: loaders.repo }, async () => {})).toThrow("registry.root-command-loaders-must-match-the-registry");
+  expect(() => registerRootCommandsV1(new ScriptRouter(root, root), small, { ...loaders, extra: loaders.dev }, async () => {})).toThrow("registry.root-command-loaders-must-match-the-registry");
 });
 
 test("the provisioning environment is a fresh build CLI birth and keeps everything else", () => {
@@ -195,7 +197,7 @@ for (const row of fixture.gate) {
 
 test("dependency availability agrees with the TypeScript loader on accessible generation directories", () => {
   for (const workspace of [root, join(root, "🔣️.json")]) {
-    expect(dependencyProvisionPortsV1.available(workspace)).toBe(ts.sys.directoryExists(join(workspace, "node_modules")));
+    expect(dependencyProvisionPortsV1.available(workspace)).toBe(ts.sys.directoryExists(join(workspace, "node_modules")) && !pythonEnvironmentMissingV1(workspace));
   }
 });
 
@@ -214,6 +216,39 @@ test("dependencies without a synchronized Python environment are not available, 
   } finally {
     rmSync(workspace, { recursive: true, force: true });
   }
+});
+
+test("the staged MCP route loads with JavaScript and lets its own stage provision Python", async () => {
+  const command = registry.commands.find(row => row.id === "dev")!;
+  const db = new Database(":memory:");
+  const decide = db.query("SELECT CASE WHEN ?1 = 0 OR (?2 = 'dependencies' AND ?3 = 0) THEN 1 ELSE 0 END AS provision");
+  try {
+    for (const row of stagedReadiness) {
+      const workspace = mkdtempSync(join(tmpdir(), "semio-staged-gate-"));
+      try {
+        writeFileSync(join(workspace, "pyproject.toml"), "[project]\nname = \"a\"\n");
+        writeFileSync(join(workspace, "uv.lock"), "version = 1\n");
+        if (row.javascript) mkdirSync(join(workspace, "node_modules"));
+        if (row.python) {
+          const interpreter = pythonEnvironmentInterpreterV1(pythonEnvironmentOfProjectV1(workspace, "workspace"));
+          mkdirSync(dirname(interpreter), { recursive: true });
+          writeFileSync(interpreter, "");
+        }
+        const launcherRegistry = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json";
+        const launcher = join(workspace, launcherRegistry);
+        mkdirSync(dirname(launcher), { recursive: true });
+        writeFileSync(launcher, readFileSync(join(root, launcherRegistry)));
+        let provisioning = 0;
+        const ports = { ...dependencyProvisionPortsV1, stamp: undefined, write: () => {}, run: async () => { provisioning++; } };
+        const gate = dependencyGateV1(workspace, registry, { SEMIO_LANGUAGE: "en" }, ports);
+        const route = row.route === "staged" ? ["mcp", "stdio", "os"] : [];
+        await run({ workspaceRoot: workspace }, invocation => gate(command, route, invocation));
+        const independent = decide.get(Number(row.javascript), row.route, Number(row.python)) as { provision: number };
+        expect(Boolean(independent.provision)).toBe(row.provisionBeforeLoad);
+        expect(provisioning).toBe(Number(row.provisionBeforeLoad));
+      } finally { rmSync(workspace, { recursive: true, force: true }); }
+    }
+  } finally { db.close(); }
 });
 
 test("disconnect preserves the staging signal reason while a provisioning child stops", async () => {
@@ -278,5 +313,27 @@ test("every repair command of the operations catalogue names a root command and 
     const sources = ["🌳️root/🟦️.ts", "🧾️taxonomy-lanes/🟦️.ts", "🏁️gate-lanes/🟦️.ts", "🟦️.ts"].map((path) => join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/✅️verify", path)).filter(existsSync).map((path) => readFileSync(path, "utf8")).join("\n");
     expect(sources, repair.command).toContain(`segments[0] === "${lane}"`);
     for (const word of rest) expect(sources, repair.command).toContain(`segments[0] === "${word}"`);
+  }
+});
+
+test("cross-process provisioning followers recheck the sealed stamp under one owner", async () => {
+  const row=JSON.parse(readFileSync(join(import.meta.dir,"provision-flight.json"),"utf8"));
+  const policy=JSON.parse(readFileSync(join(import.meta.dir,"../🥾️provision/🔣️.json"),"utf8"));
+  const policySchema=JSON.parse(readFileSync(join(import.meta.dir,"../🥾️provision/🧬️schema/🔣️.json"),"utf8"));
+  expect(new Ajv().validate(policySchema,policy)).toBe(true);
+  let sealed:string|undefined, runs=0, tail=Promise.resolve();
+  const flight=async (_root:string,signal:AbortSignal,body:()=>Promise<void>)=>{ const before=tail; let release!:()=>void; tail=new Promise<void>(resolve=>{release=resolve}); await before; try{signal.throwIfAborted();await body()}finally{release()} };
+  const make=():DependencyProvisionPortsV1=>({...dependencyProvisionPortsV1,flight,write:()=>{},stamp:{key:()=>({key:row.sealed,source:row.source}),sealed:()=>sealed,seal:(_root,key)=>{sealed=key}},run:async()=>{runs++;await Promise.resolve()}});
+  await Promise.all(Array.from({length:row.participants},()=>ensureRootDependenciesV1(root,registry,"dev",new AbortController().signal,{SEMIO_LANGUAGE:"en"},make())));
+  expect(runs).toBe(row.expectedRuns);
+});
+
+test("provisioning never seals drift or failure", async () => {
+  for(const scenario of ["drift","failure"] as const){
+    let source="before", sealed=0;
+    const ports:DependencyProvisionPortsV1={...dependencyProvisionPortsV1,write:()=>{},flight:async (_root,signal,body)=>{signal.throwIfAborted();await body()},stamp:{key:()=>({key:source,source}),sealed:()=>undefined,seal:()=>{sealed++}},run:async()=>{if(scenario==="failure")throw new Error("failed");source="after"}};
+    const run=ensureRootDependenciesV1(root,registry,"dev",new AbortController().signal,{SEMIO_LANGUAGE:"en"},ports);
+    if(scenario==="failure")await expect(run).rejects.toThrow();else await run;
+    expect(sealed).toBe(0);
   }
 });

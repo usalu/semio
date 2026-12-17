@@ -15,8 +15,33 @@ fn svg_typed_attribute_neutral_corpus_decodes_and_formats_owned_values() {
         let expected=crate::schema::snapshot::SvgAttributeValue::from_value(value).unwrap();
         let name=row["name"].as_str().unwrap();let bound=bind_svg_attribute(name,row["native"].as_str().unwrap()).unwrap();
         assert_eq!(bound,expected,"{name}");assert_eq!(bind_svg_attribute(name,&print_svg_attribute(&bound)).unwrap(),expected,"{name}");
+        if let SvgAttributeValue::PathData(commands) = &bound {
+            let canonical = "M 0 0 L 10 20 l -2.5 3 h 4 v 5 Q 6 7 8 9 T 10 11 Z";
+            assert_eq!(path_data_to_string(commands), canonical);
+            let mut chunks = Vec::new();
+            for command in commands {
+                let mut chunk = String::new();
+                write_path_command(&mut chunk, command).unwrap();
+                chunks.push(chunk);
+            }
+            assert_eq!(chunks.join(" "), canonical);
+        }
     }
     for row in corpus["invalid"].as_array().unwrap(){assert!(bind_svg_attribute(row["name"].as_str().unwrap(),row["native"].as_str().unwrap()).is_err());}
+}
+
+#[test]
+fn transform_operations_write_the_canonical_list_in_chunks() {
+    let canonical = "matrix(1,0,0,1,16,-2.5) translate(3) translate(4,5) scale(2) scale(3,4) rotate(45) rotate(90,1,2) skewX(5) skewY(-6)";
+    let operations = parse_transform_list(canonical).unwrap();
+    assert_eq!(transform_list_to_string(&operations), canonical);
+    let mut chunks = Vec::new();
+    for operation in &operations {
+        let mut chunk = String::new();
+        write_transform_op(&mut chunk, operation).unwrap();
+        chunks.push(chunk);
+    }
+    assert_eq!(chunks.join(" "), canonical);
 }
 
 #[test]

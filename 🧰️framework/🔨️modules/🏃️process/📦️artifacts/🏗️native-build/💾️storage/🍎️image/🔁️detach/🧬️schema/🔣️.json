@@ -10,12 +10,15 @@
         "backoffMilliseconds": [500, 1000, 2000, 4000, 8000, 15000],
         "holderProgram": "lsof",
         "holderArguments": ["-F", "pc", "+f", "--", "<mountPoint>"],
+        "holderAcceptedStatuses": [0, 1],
         "holderMaximumBytes": 65536,
         "holderMaximumLines": 4096,
         "maximumReportedHolders": 8,
         "backingPollMilliseconds": 250,
         "backingDeadlineMilliseconds": 120000,
+        "backingStaleMilliseconds": 15000,
         "backingHolderArguments": ["-F", "pc", "--", "<image>"],
+        "backingHolderAcceptedStatuses": [0, 1],
         "exitedTemplate": "<command> exited with status <status> signal <signal>",
         "maximumDiagnosticCharacters": 2048
       }

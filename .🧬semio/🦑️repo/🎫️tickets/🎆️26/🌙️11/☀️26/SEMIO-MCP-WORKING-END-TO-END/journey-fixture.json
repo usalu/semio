@@ -1,0 +1,18 @@
+{
+  "manifest": {
+    "pluginId": "note",
+    "commands": [{"id":"global"}],
+    "apps": [{
+      "id": "s.note.note@1/*#editor",
+      "commands": [{"id":"addBlock"}],
+      "actions": [{"id":"select"}],
+      "modes": [{"id":"edit","commands":[{"id":"activate"}]}],
+      "windowKinds": [{"id":"canvas","interactions":["blocks"]}]
+    }]
+  },
+  "records": [
+    {"call":{"name":"action_prepare","arguments":{"input":{"kind":"text"}}},"reply":{"capabilityId":"note.s.note.note@1/*#editor.cmd.addBlock"}},
+    {"call":{"name":"action_invoke"},"reply":{"capabilityId":"note.s.note.note@1/*#editor.cmd.addBlock","status":"SUCCEEDED"}},
+    {"summary":{"verdict":"PASS"}}
+  ]
+}

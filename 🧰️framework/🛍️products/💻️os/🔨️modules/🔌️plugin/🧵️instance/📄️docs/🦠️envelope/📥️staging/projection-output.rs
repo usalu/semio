@@ -5,13 +5,11 @@ use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, ValueErro
 use semio_plugin_composition_publication::MountedTypedCommandFullOperationStage;
 use semio_plugin_decl_app::{ArtifactApp, tool_contract::{ProjectionCaptureMailbox, PROJECTION_CAPTURE_TOOL_ID}};
 use semio_plugin_instance_jobs::jobs_components::ToolOperations;
-use semio_plugin_mounted_owner::MountedOwnerPolicyV1;
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure;
 use semio_plugin_reactor_app::{ProjectionCapturePageProgress, ProjectionCaptureState, ProjectionCaptureStatus};
 use semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation;
 use std::mem::size_of;
 use store::{ArtifactStore, MemberFactory, ReferenceSpaceMember};
-use store::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority;
 
 fn matches_worker<A: ArtifactApp>(worker: &MountedTypedCommandFullOperation<A>, mount: OperationId, cx: &StepContext<'_>) -> bool {
     worker.operation.operation == mount && worker.verb == PROJECTION_CAPTURE_TOOL_ID && worker.source_identity.matches(cx)
@@ -32,26 +30,26 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
         Ok((mount, operation, receipt))
     }
 
-    /// ⏭️ Drives only the mounted projection and hands its original payload to its mailbox.
-    pub fn advance_projection_capture_worker(&mut self, tools: &mut ToolOperations<A>, policy: &MountedOwnerPolicyV1, store: &ArtifactStore<A::Snapshot, A::Mutation>, _identity: &mut EntityIdentityAuthority<'_>, cx: &mut StepContext<'_>) -> Result<(), PluginLifecycleFailure> {
+    /// ⏭️ Transfers the original projection payload or returns its exact worker for another turn.
+    pub fn advance_projection_capture_output(&mut self, tools: &mut ToolOperations<A>, store: &ArtifactStore<A::Snapshot, A::Mutation>, cx: &mut StepContext<'_>) -> Result<Option<OperationId>, PluginLifecycleFailure> {
         let (mount, operation, receipt) = self.require_projection_output_current(store, cx)?;
         let worker = tools.tool_operations.get_mut(mount.0).filter(|worker| matches_worker(worker, mount, cx))
             .ok_or_else(|| ValueError::invariant("projection lost its exact mounted worker"))?;
         if self.projection.mailbox.is_none() {
             if self.projection.payload.is_none() && worker.projection_payload_ready(cx) {
                 worker.take_projection_payload(&mut self.projection.payload, cx)?;
-                return Ok(());
+                return Ok(None);
             }
             if self.projection.payload.is_some() {
-                if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 { return Ok(()); }
-                let Some((mailbox, progress)) = ProjectionCaptureMailbox::admit(operation, receipt, &mut self.projection.payload, cx.retained_grant())? else { return Ok(()); };
+                if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 { return Ok(None); }
+                let Some((mailbox, progress)) = ProjectionCaptureMailbox::admit(operation, receipt, &mut self.projection.payload, cx.retained_grant())? else { return Ok(None); };
                 self.projection.mailbox = Some(mailbox);
                 cx.consume_retained(progress)?;
                 cx.consume_fuel(1);
-                return Ok(());
+                return Ok(None);
             }
         }
-        tools.drive_typed_operation_worker(policy, mount.0, cx)
+        Ok(Some(mount))
     }
 
     /// 🧾️ Returns the issued preparation or retirement receipt for this worker alone.

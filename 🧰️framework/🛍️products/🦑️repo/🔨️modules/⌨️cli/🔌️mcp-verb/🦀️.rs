@@ -1,7 +1,7 @@
 //! 🔌️ The production repository the repo MCP server serves: every tool reaches the domain owner the matching verb reaches, every resource reads through the repository GraphQL surface.
 
 use semio_framework_repo_cli_event_stream::format_markdown_result;
-use semio_framework_repo_graphql::{Executor, RepoContext};
+use semio_framework_repo_graphql::{blocker_selection, Executor, RepoContext};
 use semio_framework_repo_graphql_fs::FsRepoContext;
 //#region 🔌️McpVerb
 use semio_framework_repo_mcp::{Content, Context, GetPromptResult, HandlerError, Profile, Repository, RepositoryResult, ResourceContent};
@@ -66,6 +66,17 @@ impl RepoRepository {
     }
 
 
+}
+
+
+/// 🪞️ The schema row of a GraphQL `Blocker` object.
+fn blocker_row(object: &Json) -> Result<Json, String> {
+    semio_framework_repo_blockers::Blocker::from_graphql(object).map(|row| json!(row))
+}
+
+/// 🔤️ The GraphQL enum member of a wire spelling.
+fn enum_member(wire: &str) -> String {
+    wire.trim().replace('-', "_").to_uppercase()
 }
 
 /// 🎼️ An optional string argument; a present value that is not a non-empty string is refused.
@@ -256,8 +267,112 @@ impl RepoRepository {
     }
 }
 
+impl RepoRepository {
+    /// 🚧️ Executes one blocker document with variables through this repository's physical context.
+    fn blocker_data(&self, request: &Context, query: &str, variables: Json) -> Result<Json, HandlerError> {
+        let request = request.clone();
+        let context = self.context().with_cancellation(move || request.is_cancelled());
+        let variables = variables.as_object().cloned().unwrap_or_default();
+        Executor::new(&context).execute(query, &variables).map_err(|error| HandlerError::tool(&error.message))
+    }
+
+    /// 🧾️ The identity members every blocker command carries: the explicit agent, the ticket and the profile's client.
+    fn blocker_stamp(&self, arguments: &Json, input: &mut Json) -> Result<(), HandlerError> {
+        input["client"] = Json::String(semio_framework_repo_providers::hook_client_for_mcp_kind(self.kind()).to_string());
+        for key in ["agent", "ticket"] {
+            let value = optional(arguments, key)?;
+            if !value.is_empty() {
+                input[key] = Json::String(value);
+            }
+        }
+        Ok(())
+    }
+
+    /// 📚️ The ranked blockers as the schema's `Listing`; unless a status is asked for only the unresolved ones.
+    fn ranked_blockers(&self, request: &Context, arguments: &Json) -> Result<Json, HandlerError> {
+        let mut variables = Map::new();
+        let status = optional(arguments, "status")?;
+        for (key, value) in [("status", enum_member(&status)), ("category", enum_member(&optional(arguments, "category")?)), ("origin", optional(arguments, "origin")?)] {
+            if !value.is_empty() {
+                variables.insert(key.to_string(), Json::String(value));
+            }
+        }
+        let query = format!(
+            "query Blockers($status: BlockerStatus, $category: BlockerCategory, $origin: String) {{ blockers(status: $status, category: $category, origin: $origin) {{ {} }} blockerWarnings {{ {} }} }}",
+            blocker_selection("Blocker"),
+            blocker_selection("BlockerWarning")
+        );
+        let data = self.blocker_data(request, &query, Json::Object(variables))?;
+        let rows = semio_framework_repo_blockers::rows(data["blockers"].as_array().map_or(&[][..], Vec::as_slice)).map_err(|error| HandlerError::tool(&error))?;
+        let limit = arguments.get("limit").and_then(Json::as_u64).map_or(0, |limit| limit as usize);
+        let warnings = data["blockerWarnings"].as_array().cloned().unwrap_or_default();
+        Ok(semio_framework_repo_blockers::listing(&semio_framework_repo_blockers::listed(rows, !status.is_empty(), limit), &warnings))
+    }
+
+    fn blocker_yaml(&self, request: &Context, arguments: &Json) -> Result<String, HandlerError> {
+        semio_framework_repo_yaml::marshal(&self.ranked_blockers(request, arguments)?).map_err(|error| HandlerError::tool(&error))
+    }
+
+    fn blocker_report(&self, request: &Context, arguments: &Json) -> Result<RepositoryResult, HandlerError> {
+        let mut input = json!({
+            "summary": required(arguments, "summary")?,
+            "severity": enum_member(&required(arguments, "severity")?),
+            "category": enum_member(&required(arguments, "category")?),
+            "suggestion": { "summary": required(arguments, "suggestion")?, "kind": enum_member(&required(arguments, "suggestion_kind")?), "scope": enum_member(&required(arguments, "scope")?) },
+            "evidence": strings(arguments, "evidence")?,
+        });
+        for key in ["area", "detail", "goal"] {
+            let value = optional(arguments, key)?;
+            if !value.is_empty() {
+                input[key] = Json::String(value);
+            }
+        }
+        self.blocker_stamp(arguments, &mut input)?;
+        let query = format!("mutation BlockerReport($input: BlockerReportInput!) {{ blockerReport(input: $input) {{ {} }} }}", blocker_selection("BlockerReport"));
+        self.blocker_outcome(request, &query, "blockerReport", input, semio_framework_repo_blockers::report_outcome)
+    }
+
+    fn blocker_confirm(&self, request: &Context, arguments: &Json) -> Result<RepositoryResult, HandlerError> {
+        let mut input = json!({ "id": required(arguments, "id")? });
+        let note = optional(arguments, "note")?;
+        if !note.is_empty() {
+            input["note"] = Json::String(note);
+        }
+        self.blocker_stamp(arguments, &mut input)?;
+        let query = format!("mutation BlockerConfirm($input: BlockerConfirmInput!) {{ blockerConfirm(input: $input) {{ {} }} }}", blocker_selection("Blocker"));
+        self.blocker_outcome(request, &query, "blockerConfirm", input, blocker_row)
+    }
+
+    fn blocker_triage(&self, request: &Context, arguments: &Json) -> Result<RepositoryResult, HandlerError> {
+        let mut input = json!({ "id": required(arguments, "id")?, "decision": enum_member(&required(arguments, "decision")?) });
+        for (key, argument) in [("priority", "priority"), ("duplicateOf", "duplicate_of"), ("note", "note")] {
+            let value = optional(arguments, argument)?;
+            if !value.is_empty() {
+                input[key] = Json::String(if key == "priority" { enum_member(&value) } else { value });
+            }
+        }
+        self.blocker_stamp(arguments, &mut input)?;
+        let query = format!("mutation BlockerTriage($input: BlockerTriageInput!) {{ blockerTriage(input: $input) {{ {} }} }}", blocker_selection("Blocker"));
+        self.blocker_outcome(request, &query, "blockerTriage", input, blocker_row)
+    }
+
+    fn blocker_resolve(&self, request: &Context, arguments: &Json) -> Result<RepositoryResult, HandlerError> {
+        let mut input = json!({ "id": required(arguments, "id")?, "resolution": required(arguments, "resolution")? });
+        self.blocker_stamp(arguments, &mut input)?;
+        let query = format!("mutation BlockerResolve($input: BlockerResolveInput!) {{ blockerResolve(input: $input) {{ {} }} }}", blocker_selection("Blocker"));
+        self.blocker_outcome(request, &query, "blockerResolve", input, blocker_row)
+    }
+
+    /// 🧰️ A tool result carrying the JSON of one blocker mutation outcome, read back into its schema shape by `shape`.
+    fn blocker_outcome(&self, request: &Context, query: &str, field: &str, input: Json, shape: fn(&Json) -> Result<Json, String>) -> Result<RepositoryResult, HandlerError> {
+        let data = self.blocker_data(request, query, json!({ "input": input }))?;
+        let text = serde_json::to_string(&shape(&data[field]).map_err(|error| HandlerError::tool(&error))?).map_err(|error| HandlerError::tool(&error.to_string()))?;
+        Ok(RepositoryResult { text, structured: None, is_error: false })
+    }
+}
+
 impl Repository for RepoRepository {
-    fn call(&self, _context: &Context, name: &str, arguments: &Json) -> Result<RepositoryResult, HandlerError> {
+    fn call(&self, request: &Context, name: &str, arguments: &Json) -> Result<RepositoryResult, HandlerError> {
         let context = self.context();
         let failed = |error: semio_framework_repo_graphql::ContextError| HandlerError::tool(&error.message);
         match name {
@@ -267,6 +382,11 @@ impl Repository for RepoRepository {
             "goal_open" => self.goal_open(arguments),
             "goal_close" => self.goal_close(arguments),
             "goal_reopen" => self.goal_reopen(arguments),
+            "blocker_report" => self.blocker_report(request, arguments),
+            "blocker_confirm" => self.blocker_confirm(request, arguments),
+            "blocker_triage" => self.blocker_triage(request, arguments),
+            "blocker_resolve" => self.blocker_resolve(request, arguments),
+            "blocker_list" => self.blocker_yaml(request, arguments).map(|text| RepositoryResult { text, structured: None, is_error: false }),
             "section_move" => context.move_section(&self.relative(&required(arguments, "file")?), &required(arguments, "old_name")?, &required(arguments, "new_name")?).map(lines_result).map_err(failed),
             "file_integrate" => context
                 .integrate_file(&self.relative(&required(arguments, "source")?), &required(arguments, "target_section")?, &self.relative(&required(arguments, "target_file")?), &optional(arguments, "target_parent_section")?)
@@ -285,6 +405,7 @@ impl Repository for RepoRepository {
             "repo://tickets" => self.yaml_of_query(context, "query Tickets { repo { tickets { id slug title status prompt interactions { prompt } } } }")?,
             "repo://policies" => self.yaml_of_query(context, "query Policies { repo { policies { id description breachs { id } } } }")?,
             "repo://contributors" => self.yaml_of_query(context, "query Contributors { repo { contributors { id emails name contributions { checkpoints { id } tickets { id } } } } }")?,
+            "repo://blockers" => self.blocker_yaml(context, &json!({}))?,
             "repo://goals" => {
                 let request = context.clone();
                 let goals = self.context().with_cancellation(move || request.is_cancelled()).goals()

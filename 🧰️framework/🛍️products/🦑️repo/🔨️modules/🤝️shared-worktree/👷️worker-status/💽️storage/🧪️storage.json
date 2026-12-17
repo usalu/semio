@@ -1,0 +1,280 @@
+{
+  "snapshot": {
+    "version": 1,
+    "observedAtMs": 1797510000000,
+    "totalBytes": 12348030976,
+    "cacheBytes": 11811160064,
+    "sourceBytes": 536870912,
+    "stateBytes": 0,
+    "partial": true,
+    "categories": [
+      {
+        "id": "user-cache",
+        "kind": "cache",
+        "bytes": 10737418240,
+        "files": 100,
+        "clearable": null,
+        "label": {
+          "en": "User cache folder",
+          "de": "Cache-Ordner des Benutzers"
+        }
+      },
+      {
+        "id": "run-logs",
+        "kind": "cache",
+        "bytes": 1073741824,
+        "files": 10,
+        "clearable": "run-logs",
+        "label": {
+          "en": "Run logs and temporary files",
+          "de": "Lauf-Protokolle und temporäre Dateien"
+        }
+      },
+      {
+        "id": "worktree-source",
+        "kind": "source",
+        "bytes": 536870912,
+        "files": 500,
+        "clearable": null,
+        "label": {
+          "en": "Source files of the worktree",
+          "de": "Quelldateien des Arbeitsbaums"
+        }
+      }
+    ],
+    "partitions": [
+      {
+        "id": "dependencies",
+        "path": ".cache/b/d",
+        "bytes": 1073741824,
+        "limitBytes": 34359738368
+      },
+      {
+        "id": "rust",
+        "path": ".cache/b/r",
+        "bytes": 0,
+        "limitBytes": null
+      }
+    ],
+    "plugins": [
+      {
+        "id": "🌊️flow",
+        "bytes": 2147483648,
+        "exclusiveDependencyBytes": 104857600,
+        "lastUsedMs": 1797000000000,
+        "held": false,
+        "unused": true
+      },
+      {
+        "id": "🎞️animate",
+        "bytes": 1048576,
+        "exclusiveDependencyBytes": 0,
+        "lastUsedMs": 1797509000000,
+        "held": true,
+        "unused": false
+      }
+    ]
+  },
+  "census": [
+    {
+      "name": "user-cache",
+      "tier": null,
+      "bytes": 10737418240,
+      "files": 100,
+      "partial": false
+    },
+    {
+      "name": "launcher-caches",
+      "tier": null,
+      "bytes": 5368709120,
+      "files": 50,
+      "partial": false
+    },
+    {
+      "name": "rebuildable-caches",
+      "tier": 3,
+      "bytes": 2147483648,
+      "files": 20,
+      "partial": false
+    },
+    {
+      "name": "replica-state",
+      "tier": null,
+      "bytes": 3221225472,
+      "files": 30,
+      "partial": false
+    },
+    {
+      "name": "run-logs",
+      "tier": 1,
+      "bytes": 1073741824,
+      "files": 10,
+      "partial": false
+    },
+    {
+      "name": "worktree-source",
+      "tier": null,
+      "bytes": 536870912,
+      "files": 500,
+      "partial": true
+    },
+    {
+      "name": "build-outputs",
+      "tier": 7,
+      "bytes": null,
+      "files": null,
+      "partial": true
+    },
+    {
+      "name": "os-swap",
+      "tier": null,
+      "bytes": 9663676416,
+      "files": 1,
+      "partial": false
+    }
+  ],
+  "expected": {
+    "cacheBytes": 17179869184,
+    "stateBytes": 2147483648,
+    "sourceBytes": 536870912,
+    "totalBytes": 19864223744,
+    "partial": true,
+    "categories": {
+      "user-cache": 10737418240,
+      "launcher-caches": 3221225472,
+      "rebuildable-caches": 2147483648,
+      "replica-state": 2147483648,
+      "run-logs": 1073741824,
+      "worktree-source": 536870912,
+      "build-outputs": 0
+    }
+  },
+  "fleet": {
+    "origins": {
+      "g1-a1": {
+        "version": 1,
+        "origin": "g1-a1",
+        "platform": "darwin",
+        "atMs": 1797509000000,
+        "elapsedMs": 10,
+        "partitions": [
+          {
+            "name": "d",
+            "files": 1,
+            "directories": 1,
+            "bytes": 4294967296,
+            "allocatedBytes": 4294967296,
+            "partial": false,
+            "top": []
+          },
+          {
+            "name": "cache/f",
+            "files": 1,
+            "directories": 1,
+            "bytes": 1073741824,
+            "allocatedBytes": 1073741824,
+            "partial": false,
+            "top": []
+          },
+          {
+            "name": "cache/t",
+            "files": 1,
+            "directories": 1,
+            "bytes": 1073741824,
+            "allocatedBytes": 1073741824,
+            "partial": false,
+            "top": []
+          },
+          {
+            "name": "root/.git",
+            "files": 1,
+            "directories": 1,
+            "bytes": 2147483648,
+            "allocatedBytes": 2147483648,
+            "partial": false,
+            "top": []
+          },
+          {
+            "name": "root/.%F0%9F%A7%ACsemio",
+            "files": 1,
+            "directories": 1,
+            "bytes": 1073741824,
+            "allocatedBytes": 1073741824,
+            "partial": false,
+            "top": []
+          },
+          {
+            "name": "root/.venv",
+            "files": 1,
+            "directories": 1,
+            "bytes": 536870912,
+            "allocatedBytes": 536870912,
+            "partial": false,
+            "top": []
+          },
+          {
+            "name": "root/%E2%9C%8F%EF%B8%8Fs",
+            "files": 1,
+            "directories": 1,
+            "bytes": 536870912,
+            "allocatedBytes": 536870912,
+            "partial": false,
+            "top": []
+          }
+        ],
+        "volume": {
+          "freeBytes": 53687091200,
+          "totalBytes": 214748364800,
+          "freeInodes": 1,
+          "totalInodes": 2
+        }
+      },
+      "g1-a2": {
+        "version": 1,
+        "origin": "g1-a2",
+        "platform": "linux",
+        "atMs": 1797508000000,
+        "elapsedMs": 10,
+        "partitions": [
+          {
+            "name": "r",
+            "files": 1,
+            "directories": 1,
+            "bytes": 1073741824,
+            "allocatedBytes": 1073741824,
+            "partial": true,
+            "top": []
+          }
+        ]
+      }
+    },
+    "expected": {
+      "machines": {
+        "g1-a1": {
+          "atMs": 1797509000000,
+          "storage": {
+            "totalBytes": 10737418240,
+            "cacheBytes": 5905580032
+          },
+          "disk": {
+            "freeBytes": 53687091200,
+            "totalBytes": 214748364800
+          }
+        },
+        "g1-a2": {
+          "atMs": 1797508000000,
+          "storage": {
+            "totalBytes": 1073741824,
+            "cacheBytes": 1073741824
+          }
+        }
+      }
+    },
+    "detail": {
+      "g1-a1": {
+        "stateBytes": 4294967296,
+        "sourceBytes": 536870912
+      }
+    }
+  }
+}

@@ -12,7 +12,7 @@ import { productLabelCataloguesV1 } from "../../🏷️catalogues/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import vectors from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import { adoptJourneyCatalogV1 } from "../🏃️execution/🟦️.ts";
-import { parseJourneySuiteV1, readJourneySuiteV1, selectAffectedJourneysV1 } from "../🟦️.ts";
+import { osDevJourneyTestsV1, parseJourneySuiteV1, readJourneySuiteV1, selectAffectedJourneysV1 } from "../🟦️.ts";
 
 const workspace = findWorkspaceRoot(), here = dirname(fileURLToPath(import.meta.url)), { suite, matrix } = readJourneySuiteV1(workspace, vectors.suite);
 
@@ -42,8 +42,22 @@ describe("generation3d journey suite", () => {
     for (const pair of Object.values(labels)) expect(pair.en.length * pair.de.length).toBeGreaterThan(0);
     expect(JSON.stringify(matrix.mount) + JSON.stringify(matrix.rows.map(row => row.steps))).not.toMatch(/"name":\{|"text":\{|"(?:selector|css|xpath|testId)"/u);
   });
+  test("the supplied registrar receives both language cases", async () => {
+    const names: string[] = [];
+    await osDevJourneyTestsV1(vectors.suite, "export", (name) => { names.push(name); });
+    expect(names).toEqual(["generation3d export en", "generation3d export de"]);
+  });
   test("every journey file declares exactly its own journey", () => {
-    for (const journey of suite.journeys) expect(readFileSync(join(workspace, journey.file), "utf8")).toContain(`osDevJourneyTestsV1("${vectors.suite}", "${journey.id}")`);
+    for (const journey of suite.journeys) {
+      const entry = readFileSync(join(workspace, journey.file), "utf8");
+      expect(entry).toContain('import { test } from "../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";');
+      const calls = [...entry.matchAll(/\bosDevJourneyTestsV1\s*\(/gu)];
+      expect(calls).toHaveLength(1);
+      const prefix = `osDevJourneyTestsV1("${vectors.suite}", "${journey.id}", test`;
+      const call = entry.slice(calls[0]!.index);
+      expect(call.startsWith(prefix)).toBe(true);
+      expect(call.slice(prefix.length)).toMatch(/^\s*(?:\)|,\s*[$\w]+\s*\))/u);
+    }
   });
 });
 

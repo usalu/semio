@@ -76,6 +76,7 @@
     "serialLanePrefix": "serial:",
     "maximumFollowerReruns": 2,
     "breakDelayMs": 20000,
+    "fingerprintMegabytes": 512,
     "fingerprintEntries": 50000,
     "fingerprintSkips": [
      "node_modules",
@@ -129,6 +130,7 @@
     "serialLanePrefix",
     "maximumFollowerReruns",
     "breakDelayMs",
+    "fingerprintMegabytes",
     "fingerprintEntries",
     "fingerprintSkips",
     "fingerprintSkipPrefixes"
@@ -281,7 +283,13 @@
      "type": "integer",
      "minimum": 1
     },
+    "fingerprintMegabytes": {
+     "description": "Memory reserved for a private command fingerprint read before execution admission.",
+     "type": "integer",
+     "minimum": 1
+    },
     "fingerprintEntries": {
+     "description": "Maximum directory entries a command fingerprint walk may inspect, including directories and skipped entries.",
      "type": "integer",
      "minimum": 1
     },

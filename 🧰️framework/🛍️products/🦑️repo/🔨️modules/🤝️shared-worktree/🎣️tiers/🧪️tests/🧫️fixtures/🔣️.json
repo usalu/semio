@@ -2824,6 +2824,7 @@
    "head": "97694e9f",
    "sha256": "74061bdf",
    "base": "b96b798e",
+   "chain": false,
    "verdict": "hold"
   },
   {
@@ -2837,6 +2838,7 @@
    "head": "97694e9f",
    "sha256": "74061bdf",
    "base": "97694e9f",
+   "chain": false,
    "verdict": "hold"
   },
   {
@@ -2848,6 +2850,7 @@
    "head": "97694e9f",
    "sha256": "aaaaaaaa",
    "base": "74061bdf",
+   "chain": false,
    "verdict": "hold"
   },
   {
@@ -2862,6 +2865,7 @@
    "head": "6fac2fa1",
    "sha256": "77a8a4c3",
    "base": "4d4b5531",
+   "chain": false,
    "verdict": "hold"
   },
   {
@@ -2876,6 +2880,7 @@
    "head": "15379de5",
    "sha256": "73f6ebd7",
    "base": "15379de5",
+   "chain": false,
    "verdict": "release"
   },
   {
@@ -2886,6 +2891,7 @@
    "head": "22185bf7",
    "sha256": "167bb7ad",
    "base": null,
+   "chain": false,
    "verdict": "hold"
   },
   {
@@ -2894,6 +2900,7 @@
    "head": null,
    "sha256": "aaaaaaaa",
    "base": "bbbbbbbb",
+   "chain": false,
    "verdict": "release"
   },
   {
@@ -2904,6 +2911,7 @@
    "head": "b",
    "sha256": "b",
    "base": "a",
+   "chain": false,
    "verdict": "hold"
   },
   {
@@ -2914,6 +2922,7 @@
    "head": "1b896e46",
    "sha256": "1b896e46",
    "base": null,
+   "chain": false,
    "verdict": "hold"
   },
   {
@@ -2926,6 +2935,7 @@
    "head": "f5381ac3",
    "sha256": "8e0dafe2",
    "base": null,
+   "chain": false,
    "verdict": "hold"
   },
   {
@@ -2937,6 +2947,7 @@
    "head": "b2",
    "sha256": "c3",
    "base": "b2",
+   "chain": false,
    "verdict": "release"
   },
   {
@@ -2952,6 +2963,43 @@
    "head": "ad2559b7",
    "sha256": "2377ded4",
    "base": "3cbf898d",
+   "chain": false,
+   "verdict": "hold"
+  }
+  ,{
+   "name": "an own line that contains the head, continued on a base that is not the head, is released (m14 status file: each edit chained on the one held before)",
+   "ring": ["a1", "b2", "c3"],
+   "head": "c3",
+   "sha256": "e5",
+   "base": "d4",
+   "chain": true,
+   "verdict": "release"
+  },
+  {
+   "name": "an own line with an older content is held (a stale tree republished on its own earlier content)",
+   "ring": ["a1", "b2", "c3"],
+   "head": "c3",
+   "sha256": "b2",
+   "base": "d4",
+   "chain": true,
+   "verdict": "hold"
+  },
+  {
+   "name": "an own line that republishes the head is held (it would overwrite an unpublished local edit)",
+   "ring": ["a1", "b2", "c3"],
+   "head": "c3",
+   "sha256": "c3",
+   "base": "d4",
+   "chain": true,
+   "verdict": "hold"
+  },
+  {
+   "name": "an unknown base that is no own line containing the head stays held although the content is unique",
+   "ring": ["a1", "b2", "c3"],
+   "head": "c3",
+   "sha256": "e5",
+   "base": "d4",
+   "chain": false,
    "verdict": "hold"
   }
  ],
@@ -3000,6 +3048,57 @@
   }
  ],
  "probationPuts": [
+  {
+   "name": "a put of a guarded publisher on a stale base that lost a concurrent race is admitted (a regenerated lockfile)",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 1500000,
+   "hlc": "1797010500000-000000-g1-m14",
+   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "admit": true,
+   "reason": "ok",
+   "base": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "baseHeld": false,
+   "guarded": true
+  },
+  {
+   "name": "a put of an unguarded publisher on a stale base is refused during the probation",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 1500000,
+   "hlc": "1797010500000-000000-g1-m14",
+   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "admit": false,
+   "reason": "probation",
+   "base": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "baseHeld": false,
+   "guarded": false
+  },
+  {
+   "name": "a blind overwrite (no base) of a guarded publisher is refused during the probation",
+   "retirement": {
+    "hlc": "1797010464474-000000-g1-server",
+    "retired": false,
+    "probationUntilMs": 2000000
+   },
+   "nowMs": 1500000,
+   "hlc": "1797010500000-000000-g1-m14",
+   "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "admit": false,
+   "reason": "probation",
+   "base": null,
+   "baseHeld": false,
+   "guarded": true
+  },
   {
    "name": "a put that differs from its head on no base (a blind overwrite) is refused during the probation",
    "retirement": {
@@ -3415,6 +3514,56 @@
    },
    "expect": "keep",
    "reason": "no-auto-lift",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
+  },
+  {
+   "name": "a struck probation breach younger than the struck minimum is kept",
+   "nowMs": 7000000,
+   "record": {
+    "retired": true,
+    "autoLift": false,
+    "breach": true,
+    "wallMs": 100000
+   },
+   "attestation": {
+    "wallMs": 6990000,
+    "incoming": 200,
+    "publishCode": 3,
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
+   },
+   "expect": "keep",
+   "reason": "cooldown",
+   "head": {
+    "expected": 357000,
+    "daemonDigest": "head-digest"
+   }
+  },
+  {
+   "name": "a struck probation breach older than the struck minimum is lifted by the fleet without a person",
+   "nowMs": 7300000,
+   "record": {
+    "retired": true,
+    "autoLift": false,
+    "breach": true,
+    "wallMs": 100000
+   },
+   "attestation": {
+    "wallMs": 7290000,
+    "incoming": 200,
+    "publishCode": 3,
+    "sync": true,
+    "expected": 357100,
+    "daemonDigest": "head-digest",
+    "stage": "pause"
+   },
+   "expect": "lift",
+   "reason": "ok",
    "head": {
     "expected": 357000,
     "daemonDigest": "head-digest"

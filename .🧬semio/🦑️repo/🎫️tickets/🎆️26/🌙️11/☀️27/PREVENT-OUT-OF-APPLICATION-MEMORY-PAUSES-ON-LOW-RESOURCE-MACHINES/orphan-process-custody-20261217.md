@@ -1,0 +1,9 @@
+# Orphan Process Custody, 2026-12-17
+
+A read-only `ps` snapshot found PID 96174 running Bun Repo door `cache gc --idle`, started 02:06:12 UTC on December 17, with PPID 1. PID 14159 has the same command kind but remains a child of PID 4014, so it is not an orphan on this evidence. Process arguments and environment beyond the sanitized command kind were not recorded.
+
+The Warden probe captured a hard collector starting 02:06:08.524 UTC with explicit `cache gc --reclaim=27035095040 --area=scratch,nx-tmp,rust-tmp,test-sandbox`. It records the run as `escalated` and ended 02:08:10.126 UTC with null exit. Its associated run `20261217T020608593Z-96092-ibd041` has PID 96092, state `cancelled`, zero entries removed and zero bytes freed; its output says waiting for root command capacity was cancelled. The Warden controller's escalation path aborts its running controller. PID 96174's start falls within this run, but neither captured sample nor run record identifies it as a descendant; `--idle` also differs from the Warden's explicit reclaim command. Timing and PPID 1 do not prove this process belongs to that run or is safely redundant.
+
+PIDs 83194, 83195 and 83196 started together at 01:53:41 UTC and now have PPID 1. Their sanitized script kind is `s-dev-composition:generate`; respective children 83254, 83253 and 83255 started at 01:53:43 and remain attached to those parents. The Warden probe later captured those child/parent pairs, but not their original parent or an attributable cancellation event. Orphan status alone does not establish completion, duplicate work or permission to terminate these composition generators.
+
+No named process was signalled, no environment was read, and no active build, runtime, or process state was changed. A safe custody decision requires a contemporaneous parent-chain or owned-run identifier and lifecycle record for the exact process birth, followed by its owner's supported cleanup path.

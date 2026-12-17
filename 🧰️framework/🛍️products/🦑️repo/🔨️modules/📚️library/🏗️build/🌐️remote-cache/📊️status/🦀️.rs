@@ -256,7 +256,8 @@ pub fn report(frame: &[u8], store: Value, cancelled: &dyn Fn() -> bool) -> Resul
         if server.is_null() == fault.is_null() { return Err("Exactly one server observation or fault is required".into()); }
         if !fault.is_null() {
             let reason = fault["reason"].as_str().ok_or("Server fault reason required")?;
-            if !matches!(reason,"unreachable"|"denied"|"unsupported"|"failed"|"malformed")
+            let sealed = matches!(reason,"server-key-unknown"|"sealed-refused") && fault["status"].as_i64() == Some(503);
+            if (!sealed && !matches!(reason,"unreachable"|"denied"|"unsupported"|"failed"|"malformed"))
                 || fault.as_object().is_none_or(|fields| fields.len() != 2 || !fields.contains_key("status")) {
                 return Err("Closed server fault required".into());
             }

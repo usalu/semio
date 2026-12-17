@@ -70,6 +70,13 @@ describe("shell channel payload codec", () => {
     expect(exported.kind === "exportMedia" && Array.from(exported.document)).toEqual([1, 2, 3, 4]);
   });
 
+  it("refuses an unimplemented document witness instead of discarding it", () => {
+    for (const witness of [null, {version: 1, lifetime: {activationGeneration: "1", instanceId: 7, guestLifetime: "2"}, incarnation: "0"}]) {
+      const request = new TextEncoder().encode(JSON.stringify({version: 1, kind: "pureCommand", capabilityId: "note.note.appendParagraph", input: {}, expectedDocumentWitness: witness}));
+      expect(() => decodeShellAppCommand(request)).toThrow(/witness admission is not wired/i);
+    }
+  });
+
   it("encodes every shell→gateway frame back to the shared fixture, byte for byte", () => {
     const frames: readonly ShellAppFrameV1[] = [
       { kind: "historySnapshot", artifactId: "note-1", headEditId: "edit_7", cursor: "7" },

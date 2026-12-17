@@ -67,7 +67,7 @@ pub fn read(ctx: &Context) -> Result<Json, String> {
     let maximum = policy()["readers"]["maximumMemoryRecordBytes"].as_u64().unwrap_or(262_144);
     let (send, receive) = mpsc::channel();
     let (now, origin, own, deadline) = (ctx.now, ctx.worker_origin.clone(), (!local.is_null()).then(|| name.clone()), Instant::now() + ctx.remaining());
-    std::thread::spawn(move || {
+    ctx.spawn_observation(move || {
         if semio_framework_repo_fleet_worker_memory::collect(&store, now, origin, own, maximum, deadline, send.clone()).is_err() { let _ = send.send(json!({"type":"complete","complete":false})); }
     });
     loop {

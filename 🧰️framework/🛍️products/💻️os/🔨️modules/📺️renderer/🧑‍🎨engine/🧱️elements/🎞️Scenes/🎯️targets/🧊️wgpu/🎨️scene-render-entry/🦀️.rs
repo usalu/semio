@@ -235,6 +235,7 @@ pub fn render_component_scene_step(
     hosts: &mut SceneEngineHosts<'_>,
     driver_drag: UiDriverDrag,
     document_generation: u64,
+    prepared_canvas_rasters: Option<&CanvasRasterKeys<'_>>,
 ) -> semio_ui_wgpu_hosting::scene_slots::ScenePaintStep {
     if cursor.phase() == 0 && scene.component_kind == SurfaceKind::Canvas2d && cancel_stale_canvas_authority(hosts.window_id, &scene.host_id, document_generation, ctx.input).is_err() {
         return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
@@ -242,7 +243,7 @@ pub fn render_component_scene_step(
     if cursor.phase() >= ENGINE_PHASE {
         match scene.component_kind {
             SurfaceKind::World3d => return render_world3d_surface_step(scene, bounds, ctx, cursor, hosts),
-            SurfaceKind::Canvas2d => return render_canvas_2d_step(scene, bounds, ctx, cursor),
+            SurfaceKind::Canvas2d => return render_canvas_2d_step(scene, bounds, ctx, cursor, prepared_canvas_rasters),
             SurfaceKind::InkCanvas => return render_ink_canvas_step(scene, bounds, ctx, cursor),
             SurfaceKind::IconRender => return render_icon_render_step(scene, bounds, ctx, cursor, hosts),
             SurfaceKind::TiledMap if semio_renderer_wgpu_engine_board::tiled_map::tiled_map_unavailable(&scene.host_id) => return render_map_unavailable_step(scene, bounds, ctx, cursor, hosts.chrome_labels),
@@ -411,6 +412,12 @@ pub fn render_component_scene_step(
 /// retained draw (`World3d`, `Canvas2d`, `InkCanvas`, `IconRender`).
 const ENGINE_PHASE: u16 = 4;
 
+/// 🖼️ Identifies the single Canvas2d phase that can consume raster keys.
+pub fn canvas_raster_paint_phase(cursor: &semio_ui_wgpu_hosting::scene_slots::ScenePaintCursor) -> bool {
+    cursor.phase() == ENGINE_PHASE
+}
+
+
 /** 📃️ Paints one list-like component scene — `Table`, `VirtualFileSystem`, `GraphTimeline`,
  * `BlockList`, `DiffView`, `EventFeed` — straight into the window's retained draw list. Like the
  * `World3d`/`Canvas2d` branches there is no engine texture to attach: the whole surface is chrome,
@@ -450,13 +457,13 @@ fn render_list_scene_step(
  * surface hit target the generic pointer dispatch is admitted through.
  *
  * @see `🧱️elements/📐️Canvas2dHost/🟦️.tsx` — `drawSceneNode` */
-fn render_canvas_2d_step(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut FrameworkWidgetContext<'_>, cursor: &mut semio_ui_wgpu_hosting::scene_slots::ScenePaintCursor) -> semio_ui_wgpu_hosting::scene_slots::ScenePaintStep {
+fn render_canvas_2d_step(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut FrameworkWidgetContext<'_>, cursor: &mut semio_ui_wgpu_hosting::scene_slots::ScenePaintCursor, prepared_rasters: Option<&CanvasRasterKeys<'_>>) -> semio_ui_wgpu_hosting::scene_slots::ScenePaintStep {
     match cursor.phase() {
         ENGINE_PHASE => {
             if ctx.draw.try_reserve_retained_items(canvas_2d_reserve_items(scene)).is_err() {
                 return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
             }
-            render_canvas_2d(scene, bounds, ctx);
+            render_canvas_2d(scene, bounds, ctx, prepared_rasters);
             if cursor.advance_phase().is_err() {
                 return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
             }

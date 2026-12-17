@@ -147,6 +147,9 @@ pub fn findings(facts: &Json, language: &str, images: &[Json], sealed: &[Json], 
     let alert_seconds = policy(&["workerOfflineAlertSeconds"]);
     let origin_memory = |origin: &str| facts.at("memory").at("origins").get(origin);
     let mut crash_groups: Vec<((String, String), Vec<String>)> = Vec::new();
+    let mut heal_groups: Vec<(String, f64, bool, Vec<String>)> = Vec::new();
+    let mut heal_failures: Vec<(String, String, Json, String)> = Vec::new();
+    let heal_window = duration(language, limit(&["readers", "healWindowSeconds"]));
     for worker in workers.at("rows").list() {
         let origin = worker.at("origin").text();
         let seen = finite_min(worker.at("recordAgeSeconds"), worker.at("heartbeatAgeSeconds"));
@@ -180,6 +183,40 @@ pub fn findings(facts: &Json, language: &str, images: &[Json], sealed: &[Json], 
             let key = (crash.at("role").text().to_owned(), crash.at("refusal").text().to_owned());
             match crash_groups.iter().position(|row| row.0 == key) { Some(at) => crash_groups[at].1.push(origin.to_owned()), None => crash_groups.push((key, vec![origin.to_owned()])) }
         }
+        let mut held = 0.0;
+        let mut reasserted = 0.0;
+        for heal in worker.at("heals").list() {
+            let action = heal.at("action").text();
+            let listed = |key: &str| crate::text::policy()["findings"][key].as_array().is_some_and(|list| list.iter().any(|name| name.as_str() == Some(action)));
+            let is_held = listed("heldActions") || listed("reassertActions");
+            if is_held && heal.at("outcome").text() == "done" {
+                if listed("heldActions") { held += heal.at("count").num(); } else { reasserted += heal.at("count").num(); }
+            } else if !is_held && heal.at("outcome").text() == "done" {
+                let mark = if heal.at("count").num() > 1.0 { format!("{origin} x{}", heal.at("count").display().unwrap_or_default()) } else { origin.to_owned() };
+                let repeated = heal.at("count").num() >= policy(&["healRepeatedMinimum"]);
+                match heal_groups.iter().position(|row| row.0 == action) {
+                    Some(at) => { heal_groups[at].1 += heal.at("count").num(); heal_groups[at].2 |= repeated; heal_groups[at].3.push(mark); }
+                    None => heal_groups.push((action.to_owned(), heal.at("count").num(), repeated, vec![mark])),
+                }
+            } else if !worker.at("heals").list().iter().any(|other| other.at("action").text() == action && other.at("outcome").text() == "done" && other.at("atMs").num() > heal.at("atMs").num()) {
+                let reason = if heal.at("reason").text().is_empty() { "-" } else { heal.at("reason").text() };
+                heal_failures.push((origin.to_owned(), action.to_owned(), heal.at("count").clone(), reason.to_owned()));
+            }
+        }
+        if held > 0.0 { out.say("worker-publish-held", "warn", origin, obj! {"origin" => origin, "count" => n(held), "window" => heal_window.as_str()}); }
+        if reasserted > 0.0 {
+            let rebaselines: f64 = worker.at("heals").list().iter().filter(|heal| heal.at("action").text() == "rebaseline" && heal.at("outcome").text() == "done").map(|heal| heal.at("count").num()).sum();
+            if rebaselines > 0.0 { out.say("worker-stale-reassert-rebaselined", "warn", origin, obj! {"origin" => origin, "count" => n(reasserted), "window" => heal_window.as_str(), "rebaselines" => n(rebaselines)}); }
+            else { out.say("worker-stale-reassert", "warn", origin, obj! {"origin" => origin, "count" => n(reasserted), "window" => heal_window.as_str()}); }
+        }
+        let wedged: Vec<&Json> = worker.at("heals").list().iter().filter(|heal| crate::text::policy()["findings"]["wedgedActions"].as_array().is_some_and(|list| list.iter().any(|name| name.as_str() == Some(heal.at("action").text())))).collect();
+        if !wedged.is_empty() {
+            let mut actions: Vec<&str> = wedged.iter().map(|heal| heal.at("action").text()).collect();
+            actions.sort_by(|left, right| compare(left, right));
+            actions.dedup();
+            let attempts: f64 = wedged.iter().map(|heal| heal.at("count").num()).sum();
+            out.say("worker-replica-wedged", if actions.len() > 1 { "alert" } else { "warn" }, origin, obj! {"origin" => origin, "actions" => actions.join(", "), "attempts" => n(attempts), "window" => heal_window.as_str()});
+        }
         let host_name = worker.at("hostName");
         if worker.has("hostName") && matches!(host_name.at("state").text(), "duplicate" | "named-as") {
             let others: Vec<&str> = host_name.at("others").list().iter().map(Q::text).collect();
@@ -192,6 +229,15 @@ pub fn findings(facts: &Json, language: &str, images: &[Json], sealed: &[Json], 
         let shown = if refusal.is_empty() { "-".to_owned() } else { refusal.clone() };
         let fix = fill(language, if refusal.to_lowercase().contains("policy") { "workers.crashloop.fix.policy" } else { "workers.crashloop.fix.other" }, &[]);
         out.say("worker-sidecar-crashloop", "alert", format!("{role}: {shown}"), obj! {"role" => role.as_str(), "refusal" => shown.as_str(), "count" => origins.len(), "origins" => origins.join(", "), "fix" => fix});
+    }
+    heal_groups.sort_by(|left, right| compare(&left.0, &right.0));
+    for (action, count, repeated, mut origins) in heal_groups {
+        origins.sort_by(|left, right| compare(left, right));
+        out.say("worker-auto-healed", if repeated { "warn" } else { "info" }, action.as_str(), obj! {"action" => action.as_str(), "count" => n(count), "origins" => origins.join(", "), "window" => heal_window.as_str()});
+    }
+    heal_failures.sort_by(|left, right| compare(&left.0, &right.0).then(compare(&left.1, &right.1)));
+    for (origin, action, attempts, reason) in heal_failures {
+        out.say("worker-heal-failed", "alert", format!("{origin}: {action}"), obj! {"origin" => origin.as_str(), "action" => action.as_str(), "attempts" => attempts, "reason" => reason.as_str(), "window" => heal_window.as_str()});
     }
     let rows = workers.at("rows").list();
     let gone: Vec<&Json> = rows.iter().filter(|row| matches!(row.at("liveness").text(), "offline" | "silent")).collect();

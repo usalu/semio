@@ -30,7 +30,7 @@ pub use semio_plugin_window_kits_rich::world3d_host;
 //#region 📜️DeclarationFacet
 pub(crate) extern crate semio_plugin_identity as artifact_identity;
 pub(crate) extern crate semio_plugin_abi as artifact_io;
-pub(crate) use semio_plugin_decl_app::completion_fault;
+pub(crate) use semio_plugin_decl_tool_records::completion_fault;
 
 pub(crate) use semio_plugin_decl_app::completion_refusal_retirement;
 

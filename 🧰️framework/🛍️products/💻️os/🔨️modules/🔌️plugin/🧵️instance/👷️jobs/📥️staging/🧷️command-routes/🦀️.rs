@@ -176,8 +176,21 @@ impl<A: ArtifactApp> ToolOperations<A> {
         }
     }
 
+    /// 📏️ Quotes the pending birth on the same preview that owns its initiating key.
+    pub fn agent_preview_retirement_demands(&self,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+        let Some(state)=self.agent_lane_preview.as_ref() else{return Ok(Default::default())};
+        if let Some(key)=state.key.as_ref(){if let Some(demand)=self.tool_cancellations.pending_keyed_retirement_demands(key,body)?{return Ok(demand)}}
+        state.retirement_demands(body,self.tool_cancellations.handle())
+    }
+
     pub fn close_agent_lane_preview(&mut self,cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         let Some(state)=self.agent_lane_preview.as_mut()else{return Ok(PluginLifecycleStep::Complete(Default::default()))};
+        if let Some(key)=state.key.as_ref(){
+            if self.tool_cancellations.pending_keyed_retirement_demands(key,grant.maximum_copy_bytes)?.is_some(){
+                let before=cx.retained_progress();self.tool_cancellations.close_pending_keyed(key,cx)?;
+                return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?))
+            }
+        }
         if state.producer_request.is_some()||state.producer_request_retirement.is_some(){state.caller.as_ref().ok_or_else(||plugin_sdk_fault("original preview caller source is absent"))?.validate_context(cx)?;}
         if state.terminal_is_empty(){if grant.maximum_items==0||grant.maximum_depth==0||cx.should_yield(){return Ok(PluginLifecycleStep::Progress(Default::default()))}cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;self.agent_lane_preview.take();return Ok(PluginLifecycleStep::Complete(RetainedCloneProgress{copied_items:1,..Default::default()}))}
         state.close_step(cx,self.tool_cancellations.handle())

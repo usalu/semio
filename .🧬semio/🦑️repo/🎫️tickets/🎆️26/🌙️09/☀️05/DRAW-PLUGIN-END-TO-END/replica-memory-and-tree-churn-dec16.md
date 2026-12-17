@@ -39,3 +39,12 @@ Between 21:18 and 23:35, other agents' in-flight edits broke loading. Each break
   - `plugin/jobs/declared-capture-command`
 - **Backing-model test:** the `🗜️backing-model` test needs a schema field, `memory.pressureCharge.backingBasisPoints`, which the policy schema does not have yet.
 - **Installed `repo`:** it reads capacity ledger format 8 while the tree writes 9. Its reinstall waits for a quiet tree.
+
+## Dec 16 — k28 stall: cargo lane birth starved by host disk
+
+- k28 r1 failed with `failed to map object file: memory map must have a non-zero length` (truncated rlib in lane q7134ea, disk pressure); r2+ waited 1200 s+ on `no room for the image of the new lane … (host-free)`.
+- Root cause and lane-pool fix: see `cargo-lane-host-free-dec16.md` (birth needs host keep 22.83 GiB + learned need 18.0 GiB ≈ 40.8 GiB free; host had ~29 GiB).
+- `repo cache gc --idle` could not compact the rust image (`hdiutil detach … status 16`): a detached unit-cache `fleet-upload` worker (bun, 19 h old) had its working directory set to the cache root `.cache/b/r/m/u`, which lies on the mounted rust image, keeping it busy and respawning.
+  - Fix: `🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts` `uploaderSpawnOptionsV1(env)` now spawns the worker with `cwd: tmpdir()`; test updated (15/15 pass).
+  - With the worker held off, `repo cache gc --idle` compacted the rust image 23 → 15 GiB; host free 29 → 39 GiB.
+- The live `repo` is stale (`stale-binary-contract`) and its reinstall was blocked by missing exports in `🟢️green-generation/🟦️.ts`; see `green-generation-reinstall-dec16.md`.

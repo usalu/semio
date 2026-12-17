@@ -1,0 +1,5 @@
+# Lane Full and Fleet Setup Loader
+
+Restored `reportLaneFullV1` exactly from held ddb to the unit-cache launch owner. It observes an actual existing lane shard, records its measured peak and delegates to the existing growth verdict; without an image authority it returns undefined and does not invent a growth decision. The unchanged lane-image suite reports 26 pass, 4 fail (`20261216T233836274Z-86031-ma5xxe`): growth and host-floor/hold expectations conflict with current planner behavior. This repair does not change planner behavior.
+
+Fleet setup still uses a schema table mapping acquisition fallback event details to text. Restored exactly the five mappings and three missing bilingual texts from held ddb; existing two texts remain unchanged. The Hub owner and corrected bundle import now succeed (`20261216T233935462Z-86451-40ru1j`). The fleet setup suite has 11 passes including independent Python and bilingual-schema tests, and one failure: a stored-unrestorable case observed one await while it expected zero (`20261216T234001106Z-86605-oak8an`). Acquisition behavior was not changed.

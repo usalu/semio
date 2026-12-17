@@ -3,6 +3,9 @@
  * @see ./🧪️tests/🟦️.ts
  */
 
+/** 🚀️ An enabled enrolled checkout may start a worker only when no worker holds its local lock. */
+export function meshEnsureLaunchV1(off, machine, busy) { return !off && machine && !busy; }
+
 /** 🔢️ The gate version a `mesh.mjs` text declares; 0 without one. */
 export function meshEnsureGateVersionV1(text, policy) {
  const pattern = policy.ensure.gateVersionPattern, at = typeof text === "string" ? text.indexOf(pattern) : -1;

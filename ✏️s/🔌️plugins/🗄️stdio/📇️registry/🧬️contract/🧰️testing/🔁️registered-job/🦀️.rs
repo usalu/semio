@@ -65,7 +65,7 @@ pub fn snapshot_read<T: Send + Sync + 'static>(snapshot: Arc<T>, generation: u64
     let registry = SnapshotReadRegistryHandle::new();
     assert!(registry.publish_authority(generation, revision));
     let lease = registry.try_issue(snapshot.clone()).unwrap_or_else(|_| panic!("snapshot issuer refused the exact source"));
-    let read = SnapshotRead::new(snapshot, lease);
+    let read = SnapshotRead::new_captured(snapshot, lease, generation, revision);
     let (_, index, generation) = read.lease_identity().expect("snapshot lease identity");
     (read, SnapshotLease { registry: Some(registry), ticket: Some((index, generation)) })
 }

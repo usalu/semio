@@ -24,6 +24,9 @@ pub struct PngDecodedProperties{pub width:u32,pub height:u32,pub color_type:u8,p
 pub enum PngDecodeError{Invalid(&'static str),Incomplete,Cancelled,WorkLimit,AllocationFailed}
 impl std::fmt::Display for PngDecodeError{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{match self{Self::Invalid(v)=>f.write_str(v),Self::Incomplete=>f.write_str("PNG decode is incomplete"),Self::Cancelled=>f.write_str("PNG decode cancelled"),Self::WorkLimit=>f.write_str("PNG decode exceeds its original work authority"),Self::AllocationFailed=>f.write_str("PNG decode allocation refused")}}}
 impl std::error::Error for PngDecodeError{}
+fn reserve_png_vec<F>(bytes:&mut Vec<u8>,count:usize,effect:&mut RetainedAllocationEffect<'_>,reserve:F)->Result<usize,(PngDecodeError,usize)> where F:FnOnce(&mut Vec<u8>,usize)->Result<(),std::collections::TryReserveError>{
+ if effect.actual().is_some()||bytes.capacity()!=0{return Err((invalid("PNG allocation marker occupied"),0))}*effect.actual()=Some(0);let result=reserve(bytes,count);let actual=bytes.capacity();*effect.actual()=Some(actual);if result.is_err()||actual>effect.grant().maximum_capacity_bytes{return Err((PngDecodeError::AllocationFailed,actual))}Ok(actual)
+}
 fn invalid(v:&'static str)->PngDecodeError{PngDecodeError::Invalid(v)}
 fn be(data:&[u8],at:usize)->u32{u32::from_be_bytes(data[at..at+4].try_into().unwrap())}
 fn read_array<const N: usize>(source: &impl ByteReadSource, offset: usize) -> Result<[u8; N], PngDecodeError> {
@@ -226,7 +229,7 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
   if self.column==self.pass_width{std::mem::swap(&mut self.current,&mut self.previous);self.row_at=None;self.row+=1;if self.row==self.pass_height{self.next_pass();}self.phase="inflating";}
   Ok(())
  }
- fn inflate_step(&mut self,maximum_capacity_bytes:usize)->Result<usize,PngDecodeError>{
+ fn inflate_step(&mut self,maximum_capacity_bytes:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<usize,PngDecodeError>{
   if self.output.pixels.len()<self.total_pixels*4{self.output.pixels.resize((self.output.pixels.len()+4096).min(self.total_pixels*4),0);return Ok(0);}
   if self.current.len()<self.stride{self.current.resize((self.current.len()+4096).min(self.stride),0);return Ok(0);}
   if self.previous.len()<self.stride{self.previous.resize((self.previous.len()+4096).min(self.stride),0);return Ok(0);}
@@ -238,7 +241,7 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
    if self.z_at!=self.z_length||be(&self.tail,0)!=((self.adler_b<<16)|self.adler_a)||self.raw_bytes!=self.expected_bytes||self.pass_width!=0||self.pixels!=self.total_pixels{return Err(invalid("PNG stream size or Adler mismatch"));}
    self.phase="complete";return Ok(0);
   }
-  if self.inflater.as_ref().unwrap().next_retained_allocation_bytes().is_some(){let before=self.inflater.as_ref().unwrap().retained_allocated_bytes();return match self.inflater.as_mut().unwrap().reserve_retained_history(maximum_capacity_bytes){Ok(step)=>Ok(step.allocated_bytes),Err(error)=>{self.partial_allocated=error.allocated_bytes.saturating_sub(before);Err(invalid("PNG DEFLATE allocation refused"))}};}
+  if self.inflater.as_ref().unwrap().next_retained_allocation_bytes().is_some(){if effect.actual().is_some(){return Err(invalid("PNG allocation marker occupied"));}let before=self.inflater.as_ref().unwrap().retained_allocated_bytes();*effect.actual()=Some(0);return match self.inflater.as_mut().unwrap().reserve_retained_history(maximum_capacity_bytes){Ok(step)=>{*effect.actual()=Some(step.allocated_bytes);if step.allocated_bytes>maximum_capacity_bytes{self.partial_allocated=step.allocated_bytes;Err(PngDecodeError::AllocationFailed)}else{Ok(step.allocated_bytes)}},Err(error)=>{self.partial_allocated=error.allocated_bytes.saturating_sub(before);*effect.actual()=Some(self.partial_allocated);Err(invalid("PNG DEFLATE allocation refused"))}};}
   if self.pending.is_none()&&self.z_at<self.z_length-4{let Some(b)=self.z_byte()else{return Ok(0);};self.pending=Some(b);}
   let result=self.inflater.as_mut().unwrap().advance(&mut self.pending,self.z_at==self.z_length-4).map_err(|_|invalid("Invalid PNG DEFLATE stream"))?;
   match result{
@@ -249,10 +252,12 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
   Ok(0)
  }
  fn check(&self)->Result<(),PngDecodeError>{if self.cancelled{return Err(PngDecodeError::Cancelled);}if self.phase=="transferred"{return Err(PngDecodeError::Incomplete);}if let Some(e)=&self.failed{return Err(e.clone());}Ok(())}
- fn allocation_step(&mut self)->Result<usize,PngDecodeError>{
-  let allocated=match self.allocation_at{0=>{self.output.pixels.try_reserve_exact(self.total_pixels*4).map_err(|_|PngDecodeError::AllocationFailed)?;self.output.pixels.capacity()},1=>{self.current.try_reserve_exact(self.stride).map_err(|_|PngDecodeError::AllocationFailed)?;self.current.capacity()},2=>{self.previous.try_reserve_exact(self.stride).map_err(|_|PngDecodeError::AllocationFailed)?;self.previous.capacity()},_=>{self.phase="inflating";0}};self.allocation_at+=1;Ok(allocated)
+ fn allocation_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<usize,PngDecodeError>{
+  let result=match self.allocation_at{0=>reserve_png_vec(&mut self.output.pixels,self.total_pixels*4,effect,|bytes,count|bytes.try_reserve_exact(count)),1=>reserve_png_vec(&mut self.current,self.stride,effect,|bytes,count|bytes.try_reserve_exact(count)),2=>reserve_png_vec(&mut self.previous,self.stride,effect,|bytes,count|bytes.try_reserve_exact(count)),_=>{self.phase="inflating";Ok(0)}};let allocated=match result{Ok(allocated)=>allocated,Err((error,actual))=>{self.partial_allocated=actual;return Err(error)}};self.allocation_at+=1;Ok(allocated)
  }
  fn pending_range_allocation(&self)->bool{self.phase=="chunks"&&self.chunk.as_ref().is_some_and(|chunk|chunk.at==chunk.end&&chunk.kind==*b"IDAT")&&!self.ranges.has_reserved_slot()}
+ /// ⛽️ Quotes the next indivisible decoder action before any source or allocation effect.
+ pub fn next_work_unit_demand(&self)->Result<u64,PngDecodeError>{if matches!(self.phase,"complete"|"transferred"){return Ok(0)}let reserve=if self.pending_range_allocation(){self.ranges.reserve_one_work_demand().map_err(|_|invalid("PNG range work demand refused"))?}else{0};Ok(reserve.saturating_add(1))}
  pub fn next_copy_byte_demand(&self)->Result<usize,PngDecodeError>{
   if matches!(self.phase,"complete"|"transferred"){return Ok(0);}if self.pending_range_allocation(){return self.ranges.next_reserve_copy_byte_demand().map(|copy|copy+32).map_err(|_|invalid("PNG range copy demand refused"));}
   if self.phase=="chunks"{return Ok(32+self.chunk.as_ref().filter(|chunk|chunk.at==chunk.end&&matches!(&chunk.kind,b"PLTE"|b"tRNS")).map_or(0,|chunk|(chunk.end-chunk.start).min(768)));}
@@ -299,7 +304,7 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
  pub fn last_turn_progress(&self)->RetainedCloneProgress{self.last_progress}
  pub fn last_turn_work(&self)->u64{self.last_work}
  /// ⏳️ The effect carries one allocation attempt: a second range reservation waits for the next turn instead of being refused.
- fn defers_range_reservation(&self,effect:&mut RetainedAllocationEffect<'_>)->bool{effect.actual().is_some()&&self.phase=="chunks"&&self.chunk.as_ref().is_some_and(|c|c.at>=c.end&&c.kind==*b"IDAT")&&!self.ranges.has_reserved_slot()}
+ fn defers_range_reservation(&self,effect:&mut RetainedAllocationEffect<'_>)->bool{effect.actual().is_some()&&(self.pending_range_allocation()||self.phase=="allocation"&&self.allocation_at<3||self.phase=="inflating"&&self.inflater.as_ref().is_some_and(|owner|owner.next_retained_allocation_bytes().is_some()))}
  pub fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(PngDecodeProgress,RetainedCloneProgress),PngDecodeError>{
   self.advance_while(effect,&mut ||true)
  }
@@ -307,7 +312,7 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
  pub fn advance_while(&mut self,effect:&mut RetainedAllocationEffect<'_>,continue_work:&mut dyn FnMut()->bool)->Result<(PngDecodeProgress,RetainedCloneProgress),PngDecodeError>{
   let grant=effect.grant();self.last_progress=Default::default();self.last_work=0;self.check()?;let mut receipt=RetainedCloneProgress::default();
   for _ in 0..grant.maximum_items{if self.phase=="complete"||!continue_work()||effect.remaining_work_units().map_err(|_|PngDecodeError::WorkLimit)?==0||self.defers_range_reservation(effect){break;}let copy=self.next_copy_byte_demand()?;let capacity=self.next_capacity_byte_demand()?;if self.next_depth_demand()?>grant.maximum_depth||copy>grant.maximum_copy_bytes.saturating_sub(receipt.copied_bytes)||capacity>grant.maximum_capacity_bytes.saturating_sub(receipt.retained_capacity_bytes){break;}
-   self.partial_allocated=0;let recorded=effect.performed_work();let result=match self.phase{"chunks"=>self.chunk_step(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:grant.maximum_capacity_bytes-receipt.retained_capacity_bytes,maximum_release_bytes:0,maximum_depth:grant.maximum_depth},effect),"allocation"=>self.allocation_step(),"pixels"=>self.pixel_step().map(|_|0),_=>self.inflate_step(grant.maximum_capacity_bytes-receipt.retained_capacity_bytes)};if effect.performed_work()==recorded&&!effect.performed(1).map_err(|_|PngDecodeError::WorkLimit)?{return Err(PngDecodeError::WorkLimit)}let allocated=match result{Ok(value)=>value,Err(error)=>{self.last_work+=1;receipt.copied_items+=1;receipt.copied_bytes+=copy;receipt.retained_capacity_bytes+=self.partial_allocated;self.last_progress=receipt;self.failed=Some(error.clone());return Err(error);}};self.work+=1;self.last_work+=1;receipt.copied_items+=1;receipt.copied_bytes+=copy;receipt.retained_capacity_bytes+=allocated;self.last_progress=receipt;
+   let work=self.next_work_unit_demand()?;if effect.remaining_work_units().map_err(|_|PngDecodeError::WorkLimit)?<work{break;}let recorded=effect.performed_work();if !effect.performed(1).map_err(|_|PngDecodeError::WorkLimit)?{break;}self.partial_allocated=0;let result=match self.phase{"chunks"=>self.chunk_step(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:grant.maximum_capacity_bytes-receipt.retained_capacity_bytes,maximum_release_bytes:0,maximum_depth:grant.maximum_depth},effect),"allocation"=>self.allocation_step(effect),"pixels"=>self.pixel_step().map(|_|0),_=>self.inflate_step(grant.maximum_capacity_bytes-receipt.retained_capacity_bytes,effect)};let allocated=match result{Ok(value)=>value,Err(error)=>{self.last_work+=(effect.performed_work()-recorded)as u64;receipt.copied_items+=1;receipt.copied_bytes+=copy;receipt.retained_capacity_bytes+=self.partial_allocated;self.last_progress=receipt;self.failed=Some(error.clone());return Err(error);}};self.work+=1;self.last_work+=(effect.performed_work()-recorded)as u64;receipt.copied_items+=1;receipt.copied_bytes+=copy;receipt.retained_capacity_bytes+=allocated;self.last_progress=receipt;
   }
   Ok((self.progress(),receipt))
  }

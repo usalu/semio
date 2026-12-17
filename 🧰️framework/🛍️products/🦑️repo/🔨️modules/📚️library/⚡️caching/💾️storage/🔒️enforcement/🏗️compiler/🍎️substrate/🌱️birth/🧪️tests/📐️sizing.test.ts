@@ -1,0 +1,14 @@
+import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+import {planDarwinCompilerBackingV1} from "../📐️sizing.ts";
+import schema from "../📐️sizing.schema.json" with {type:"json"};
+import fixture from "./🔣️sizing.json" with {type:"json"};
+
+const G=2**30,M=2**20;
+test("Darwin sizing preserves per-worker lanes, cap, commitment and host floor",()=>{
+ const db=new Database(":memory:"),validator=new Ajv({strict:true}).compile(schema.definitions.Input),oracle=db.query(`with x as (select ?1 cap,?2 free,?3 allocated,?4 committed,?5 lanes), demand as (select 4*1073741824+3758096384+1048576+sum(max(4294967296,(cast(value as integer)*5+3)/4)) required from x,json_each(x.lanes)), bounds as (select *,max(17179869184,(cap+9)/10,((cap*8/100+1073741823)/1073741824)*1073741824) floor, max(17179869184,((cap*8/100+1073741823)/1073741824)*1073741824) reserve from x,demand), outcome as (select *,max(0,min(cap-reserve,allocated+max(0,free-reserve)*3))/1073741824*1073741824 ceiling from bounds) select required,floor,case when required>34359738368 then 'cap-short' when free<floor+required+67108864 then 'host-short' when committed+min(required,4294967296)>ceiling then 'commitment-short' else 'candidate' end kind from outcome`);
+ try{for(const row of fixture){const input={version:1 as const,worker:"worker-a",hostCapacityBytes:row.capacityGiB*G,hostFreeBytes:row.freeGiB*G,allocatedBytes:row.allocatedGiB*G,committedBytes:row.committedGiB*G,lanes:row.lanes.map((v,index)=>({id:String(index),minimumFreeBytes:0,projectedBytes:v*G}))};expect(validator(input),row.id).toBe(true);const actual=planDarwinCompilerBackingV1(input),expected=oracle.get(input.hostCapacityBytes,input.hostFreeBytes,input.allocatedBytes,input.committedBytes,JSON.stringify(input.lanes.map(lane=>lane.projectedBytes))) as {required:number;floor:number;kind:string};expect(actual.kind,row.id).toBe(row.kind);expect(actual.kind,row.id).toBe(expected.kind);expect(actual.requiredBytes,row.id).toBe(expected.required);expect(actual.hostFloorBytes,row.id).toBe(expected.floor);expect(actual.requiredBytes%M,row.id).toBe(0);expect(actual.growth).toBe("not-guaranteed");}}
+ finally{db.close();}
+});
+test("unknown demand, duplicate lanes and inconsistent observations fail closed",()=>{const input={version:1 as const,worker:"w",hostCapacityBytes:200*G,hostFreeBytes:100*G,allocatedBytes:0,committedBytes:0,lanes:[{id:"a",minimumFreeBytes:0,projectedBytes:4*G}]};expect(()=>planDarwinCompilerBackingV1({...input,lanes:[]})).toThrow();expect(()=>planDarwinCompilerBackingV1({...input,lanes:[{...input.lanes[0]!,projectedBytes:0}]})).toThrow();expect(()=>planDarwinCompilerBackingV1({...input,lanes:[input.lanes[0]!,input.lanes[0]!]})).toThrow();expect(()=>planDarwinCompilerBackingV1({...input,hostFreeBytes:201*G})).toThrow();});

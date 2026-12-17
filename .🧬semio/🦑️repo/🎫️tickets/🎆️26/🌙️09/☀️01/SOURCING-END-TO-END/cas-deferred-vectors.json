@@ -1,0 +1,1 @@
+{"cases":[{"compact":false,"dryRun":false,"requires":false},{"compact":true,"dryRun":false,"requires":true},{"compact":true,"dryRun":true,"requires":false}]}

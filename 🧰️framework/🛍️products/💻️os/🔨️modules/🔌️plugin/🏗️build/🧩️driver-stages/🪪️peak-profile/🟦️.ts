@@ -1,5 +1,4 @@
-import {relative} from "node:path";
-import {renderCargoProfileConfigurationV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🟦️.ts";
+import {cargoProfileConfigurationV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🎟️admission/🟦️.ts";
 import {offloadDeclaredThreadsV1,readFamilyPeakV1,readUnitPeakV1,readUnitPeaksV1,writeUnitPeakV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts";
 import {offloadUnitPeakMegabytesV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts";
 import {unitHistoryProfileV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts";
@@ -14,7 +13,7 @@ type PassV1=Readonly<{manifest:string;target:string;packages:readonly Readonly<{
 export function componentPeakProfilesV1(repoRoot:string,mode:"prototype"|"release",passes:readonly PassV1[]):ComponentPeakProfilesV1{
  const keys=new Map<string,string>(),history=new Map<string,string>(),profiles=new Set<string>();
  for(const pass of passes){
-  const rendered=renderCargoProfileConfigurationV1({version:1,mode,target:pass.target,producer:"artifact",operation:"build",compositions:pass.packages.map(row=>row.name)},relative(repoRoot,pass.manifest).replaceAll("\\","/"),"repository"),profile=unitProfileKeyV1(unitProfileArgumentsV1({...rendered.plan.target,target:pass.target}));
+  const rendered=cargoProfileConfigurationV1(repoRoot,pass.manifest,{version:1,mode,target:pass.target,producer:"artifact",operation:"build",compositions:pass.packages.map(row=>row.name)}),profile=unitProfileKeyV1(unitProfileArgumentsV1({...rendered.plan.target,target:pass.target}));
   profiles.add(profile);
   for(const row of pass.packages){const crate=row.name.replaceAll("-","_");keys.set(crate,unitPeakKeyV1(crate,profile));history.set(crate,unitHistoryProfileV1(mode,rendered.plan.target.lto));}
  }

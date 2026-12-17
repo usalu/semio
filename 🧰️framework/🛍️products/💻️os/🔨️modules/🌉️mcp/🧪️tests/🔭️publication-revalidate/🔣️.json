@@ -16,9 +16,9 @@
         "reader-enter",
         "components-enter",
         "components-leave",
+        "reader-leave",
         "status:0",
         "changed:false",
-        "reader-leave",
         "components-leave"
       ],
       "servedCopy": "binary-1",
@@ -38,9 +38,9 @@
         "reader-enter",
         "components-enter",
         "components-leave",
+        "reader-leave",
         "status:0",
         "changed:true",
-        "reader-leave",
         "components-leave"
       ],
       "servedCopy": "binary-1",
@@ -60,9 +60,9 @@
         "reader-enter",
         "components-enter",
         "components-leave",
+        "reader-leave",
         "status:0",
         "changed:true",
-        "reader-leave",
         "components-leave"
       ],
       "servedCopy": "binary-1",
@@ -82,9 +82,9 @@
         "reader-enter",
         "components-enter",
         "components-leave",
+        "reader-leave",
         "status:0",
         "changed:true",
-        "reader-leave",
         "components-leave"
       ],
       "servedCopy": "binary-1",
@@ -99,9 +99,9 @@
         "build",
         "reader-enter",
         "components-enter",
+        "reader-leave",
         "status:0",
         "changed:true",
-        "reader-leave",
         "components-leave"
       ],
       "servedCopy": null,
@@ -144,9 +144,9 @@
         "reader-enter",
         "components-enter",
         "components-leave",
+        "reader-leave",
         "status:0",
         "changed:true",
-        "reader-leave",
         "components-leave"
       ],
       "servedCopy": "binary-22",
@@ -158,7 +158,10 @@
       "catalog": "present",
       "mutate": "catalog",
       "status": 1,
-      "statuses": [1, 0],
+      "statuses": [
+        1,
+        0
+      ],
       "changed": true,
       "trace": [
         "reader-enter",

@@ -1,8 +1,11 @@
 /** 🧮️ Tests for the host-wide commitment budget: reserve, ceiling, admission and the layout invariant against an independent oracle and hand-checked rows, and the measurement of real receipts and ledgers. */
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
-import{mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync}from"node:fs";
-import{join}from"node:path";
+import{Database}from"bun:sqlite";
+import{nativeDirectoryAnchorBytesV1,nativeDirectoryLayoutV1,observeNativeDirectoryIdentityV1}from"../../../📁️directory/🟦️.ts";
+import measurement from "./measurement.json" with {type:"json"};
+import{lstatSync,mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync}from"node:fs";
+import{join,relative}from"node:path";
 import{testScratchRootV1}from"../../../../../../🧪️testing/🏖️sandbox/🟦️.ts";
 import{testPythonV1}from"../../../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -63,6 +66,37 @@ test("the measurement reads the receipts of the home images and the ledger of th
   expect(row.rows.map(item=>[item.id,item.capacityBytes])).toEqual([["d",32*GiB],["r",32*GiB],["r/pabc",16*GiB]]);expect(row.declaredBytes).toBe(80*GiB);expect(row.committedBytes).toBeGreaterThanOrEqual(12*GiB);expect(row.committedBytes).toBeLessThan(12*GiB+MiB);
   expect(row.hostCapacityBytes).toBeGreaterThan(row.hostFreeBytes);expect(row.ceilingBytes).toBe(nativeImageCommitmentCeilingV1(row));expect(row.roomBytes).toBe(Math.max(0,row.ceilingBytes-row.committedBytes));
  }finally{rmSync(scratch,{recursive:true,force:true});}
+});
+test("directory-backed receipts do not consume image growth commitments",()=>{
+ const scratch=realpathSync(mkdtempSync(join(testScratchRootV1("image-tests"),"layout-")));
+ const database=new Database(":memory:");
+ try{
+  for(const entry of measurement){
+   const directory=join(scratch,entry.id),layout=nativeDirectoryLayoutV1(directory);
+   mkdirSync(directory);
+   const capacityBytes=entry.capacityGiB*GiB,filesystemBytes=capacityBytes-MiB;
+   let identity:{dev:number;ino:number;size:number}|undefined;
+   if(entry.anchor==="invalid")writeFileSync(layout.anchor,"invalid");
+   if(entry.anchor==="original"||entry.anchor==="foreign"||entry.anchor==="stale"){
+    mkdirSync(layout.root);mkdirSync(layout.volume);
+    const underlying=observeNativeDirectoryIdentityV1(layout.root);
+    writeFileSync(layout.anchor,nativeDirectoryAnchorBytesV1({
+     underlying,filesystemBytes,maximumPhysicalBytes:entry.anchor==="foreign"?capacityBytes+GiB:capacityBytes,
+    }));
+    const {dev,ino,size}=lstatSync(layout.anchor);
+    identity={dev,ino:entry.anchor==="stale"?ino+1:ino,size};
+   }
+   writeFileSync(join(directory,"image.json"),JSON.stringify({version:1,filesystemBytes,maximumPhysicalBytes:capacityBytes,...identity}));
+   if(entry.image)writeFileSync(join(directory,"fixed.dmg"),"image");
+  }
+  const expected=database.query("SELECT json_extract(value,'$.id') id FROM json_each(?1) "+
+   "WHERE json_extract(value,'$.image') OR json_extract(value,'$.anchor')<>'original' ORDER BY id")
+   .all(JSON.stringify(measurement)).map(row=>(row as {id:string}).id);
+  expect(expected).toEqual(measurement.filter(row=>row.counted).map(row=>row.id));
+  const result=measureNativeImageCommitmentV1(relative(process.cwd(),scratch));
+  expect(result.rows.map(row=>row.id)).toEqual(expected);
+  expect(result.committedBytes).toBe(result.allocatedBytes+expected.length*4*GiB);
+ }finally{database.close();rmSync(scratch,{recursive:true,force:true});}
 });
 test("the refusal names what is asked, what is declared and the ceiling in both languages",()=>{
  const values={need:"16.0 GiB",committed:"150.0 GiB",ceiling:"156.0 GiB"};

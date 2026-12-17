@@ -1,0 +1,1 @@
+{"cases":[{"id":"normal","next":1,"expected":[1,2,3]},{"id":"last-usable","next":4294967294,"expected":[4294967294,null,null]},{"id":"exhausted","next":4294967295,"expected":[null,null]}]}

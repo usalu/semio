@@ -1,0 +1,5 @@
+# Unavailable host sample export
+
+The live capacity status owner imports `unavailableHostSampleV1` but the decision owner did not export it, causing the normal managed launcher to fail at module load. The status path calls it only when a refresh fails and a prior valid sample from the same declaration exists. The existing language-neutral stale-sample law expects the original measurements and timestamp to remain intact, with `pressure: critical` and `counters: partial`; this refuses admission until the host can be sampled again. The decision owner now exports exactly that transformation.
+
+Managed lightweight test `20261217T033657278Z-88518-d9uk2o` failed on the missing export. After the fix, `20261217T033708300Z-88774-m4rwhh` passed three cases with SQLite as an independent oracle. The first attempt against default state (`20261217T033649713Z-88312-9v8x34`) stopped before running tests because the managed workspace generation path did not match; the successful runs used the declared library state and sealed repo. No build was restarted or admission limits changed.

@@ -77,13 +77,19 @@ function ownedBunAuxiliaryWriter(descriptor: number): Writable {
   });
 }
 
+/** 📮️ Adapts the owned Bun stdin sink to the channel's bounded writable interface. */
+function ownedBunChannelInputV1(sink:Readonly<{write:(bytes:Uint8Array)=>number|Promise<number>;end:()=>unknown}>):Writable{
+ let closed=false;const close=async()=>{if(closed)return;closed=true;await sink.end();};
+ return new Writable({write(chunk:Buffer,_encoding,callback){Promise.resolve().then(()=>sink.write(chunk)).then(written=>{if(written!==chunk.length)throw Error("Complete owned channel input required");}).then(()=>callback(),callback);},final(callback){void close().then(()=>callback(),callback);},destroy(error,callback){void close().then(()=>callback(error),failure=>callback(error??failure));}});
+}
+
 /** 🪢️ Retains the native Bun child's existing stream and settlement interface around its owned input channels. */
 export function spawnOwnedBunCommandV1(
   command: string,
   args: readonly string[],
   cwd: string,
   env: Readonly<Record<string, string | undefined>>,
-  streams: Readonly<{ input: "inherit" | Uint8Array; output: boolean; auxiliary?: true; diagnosticDescriptor?: number }>,
+  streams: Readonly<{ input: "inherit" | "pipe" | Uint8Array; output: boolean; auxiliary?: true; diagnosticDescriptor?: number }>,
 ) {
   const events = new EventEmitter();
   const child = Bun.spawn([command, ...args], {
@@ -107,6 +113,9 @@ export function spawnOwnedBunCommandV1(
     throw refuseProcessV1("failed","owned-execution.owned-auxiliary-descriptor-missing");
   }
   const auxiliary = typeof descriptor === "number" ? ownedBunAuxiliaryWriter(descriptor) : undefined;
+  const inputSink=(streams.input==="pipe"?child.stdin:undefined) as Readonly<{write:(bytes:Uint8Array)=>number|Promise<number>;end:()=>unknown}>|undefined;
+  if(streams.input==="pipe"&&(!inputSink||typeof inputSink.write!=="function"||typeof inputSink.end!=="function")){auxiliary?.destroy();terminateOwnedChildTree({pid:child.pid,exitCode:child.exitCode,signalCode:child.signalCode===null?null:String(child.signalCode)});throw refuseProcessV1("failed","owned-execution.owned-auxiliary-descriptor-missing");}
+  const input=inputSink?ownedBunChannelInputV1(inputSink):null;
   const source = child.stdout ? Readable.fromWeb(child.stdout as unknown as Parameters<typeof Readable.fromWeb>[0]) : null;
   const diagnostic = Readable.fromWeb(child.stderr as unknown as Parameters<typeof Readable.fromWeb>[0]);
   const drained = Promise.all([source, diagnostic].map(stream => stream && new Promise<void>(resolve => stream.once("close", resolve))));
@@ -115,7 +124,7 @@ export function spawnOwnedBunCommandV1(
     get exitCode() { return child.exitCode; },
     get signalCode() { return child.signalCode === null ? null : String(child.signalCode); },
     once: events.once.bind(events),
-    stdin: null,
+    stdin: input,
     stdout: source,
     stderr: diagnostic,
     auxiliary,

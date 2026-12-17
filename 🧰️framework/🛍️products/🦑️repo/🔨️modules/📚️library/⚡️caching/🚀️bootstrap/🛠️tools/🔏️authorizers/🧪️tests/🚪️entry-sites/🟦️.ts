@@ -34,3 +34,11 @@ test("the sealed entry owners bind exactly the production sites", () => {
     expect(() => requireNxAuthorizerEntrySitesDeclaredV1(new Map([[owner, extra]]), {})).toThrow(/Computed entry site not declared/u);
   } finally { db.close(); }
 });
+
+/** 🛡️ The Warden's two computed child entries remain within their exact declared closure. */
+test("the Warden entry declaration matches the live loop",()=>{
+ const owner=closureCases.find(row=>row.owner.includes("🌡️host-capacity/🛡️warden/🔁️loop"))!,bytes=readFileSync(new URL("../../../../../../../../../../../"+owner.owner,import.meta.url)),sites=closureEntrySitesV1(owner.owner,bytes.toString()).filter(site=>site.specifier===null);
+ expect(sites).toHaveLength(owner.computed);expect(sites.every(site=>site.text.includes("HOST_WARDEN_ENTRY_V1"))).toBe(true);
+ expect(()=>requireNxAuthorizerEntrySitesDeclaredV1(new Map([[owner.owner,bytes]]),{})).not.toThrow();
+ expect(()=>requireNxAuthorizerEntrySitesDeclaredV1(new Map([[owner.owner,Buffer.from(bytes.toString()+"\nnew URL(unadmitted, import.meta.url);")]]),{})).toThrow(/Computed entry site not declared/u);
+});

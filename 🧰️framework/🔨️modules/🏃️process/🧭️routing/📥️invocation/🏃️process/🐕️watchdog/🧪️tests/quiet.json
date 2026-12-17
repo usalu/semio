@@ -1,0 +1,13 @@
+{
+  "owner": "repo:build",
+  "idleMilliseconds": 120000,
+  "children": [
+    42,
+    73
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
+  "expected": "This process (repo:build) has produced no progress for 2 min; live child process IDs: 42, 73.\nDieser Prozess (repo:build) hat seit 2 min keinen Fortschritt gemeldet; lebende Kindprozess-IDs: 42, 73.\n"
+}

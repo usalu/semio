@@ -164,7 +164,7 @@ export async function readPlug(plug: Plug, signal: AbortSignal): Promise<Reading
   return readSwitch(plug, config, status, generation, cloudDisabled);
 }
 
-/** 🔎 Read a single [Shelly device snapshot](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Shelly/) for the requested outlets. */
+/** 🔎 Read a single [Shelly device snapshot](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Shelly/) for the requested outlets: an outlet whose identity or reading does not match is left out (the caller reports it as unavailable), so one renamed outlet never blinds the others; rejects when no requested outlet matches. */
 export async function readDevice(plugs: Plug[], signal: AbortSignal): Promise<Map<number, Reading>> {
   const [device] = plugs;
   if (!device || plugs.length > 4) throw new Error("Shelly device snapshots require one to four outlets");
@@ -181,11 +181,16 @@ export async function readDevice(plugs: Plug[], signal: AbortSignal): Promise<Ma
   const status = await rpc(device, "Shelly.GetStatus", signal, undefined, authenticate);
   const cloudDisabled = authenticate && record(config.cloud).enable === false && record(status.cloud).connected === false;
   const readings = new Map<number, Reading>();
+  let failure: unknown;
   for (const plug of plugs) {
     const component = `switch:${plug.channel}`;
-    const switchConfig = validateSwitchConfig(plug, record(config[component]));
-    readings.set(plug.channel, readSwitch(plug, switchConfig, record(status[component]), generation, cloudDisabled));
+    try {
+      readings.set(plug.channel, readSwitch(plug, validateSwitchConfig(plug, record(config[component])), record(status[component]), generation, cloudDisabled));
+    } catch (error) {
+      failure = error;
+    }
   }
+  if (readings.size === 0) throw failure;
   return readings;
 }
 

@@ -36,6 +36,7 @@ pub enum ActorInputWire {
     PrintMirror { artifact_schema: String, pair: DocumentPairWire },
     ApplyOps { artifact_schema: String, pair: DocumentPairWire, ops: Vec<u8> },
     ReplayEnvelopes { artifact_schema: String, pair: DocumentPairWire, envelopes: Vec<u8> },
+    QueryOriginal { artifact_schema: String, pair: DocumentPairWire, document_id: String, link_id: String },
 }
 
 /// 🚫️ An admitted actor input outside the pack grammar or its schema; the guest reports the typed refusal, never the text.
@@ -202,6 +203,7 @@ impl ActorInputWire {
             Self::PrintMirror { .. } => "print-mirror",
             Self::ApplyOps { .. } => "apply-ops",
             Self::ReplayEnvelopes { .. } => "replay-envelopes",
+            Self::QueryOriginal { .. } => "query-original",
         }
     }
 
@@ -223,6 +225,7 @@ impl ActorInputWire {
             Self::PrintMirror { artifact_schema, pair } => object(vec![tag, ("artifactSchema", schema_text(artifact_schema)), ("pair", pair_value(pair))]),
             Self::ApplyOps { artifact_schema, pair, ops } => object(vec![tag, ("artifactSchema", schema_text(artifact_schema)), ("pair", pair_value(pair)), ("ops", octets(ops))]),
             Self::ReplayEnvelopes { artifact_schema, pair, envelopes } => object(vec![tag, ("artifactSchema", schema_text(artifact_schema)), ("pair", pair_value(pair)), ("envelopes", octets(envelopes))]),
+            Self::QueryOriginal { artifact_schema, pair, document_id, link_id } => object(vec![tag, ("artifactSchema", schema_text(artifact_schema)), ("pair", pair_value(pair)), ("documentId", schema_text(document_id)), ("linkId", schema_text(link_id))]),
         }
     }
 
@@ -243,6 +246,7 @@ impl ActorInputWire {
             "print-mirror" => &["operation", "artifactSchema", "pair"],
             "apply-ops" => &["operation", "artifactSchema", "pair", "ops"],
             "replay-envelopes" => &["operation", "artifactSchema", "pair", "envelopes"],
+            "query-original" => &["operation", "artifactSchema", "pair", "documentId", "linkId"],
             _ => return Err(ActorInputRefusal),
         };
         let value = closed(value, names)?;
@@ -269,6 +273,12 @@ impl ActorInputWire {
             "genesis" => Self::Genesis { artifact_schema: schema()?, document_id: text(field(value, "documentId")?)? },
             "print-mirror" => Self::PrintMirror { artifact_schema: schema()?, pair: pair(field(value, "pair")?)? },
             "apply-ops" => Self::ApplyOps { artifact_schema: schema()?, pair: pair(field(value, "pair")?)?, ops: bytes(field(value, "ops")?)? },
+            "query-original" => {
+                let document_id = text(field(value, "documentId")?)?;
+                let link_id = text(field(value, "linkId")?)?;
+                if document_id.is_empty() || document_id.len() > 256 || link_id.is_empty() || link_id.len() > 256 { return Err(ActorInputRefusal); }
+                Self::QueryOriginal { artifact_schema: schema()?, pair: pair(field(value, "pair")?)?, document_id, link_id }
+            }
             _ => Self::ReplayEnvelopes { artifact_schema: schema()?, pair: pair(field(value, "pair")?)?, envelopes: bytes(field(value, "envelopes")?)? },
         })
     }
@@ -311,4 +321,17 @@ mod tests {
             assert!(ActorInputWire::decode(&semio_os_pack::pack_rt::encode_wire_value(&value)).is_err(), "{}", case["reason"]);
         }
     }
+    #[test]
+    fn original_query_accepts_only_the_declared_candidate_and_link_fields() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔗️original.json")).unwrap();
+        let input = DslValue::from(&fixture["valid"]);
+        let wire = ActorInputWire::from_value(&input).unwrap();
+        assert_eq!(wire.operation(), "query-original");
+        assert!(wire.to_value() == input);
+        assert!(matches!(ActorInputWire::decode(&wire.encode()), Ok(ActorInputWire::QueryOriginal { .. })));
+        for invalid in fixture["invalid"].as_array().unwrap() {
+            assert!(ActorInputWire::from_value(&DslValue::from(invalid)).is_err());
+        }
+    }
+
 }

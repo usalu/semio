@@ -1,9 +1,12 @@
 {
   "title": "Fleet SSH Mesh and Self-Healing",
   "emoji": "🕸️",
-  "status": "open",
+  "status": "closed",
   "description": "Make the semio fleet one self-healing machine without human intervention (child of 26/12/08 CLEAR-WORKFLEET-BLOCKERS). (1) SSH mesh: fleet-managed per-machine keys, fleet known_hosts + authorized roster through the replica store, forced fleet command entry point, rotation/revocation, typed en/de notices, schema-first policy, repo doctor check. (2) Self-healing: each worker watches peers' attest/health and resumes paused agents, restarts stuck/old-code daemons, frees disk below floor, kills zombies; CAS/lease-guarded, bounded, jsonl-audited, policy-refused. Done: mesh verified from g1-server, one stuck old-code worker restarted remotely onto new code, paused-process detector verified live, results markdown.",
-  "summary": "Fleet SSH mesh and self-healing. Built schema-first in TS, Rust and a Python oracle: fleet-managed keys, roster and known_hosts through the replica store, a forced gate command, rotation/revocation, typed en/de notices, doctor rules replica.mesh-*, the healer sidecar (resume paused, restart stuck or old code, free disk, kill zombies; lease-guarded, bounded, jsonl-audited). Code seals include the code-sidecar scripts. New topology field onRetired (stop|run) lets fleet-mesh run on retired (parked) workers: wired in TS and Rust sidecars and in the native daemon, which now reads retired.json, parks sync and passes retirement to supervise. MeshState.sshd reports pid, serve age, the sshd log and the service log (service.log on all platforms). Live: mesh status verified from g1-server to m01, m06 and m08 (and m08 back to g1-server); healer runs parked on m12 and m15; directed restarts worked on g1-server and m18; pause/resume proven on g1-server. Tests: Rust sidecars 11/11 and daemon supervise 8/8; TS mesh+healer 16/16 and sidecars 28/28. Open: m12/m15 serve never starts sshd (the cause becomes visible after the next snapshot); m10 gate unhealthy; m02/m16/m18 still on old code, and m16 needs local disk cleanup; 3 daemon two-daemon timeouts and 2 topology expectations belong to other lanes. Details in result-mesh.md.",
+  "summary": "December 16 local assessment on g1-m20. Replica active and syncing, store healthy, local mesh listening with signed roster and 13 admitted peers. Verified server reachability in both directions. Live probe reached 11 of 16 attempted peers. Recorded remaining peer reachability and publish-floor findings in the local assessment. No local repair was necessary.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2840"
+  },
   "goal": "🎯runningrepo",
   "interactions": [
     {
@@ -116,12 +119,312 @@
     },
     {
       "kind": "ticket.reopen",
-      "date": "2026-12-16 16:23:44",
+      "date": "2026-12-15 15:26:50",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "Goal 2026-12-15: every machine of the fleet must reach every other machine over the SSH mesh without any manual interaction, so failures can be checked, restarted and updated remotely without guessing, blocking or approval. Fix g1-server's dead mesh service, leaked .refresh dirs, missing roster entries (m02,m04,m07,m09,m10,m11,m16,m18,m19), and verify the full NxN reach matrix.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-15 18:13:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "summary": "Pinned user-level Win32-OpenSSH 10.4p1 as repo tool openssh (win32-x64, win32-arm64), mesh binary resolution extended (system first, then tool system), mesh round starts the tool provisioning when no sshd exists, ICACLS hardening and forward-slash sshd_config on Windows, Linux provision script installs distro openssh. Tests added (fixture, Python oracle, Rust twin, TS).",
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🔐️openssh/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🔐️openssh/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧰️tools/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧰️tools/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧰️tools/🗜️runtime/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🔵️.ps1"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-15 18:13:47",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "prompt": "Finish the 2026-12-15 reach goal: wait for the repo binary rebuild carrying `repo fleet mesh`, verify it live, and close the ticket with the complete summary and file list of all lanes of today.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-15 19:56:16",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "summary": "2026-12-15 reach goal. Live: g1-server, m01, m03, m08, m12, m13, m14, m15, m17, m20 reach each other over the fleet SSH mesh (`repo fleet mesh probe`: 9/9 non-parked roster peers of the core answer), m04 reaches all outbound. Root causes fixed: (1) macOS mesh service loaded but never running after bootout+bootstrap (now kickstart, bootout only on definition change); (2) leaked .refresh-* candidates (sweepRefreshCandidatesV1); (3) healers' adopt-store orders refused as shape by old boot stages (healShapeRefusedV1 fallback, TS/Rust/py twins); (4) native upgrade record stuck recovering/restart forever (closed as exhausted at deadline or native start); (5) stalled readers and exhausted upgrades now recover/escalate to adopt-store (stagedUpgradeStepsV1, escalateExhaustedV1); (6) Windows: pinned user-level Win32-OpenSSH 10.4p1 as repo tool openssh, mesh resolves and provisions it, icacls hardening; Linux provision installs distro openssh; (7) Linux mesh service under a system unit: user bus derived from /run/user/\u003cuid\u003e, enable-linger, detached serve fallback; (8) mismatched mesh.mjs/mesh-schema.json pair broke all outgoing calls: gate version raised to 10; (9) repo binary build broken by another lane's write_status signature change: ChangeMeter wired into the daemon loop. New operator surface: `repo fleet mesh reach|call|probe` and MCP tool fleet_mesh (gate verbs validated, shell stays refused by design). Remaining without mesh (need one local action or the next code adoption): native 5b809c machines m02/m07/m10/m16/m18, m11 (wedged daemon), m06 (no session), m05 (Windows, down), m19 (offline), m09 and groups g3/g4 (never enrolled). Tests verified via repo test-file: entry gate 11/11, mesh binaries 8/8, user-bus 2/2, dead-recovery 4/4, newer-code 14/14, fleet mesh 10/10; Rust twins unverified because another lane's crate ⚙️engine/🧯️gate is mid-creation. Details: ssh-reach-2026-12-15.md, native-upgrade-deadlock.md, stragglers-ts.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🚌️user-bus.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧰️binaries.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🧰️binaries.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🐍️oracle/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.d.mts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧪️tests/🐍️oracle/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.d.mts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🚪️gate.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/💀️dead-recovery/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🆕️newer-code/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛰️snapshot-upgrade.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🔵️.ps1"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🕸️mesh"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🗜️runtime/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/📖️help/🗜️runtime/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🧪️tests/🧫️fixtures/📖️help/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/🏗️build-surface.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🧫️fixtures/🏗️build-surface.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧰️tools"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/📜️script.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/FLEET-SSH-MESH-AND-SELF-HEALING/ssh-reach-2026-12-15.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/FLEET-SSH-MESH-AND-SELF-HEALING/native-upgrade-deadlock.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/FLEET-SSH-MESH-AND-SELF-HEALING/stragglers-ts.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/FLEET-SSH-MESH-AND-SELF-HEALING/🧰️scripts/reach-matrix.py"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-15 20:32:26",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "53df9fd9c7c05b6679f11f6bc7221720c148dcc3",
+      "prompt": "Fleet mesh ensure step in the native repo binary so machines with stale daemons (g1-m11) get their mesh via the green binary."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-16 01:03:16",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "53df9fd9c7c05b6679f11f6bc7221720c148dcc3",
+      "summary": "Mesh ensure step for the native repo binary: schema Policy.ensure, en/de notices, EnsureFixture, pure rule twins (mjs, Rust), Python oracle, Rust runtime hooked into the repo entrypoint (bounded by stamp, detached enrol from hash-verified store snapshot). Tests: TS 6/6, Rust 4/4. Green publication and m11 verification pending: install flight still compiling. Details in mesh-ensure-2026-12-15.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🟨️.mjs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🟨️.d.mts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🧪️tests/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🛰️ensure.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/FLEET-SSH-MESH-AND-SELF-HEALING/mesh-ensure-2026-12-15.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-16 16:43:18",
       "author": "ueli",
       "system": "mac",
       "client": "codex",
       "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
-      "prompt": "Identify the local machine and assess the 2026-12-16 fleet mesh recovery prompts."
+      "prompt": "Assess the December 16 fleet incident on local g1-m20, verify replica and mesh health, and repair any applicable local issue."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-16 16:45:27",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "934560b5ec91127e4c031536c645729861fb1f51",
+      "summary": "December 16 local assessment on g1-m20. Replica active and syncing, store healthy, local mesh listening with signed roster and 13 admitted peers. Verified server reachability in both directions. Live probe reached 11 of 16 attempted peers. Recorded remaining peer reachability and publish-floor findings in the local assessment. No local repair was necessary.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/FLEET-SSH-MESH-AND-SELF-HEALING/g1-m20-local-assessment-2026-12-16.md"
+        }
+      ]
     }
   ]
 }

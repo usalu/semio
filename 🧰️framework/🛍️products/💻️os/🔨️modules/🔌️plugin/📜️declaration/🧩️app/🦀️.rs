@@ -24,8 +24,7 @@ pub mod completion_retirement;
 #[allow(unused_imports)]
 pub use completion_retirement::*;
 #[doc(hidden)]
-#[path = "🛬️lifted/⚠️fault/🦀️.rs"]
-pub mod completion_fault;
+pub use semio_plugin_decl_tool_records::completion_fault;
 #[allow(unused_imports)]
 pub use completion_fault::*;
 #[doc(hidden)]

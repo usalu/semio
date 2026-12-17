@@ -9,7 +9,7 @@ def capacity(i):
     fitted = min(i["wantedBytes"], avail - avail % i["alignBytes"])
     if fitted > 0 and fitted >= max(min(p["minimumBirthBytes"], i["wantedBytes"]), min(i.get("requiredBytes", 0), i["wantedBytes"])):
         return {"kind": "fit", "capacityBytes": fitted}
-    return {"kind": "short", "availableBytes": avail}
+    return {"kind": "short", "availableBytes": avail, "hostFreeBytes": i["hostFreeBytes"], "reserveBytes": i["hostFreeBytes"] - avail, "requiredBytes": max(min(p["minimumBirthBytes"], i["wantedBytes"]), min(i.get("requiredBytes", 0), i["wantedBytes"])), "desiredBytes": i["wantedBytes"], "fittedBytes": fitted}
 
 
 def verdict(i):

@@ -380,13 +380,13 @@
    }
   },
   {
-   "name": "danger: compressed plus swap 90 percent while each stays below its own danger line",
+   "name": "guard: combined backing at 90 percent while both individual readings are below danger",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 2500,
-    "swapUsedMegabytes": 4700,
+    "swapUsedMegabytes": 5050,
     "swapOutMegabytesPerSecond": 64,
-    "compressedMegabytes": 10100,
+    "compressedMegabytes": 9750,
     "pressure": "warn",
     "swapFreeMegabytes": 1000,
     "swapVolumeFreeMegabytes": 40000
@@ -2290,7 +2290,7 @@
     "safety": {
      "depth": 2,
      "trigger": "compressed-ceiling",
-     "deficitMegabytes": 800,
+     "deficitMegabytes": 1500,
      "terminate": [
       {
        "id": "p2",
@@ -4909,7 +4909,7 @@
     "safety": {
      "depth": 2,
      "trigger": "swap-ceiling",
-     "deficitMegabytes": 800,
+     "deficitMegabytes": 1500,
      "terminate": [],
      "suspend": [],
      "helplessMegabytes": 0,
@@ -4980,7 +4980,7 @@
     "safety": {
      "depth": 2,
      "trigger": "swap-ceiling",
-     "deficitMegabytes": 800,
+     "deficitMegabytes": 1500,
      "terminate": [
       {
        "id": "p2",
@@ -5012,7 +5012,7 @@
    "name": "danger: a subject within its grant is never ended while ending it cannot relieve the deficit; the verdict reports what nothing owned can help",
    "host": {
     "totalMegabytes": 16384,
-    "availableMegabytes": 900,
+    "availableMegabytes": 1800,
     "swapUsedMegabytes": 1000,
     "swapOutMegabytesPerSecond": 64,
     "compressedMegabytes": 10500,
@@ -5248,10 +5248,10 @@
    }
   },
   {
-   "name": "danger: a subject within its grant is ended when it alone clears the deficit",
+   "name": "danger: a subject within its grant can be paused when the host still has available memory",
    "host": {
     "totalMegabytes": 16384,
-    "availableMegabytes": 900,
+    "availableMegabytes": 1800,
     "swapUsedMegabytes": 1000,
     "swapOutMegabytesPerSecond": 64,
     "compressedMegabytes": 10500,
@@ -5921,7 +5921,7 @@
    "name": "danger: only subjects within their grants are paused, not ended, while the host is not dire",
    "host": {
     "totalMegabytes": 16384,
-    "availableMegabytes": 1623,
+    "availableMegabytes": 1800,
     "swapUsedMegabytes": 1000,
     "swapOutMegabytesPerSecond": 64,
     "compressedMegabytes": 10535,

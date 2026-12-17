@@ -1,0 +1,7 @@
+# Bound Browser Dependency Preflight
+
+The unbound runtime resolves external Playwright from the managed dependency generation but sends workspace package aliases into mutable live source. That path failed on a drifting native storage import. The official bound runtime at `o-16ffb2e12af8/w` resolves those aliases internally. Its browser harness loaded successfully with the original checkout’s declared browser tool cache supplied as `PLAYWRIGHT_BROWSERS_PATH` in managed run `20261217T162401974Z-67314-w7u8k1`. Chromium revision 1248 and the matching headless shell exist. The two-page fixture matches the exact product cut byte for byte with SHA-256 `5151537992ab6c5890c06c5f2468566d28885306233de92a2952424ebdacbf7a`.
+
+At 17:28 CET the ordinary checkout regained a managed dependency link in the default checkout state. The independently activated native Repo revision still lacks the current Cargo fence. Fresh commands must match the new ordinary dependency root, while the existing issued compiler retains its Library-state namespace. Selecting the original browser cache for the supplementary bound runner does not change formal product authority.
+
+The ticket-local generated Python 3.14 environment holds pinned PyMuPDF 1.26.7, pypdf 7.3.1, fontTools 4.63.0 and cryptography 51.0.1. Managed `20261217T163219803Z-77503-g2xytt` used both independent readers to verify two pages and Original Title for the exact fixture. Its maximum path length is 243 UTF-16 units. Live browser open, edit, save and reopen checks remain pending until an exact instance is served.

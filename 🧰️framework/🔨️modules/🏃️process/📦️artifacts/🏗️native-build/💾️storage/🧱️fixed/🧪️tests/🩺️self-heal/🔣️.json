@@ -13,7 +13,8 @@
         "m",
         "v"
       ],
-      "verdict": "open"
+      "verdict": "open",
+      "alternate": false
     },
     {
       "name": "Anchor Without Receipt Is Left To The Strict Opener",
@@ -27,7 +28,8 @@
         "m",
         "v"
       ],
-      "verdict": "open"
+      "verdict": "open",
+      "alternate": false
     },
     {
       "name": "Receipt Without Anchor Is Reborn",
@@ -40,7 +42,8 @@
         "image.json",
         "m"
       ],
-      "verdict": "rebirth"
+      "verdict": "refuse-protected",
+      "alternate": false
     },
     {
       "name": "Foreign Backing File Beside Receipt Is Reborn",
@@ -54,7 +57,8 @@
         "image.json",
         "m"
       ],
-      "verdict": "rebirth"
+      "verdict": "refuse-protected",
+      "alternate": false
     },
     {
       "name": "Foreign Backing Without Receipt Is Reborn",
@@ -67,7 +71,8 @@
         "foreign.bin",
         "m"
       ],
-      "verdict": "rebirth"
+      "verdict": "rebirth",
+      "alternate": false
     },
     {
       "name": "Bare Root Is Reborn",
@@ -79,7 +84,8 @@
       "entries": [
         "m"
       ],
-      "verdict": "rebirth"
+      "verdict": "rebirth",
+      "alternate": false
     },
     {
       "name": "Bare Root With Recovery Sidecar Is Reborn",
@@ -92,7 +98,8 @@
         "boot-recovery",
         "m"
       ],
-      "verdict": "rebirth"
+      "verdict": "rebirth",
+      "alternate": false
     },
     {
       "name": "Empty Shell Is Reborn",
@@ -102,7 +109,8 @@
       "rootDevice": "none",
       "holdsRuntime": false,
       "entries": [],
-      "verdict": "rebirth"
+      "verdict": "rebirth",
+      "alternate": false
     },
     {
       "name": "Anchor That Is Not A File Is Reborn",
@@ -116,7 +124,8 @@
         "image.json",
         "m"
       ],
-      "verdict": "rebirth"
+      "verdict": "refuse-protected",
+      "alternate": false
     },
     {
       "name": "Root That Is Not A Directory Is Reborn",
@@ -128,7 +137,8 @@
       "entries": [
         "m"
       ],
-      "verdict": "rebirth"
+      "verdict": "rebirth",
+      "alternate": false
     },
     {
       "name": "Foreign Mount At The Root Is Retained Aside",
@@ -142,7 +152,8 @@
         "image.json",
         "m"
       ],
-      "verdict": "retain-mounted"
+      "verdict": "refuse-protected",
+      "alternate": false
     },
     {
       "name": "Foreign Mount Beats A Current Anchor",
@@ -156,7 +167,8 @@
         "image.json",
         "m"
       ],
-      "verdict": "retain-mounted"
+      "verdict": "refuse-protected",
+      "alternate": false
     },
     {
       "name": "Foreign Mount Without Receipt Is Retained Aside",
@@ -168,7 +180,8 @@
       "entries": [
         "m"
       ],
-      "verdict": "retain-mounted"
+      "verdict": "retain-mounted",
+      "alternate": false
     },
     {
       "name": "Foreign Mount In The Launcher Runtime Partition Is Refused",
@@ -181,7 +194,8 @@
         "image.json",
         "m"
       ],
-      "verdict": "refuse-mounted"
+      "verdict": "refuse-mounted",
+      "alternate": false
     },
     {
       "name": "Foreign Mount Beats A Current Anchor In The Launcher Runtime Partition",
@@ -196,7 +210,8 @@
         "m",
         "v"
       ],
-      "verdict": "refuse-mounted"
+      "verdict": "refuse-mounted",
+      "alternate": false
     },
     {
       "name": "Launcher Runtime Partition Without A Foreign Mount Is Reborn",
@@ -209,7 +224,8 @@
         "image.json",
         "m"
       ],
-      "verdict": "rebirth"
+      "verdict": "refuse-protected",
+      "alternate": false
     },
     {
       "name": "Bare Root With A Linked Mount Directory Is Reborn",
@@ -221,7 +237,38 @@
       "entries": [
         "m"
       ],
-      "verdict": "rebirth"
+      "verdict": "rebirth",
+      "alternate": false
+    },
+    {
+      "name": "Declared Alternate Backing Without Receipt Is Protected",
+      "anchor": "absent",
+      "receipt": "absent",
+      "root": "directory",
+      "rootDevice": "same",
+      "holdsRuntime": false,
+      "entries": [
+        "fixed.dmg",
+        "m"
+      ],
+      "alternate": true,
+      "verdict": "refuse-protected"
+    },
+    {
+      "name": "Conflicting Declared Backing Is Protected",
+      "anchor": "file",
+      "receipt": "file",
+      "root": "directory",
+      "rootDevice": "same",
+      "holdsRuntime": false,
+      "entries": [
+        "fixed.dir",
+        "fixed.dmg",
+        "image.json",
+        "m"
+      ],
+      "alternate": true,
+      "verdict": "refuse-protected"
     }
   ]
 }

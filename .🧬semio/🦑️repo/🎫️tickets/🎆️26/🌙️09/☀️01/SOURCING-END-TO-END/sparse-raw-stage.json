@@ -1,0 +1,1 @@
+{"cases":[{"name":"valid","mutate":"none","accepted":true},{"name":"bad digest","mutate":"digest","accepted":false},{"name":"bad gpt","mutate":"gpt","accepted":false},{"name":"no host space","mutate":"floor","accepted":false}]}

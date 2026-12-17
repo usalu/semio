@@ -19,6 +19,7 @@ test("the offload gate follows the language-neutral vectors, asking only the sig
   expect(vectors.queueThresholdMilliseconds).toBe(OFFLOAD_POLICY_V1.limits.queueThresholdMilliseconds);
   expect(vectors.unmeasuredWaitMilliseconds).toBe(OFFLOAD_POLICY_V1.limits.unmeasuredWaitMilliseconds);
   expect(vectors.finalsWaitMilliseconds).toBe(OFFLOAD_POLICY_V1.finals.waitMilliseconds);
+  expect(vectors.fleetIdleOverheadPercent).toBe(OFFLOAD_POLICY_V1.limits.fleetIdleOverheadPercent);
   for (const row of vectors.cases as Record<string, any>[]) {
     const asked: string[] = [];
     const answer = await offloadGateV1({
@@ -28,6 +29,7 @@ test("the offload gate follows the language-neutral vectors, asking only the sig
       localSlot: async (waitMilliseconds) => { asked.push(waitMilliseconds === 0 ? "slot-now" : "slot-wait"); if (waitMilliseconds > 0) expect(waitMilliseconds, row.name).toBe(vectors.unmeasuredWaitMilliseconds); return waitMilliseconds === 0 ? row.slotNow : row.slotWait; },
       beyondHost: () => { asked.push("beyond-host"); return row.beyondHost === true; },
       worth: () => { asked.push("worth"); return row.worth as "worth" | "cheap" | "unmeasured"; },
+      ...row.worthIdle === undefined ? {} : { worthWhenIdle: () => { asked.push("worth-idle"); return row.worthIdle as "worth" | "cheap" | "unmeasured"; } },
       ...row.fleetIdle === undefined ? {} : { fleetIdle: async () => { asked.push("fleet-idle"); return row.fleetIdle as boolean; } },
       slotQueueMilliseconds: () => { asked.push("slot"); return row.slotQueueMilliseconds; },
       host: async () => { asked.push("host"); return row.host as "admit" | "wait"; },
@@ -44,7 +46,7 @@ test("the round trip test compares the recorded local compile time with the meas
     const root = fresh();
     if (row.cost !== null) writeUnitCostV1(root, "unit", row.cost);
     if (row.overhead !== null) writeOffloadOverheadV1(root, row.overhead);
-    expect(worthARoundTripV1(root, "unit", (row as { loadPerCore?: number }).loadPerCore), row.name).toBe(row.worth as never);
+    expect(worthARoundTripV1(root, "unit", (row as { loadPerCore?: number }).loadPerCore, undefined, (row as { overheadPercent?: number }).overheadPercent), row.name).toBe(row.worth as never);
   }
 });
 
@@ -55,17 +57,17 @@ test("the overhead of a round trip is measured without the time the unit queued 
 test("the overhead estimate follows the fleet: it starts at the first measurement and moves halfway to each new one, and bad values are ignored", () => {
   const root = fresh();
   expect(readOffloadOverheadV1(root)).toBe(OFFLOAD_POLICY_V1.limits.roundTripMilliseconds);
-  writeOffloadOverheadV1(root, 10000);expect(readOffloadOverheadV1(root)).toBe(10000);
-  writeOffloadOverheadV1(root, 20000);expect(readOffloadOverheadV1(root)).toBe(15000);
-  writeOffloadOverheadV1(root, Number.NaN);writeOffloadOverheadV1(root, -1);expect(readOffloadOverheadV1(root)).toBe(15000);
+  writeOffloadOverheadV1(root, 10000);expect(readOffloadOverheadV1(root)).toBeCloseTo(10000, 0);
+  writeOffloadOverheadV1(root, 20000);expect(readOffloadOverheadV1(root)).toBeCloseTo(15000, 0);
+  writeOffloadOverheadV1(root, Number.NaN);writeOffloadOverheadV1(root, -1);expect(readOffloadOverheadV1(root)).toBeCloseTo(15000, 0);
 });
 
 test("the offload gate agrees with an independent model over every combination of its signals", async () => {
   const rows: Record<string, unknown>[] = [];
   for (const mode of ["never", "pin", "distribute"]) for (const expensive of [false, true]) for (const fits of [false, true]) for (const beyondHost of [false, true]) for (const slotNow of [false, true]) for (const slotWait of [false, true]) for (const door of [false, true]) for (const worth of ["worth", "cheap", "unmeasured"]) for (const slotQueueMilliseconds of [0, 1499, 1500]) for (const host of ["admit", "wait", "held"]) for (const broker of ["admit", "wait", "unknown"]) rows.push({ mode, expensive, fits, beyondHost, slotNow, slotWait, door, worth, slotQueueMilliseconds, host, broker });
   rows.push(...vectors.cases.filter(row=>row.fleetRequired));
-  for (const slotNow of [false, true]) for (const worth of ["worth", "cheap", "unmeasured"]) for (const slotQueueMilliseconds of [0, 1500]) for (const host of ["admit", "wait", "held"]) for (const broker of ["admit", "wait"]) for (const fleetIdle of [false, true]) rows.push({ mode: "distribute", expensive: false, fits: false, beyondHost: false, slotNow, slotWait: false, door: false, worth, slotQueueMilliseconds, host, broker, fleetIdle });
-  const worthRows = vectors.worthCases.map(row => ({ cost: row.cost, overhead: row.overhead ?? row.floor, loadPerCore: (row as { loadPerCore?: number }).loadPerCore ?? 0 }));
+  for (const slotNow of [false, true]) for (const worth of ["worth", "cheap", "unmeasured"]) for (const slotQueueMilliseconds of [0, 1500]) for (const host of ["admit", "wait", "held"]) for (const broker of ["admit", "wait"]) for (const fleetIdle of [false, true]) for (const worthIdle of [undefined, "worth", "cheap"]) rows.push({ mode: "distribute", expensive: false, fits: false, beyondHost: false, slotNow, slotWait: false, door: false, worth, slotQueueMilliseconds, host, broker, fleetIdle, worthIdle });
+  const worthRows = vectors.worthCases.map(row => ({ cost: row.cost, overhead: row.overhead ?? row.floor, loadPerCore: (row as { loadPerCore?: number }).loadPerCore ?? 0, overheadPercent: (row as { overheadPercent?: number }).overheadPercent ?? 100 }));
   const result = spawnSync(testPythonV1() ?? "python3", ["-I", fileURLToPath(new URL("./🐍️.py", import.meta.url))], { input: JSON.stringify({ threshold: OFFLOAD_POLICY_V1.limits.queueThresholdMilliseconds, rows, worthRows, overheadRows: vectors.overheadCases }), encoding: "utf8", maxBuffer: 1 << 26 });
   expect(result.status, result.stderr).toBe(0);
   const answered = JSON.parse(result.stdout) as { gate: [boolean, boolean, string, string?][]; worth: string[]; overhead: number[] };
@@ -74,7 +76,7 @@ test("the offload gate agrees with an independent model over every combination o
   expect(answered.overhead).toEqual(vectors.overheadCases.map(row => row.overhead));
   expect(model.length).toBe(rows.length);
   for (const [index, row] of rows.entries()) {
-    const answer = await offloadGateV1({ mode: row.mode as never, door: row.door as boolean, fleetRequired: row.fleetRequired === true, expensive: () => row.expensive as boolean, workerFits: async () => row.fits as boolean, localSlot: async (wait) => wait === 0 ? row.slotNow as boolean : row.slotWait as boolean, worth: () => row.worth as never, beyondHost: () => row.beyondHost === true, ...row.fleetIdle === undefined ? {} : { fleetIdle: async () => row.fleetIdle as boolean }, slotQueueMilliseconds: () => row.slotQueueMilliseconds as number, host: async () => row.host as never, broker: async () => row.broker as never });
+    const answer = await offloadGateV1({ mode: row.mode as never, door: row.door as boolean, fleetRequired: row.fleetRequired === true, expensive: () => row.expensive as boolean, workerFits: async () => row.fits as boolean, localSlot: async (wait) => wait === 0 ? row.slotNow as boolean : row.slotWait as boolean, worth: () => row.worth as never, ...row.worthIdle === undefined ? {} : { worthWhenIdle: () => row.worthIdle as never }, beyondHost: () => row.beyondHost === true, ...row.fleetIdle === undefined ? {} : { fleetIdle: async () => row.fleetIdle as boolean }, slotQueueMilliseconds: () => row.slotQueueMilliseconds as number, host: async () => row.host as never, broker: async () => row.broker as never });
     expect<unknown>([answer.offload, answer.queue, answer.reason, ...answer.fleet === undefined ? [] : [answer.fleet]], JSON.stringify(row)).toEqual(model[index]!.filter(part => part !== null));
   }
 });

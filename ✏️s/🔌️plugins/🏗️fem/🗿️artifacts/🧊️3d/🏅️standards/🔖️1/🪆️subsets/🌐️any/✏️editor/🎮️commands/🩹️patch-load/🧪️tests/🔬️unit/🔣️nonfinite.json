@@ -1,0 +1,8 @@
+{
+  "nonFinite": [
+    "NaN",
+    "inf",
+    "-inf",
+    "1e999"
+  ]
+}

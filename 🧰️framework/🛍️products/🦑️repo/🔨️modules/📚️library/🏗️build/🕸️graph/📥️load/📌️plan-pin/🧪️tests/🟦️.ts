@@ -1,14 +1,39 @@
 /** 📌️ Contract: a plan pinned to the build infrastructure it started with seals in bounded rounds however often that infrastructure changes meanwhile; the edit is deferred to the next read, every other path is followed as before. The oracles are `node:path` (what lies below a root), a simulated clock (how often the tree moves per round) and the unpinned run of the same world (it needs the volatile fallback).
  * @see ../🟦️.ts */
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {mkdir,mkdtemp,rm,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {isAbsolute,join,relative,sep} from "node:path";
 import {createPlanPinV1,planPinDeferredTextV1,planPinRootsV1} from "../🟦️.ts";
 import {settleInventoryRoundsV1} from "../../🔁️inventory-rounds/🟦️.ts";
 import * as observation from "../../../../👁️observation/🟨️.mjs";
+import holdFixture from "./🔣️hold.json" with {type:"json"};
 
 const ROOT=join(sep,"work","repo","build"),limits={repairRounds:4,volatileRounds:3,inventoryRounds:4};
+
+test("plan pin borrows only unchanged checks and matches the SQLite selection",async()=>{
+ using db=new Database(":memory:");
+ const oracle=db.query("select value from json_each(?1) where value not in (select value from json_each(?2)) order by key");
+ for(const item of holdFixture.cases){
+  const pin=createPlanPinV1([ROOT]),all=new Map([...new Set(item.rows)].map(id=>[id,{kind:"file",path:join(item.pinned.includes(id)?ROOT:join(ROOT,"..","source"),id)}]));
+  for(const id of item.held)expect(await pin.hold([all.get(id)!],async()=>true)).toBe(true);
+  const input=Object.freeze(item.rows.map(id=>all.get(id)!));let checked:readonly unknown[]|undefined;
+  expect(await pin.hold(input,async rows=>{checked=rows;return true;})).toBe(true);
+  const expected=(oracle.all(JSON.stringify(item.rows),JSON.stringify(item.held)) as {value:string}[]).map(row=>all.get(row.value));
+  expect(expected).toEqual(item.expected.map(id=>all.get(id)));
+  expect(checked??[]).toEqual(expected);
+  expect(checked===input).toBe(item.sameArray);
+ }
+});
+
+test("rejected and cancelled proofs never pin their rows",async()=>{
+ const pin=createPlanPinV1([ROOT]),row={kind:"file",path:join(ROOT,"a")},abort=new AbortController(),cause=Error("cancelled");
+ expect(await pin.hold([row],async()=>false)).toBe(false);
+ await expect(pin.hold([row],async()=>{abort.abort(cause);abort.signal.throwIfAborted();return true;})).rejects.toBe(cause);
+ let calls=0;expect(await pin.hold([row],async()=>{calls++;return true;})).toBe(true);expect(calls).toBe(1);
+ expect(await pin.hold([row],async()=>{throw Error("pinned row was checked");})).toBe(true);
+});
 
 test("the pinned paths are exactly the ones below a root, as node:path counts them",()=>{
  const pin=createPlanPinV1([ROOT]);

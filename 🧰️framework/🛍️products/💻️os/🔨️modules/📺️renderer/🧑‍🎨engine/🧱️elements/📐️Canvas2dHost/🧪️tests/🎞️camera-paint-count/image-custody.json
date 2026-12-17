@@ -1,4 +1,8 @@
 {
+  "progressivePaint": {
+    "sources": ["data:image/png;base64,AA==", "data:image/png;base64,AQ=="],
+    "readyBeforeSecondDecode": ["data:image/png;base64,AA=="]
+  },
   "steps": [
     {
       "sources": [
@@ -74,6 +78,24 @@
       ]
     },
     {
+      "sources": [
+        "next",
+        "broken"
+      ],
+      "actions": [],
+      "started": [
+        "old",
+        "next",
+        "broken"
+      ],
+      "cancelled": [
+        "old"
+      ],
+      "paintable": [
+        "next"
+      ]
+    },
+    {
       "sources": [],
       "actions": [],
       "started": [
@@ -108,6 +130,74 @@
       "paintable": [
         "old"
       ]
+    },
+    {
+      "sources": ["returning"],
+      "actions": [],
+      "started": ["old", "next", "broken", "old", "returning"],
+      "cancelled": ["old"],
+      "paintable": []
+    },
+    {
+      "sources": [],
+      "actions": [],
+      "started": ["old", "next", "broken", "old", "returning"],
+      "cancelled": ["old", "returning"],
+      "paintable": []
+    },
+    {
+      "sources": ["returning"],
+      "actions": [{"source": "returning", "outcome": "success"}],
+      "started": ["old", "next", "broken", "old", "returning", "returning"],
+      "cancelled": ["old", "returning"],
+      "paintable": []
+    },
+    {
+      "sources": ["returning"],
+      "actions": [{"source": "returning", "outcome": "success"}],
+      "started": ["old", "next", "broken", "old", "returning", "returning"],
+      "cancelled": ["old", "returning"],
+      "paintable": ["returning"]
+    },
+    {
+      "sources": ["a", "b", "c", "d", "e", "f"],
+      "actions": [],
+      "started": ["old", "next", "broken", "old", "returning", "returning", "a", "b", "c", "d"],
+      "cancelled": ["old", "returning"],
+      "paintable": []
+    },
+    {
+      "sources": ["a", "c", "d", "e", "g"],
+      "actions": [],
+      "started": ["old", "next", "broken", "old", "returning", "returning", "a", "b", "c", "d"],
+      "cancelled": ["old", "returning", "b"],
+      "paintable": []
+    },
+    {
+      "sources": ["a", "c", "d", "e", "g"],
+      "actions": [{"source": "b", "outcome": "failure"}],
+      "started": ["old", "next", "broken", "old", "returning", "returning", "a", "b", "c", "d", "e"],
+      "cancelled": ["old", "returning", "b"],
+      "paintable": []
+    },
+    {
+      "sources": ["a", "c", "d", "e", "g"],
+      "actions": [{"source": "c", "outcome": "failure"}],
+      "started": ["old", "next", "broken", "old", "returning", "returning", "a", "b", "c", "d", "e", "g"],
+      "cancelled": ["old", "returning", "b"],
+      "paintable": []
+    },
+    {
+      "sources": ["a", "c", "d", "e", "g"],
+      "actions": [
+        {"source": "a", "outcome": "success"},
+        {"source": "d", "outcome": "success"},
+        {"source": "e", "outcome": "success"},
+        {"source": "g", "outcome": "success"}
+      ],
+      "started": ["old", "next", "broken", "old", "returning", "returning", "a", "b", "c", "d", "e", "g"],
+      "cancelled": ["old", "returning", "b"],
+      "paintable": ["a", "d", "e", "g"]
     }
   ]
 }

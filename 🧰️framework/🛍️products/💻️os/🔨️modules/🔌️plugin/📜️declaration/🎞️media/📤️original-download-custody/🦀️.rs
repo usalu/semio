@@ -78,8 +78,8 @@ impl OriginalDownloadPhysical {
                     }
                 }
             })?{
-                NativeReceivingEffectPoll::Pending{..}=>Ok(false),
-                NativeReceivingEffectPoll::Complete(turn)=>match turn.result{Ok(_)=>Ok(true),Err(error)=>{failed=Some(error);Ok(false)}},
+                NativeReceivingEffectPoll::Pending{..}=>Ok(()),
+                NativeReceivingEffectPoll::Complete(turn)=>match turn.result{Ok(_)=>Ok(()),Err(error)=>{failed=Some(error);Ok(())}},
             }
         }));
         if let Some(error)=failed{self.native_failure=Some(error);self.native_failed=true;}
@@ -283,7 +283,7 @@ impl OriginalDownloadCustody {
         if !self.physical.close_reserved(cx)?{return Ok(false)}
         let demand=semio_framework_job::original_return_source::original_scope_return_finish_demand();let grant=cx.retained_grant();
         if grant.maximum_items==0||grant.maximum_depth<demand.depth||grant.maximum_copy_bytes<demand.copy_bytes{return Ok(false)}
-        if cx.with_original_retirement(|cx|cx.retire_returned_stock_scope_when_release_empty(serial))?{self.scope_claim_returned=false;self.scope_claim_serial=None;return Ok(true)}
+        if cx.with_original_retirement(|cx|cx.refund_original_receiving_scope(serial))?{self.scope_claim_returned=false;self.scope_claim_serial=None;return Ok(true)}
         Ok(false)
     }
     /// 🧹️ Retires the exact retained native receiving failure under its original Source.
@@ -293,6 +293,8 @@ impl OriginalDownloadCustody {
     }
     /// 🪙️ Reports whether a live claim must be settled before final retirement.
     pub fn has_claim(&self) -> bool { self.claim.is_some() || self.scope_claim_returned }
+    /// 🏠️ Reports whether the original claim has returned and its slot has retired.
+    pub fn claim_returned_to_scope(&self) -> bool { self.scope_claim_returned && self.claim.is_none() }
     /// 🧭️ Qualifies this custody against its original Source, including during close.
     pub fn validate_source(&self,cx:&StepContext<'_>)->Result<(),ValueError>{if self.binding.matches(cx){Ok(())}else{Err(ValueError::invariant("download custody requires its original Source"))}}
     /// 🪪️ Returns the identity of the still-owned original Source.
@@ -311,11 +313,11 @@ impl OriginalDownloadCustody {
         self.validate_source(cx)?;self.source.as_ref().ok_or_else(||ValueError::invariant("claimed metadata Source is missing"))?.validate_context(cx)?;
         Ok(self.with_physical(cx,|physical,_|Ok(physical.download.as_ref().and_then(ControlledRetirement::original).map(|download|read(&download.filename,&download.mime_type,download.chunks.maximum()))))?.flatten())
     }
-    /// 🏷️ Runs a paid metadata consumer while borrowing the exact original queue.
-    pub fn with_claimed_metadata_context<R>(&mut self,cx:&mut StepContext<'_>,read:impl FnOnce(&str,&str,usize,&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<Option<R>,OriginalTurnFailure>{
+    /// 🏷️ Runs a paid metadata consumer while borrowing the sealed original download.
+    pub fn with_claimed_metadata_context<R>(&mut self,cx:&mut StepContext<'_>,read:impl FnOnce(&str,&str,Option<&str>,usize,&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<Option<R>,OriginalTurnFailure>{
         if self.closing||self.claim.is_none(){return Err(ValueError::invariant("claimed metadata requires live original custody").into())}
         self.validate_source(cx)?;self.source.as_ref().ok_or_else(||ValueError::invariant("claimed metadata Source is missing"))?.validate_context(cx)?;
-        Ok(self.with_physical(cx,|physical,cx|{let download=physical.download.as_ref().and_then(ControlledRetirement::original).ok_or_else(||ValueError::invariant("claimed metadata lost download"))?;read(&download.filename,&download.mime_type,download.chunks.maximum(),cx)})?)
+        Ok(self.with_physical(cx,|physical,cx|{let download=physical.download.as_ref().and_then(ControlledRetirement::original).ok_or_else(||ValueError::invariant("claimed metadata lost download"))?;if !download.chunks.is_sealed(){return Err(ValueError::invariant("claimed metadata requires sealed output").into())}read(&download.filename,&download.mime_type,download.encoding.as_deref(),download.chunks.bytes(),cx)})?)
     }
     /// 🛑 Distinguishes rollback custody from a publishable download.
     pub fn is_closing(&self) -> bool { self.closing }

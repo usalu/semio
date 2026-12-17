@@ -1,0 +1,20 @@
+{
+  "tools": [
+    "action_cancel", "action_invoke", "action_prepare",
+    "artifact_create", "artifact_export", "artifact_open", "artifact_snapshot", "artifact_validate",
+    "capabilities_describe", "capabilities_search", "context_resolve", "conversation_reply",
+    "history_redo", "history_undo",
+    "inference_approve", "inference_cancel", "inference_events", "inference_get", "inference_list", "inference_run", "inference_submit",
+    "job_cancel", "job_get", "transaction_begin", "transaction_commit", "transaction_rollback",
+    "ui_dialog_open", "ui_focus", "ui_reveal"
+  ],
+  "resources": [
+    "semio://capability", "semio://ui/active-context", "semio://ui/agent-messages", "semio://ui/selection",
+    "semio://window", "semio://workspace", "semio://workspace/artifacts"
+  ],
+  "resourceTemplates": [
+    "semio://artifact/{artifactId}", "semio://artifact/{artifactId}/inference/{field}", "semio://capability/{id}",
+    "semio://job/{jobHandle}", "semio://ui/selection/{windowId}", "semio://window/{windowId}"
+  ],
+  "prompts": ["drive_the_ui", "explore_workspace", "inspect_artifact", "safe_mutation", "undo_last_change"]
+}

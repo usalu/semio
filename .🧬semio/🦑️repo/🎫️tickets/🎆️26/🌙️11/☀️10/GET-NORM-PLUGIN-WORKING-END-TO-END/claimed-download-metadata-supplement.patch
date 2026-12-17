@@ -1,0 +1,17 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📤️original-download-custody/🧪️tests/🎟️integration.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📤️original-download-custody/🧪️tests/🎟️integration.rs
+@@ -35,2 +35,14 @@
+     assert!(slot.is_none()&&custody.as_ref().unwrap().has_claim());
++    let mut metadata=None;
++    for _ in 0..128 {
++        metadata=caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|custody.as_mut().unwrap().with_claimed_metadata_context(cx,|filename,mime,encoding,bytes,_cx| {
++            assert_eq!(filename,"geometry.ifc");
++            assert_eq!(mime,"application/ifc");
++            assert_eq!(encoding,None);
++            assert_eq!(bytes,3,"the sealed byte extent is not the 2048-byte admission cap");
++            Ok(())
++        })).unwrap();
++        if metadata.is_some(){break}
++    }
++    assert_eq!(metadata,Some(()),"the original claimed Source must lend its sealed metadata");
+     let mut read=None;for _ in 0..128{read=caller.refreshed_turn_with_decoder(stock,&mut decoder,|cx|custody.as_mut().unwrap().read_claimed_page(0,cx)).unwrap();if read.is_some(){break}}

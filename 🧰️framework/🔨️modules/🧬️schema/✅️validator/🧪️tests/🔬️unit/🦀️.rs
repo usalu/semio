@@ -6,6 +6,16 @@ use semio_framework_value::{OriginalRetirementFailure,retirement::{RetireOwned,c
 mod string_map;
 
 #[test]
+fn draft_seven_dependencies_match_the_shared_fixture() {
+    let schema = include_str!("../🔗️dependencies/🧬️schema.json");
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../🔗️dependencies/🔣️.json")).unwrap();
+    let validator = OwnedJsonSchemaValidator::compile(schema).unwrap();
+    for row in cases.as_array().unwrap() {
+        assert_eq!(validator.is_valid_json(&row["value"].to_string()), row["valid"].as_bool().unwrap(), "{}", row["id"]);
+    }
+}
+
+#[test]
 fn shared_unicode_properties_match_the_neutral_validation_fixture() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🔤️properties/🔣️.json")).unwrap();
     for row in fixture["patterns"].as_array().unwrap() {

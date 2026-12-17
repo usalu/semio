@@ -142,7 +142,7 @@ async fn two_instances_converge_disjoint_layer_edits_via_backbone() {
 
     let local = artifact_app_laws::meta("local");
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut instance_a.0, "commitCheckpoint", None, &local, &mut semio_plugin::artifact_app_laws::fixture_identity(), instance_a.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("a commits a checkpoint");
-    semio_plugin::plugin_app_close_prelude::settle_framework_reserved_admission(&mut instance_a.0, admitted, instance_a.1.cx()).await.expect("a's checkpoint commit settles");
+    artifact_app_laws::settle_framework_reserved_admission(&mut instance_a.0, admitted, instance_a.1.cx()).await.expect("a's checkpoint commit settles");
     artifact_app_laws::settle_registered_typed_operation(&mut instance_a.0, local.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), instance_a.1.cx()).await.expect("a's checkpoint publication settles");
     instance_b.0.tick_backbone(&mut semio_plugin::artifact_app_laws::fixture_identity(), instance_b.1.cx()).await.expect("b folds a's checkpoint");
     assert_eq!(instance_a.snapshot().expect("projection a").layers.len(), instance_b.snapshot().expect("projection b").layers.len(), "a replicated checkpoint keeps both instances converged");
@@ -166,12 +166,15 @@ async fn ingest_operations_is_idempotent() {
 #[semio_framework_async_macros::async_test]
 async fn utility_registry_declares_utilities_scoped_to_the_composite_window() {
     let definition = create_raster_app();
+    let tools: Vec<&str> = definition.tools.iter().map(|tool| tool.id.as_str()).collect();
+    assert_eq!(tools, semio_s_artifact_raster_raster_editor::modes::edit::RASTER_TOOLS);
     let utility_ids: Vec<&str> = definition.utilities.iter().map(|utility| utility.id.as_str()).collect();
-    assert_eq!(utility_ids, ["selectMarquee", "selectEllipse", "selectLasso", "paintBrush", "paintEraser", "paintBucket"]);
-    let selects: Vec<&str> = definition.utilities.iter().filter(|utility| utility.category == Some(UtilityCategory::Selection)).map(|utility| utility.id.as_str()).collect();
-    assert_eq!(selects, ["selectMarquee", "selectEllipse", "selectLasso"]);
-    let composite = definition.window_kinds.iter().find(|window| window.id == semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_WINDOW_COMPOSITE).expect("composite window");
-    assert_eq!(composite.utilities.len(), definition.utilities.len(), "every utility is scoped to the composite window kind");
+    assert_eq!(utility_ids, ["panCanvas"]);
+    assert_eq!(definition.utilities[0].category, Some(UtilityCategory::Utilities));
+    for id in [semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_WINDOW_COMPOSITE, semio_s_artifact_raster_raster_editor::modes::edit::windows::navigator::RASTER_PLAY_WINDOW_NAVIGATOR] {
+        let window = definition.window_kinds.iter().find(|window| window.id == id).expect("raster window");
+        assert_eq!(window.utilities.iter().map(|utility| utility.as_str()).collect::<Vec<_>>(), ["panCanvas"]);
+    }
     assert!(definition.actions.iter().any(|action| action.id == SET_ACTIVE_UTILITY_ACTION_ID && matches!(action.kind, ActionKind::View)));
     assert!(!definition.window_kinds.iter().flat_map(|window| window.actions.iter()).any(|action| action.id == "setActiveUtility" && !matches!(action.kind, ActionKind::View)));
 }
@@ -257,4 +260,66 @@ async fn raster_file_picker_imports_png_as_one_undoable_layer() {
     let undone = app.snapshot().unwrap();
     assert!(undone.layers.is_empty() && undone.assets.is_empty());
     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(undone);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn raster_file_picker_import_obeys_mounted_checkpoint_cadence() {
+    let mut app = app().await;
+    let png = semio_s_artifact_raster_raster_examples::art_raster_demo::emblem_image_asset().data;
+    let payload = format!("data:image/png;base64,{}", semio_framework_io_base64::base64_standard_encode(png));
+    let meta = artifact_app_laws::meta("local");
+    let policy = semio_s_artifact_raster_raster_editor::raster_mounted_owner_policy();
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "importPngFile".into() };
+    for chunk in semio_framework::kernel::import_payload_chunks(&payload) {
+        let args = semio_framework::kernel::import_chunk_arguments("example.png", &chunk, None);
+        artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.expect("staged PNG command dispatch");
+    }
+    let (receipt, turns, complete) = artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut artifact_app_laws::fixture_identity(), app.1.cx(), 100_000).await.expect("mounted PNG operation");
+    let work_turns = receipt.turn_costs.iter().filter(|turn| turn.publication_stage == "raster-import-decode").count();
+    eprintln!("RASTER_PNG_CADENCE turns={turns} work_turns={work_turns} complete={complete}");
+    assert!(complete, "PNG operation did not settle");
+    assert!(work_turns > 64, "fixture must exercise the declared checkpoint interval: {work_turns}");
+    assert!(turns < work_turns * 8, "checkpoint publication must be amortized over work: {turns} turns for {work_turns} work steps");
+    let snapshot = app.snapshot().unwrap();
+    assert_eq!(snapshot.layers.len(), 1);
+    assert_eq!(snapshot.assets.len(), 1);
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn raster_file_picker_cancel_retires_mounted_operation_without_publication() {
+    use semio_plugin::{PluginApp, app::TypedOperationResultLane};
+    let mut app = app().await;
+    let before = app.snapshot().unwrap();
+    let (layers, assets) = (before.layers.len(), before.assets.len());
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(before);
+    let png = semio_s_artifact_raster_raster_examples::art_raster_demo::emblem_image_asset().data;
+    let payload = format!("data:image/png;base64,{}", semio_framework_io_base64::base64_standard_encode(png));
+    let chunks = semio_framework::kernel::import_payload_chunks(&payload);
+    let meta = artifact_app_laws::meta("local");
+    let policy = semio_s_artifact_raster_raster_editor::raster_mounted_owner_policy();
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "importPngFile".into() };
+    let mut identity = None;
+    for chunk in chunks {
+        let args = semio_framework::kernel::import_chunk_arguments("example.png", &chunk, None);
+        let response = artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.expect("staged PNG command dispatch");
+        if let (Some(operation), Some(generation)) = (response.output.get("operationId").and_then(|v| v.as_str()), response.output.get("generation").and_then(|v| v.as_str())) {
+            identity = Some((operation.parse::<u64>().expect("operation id"), generation.parse::<u64>().expect("generation")));
+        }
+    }
+    let (operation, generation) = identity.expect("the final PNG chunk admits an operation");
+    assert!(app.has_pending_typed_operations(), "admission must retain the real import operation");
+    for _ in 0..10 {
+        let (_, _, complete) = artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut artifact_app_laws::fixture_identity(), app.1.cx(), 1).await.expect("funded import turn");
+        assert!(!complete, "import completed before cancellation could be observed");
+    }
+    let args = semio_framework_value::DslValue::Object(vec![("operationId".into(), semio_framework_value::DslValue::String(format!("{operation:016x}"))), ("generation".into(), semio_framework_value::DslValue::String(format!("{generation:016x}")))]);
+    artifact_app_laws::dispatch_fixture_action(&mut app.0, "cancelTypedOperation", Some(args), &meta, &mut artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.expect("exact import cancellation");
+    let (receipt, turns, complete) = artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut artifact_app_laws::fixture_identity(), app.1.cx(), 100_000).await.expect("funded cancellation retirement");
+    assert!(complete, "PNG cancellation did not retire after {turns} turns: {}", app.0.typed_operation_diagnostic());
+    assert!(receipt.lanes.contains(&TypedOperationResultLane::Terminal), "cancelled operation must publish and acknowledge its terminal page");
+    assert!(!receipt.lanes.contains(&TypedOperationResultLane::Fault), "cancellation is not a fault");
+    let after = app.snapshot().unwrap();
+    assert_eq!((after.layers.len(), after.assets.len()), (layers, assets), "cancelled import must not publish");
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(after);
 }

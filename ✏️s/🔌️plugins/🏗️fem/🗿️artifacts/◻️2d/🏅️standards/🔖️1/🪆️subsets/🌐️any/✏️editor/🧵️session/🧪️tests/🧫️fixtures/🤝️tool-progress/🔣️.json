@@ -1,0 +1,1 @@
+[{"id":"preparing","stage":0},{"id":"meshing","stage":1},{"id":"building-model","stage":2},{"id":"assembling","stage":3},{"id":"building-loads","stage":4},{"id":"building-stiffness","stage":5},{"id":"solving","stage":6},{"id":"recovering","stage":7},{"id":"estimating","stage":8},{"id":"refining","stage":9},{"id":"eigen","stage":10},{"id":"finishing","stage":11}]

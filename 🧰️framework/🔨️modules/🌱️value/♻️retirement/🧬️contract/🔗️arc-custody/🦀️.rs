@@ -127,7 +127,7 @@ pub fn arc_bytes<T>()->usize {shared_retirement_allocation_bytes::<T>()}
 
 
 
-pub use semio_framework_value_allocation_return::{admit_shared_allocation,admit_shared_allocation_from,shared_allocation_bytes,shared_uninitialized_demand,shared_allocation_value_demand,shared_allocation_slot_demand,try_uninitialized_arc,SharedAllocation};
+pub use semio_framework_value_allocation_return::{admit_shared_allocation,admit_shared_allocation_from,shared_allocation_bytes,shared_allocation_work_demand,shared_uninitialized_demand,shared_allocation_value_demand,shared_allocation_slot_demand,try_uninitialized_arc,SharedAllocation};
 
 
 

@@ -1,9 +1,16 @@
 #!/usr/bin/env repo
 import { lstat } from "node:fs/promises";
-import { basename } from "node:path";
+import { basename, join } from "node:path";
 import { checkoutSnapshotOfV1, holdCheckoutSnapshotV1, requireCheckoutSnapshotRootV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import { readComponentSourceVerdictV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
+import { componentProfileV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts";
 import { publishedModules, root } from "./guarded-play.ts";
+
+/** 🎚️ Selects the published guest profile for the private Play host. */
+export const normReplayProfile = () => componentProfileV1(process.env.NORM_PLAY_REPLAY_PROFILE ?? "prototype");
+
+/** 🗂️ Locates the browser publication for one validated replay profile. */
+export const normReplayBrowserRoot = (profile?: string) => join(root, ".cache", "b", "p", "m", "browser", componentProfileV1(profile ?? "prototype"));
 
 const defaults = ["norm", "norm-energy", "norm-eurocode", "norm-eurocode-materials", "norm-eurocode-structural"];
 
@@ -45,7 +52,8 @@ if (import.meta.main) {
     if (new Set(args).size !== args.length || args.some(id => !defaults.includes(id))) {
       throw Error("Pass one or more distinct Norm plugin IDs");
     }
-    for (const result of await inspectNormSourceCohort(args.length ? args : defaults, undefined, sourceRoot)) {
+    const active = await publishedModules(normReplayBrowserRoot(normReplayProfile()));
+    for (const result of await inspectNormSourceCohort(args.length ? args : defaults, active, sourceRoot)) {
       console.log(JSON.stringify(result));
       if (result.verdict?.kind !== "current") process.exitCode = 1;
     }

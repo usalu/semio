@@ -9,7 +9,7 @@ const line=(resource:string)=>'[script] {"owner":"repository:build","command":"b
 
 test("the input replay and the publication loop publish a counter",()=>{
  expect(source).toContain('resource:"dependencies:store-input-replay:"+work.completed');
- const from=source.indexOf("await publishJavascriptDependencyPreservingSourceDescriptorV1(binding"),to=source.indexOf("await verifyReady();const finals"),loop=source.slice(from,to);
+ const from=source.indexOf("mark=>publishJavascriptDependencyPreservingSourceDescriptorV1(binding"),to=source.indexOf("await verifyReady();const finals"),loop=source.slice(from,to);
  expect(from).toBeGreaterThan(0);expect(to).toBeGreaterThan(from);expect(loop).toContain('resource:"dependencies:publish-binding:"+published');
 });
 

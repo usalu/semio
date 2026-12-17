@@ -33,6 +33,10 @@
     "oversize": {
       "en": "[lane] this build needs about {need} GiB of lane space (learned from earlier runs of {crates}), more than a lane image can hold ({usable} GiB usable of {cap} GiB); it would stop with a full lane after hours, so it is refused now. Reduce the build (fewer crates per run, no incremental artifacts) or raise the lane limit.",
       "de": "[lane] dieser Build braucht etwa {need} GiB Spurplatz (aus früheren Läufen von {crates} gelernt), mehr als ein Spur-Image fasst ({usable} GiB nutzbar von {cap} GiB); er bliebe nach Stunden mit voller Spur stehen und wird deshalb jetzt abgelehnt. Den Build verkleinern (weniger Crates pro Lauf, keine inkrementellen Artefakte) oder das Spurlimit anheben."
+    },
+    "hostFreeFacts": {
+      "en": "host-free: free {hostFreeBytes} B, protected {reserveBytes} B, required {requiredBytes} B, desired {desiredBytes} B, aligned capacity {fittedBytes} B",
+      "de": "Host-Speicher: frei {hostFreeBytes} B, geschützt {reserveBytes} B, benötigt {requiredBytes} B, gewünscht {desiredBytes} B, ausgerichtete Kapazität {fittedBytes} B"
     }
   },
   "projection": {

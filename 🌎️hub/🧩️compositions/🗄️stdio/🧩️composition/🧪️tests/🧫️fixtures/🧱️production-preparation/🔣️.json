@@ -1,9 +1,26 @@
 {
   "cases": [
-    { "id": "examples-absent", "examplesPresent": false },
-    { "id": "examples-retained", "examplesPresent": true }
+    {
+      "id": "examples-absent",
+      "examplesPresent": false
+    },
+    {
+      "id": "examples-retained",
+      "examplesPresent": true
+    }
   ],
-  "examplePaths": ["🧪️tests/🧫️fixtures/✏️editor-catalog/🔣️.json", "🧪️tests/🧫️fixtures/🏠️home-io-surface/🔣️.json"],
+  "examplePaths": [
+    "🧪️tests/🧫️fixtures/✏️editor-catalog/🔣️.json",
+    "🧪️tests/🧫️fixtures/🏠️home-io-surface/🔣️.json"
+  ],
   "expectedExampleWrites": 0,
-  "builder": { "type": "semio_plugin::PluginBuilder", "labelState": "semio_plugin::NeedsLabel", "method": "new" }
+  "builder": {
+    "type": "semio_plugin::PluginBuilder",
+    "labelState": "semio_plugin::NeedsLabel",
+    "method": "new"
+  },
+  "selectedMain": {
+    "owner": "stdio",
+    "minimumLawTargets": 1
+  }
 }

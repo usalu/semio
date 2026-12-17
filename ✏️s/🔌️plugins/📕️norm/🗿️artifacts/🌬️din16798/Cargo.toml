@@ -177,6 +177,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️
 [workspace.dependencies.semio-s-artifact-norm-din16798-mut-zones]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗺️zones/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-norm-din16798-mut-zones-evidence]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗺️zones-evidence/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-norm-din16798-mutations]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust"
 

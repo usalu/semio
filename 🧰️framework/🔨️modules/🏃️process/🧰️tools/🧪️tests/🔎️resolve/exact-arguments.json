@@ -1,0 +1,7 @@
+[
+  {"args":["--print","sysroot"],"exact":true,"matched":true},
+  {"args":["--print","sysroot","--out-dir","x"],"exact":true,"matched":false},
+  {"args":["--print"],"exact":true,"matched":false},
+  {"args":["--print","sysroot","extra"],"exact":false,"matched":true},
+  {"args":["--print","target-libdir"],"exact":true,"matched":false}
+]

@@ -36,7 +36,7 @@ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioQuaternion;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
-use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
+use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot, DrawingNamedFamily, DrawingSourceTextMetadata, DrawingSourceTextSize, DrawingTextAffine, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
 use {semio_plugin::ArtifactDeserializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 use semio_s_artifact_stdio_svg::{
     schema::snapshot::{ transform_ops_to_matrix, Matrix2D, PathCommand, SvgElement, ViewBox},
@@ -317,7 +317,11 @@ fn draw_node_from_svg(el: &SvgElement, styles: &mut Vec<DrawStyle>) -> Option<Dr
             let (fill, stroke, sw, op) = common_presentation(common);
             let style = intern_style(styles, fill, stroke, sw, op);
             let value = flatten_text(children);
-            Some(DrawNode::Text { value, at: SemioPoint2 { x: x.unwrap_or(0.0), y: y.unwrap_or(0.0) }, style })
+            let family = match &common.presentation.font_family { Some(value) => Some(DrawingNamedFamily::new(value.clone()).ok()?), None => None };
+            let size = match &common.presentation.font_size { Some(value) => Some(DrawingSourceTextSize::expression(value.clone()).ok()?), None => None };
+            let transform = common.transform.as_ref().map(|ops| { let m = transform_ops_to_matrix(ops); DrawingTextAffine { a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f } });
+            let metadata = if family.is_some() || size.is_some() || transform.is_some() { Some(DrawingSourceTextMetadata { family, size, transform }) } else { None };
+            Some(DrawNode::Text { value, at: SemioPoint2 { x: x.unwrap_or(0.0), y: y.unwrap_or(0.0) }, style, metadata })
         }
         SvgElement::Unknown { name, attrs, .. } if name == "image" => {
             let href = attrs.iter().find(|a| a.name == "href" || a.name == "xlink:href")?;
@@ -371,6 +375,18 @@ impl ArtifactDeserializer for SemioDrawingFromSvg {
             }
             _ => return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "svg→semio/drawing: root element is not <svg>"))),
         };
+        let mut pending = children.iter().collect::<Vec<_>>();
+        while let Some(element) = pending.pop() {
+            match element {
+                SvgElement::Text { common, .. } => {
+                    if common.presentation.font_family.as_ref().is_some_and(|value| value.len() > 4096) || common.presentation.font_size.as_ref().is_some_and(|value| value.len() > 4096) { return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit, "SVG text metadata requires retained validation"))); }
+                    if let Some(value) = &common.presentation.font_family { DrawingNamedFamily::new(value.clone()).map_err(store::PackError::from)?; }
+                    if let Some(value) = &common.presentation.font_size { DrawingSourceTextSize::expression(value.clone()).map_err(store::PackError::from)?; }
+                }
+                SvgElement::Group { children, .. } => pending.extend(children),
+                _ => {}
+            }
+        }
         let mut styles = Vec::new();
         let nodes: Vec<DrawNode> = children.iter().filter_map(|c| draw_node_from_svg(c, &mut styles)).collect();
         let layers = vec![DrawLayer { id: "0".into(), name: "root".into(), visible: true, root: DrawNode::Group { transform: SemioTransform::identity(), children: nodes } }];

@@ -7,7 +7,7 @@ import {homedir} from "node:os";
 export const CAS_FULL_DISK_RESERVE_BYTES_V1=67108864;
 
 /** 🔌️ What the first collection needs from its host; tests replace the partition measurement and the collection. */
-export type CasFullDiskPortsV1=Readonly<{workspace:string;environment:Readonly<Record<string,string|undefined>>;write(line:string):void;home?:string;reserveBytes?:number;partition?(root:string):CasPartitionV1|undefined;collect?(args:readonly string[],context:CasCommandContextV1,ports:Readonly<{signal:AbortSignal;progress(stage:string):Promise<void>}>):Promise<number>}>;
+export type CasFullDiskPortsV1=Readonly<{workspace:string;environment:Readonly<Record<string,string|undefined>>;write(line:string):void;home?:string;signal?:AbortSignal;reserveBytes?:number;partition?(root:string):CasPartitionV1|undefined;collect?(args:readonly string[],context:CasCommandContextV1,ports:Readonly<{signal:AbortSignal;progress(stage:string):Promise<void>}>):Promise<number>}>;
 
 /** 🆘️ Whether a command line reclaims space itself (`cache gc` or `cache cas gc`, collecting for real and over the whole machine), so that it must not wait for a free byte it is about to create. */
 export function casReclaimCommandV1(args:readonly string[]):boolean{
@@ -21,12 +21,14 @@ export async function reclaimFullDiskFirstV1(args:readonly string[],ports:CasFul
  const home=ports.home??casHomeOfV1(ports.environment)??homedir(),root=casRootV1(ports.environment,process.platform,home),partition=(ports.partition??measureCasPartitionV1)(root);
  if(partition===undefined||partition.freeBytes>=(ports.reserveBytes??CAS_FULL_DISK_RESERVE_BYTES_V1))return false;
  const controller=new AbortController(),stop=()=>controller.abort(),language=args.find(flag=>flag.startsWith("--language="));
- process.once("SIGINT",stop);process.once("SIGTERM",stop);
+ process.once("SIGINT",stop);process.once("SIGTERM",stop);ports.signal?.addEventListener("abort",stop,{once:true});if(ports.signal?.aborted)stop();
  try{
+  controller.signal.throwIfAborted();
   await(ports.collect??runCasCommandV1)(["gc",...language===undefined?[]:[language]],{workspace:ports.workspace,environment:ports.environment,write:ports.write,home,partition:()=>partition},{signal:controller.signal,progress:async()=>undefined});
-  return true;
+  controller.signal.throwIfAborted();return true;
  }catch(error){
+  controller.signal.throwIfAborted();
   try{ports.write("[cas] "+(error as Error).message);}catch{}
   return false;
- }finally{process.off("SIGINT",stop);process.off("SIGTERM",stop);}
+ }finally{process.off("SIGINT",stop);process.off("SIGTERM",stop);ports.signal?.removeEventListener("abort",stop);}
 }

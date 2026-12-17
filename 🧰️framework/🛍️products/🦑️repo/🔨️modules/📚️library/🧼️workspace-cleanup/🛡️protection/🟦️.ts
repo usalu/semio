@@ -1,3 +1,4 @@
+import { nativeStorageBackendsV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📋️contract/🟦️.ts";
 import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { getRepoMetaDir, getSemioRoot, HUB_DATA_DIR_NAME, MAP_CACHE_DIR_NAME, REPO_META_DIR_NAME, SPACE_DATA_DIR_NAME } from "../../🗂️workspaces/🧬️metadata/🟦️.ts";
@@ -184,20 +185,26 @@ export function cleanIsWindowsIllegalName(name: string): boolean {
 }
 
 /** 🏪️ Reserves authored enforcing stores for their original physical retirement owners. */
-export function cleanManagedStoragePrefixes(root:string):string[]{const budget=repositoryCacheBudgetV1(root);return [...Object.values(budget.partitions).map(partition=>partition.directory),budget.controlDirectory];}
+export function cleanManagedStoragePrefixes(root:string):string[]{const budget=repositoryCacheBudgetV1(root),parent=budget.partitions.darwinCompilerParent;return [...Object.values(budget.partitions).map(partition=>partition.directory),budget.controlDirectory,...parent?[dirname(parent.directory)]:[]];}
 
 /** 🖼️ Native image backing names owned by the storage layer: only its canonical retirement may remove them. */
-export const CLEAN_NATIVE_IMAGE_BACKING_NAMES: ReadonlySet<string> = new Set(["fixed.dir"]);
+export const CLEAN_NATIVE_IMAGE_BACKING_NAMES: ReadonlySet<string> = new Set(nativeStorageBackendsV1.map(({backingFilename})=>backingFilename));
 
 /** 🧲️ True when a path is a native image backing file, its receipt or mount directory, or any directory holding that pair, wherever it lives. */
-export function cleanIsNativeImagePath(abs: string): boolean {
+export function cleanIsNativeImagePath(abs: string, view: CleanProtectionView = CLEAN_PROTECTION_VIEW): boolean {
   const resolved = resolve(abs);
-  const holdsImage = (directory: string): boolean => existsSync(join(directory, "image.json")) && [...CLEAN_NATIVE_IMAGE_BACKING_NAMES].some((name) => existsSync(join(directory, name)));
   const name = resolved.split(sep).pop() ?? "";
   if (CLEAN_NATIVE_IMAGE_BACKING_NAMES.has(name)) return true;
-  if (holdsImage(resolved)) return true;
+  if (cleanHoldsNativeImage(resolved, view)) return true;
   const parent = dirname(resolved);
-  return parent !== resolved && holdsImage(parent);
+  return parent !== resolved && cleanHoldsNativeImage(parent, view);
+}
+
+function cleanHoldsNativeImage(directory: string, view: CleanProtectionView): boolean {
+  return view.kind(join(directory, "image.json")) === "file" && [...CLEAN_NATIVE_IMAGE_BACKING_NAMES].some((name) => {
+    const kind = view.kind(join(directory, name));
+    return kind === "file" || kind === "directory";
+  });
 }
 
 /** 🔒️ A candidate inside the folder of a ticket that is not closed is protected whatever removes it and whatever it is: only closing that ticket prunes its own outputs. */
@@ -325,7 +332,7 @@ export function cleanRemovalProtection(root: string, candidate: string, view: Cl
   const local = relative(workspace, target);
   if (local === "" || local === ".." || local.startsWith(".." + sep) || isAbsolute(local)) return [target];
   if(cleanIntersectsProtected(target,cleanManagedStoragePrefixes(workspace)))return [target];
-  if (cleanIsNativeImagePath(target)) return [target];
+  if (cleanIsNativeImagePath(target, view)) return [target];
   const protectedPaths = new Set<string>(),
     closedTickets = new Set<string>();
   const ancestors: { path: string; kind: CleanProtectionNodeKind }[] = [{ path: workspace, kind: "directory" }];
@@ -344,12 +351,16 @@ export function cleanRemovalProtection(root: string, candidate: string, view: Cl
       const kind = view.kind(ancestor);
       if (kind === "symlink" || kind === "missing" || kind === "unreadable" || (ancestor !== target && kind !== "directory")) return [ancestor];
       ancestors.push({ path: ancestor, kind });
-      if (kind === "directory") inspectDirectory(ancestor);
+      if (kind === "directory") {
+        if (cleanHoldsNativeImage(ancestor, view)) return [target];
+        inspectDirectory(ancestor);
+      }
     }
     if (protectedPaths.size > 0) return [...protectedPaths];
     const stack = view.kind(target) === "directory" ? [target] : [];
     while (stack.length > 0) {
       const directory = stack.pop()!;
+      if (cleanHoldsNativeImage(directory, view)) return [target];
       inspectDirectory(directory);
       if (protectedPaths.has(directory)) continue;
       const names = view.children(directory);
@@ -362,6 +373,7 @@ export function cleanRemovalProtection(root: string, candidate: string, view: Cl
           protectedPaths.add(directory);
           continue;
         }
+        if (CLEAN_NATIVE_IMAGE_BACKING_NAMES.has(name)) return [target];
         const child = join(directory, name),
           kind = view.kind(child);
         if (kind === "directory") stack.push(child);

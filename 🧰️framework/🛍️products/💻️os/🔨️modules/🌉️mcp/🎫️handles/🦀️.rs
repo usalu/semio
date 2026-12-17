@@ -203,6 +203,15 @@ impl HandleTable {
         Ok(record)
     }
 
+    /// 🎫️ Resolves a live job only for the session that minted it.
+    pub fn resolve_job(&self, id: &str, requesting_session: &SessionHandle, now_ms: u64) -> Result<HandleRecord, GatewayError> {
+        let record = self.resolve(id, requesting_session, now_ms)?;
+        if record.kind != HandleKind::Job {
+            return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "handle is not a job handle"));
+        }
+        Ok(record)
+    }
+
     /// 🗑️ Unconditional removal (no ownership check — callers that already resolved successfully use
     /// this to drop a one-shot handle, e.g. a consumed `prep_`).
     pub fn revoke(&self, id: &str) -> bool {

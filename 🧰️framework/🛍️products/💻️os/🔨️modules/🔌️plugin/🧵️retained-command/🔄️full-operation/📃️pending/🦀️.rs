@@ -5,7 +5,7 @@ use semio_framework_actor::typed_operation_page::{TypedOperationResultToken,Type
 use semio_framework_pack_json::JsonBorrowedSinkCursor;
 use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkPoll,NativeEncodeControl,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,RetirementDemand,ValueError,ValueRefusalKind};
 use semio_framework_value::NativeDecodeControl;
-use semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl;
+use semio_framework_value_native_decoding::NativeRetirementDecodeControl;
 use semio_framework_value::native_encoding::NativeEncodeProgress;
 use semio_framework_value_native_owned::native_decoding::{NativeCallFailure,NativeSendAllocationLoan};
 /// 🫴️ Runs one resident-frame original receiving turn and settles its pair before the caller sees any output.

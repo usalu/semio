@@ -29,10 +29,8 @@ fn cooperative_maintenance_snapshot_contention_preserves_queued_job() {
     let ran = Arc::new(AtomicU32::new(0));
     let captured = ran.clone();
     pool.submit(Lane::Maintenance, Box::new(move || { captured.fetch_add(1, Ordering::SeqCst); }));
-    let held = pool.inner.state.lock().unwrap();
-    assert!(pool.try_cooperative_snapshot().is_none());
-    assert_eq!(held.queues[Lane::Maintenance.index()].len(), 1);
-    drop(held);
+    with_contended_scheduler(&pool, || assert!(pool.try_cooperative_snapshot().is_none()));
+    assert_eq!(pool.try_cooperative_snapshot().unwrap().queued_by_lane[Lane::Maintenance.index()], 1);
     for turn in 0..8 { pool.pump(turn); }
     assert_eq!(ran.load(Ordering::SeqCst), 1);
     assert_eq!(pool.try_cooperative_snapshot().unwrap().selected_by_lane[Lane::Maintenance.index()], 1);

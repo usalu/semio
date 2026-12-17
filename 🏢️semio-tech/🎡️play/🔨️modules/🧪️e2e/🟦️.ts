@@ -14,6 +14,7 @@ import { readNativeCallerAuthorityV1 } from "../../../../🧰️framework/🛍�
 import {withPublishedPlayPagesV1} from "../📦️site/📄pages/📦️publication/🟦️.ts";
 import { runOwnedCommand } from "../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
 import {servePublishedPlay} from "./📦️release/🟦️.ts";
+import { requireNormReleaseV1, runHeldNormRoutesV1 } from "./📦️release/🛣️norm-routes/🟦️.ts";
 import { startToolV1, toolExitV1 } from "../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import { runtimeCommandNameV1 } from "../../../../🧰️framework/🔨️modules/⚙️runtime/🏷️identity/🟦️.ts";
 
@@ -115,6 +116,16 @@ export class TestReleaseScript extends BundleScript {
         );
       }catch(error){failed=true;throw error;}finally{try{await service.stop();}catch(error){if(!failed)throw error;}}
     });
+  }
+}
+
+/** 🧭️ Exercises Norm in the held Play release with the checkout's source provenance. */
+export class TestReleaseNormRoutesScript extends BundleScript {
+  async run(args: string[]): Promise<void> {
+    if (args.length) throw new Error("test-release-norm-routes accepts no arguments / test-release-norm-routes akzeptiert keine Argumente");
+    const context = { repoRoot: this.repoRoot, invocation: this.invocation };
+    requireNormReleaseV1(context.invocation);
+    await withPublishedPlayPagesV1(context.repoRoot, context.invocation, pages => runHeldNormRoutesV1(context, pages, "live"));
   }
 }
 

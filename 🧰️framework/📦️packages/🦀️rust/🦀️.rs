@@ -146,16 +146,6 @@ pub use semio_framework_manifest_mutation_inputs::{FRAMEWORK_INPUT_SCHEMA_DOCUME
 pub use semio_framework_manifest_plugin::{ASSEMBLY_FAILED_PLUGIN_ID, ActionSet, AgentContributions, ArtifactKindChoice, AssetDeclaration, CanonicalDescriptorValue, ComponentDeclaration, ComposerEntryDescriptor, ContributionSet, DependencyGraphError, DescriptorEntry, ExecutionMode, ExecutionProtocol, ExtensionPointDeclaration, FileTypeContribution, IoEntryDescriptor, IoEntryDirection, PackageDescriptor, PackageRole, PluginManifest, SurfaceAppChoice, artifact_kind_choices, decode_artifact_kind_choice, decode_surface_app_choice, dependents, encode_artifact_kind_choice, encode_surface_app_choice, resolve_load_order};
 pub use semio_framework_manifest_view_model::{MAX_SURFACE_BODY_KEY_BYTES, MAX_SURFACE_VIEW_CONTEXT_BYTES, PUBLIC_INVOCATION_BODY_BYTES, PUBLIC_INVOCATION_DEPTH, PUBLIC_INVOCATION_ESCAPE_PAIR_WIRE_FACTOR, PUBLIC_INVOCATION_STRING_BYTES, TreeWindowRequest, UI_REFRESH_SECTION_BODY_KEYS, UI_REFRESH_SECTION_KEYS, UiRefreshSection, VIEW_CONTEXT_IDENTIFIER_CHARS, VIEW_CONTEXT_IDENTIFIER_FIELDS, VIEW_CONTEXT_LONG_STRING_CHARS, VIEW_CONTEXT_LONG_STRING_FIELDS, VIEW_CONTEXT_SESSION_IDENTITY_FIELDS, VIEW_CONTEXT_TRACE_CURSOR_ENTRIES, VIEW_CONTEXT_TRACE_CURSOR_FIELDS, VIEW_CONTEXT_TREE_WINDOWS, VIEW_CONTEXT_TREE_WINDOW_FIELDS, VIEW_CONTEXT_TREE_WINDOW_NUMERIC_FIELDS, VIEW_CONTEXT_UTILITY_ENTRIES, VIEW_CONTEXT_WINDOW_INSTANCES, ViewModel, ViewModelWindowSelection, ViewSessionIdentity, ViewWindowInstance, public_invocation_char_cost, public_invocation_string_pages};
 
-//#region 🧬️SchemaMetadata
-#[cfg(test)]
-#[path = "../../🔨️modules/🧬️schema/📽️projection/🦀️.rs"]
-pub mod schema_metadata;
-//#endregion 🧬️SchemaMetadata
-
-#[cfg(test)]
-#[path = "../../🔨️modules/🧬️schema/📽️projection/🧪️tests/🦀️.rs"]
-mod typegen_tests;
-
 #[cfg(test)]
 #[path = "../../🔨️modules/🛂️manifest/🧪️tests/🧩️framework-reserved/🦀️.rs"]
 mod framework_reserved_tests;

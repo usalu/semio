@@ -1,0 +1,30 @@
+[
+  {
+    "name": "unrelated refusal",
+    "code": "EIO",
+    "freed": 8,
+    "need": 4,
+    "retryFails": false
+  },
+  {
+    "name": "relief below target",
+    "code": "ENOSPC",
+    "freed": 3,
+    "need": 4,
+    "retryFails": false
+  },
+  {
+    "name": "exact relief",
+    "code": "ENOSPC",
+    "freed": 4,
+    "need": 4,
+    "retryFails": false
+  },
+  {
+    "name": "fresh disk refusal after retry",
+    "code": "ENOSPC",
+    "freed": 8,
+    "need": 4,
+    "retryFails": true
+  }
+]

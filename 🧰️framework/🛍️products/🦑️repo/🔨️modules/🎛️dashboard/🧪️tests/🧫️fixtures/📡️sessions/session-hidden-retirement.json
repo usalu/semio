@@ -1,0 +1,7 @@
+[
+  {"case":"steady_confirmed_retirements","mode":"churn","count":4096,"expected":[128,128,0,128]},
+  {"case":"long_confirmed_retirements","mode":"churn","count":16384,"expected":[128,128,0,128]},
+  {"case":"visible_window_closes_after_retirement","mode":"retire_then_close","count":1,"expected":[0,0,0,0]},
+  {"case":"duplicate_retirement_and_unrelated_hidden_rows","mode":"duplicate_retirement","count":3,"expected":[2,2,0,3]},
+  {"case":"known_closed_windows_stay_hidden","mode":"ordinary_close","count":2,"expected":[2,2,0,2]}
+]

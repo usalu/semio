@@ -14,6 +14,7 @@ export function createStartedOperationObserverV1(instanceId: number, sequence: n
         const bytes = shellFrameBytes(effect, instanceId);
         if (!bytes) continue;
         const frame = decodeAppFrame(bytes);
+        if (("Done" in frame && frame.Done.in_reply_to === sequence) || ("Error" in frame && frame.Error.in_reply_to === sequence)) { observed = true; return; }
         if (!("Invocation" in frame) || frame.Invocation.in_reply_to !== sequence || frame.Invocation.output.length === 0) continue;
         const output = decodePackValue(new Uint8Array(frame.Invocation.output));
         if (typeof output !== "object" || output === null || Array.isArray(output)) continue;

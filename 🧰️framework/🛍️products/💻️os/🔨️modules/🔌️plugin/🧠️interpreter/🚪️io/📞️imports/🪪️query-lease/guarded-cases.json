@@ -1,0 +1,5 @@
+[
+  { "live": true, "accepted": true },
+  { "live": false, "accepted": false },
+  { "live": true, "accepted": true }
+]

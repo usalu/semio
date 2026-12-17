@@ -1,0 +1,22 @@
+[
+  {
+    "id": "cold",
+    "peak": 0,
+    "booked": 1024
+  },
+  {
+    "id": "small-historic-sample",
+    "peak": 36,
+    "booked": 1024
+  },
+  {
+    "id": "observed-startup",
+    "peak": 920,
+    "booked": 1150
+  },
+  {
+    "id": "larger-measured-peak",
+    "peak": 1500,
+    "booked": 1875
+  }
+]

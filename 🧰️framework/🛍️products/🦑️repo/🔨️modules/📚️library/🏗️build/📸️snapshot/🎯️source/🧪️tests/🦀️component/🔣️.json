@@ -69,5 +69,25 @@
     ],
     "target": "other",
     "eligible": false
+  },
+  {
+    "name": "GIS model",
+    "package": "gis-component",
+    "kind": "plugin",
+    "crateTypes": [
+      "cdylib"
+    ],
+    "target": "component-model",
+    "eligible": true
+  },
+  {
+    "name": "foreign model",
+    "package": "other",
+    "kind": "plugin",
+    "crateTypes": [
+      "cdylib"
+    ],
+    "target": "component-model",
+    "eligible": false
   }
 ]

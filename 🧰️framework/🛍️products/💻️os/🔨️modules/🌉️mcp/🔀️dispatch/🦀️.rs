@@ -11,11 +11,11 @@ use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
 use semio_os_mcp_foundation::handles::{Attachment, HandleKind, HandleTable, IdempotencyStore, SessionHandle, mint_id};
 use semio_os_mcp_foundation::reports::{InvocationReport, InvocationStatus, PreparedActionReport, RevisionStamp};
 use semio_os_mcp_inference_hub::hub_wire::is_hub_inference_route;
-use semio_os_mcp_port::channel_port::{exchange_blocking, FrameworkHistoryAction, ActivationScope, AppCommand, AppFrame, ArtifactChannel, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, InferCommand, InferenceOutcome, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedActionRecord, PreparedOps, SagaMember, SagaMemberResult, SagaRecord, SagaReport, UndoMember, UndoRecord, UndoRedoReport, declared_effective_input, map_fault, omitted_revision_arguments, revision_guard_required, unacknowledged_relay_error};
+use semio_os_mcp_port::channel_port::{exchange_blocking, exchange_scoped_blocking, FrameworkHistoryAction, ActivationPhase, ActivationScope, AppCommand, AppFrame, ArtifactChannel, DeferredAction, ExecutionClass, HistoryUndoPort, HubInferenceApprovalUndoMemberV1, InferCommand, InferenceOutcome, InvokeRequest, MutationOrigin, NO_CHANGE_WARNING, PreparedActionRecord, PreparedOps, PreviewMode, SagaMember, SagaMemberResult, SagaRecord, SagaReport, UndoMember, UndoRecord, UndoRedoReport, declared_effective_input, map_fault, omitted_revision_arguments, revision_guard_required, unacknowledged_relay_error};
 use semio_os_mcp_port::policy::{AgentPrincipal, ApprovalGate, AutoApprovePolicy, PolicyEngine};
 use semio_os_mcp_routing::routing_and_shell_routed::ArtifactChannels;
 use semio_os_mcp_schema::schema::{compile_validator, untrusted_capability_output, validate};
-use semio_os_mcp_wire::notify::active_request_cancel_requested;
+use semio_os_mcp_wire::notify::{active_request_cancel_requested, publish_call_progress};
 
 #[path = "💡️inference-reply.rs"]
 mod inference_reply;
@@ -87,6 +87,18 @@ pub struct ActionAdapter {
 
 /// 🛤️ Opens one fresh artifact channel for exactly one inference run, so a long guest run never occupies the shared channel the mutation protocol uses.
 pub type InferenceLaneOpener = Arc<dyn Fn() -> ArtifactChannels + Send + Sync>;
+
+pub(crate) fn action_activation_scope(start: f64, span: f64) -> ActivationScope {
+    let last = Arc::new(Mutex::new(-1.0_f64));
+    let mut scope = ActivationScope::detached().with_cancel_check(active_request_cancel_requested);
+    scope.report = Box::new(move |phase, fraction| {
+        if !fraction.is_finite() { return; }
+        let progress = start + span * phase.at(fraction);
+        let mut previous = last.lock().expect("action progress lock poisoned");
+        if progress > *previous && publish_call_progress(progress, phase.id()) { *previous = progress; }
+    });
+    scope
+}
 
 pub(crate) const INSTANCE_BUSY_MAX_ATTEMPTS: u32 = 3;
 
@@ -197,6 +209,18 @@ impl ActionAdapter {
         }
     }
 
+    fn exchange_one_scoped(&self, instance: u32, command: AppCommand, scope: &ActivationScope) -> Result<AppFrame, GatewayError> {
+        let result = exchange_scoped_blocking(&mut **self.channel.lock().expect("artifact channel lock poisoned"), instance, vec![command], scope);
+        match result {
+            Ok(mut frames) => match frames.pop() {
+                Some(AppFrame::Error(fault)) => Err(map_fault(&fault)),
+                Some(frame) => Ok(frame),
+                None => Err(GatewayError::new(GatewayErrorCode::Internal, "artifact channel returned no frame for one command")),
+            },
+            Err(fault) => Err(map_fault(&fault)),
+        }
+    }
+
     fn record_audit(&self, ctx: AuditContext<'_>, decision: AuditDecision, revision_before: Option<RevisionStamp>, revision_after: Option<RevisionStamp>, outcome: &str, error: Option<GatewayError>, undo_token: Option<String>, now_ms: u64) {
         let event = AgentAuditEvent {
             invocation_id: ctx.invocation_id.to_string(),
@@ -263,7 +287,8 @@ impl ActionAdapter {
             return Err(GatewayError::new(GatewayErrorCode::BudgetExceeded, "session target directory is full"));
         }
         let fresh = 0x8000_0000 + targets.len() as u32;
-        let resolved = self.channel.lock().expect("artifact channel lock poisoned").select_target(known.unwrap_or(fresh), capability_id, &target).map_err(|fault| map_fault(&fault))?;
+        let scope = action_activation_scope(0.0, 0.2);
+        let resolved = self.channel.lock().expect("artifact channel lock poisoned").select_target_scoped(known.unwrap_or(fresh), capability_id, &target, &scope).map_err(|fault| map_fault(&fault))?;
         let instance = known.or_else(|| targets.values().find(|(_, existing)| same_guest(existing, &resolved)).map(|(instance, _)| *instance)).unwrap_or(fresh);
         targets.insert(key, (instance, resolved));
         Ok(instance)
@@ -324,18 +349,20 @@ impl ActionAdapter {
         }
 
         let checkpoint = || if active_request_cancel_requested() { Err(GatewayError::new(GatewayErrorCode::Cancelled, "the action prepare request was cancelled")) } else { Ok(()) };
+        let scope = action_activation_scope(0.2, 0.8);
         checkpoint()?;
-        let baseline = match self.exchange_one(instance, AppCommand::ReadHistory)? {
+        let baseline = match self.exchange_one_scoped(instance, AppCommand::ReadHistory, &scope)? {
             AppFrame::HistorySnapshot(revision) => revision,
             other => return Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from ReadHistory: {other:?}"))),
         };
 
         checkpoint()?;
         let history = FrameworkHistoryAction::from_request(capability_id, &input)?;
-        let (ops, warnings, output) = if history.is_some() {
+        let deferred = history.is_none() && capability.execution.preview == PreviewMode::None;
+        let (ops, warnings, output) = if history.is_some() || deferred {
             (Default::default(), Vec::new(), None)
         } else {
-            match self.exchange_one(instance, AppCommand::PureCommand { capability_id: capability_id.to_string(), input: input.clone(), view_state: context })? {
+            match self.exchange_one_scoped(instance, AppCommand::PureCommand { capability_id: capability_id.to_string(), input: input.clone(), view_state: context.clone() }, &scope)? {
                 AppFrame::Emit { ops, warnings, output } => (ops, warnings, output),
                 other => return Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from PureCommand: {other:?}"))),
             }
@@ -343,7 +370,7 @@ impl ActionAdapter {
 
         checkpoint()?;
         let untrusted = untrusted_capability_output(output.unwrap_or(serde_json::Value::Null), Some(&baseline), capability.artifact_kind.as_deref());
-        let record = PreparedActionRecord { capability_id: capability_id.to_string(), input: input.clone(), instance, baseline: baseline.clone(), ops: ops.clone(), principal_id: principal.id.clone(), untrusted: untrusted.clone() };
+        let record = PreparedActionRecord { capability_id: capability_id.to_string(), input: input.clone(), instance, baseline: baseline.clone(), ops: ops.clone(), deferred: deferred.then_some(DeferredAction { context }), principal_id: principal.id.clone(), untrusted: untrusted.clone() };
         let payload = serde_json::to_value(&record).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
         let prepared_handle = self.handles.mint(HandleKind::Prepared, session.clone(), Attachment::Capability { capability_id: capability_id.to_string() }, payload, now_ms);
 
@@ -355,6 +382,7 @@ impl ActionAdapter {
             expected_revision: Some(baseline),
             preview: match history {
                 Some(action) => serde_json::json!({ "history": action, "warnings": warnings, "untrusted": untrusted }),
+                None if deferred => serde_json::json!({ "opsCount": ops.op_counts(), "warnings": ["Execution is deferred until invocation."], "untrusted": untrusted }),
                 None => serde_json::json!({ "opsCount": ops.op_counts(), "warnings": warnings, "untrusted": untrusted }),
             },
             expires_at_ms: now_ms.saturating_add(HandleKind::Prepared.default_ttl_ms()),
@@ -421,7 +449,7 @@ impl ActionAdapter {
     fn invoke_uncached(&self, catalog: &Catalog, principal: &AgentPrincipal, session: &SessionHandle, request: &InvokeRequest, instance: u32, now_ms: u64) -> Result<InvocationReport, GatewayError> {
         let invocation_id = self.next_invocation_id();
 
-        let (prep_handle_id, record): (Option<String>, PreparedActionRecord) = if let Some(handle) = &request.prepared_handle {
+        let (mut prep_handle_id, mut record): (Option<String>, PreparedActionRecord) = if let Some(handle) = &request.prepared_handle {
             let resolved = self.handles.resolve(handle, session, now_ms)?;
             if resolved.kind != HandleKind::Prepared {
                 return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "handle is not a prepared-action handle"));
@@ -504,7 +532,9 @@ impl ActionAdapter {
         }
 
         let expected = request.expected_revision.clone().unwrap_or_else(|| record.baseline.clone());
-        let current = match self.exchange_one(record.instance, AppCommand::ReadHistory)? {
+        let revision_scope = action_activation_scope(0.0, 0.2);
+        revision_scope.enter(ActivationPhase::ReadingDocument).map_err(|fault| map_fault(&fault))?;
+        let current = match self.exchange_one_scoped(record.instance, AppCommand::ReadHistory, &revision_scope)? {
             AppFrame::HistorySnapshot(revision) => revision,
             other => return Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from ReadHistory: {other:?}"))),
         };
@@ -523,6 +553,28 @@ impl ActionAdapter {
             return Err(error);
         }
 
+        let deferred = record.deferred.take();
+        let was_deferred = deferred.is_some();
+        let scope = action_activation_scope(0.2, 0.8);
+        let scope = if was_deferred && capability.execution.class == ExecutionClass::Interactive && capability.execution.cancellable { scope.with_interactive_command_budget() } else { scope };
+        let mut execution_warnings = Vec::new();
+        if let Some(deferred) = deferred {
+            if active_request_cancel_requested() { return Err(GatewayError::new(GatewayErrorCode::Cancelled, "the action invocation was cancelled")); }
+            if let Some(handle) = prep_handle_id.take() {
+                if !self.handles.revoke(&handle) {
+                    return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "the prepared action was already consumed or cancelled"));
+                }
+            }
+            match self.exchange_one_scoped(record.instance, AppCommand::PureCommand { capability_id: record.capability_id.clone(), input: record.input.clone(), view_state: deferred.context }, &scope)? {
+                AppFrame::Emit { ops, warnings, output } => {
+                    record.ops = ops;
+                    execution_warnings = warnings;
+                    record.untrusted = untrusted_capability_output(output.unwrap_or(serde_json::Value::Null), Some(&current), capability.artifact_kind.as_deref());
+                }
+                other => return Err(GatewayError::new(GatewayErrorCode::Internal, format!("unexpected frame from deferred command: {other:?}"))),
+            }
+        }
+
         if history.is_none() && record.ops.is_empty() {
             let report = InvocationReport {
                 invocation_id: invocation_id.clone(),
@@ -532,7 +584,7 @@ impl ActionAdapter {
                 revision_before: Some(current.clone()),
                 revision_after: Some(current.clone()),
                 diff_uri: None,
-                warnings: vec![NO_CHANGE_WARNING.to_string()],
+                warnings: if was_deferred { execution_warnings } else { vec![NO_CHANGE_WARNING.to_string()] },
                 undo_token: None,
                 postconditions: Vec::new(),
                 replayed: false,
@@ -543,7 +595,7 @@ impl ActionAdapter {
                 AuditDecision::Allowed,
                 Some(current.clone()),
                 Some(current),
-                "no_change",
+                if was_deferred { "succeeded" } else { "no_change" },
                 None,
                 None,
                 now_ms,
@@ -576,7 +628,7 @@ impl ActionAdapter {
             })
         } else {
             match self.transaction_prepare_with_retry(record.instance, record.ops.clone(), origin, now_ms) {
-                Ok(txn_id) => match self.exchange_one(record.instance, AppCommand::TransactionCommit { txn_id: txn_id.clone() }) {
+                Ok(txn_id) => match if was_deferred { self.exchange_one_scoped(record.instance, AppCommand::TransactionCommit { txn_id: txn_id.clone() }, &scope) } else { self.exchange_one(record.instance, AppCommand::TransactionCommit { txn_id: txn_id.clone() }) } {
                     Ok(AppFrame::TransactionCommitted { edit_id, relay: Some(relay), .. }) if !relay.acknowledged => {
                         let _ = self.exchange_one(record.instance, AppCommand::TransactionUndo { group_id: txn_id.clone() });
                         Err(unacknowledged_relay_error(&edit_id, &relay))
@@ -600,7 +652,7 @@ impl ActionAdapter {
                             revision_before: Some(current.clone()),
                             revision_after: Some(after),
                             diff_uri: None,
-                            warnings: Vec::new(),
+                            warnings: execution_warnings.clone(),
                             undo_token: Some(undo_token),
                             postconditions: std::iter::once(format!("edit:{edit_id}")).chain(relay.map(|_| "relay:acknowledged".to_string())).collect(),
                             replayed: false,
@@ -715,6 +767,9 @@ impl ActionAdapter {
                 return Err(GatewayError::new(GatewayErrorCode::InputInvalid, format!("{handle} is not a prepared-action handle")));
             }
             let record: PreparedActionRecord = serde_json::from_value(resolved.payload).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, error.to_string()))?;
+            if record.deferred.is_some() {
+                return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "actions without preview cannot be included in a saga"));
+            }
             if FrameworkHistoryAction::from_request(&record.capability_id, &record.input)?.is_some() {
                 return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "history actions cannot be compensated by transaction undo. Invoke the prepared action directly."));
             }

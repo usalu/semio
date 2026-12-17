@@ -1,0 +1,9 @@
+{
+  "memoMs": 2000,
+  "segmentMs": 3000,
+  "foreignMs": 4000,
+  "expected": [
+    "new"
+  ],
+  "forgottenExpected": []
+}

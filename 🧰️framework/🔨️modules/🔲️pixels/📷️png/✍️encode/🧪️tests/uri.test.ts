@@ -21,7 +21,7 @@ test("funded raster PNG bytes feed private base64 before explicit retirement",as
   const owner=moved.output!,bytes=owner.bytes,cursor=new PngUriWork(owner,8192);expect(()=>cursor.result()).toThrow();
   const before={...used};while(!turn(cursor).done){}const completed=cursor.intoRetirement(),encodedOwner=completed.output!,encoded=encodedOwner.bytes,uri=new TextDecoder().decode(encoded);expect(used.retainedCapacityBytes-before.retainedCapacityBytes).toBe(encoded.length);expect(used.copiedBytes-before.copiedBytes).toBe(encoded.length);
   expect(Buffer.from(uri.slice(uri.indexOf(",")+1),"base64")).toEqual(Buffer.from(bytes));expect(Array.from(await sharp(Buffer.from(bytes)).ensureAlpha().raw().toBuffer())).toEqual(fixture.rgba);
-  while(!completed.job.terminalIsEmpty())turn(completed.job);while(!encodedOwner.terminalIsEmpty())turn(encodedOwner);while(!moved.job.terminalIsEmpty())turn(moved.job);expect(owner.terminalIsEmpty()).toBe(true);expect(used.releasedBytes).toBeGreaterThanOrEqual(bytes.length+encoded.length);
+  while(!completed.job.terminalIsEmpty())turn(completed.job);expect(completed.job.nextDemand()).toEqual({copyBytes:0,capacityBytes:0,releaseBytes:0,depth:0});while(!encodedOwner.terminalIsEmpty())turn(encodedOwner);while(!moved.job.terminalIsEmpty())turn(moved.job);expect(owner.terminalIsEmpty()).toBe(true);expect(used.releasedBytes).toBeGreaterThanOrEqual(bytes.length+encoded.length);
  }
 });
 

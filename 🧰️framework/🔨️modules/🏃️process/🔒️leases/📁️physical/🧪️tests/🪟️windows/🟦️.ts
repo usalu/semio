@@ -15,7 +15,7 @@ const ROOT="C:\\build\\debug\\",FIRST=ROOT+"a\\.cargo-build-lock",SECOND=ROOT+"b
 
 /** 🧪️ A model of the kernel32 file and byte-range lock calls the backend makes: per-handle ownership, `LOCKFILE_FAIL_IMMEDIATELY` answering ERROR_LOCK_VIOLATION (33) for any other holder and for a second lock through the same handle, locks dropped when their handle closes, the structure written with the layout the independent oracle computed. */
 function kernelModelV1(layout:Record<string,number>){
- type Row={volume:number;high:number;low:number;attributes:number;owner:bigint|null};
+ type Row={volume:number;high:number;low:number;attributes:number;links:number;owner:bigint|null};
  const files=new Map<string,Row>(),handles=new Map<bigint,string>(),pointers=new Map<number,Buffer>(),calls:string[]=[],holders=new Set<bigint>(),state={error:0,next:100n,pointer:4096,libraries:0,failLock:0,failOpen:0,stuck:false};
  const name=(pointer:number):string=>{const bytes=pointers.get(pointer)!,text=bytes.toString("utf16le").replace(/\0.*$/su,"");expect(text.startsWith("\\\\?\\")).toBe(true);return text.slice(4);};
  const system={
@@ -30,7 +30,7 @@ function kernelModelV1(layout:Record<string,number>){
      const key=name(pointer);if(!files.has(key))return fail(2,-1n);const handle=state.next++;handles.set(handle,key);return handle;},
     GetFileInformationByHandle:(handle:bigint,pointer:number)=>{
      const key=handles.get(handle);if(key===undefined)return fail(6,0);const row=files.get(key)!,bytes=pointers.get(pointer)!;expect(bytes.length).toBe(layout.bytes);bytes.fill(0);
-     bytes.writeUInt32LE(row.attributes,layout.attributes);bytes.writeUInt32LE(row.volume,layout.volume);bytes.writeUInt32LE(1,layout.links);bytes.writeUInt32LE(row.high,layout.indexHigh);bytes.writeUInt32LE(row.low,layout.indexLow);return 1;},
+     bytes.writeUInt32LE(row.attributes,layout.attributes);bytes.writeUInt32LE(row.volume,layout.volume);bytes.writeUInt32LE(row.links,layout.links);bytes.writeUInt32LE(row.high,layout.indexHigh);bytes.writeUInt32LE(row.low,layout.indexLow);return 1;},
     LockFileEx:(handle:bigint,flags:number,reserved:number,low:number,high:number,pointer:number)=>{
      calls.push("lock");expect(flags).toBe(win.exclusive|win.failImmediately);expect(reserved).toBe(0);expect([low,high]).toEqual([4294967295,4294967295]);expect(pointers.get(pointer)!.length).toBeGreaterThanOrEqual(layout.overlapped);expect(pointers.get(pointer)!.every(byte=>byte===0)).toBe(true);
      if(state.failLock>0&&--state.failLock===0)state.stuck=true;
@@ -42,7 +42,7 @@ function kernelModelV1(layout:Record<string,number>){
    }};
   },
  };
- const add=(path:string,identity:Partial<Row>={})=>files.set(path,{volume:7,high:1,low:files.size+1,attributes:0x80,owner:null,...identity});
+ const add=(path:string,identity:Partial<Row>={})=>files.set(path,{volume:7,high:1,low:files.size+1,attributes:0x80,links:1,owner:null,...identity});
  const holder=(path:string):(()=>void)=>{const handle=state.next++;handles.set(handle,path);holders.add(handle);const row=files.get(path)!;if(row.owner!==null)throw Error("model holder collision");row.owner=handle;return()=>{if(row.owner===handle)row.owner=null;handles.delete(handle);holders.delete(handle);};};
  const backendOwned=():number=>[...files.values()].filter(row=>row.owner!==null&&!holders.has(row.owner)).length+[...handles.keys()].filter(handle=>!holders.has(handle)).length*100+state.libraries*10000;
  return {system,files,handles,calls,state,add,holder,backendOwned};
@@ -64,6 +64,13 @@ test("backend selection: posix and Windows hosts get a mechanism, every other ho
  const model=kernelModelV1(python3("layout") as Record<string,number>);expect(typeof physicalLockBackendV1("win32",model.system as never).tryLock).toBe("function");expect(model.state.libraries).toBe(1);
 });
 
+test("Windows rejects a hard-linked file both before and after retention",()=>{
+ const model=kernelModelV1(python3("layout") as Record<string,number>);model.add(FIRST);const held=createWindowsPhysicalLockBackendV1(model.system as never),other=createWindowsPhysicalLockBackendV1(model.system as never);
+ try{held.retain(FIRST);held.verify();model.files.get(FIRST)!.links=2;expect(()=>held.verify()).toThrow();expect(()=>other.retain(FIRST)).toThrow();model.files.get(FIRST)!.links=1;held.verify();}
+ finally{held.close();other.close();}
+ expect(model.handles.size).toBe(0);expect(model.state.libraries).toBe(0);
+});
+
 /** 📋️ One scenario table, run on any backend: what the caller observes, never how the backend does it. */
 async function scenariosV1(make:()=>PhysicalLockBackendV1,paths:readonly [string,string],hold:(path:string)=>()=>void,after:()=>unknown):Promise<Record<string,unknown>>{
  const out:Record<string,unknown>={},request=(wait:boolean)=>({version:1 as const,wait});
@@ -83,7 +90,7 @@ test("Windows backend: the scenario table equals the real POSIX flock backend (s
  const directory=mkdtempSync(join(tmpdir(),"semio-physical-")),first=join(directory,"a.lock"),second=join(directory,"b.lock");
  try{
   writeFileSync(first,"a");writeFileSync(second,"b");
-  const open:PhysicalLockBackendV1[]=[],posix=await scenariosV1(()=>createPosixPhysicalLockBackendV1(),[first,second],path=>{const holder=createPosixPhysicalLockBackendV1();open.push(holder);holder.retain(path);expect(holder.tryLock()).toBe(true);return()=>holder.close();},()=>0);
+  const open:PhysicalLockBackendV1[]=[],posix=await scenariosV1(()=>createPosixPhysicalLockBackendV1(),[first,second],path=>{const holder=createPosixPhysicalLockBackendV1();open.push(holder);holder.retain(path);expect(holder.tryLock("exclusive")).toBe(true);return()=>holder.close();},()=>0);
   expect({...windows,released:0,leakedAfterRefusal:0,releasedAfterWait:0}).toEqual({...posix,released:0,leakedAfterRefusal:0,releasedAfterWait:0});
   expect(windows.heldNoWait).toBe("Original physical compiler lock remains held");expect(windows.afterClose).toBe("Physical compiler lock owner closed");
  }finally{rmSync(directory,{recursive:true,force:true});}
@@ -93,7 +100,7 @@ test("Windows backend: the scenario table equals the real POSIX flock backend (s
 test("Windows backend: one lock per handle, so a second handle of the same process is excluded like another process (Cargo, a scanner holding the range)",async()=>{
  const model=kernelModelV1(python3("layout") as Record<string,number>);model.add(FIRST);
  const held=createWindowsPhysicalLockBackendV1(model.system as never),second=createWindowsPhysicalLockBackendV1(model.system as never);
- held.retain(FIRST);expect(held.tryLock()).toBe(true);second.retain(FIRST);expect(second.tryLock()).toBe(false);second.close();held.close();
+ held.retain(FIRST);expect(held.tryLock("exclusive")).toBe(true);second.retain(FIRST);expect(second.tryLock("exclusive")).toBe(false);second.close();held.close();
  expect([...model.files.values()][0]!.owner).toBeNull();expect(model.handles.size).toBe(0);expect(model.calls.filter(call=>call==="unlock").length).toBe(1);
 });
 

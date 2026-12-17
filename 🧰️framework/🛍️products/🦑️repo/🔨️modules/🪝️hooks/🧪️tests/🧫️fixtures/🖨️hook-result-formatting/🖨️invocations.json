@@ -1,6 +1,15 @@
 {
   "_comment": "🖨️ One hook invocation per row, and the pinned facts about what must leave the process for it. `expectedAllowed` and `expectedExit` are the specification; `expectedWrapped` records that Copilot Chat is the only client whose record is wrapped in `hookSpecificOutput`.",
-  "clients": ["copilot-chat", "cursor-chat", "windsurf-chat", "claude-code", "droid", "codex", "antigravity-chat", "kiro-cli"],
+  "clients": [
+    "copilot-chat",
+    "cursor-chat",
+    "windsurf-chat",
+    "claude-code",
+    "droid",
+    "codex",
+    "antigravity-chat",
+    "kiro-cli"
+  ],
   "invocations": [
     {
       "id": "an-allowed-terminal-start",
@@ -8,7 +17,13 @@
       "toolName": "run_in_terminal",
       "toolArgs": "",
       "parentInfo": "",
-      "input": { "session_id": "s-1", "tool_name": "run_in_terminal", "tool_input": { "command": "ls -la" } },
+      "input": {
+        "session_id": "s-1",
+        "tool_name": "run_in_terminal",
+        "tool_input": {
+          "command": "ls -la"
+        }
+      },
       "expectedAllowed": true,
       "expectedExit": 0,
       "expectedWrapped": true
@@ -19,7 +34,13 @@
       "toolName": "run_in_terminal",
       "toolArgs": "",
       "parentInfo": "",
-      "input": { "session_id": "s-2", "tool_name": "run_in_terminal", "tool_input": { "command": "git stash" } },
+      "input": {
+        "session_id": "s-2",
+        "tool_name": "run_in_terminal",
+        "tool_input": {
+          "command": "git stash"
+        }
+      },
       "expectedAllowed": false,
       "expectedExit": 2,
       "expectedWrapped": true
@@ -30,7 +51,10 @@
       "toolName": "rm",
       "toolArgs": "",
       "parentInfo": "",
-      "input": { "session_id": "s-3", "tool_name": "rm" },
+      "input": {
+        "session_id": "s-3",
+        "tool_name": "rm"
+      },
       "expectedAllowed": false,
       "expectedExit": 2,
       "expectedWrapped": true
@@ -41,7 +65,11 @@
       "toolName": "",
       "toolArgs": "",
       "parentInfo": "subagent",
-      "input": { "session_id": "s-4", "agent_id": "sub-1", "parent_session_id": "root-1" },
+      "input": {
+        "session_id": "s-4",
+        "agent_id": "sub-1",
+        "parent_session_id": "root-1"
+      },
       "expectedAllowed": true,
       "expectedExit": 0,
       "expectedWrapped": true
@@ -52,7 +80,10 @@
       "toolName": "",
       "toolArgs": "",
       "parentInfo": "",
-      "input": { "session_id": "s-5", "report": "  the split landed  " },
+      "input": {
+        "session_id": "s-5",
+        "report": "  the split landed  "
+      },
       "expectedAllowed": true,
       "expectedExit": 0,
       "expectedWrapped": true
@@ -63,7 +94,12 @@
       "toolName": "",
       "toolArgs": "",
       "parentInfo": "",
-      "input": { "session_id": "s-6", "prompt": "keep the plan in the ticket", "model": "opus-5", "reasoning_effort": "high" },
+      "input": {
+        "session_id": "s-6",
+        "prompt": "keep the plan in the ticket",
+        "model": "opus-5",
+        "reasoning_effort": "high"
+      },
       "expectedAllowed": true,
       "expectedExit": 0,
       "expectedWrapped": true
@@ -74,7 +110,16 @@
       "toolName": "Edit",
       "toolArgs": "",
       "parentInfo": "",
-      "input": { "session_id": "s-7", "tool_name": "Edit", "tool_input": { "filePath": "a.rs", "oldString": "x", "newString": "y", "replaceAll": true } },
+      "input": {
+        "session_id": "s-7",
+        "tool_name": "Edit",
+        "tool_input": {
+          "filePath": "a.rs",
+          "oldString": "x",
+          "newString": "y",
+          "replaceAll": true
+        }
+      },
       "expectedAllowed": true,
       "expectedExit": 0,
       "expectedWrapped": true
@@ -85,7 +130,17 @@
       "toolName": "manage_todo_list",
       "toolArgs": "",
       "parentInfo": "",
-      "input": { "session_id": "s-8", "tool_input": { "todoList": [{ "title": "one", "status": "completed" }] } },
+      "input": {
+        "session_id": "s-8",
+        "tool_input": {
+          "todoList": [
+            {
+              "title": "one",
+              "status": "completed"
+            }
+          ]
+        }
+      },
       "expectedAllowed": true,
       "expectedExit": 0,
       "expectedWrapped": true
@@ -96,7 +151,10 @@
       "toolName": "",
       "toolArgs": "",
       "parentInfo": "",
-      "input": { "session_id": "s-9", "text": "considering the taxonomy" },
+      "input": {
+        "session_id": "s-9",
+        "text": "considering the taxonomy"
+      },
       "expectedAllowed": true,
       "expectedExit": 0,
       "expectedWrapped": true
@@ -107,7 +165,10 @@
       "toolName": "",
       "toolArgs": "",
       "parentInfo": "",
-      "input": { "sha": "0123456789abcdef", "message": "  a checkpoint  " },
+      "input": {
+        "sha": "0123456789abcdef",
+        "message": "  a checkpoint  "
+      },
       "expectedAllowed": true,
       "expectedExit": 0,
       "expectedWrapped": true
@@ -118,7 +179,14 @@
       "toolName": "Read",
       "toolArgs": "",
       "parentInfo": "",
-      "input": { "session_id": "s-10", "tool_input": { "file_path": "a.rs", "startLine": 10, "endLine": 20 } },
+      "input": {
+        "session_id": "s-10",
+        "tool_input": {
+          "file_path": "a.rs",
+          "startLine": 10,
+          "endLine": 20
+        }
+      },
       "expectedAllowed": true,
       "expectedExit": 0,
       "expectedWrapped": true
@@ -129,15 +197,184 @@
       "toolName": "run_in_terminal",
       "toolArgs": "",
       "parentInfo": "",
-      "input": { "session_id": "s-11", "tool_input": { "command": "ls" }, "pid": 4242, "terminated": true, "stdout": "a\nb\n", "stderr": "" },
+      "input": {
+        "session_id": "s-11",
+        "tool_input": {
+          "command": "ls"
+        },
+        "pid": 4242,
+        "terminated": true,
+        "stdout": "a\nb\n",
+        "stderr": ""
+      },
       "expectedAllowed": true,
       "expectedExit": 0,
       "expectedWrapped": true
     }
   ],
   "microCommit": [
-    { "id": "reset", "args": ["reset"] },
-    { "id": "prepare-commit-msg", "args": ["prepare-commit-msg", ".git/COMMIT_EDITMSG"] },
-    { "id": "no-subcommand", "args": [] }
+    {
+      "id": "reset",
+      "args": [
+        "reset"
+      ]
+    },
+    {
+      "id": "prepare-commit-msg",
+      "args": [
+        "prepare-commit-msg",
+        ".git/COMMIT_EDITMSG"
+      ]
+    },
+    {
+      "id": "no-subcommand",
+      "args": []
+    }
+  ],
+  "failureClients": [
+    "claude-code",
+    "droid",
+    "codex",
+    "antigravity-chat",
+    "copilot-chat",
+    "cursor-chat",
+    "kiro-cli"
+  ],
+  "failures": [
+    {
+      "id": "a-failing-shell-command-nudges-in-both-languages",
+      "event": "agent.tool.failed",
+      "toolName": "Bash",
+      "language": "",
+      "input": {
+        "session_id": "f-1",
+        "hook_event_name": "PostToolUseFailure",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "repo test @semio/x"
+        },
+        "error": "Exit code 1\nerror: test failed",
+        "is_interrupt": false
+      },
+      "expectedNudge": true,
+      "_why": "no language resolves, so the nudge carries English and German"
+    },
+    {
+      "id": "a-failing-shell-command-nudges-in-english",
+      "event": "agent.tool.failed",
+      "toolName": "Bash",
+      "language": "en",
+      "input": {
+        "session_id": "f-2",
+        "hook_event_name": "PostToolUseFailure",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "repo build"
+        },
+        "error": "Exit code 2"
+      },
+      "expectedNudge": true,
+      "_why": "only English"
+    },
+    {
+      "id": "a-failing-shell-command-nudges-in-german",
+      "event": "agent.tool.failed",
+      "toolName": "Bash",
+      "language": "de",
+      "input": {
+        "session_id": "f-3",
+        "hook_event_name": "PostToolUseFailure",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "repo build"
+        },
+        "error": "Exit code 2"
+      },
+      "expectedNudge": true,
+      "_why": "only German"
+    },
+    {
+      "id": "a-failing-mcp-tool-nudges",
+      "event": "agent.tool.failed",
+      "toolName": "mcp__repo__test",
+      "language": "en",
+      "input": {
+        "session_id": "f-4",
+        "hook_event_name": "PostToolUse",
+        "tool_name": "mcp__repo__test",
+        "tool_response": {
+          "is_error": true,
+          "error": "graph refused the read"
+        }
+      },
+      "expectedNudge": true,
+      "_why": "a failure reported through a post-tool-use payload"
+    },
+    {
+      "id": "a-missing-file-on-read-stays-silent",
+      "event": "agent.tool.failed",
+      "toolName": "Read",
+      "language": "en",
+      "input": {
+        "session_id": "f-5",
+        "hook_event_name": "PostToolUseFailure",
+        "tool_name": "Read",
+        "tool_input": {
+          "file_path": "/repo/missing.rs"
+        },
+        "error": "File does not exist."
+      },
+      "expectedNudge": false,
+      "_why": "a single file-not-found read is trivial"
+    },
+    {
+      "id": "a-user-denied-permission-stays-silent",
+      "event": "agent.tool.failed",
+      "toolName": "Bash",
+      "language": "en",
+      "input": {
+        "session_id": "f-6",
+        "hook_event_name": "PostToolUseFailure",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "error": "The user doesn't want to proceed with this tool use. The tool use was rejected."
+      },
+      "expectedNudge": false,
+      "_why": "a denied permission is trivial"
+    },
+    {
+      "id": "a-cancellation-stays-silent",
+      "event": "agent.tool.failed",
+      "toolName": "Bash",
+      "language": "en",
+      "input": {
+        "session_id": "f-7",
+        "hook_event_name": "PostToolUseFailure",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "sleep 100"
+        },
+        "error": "Command interrupted",
+        "is_interrupt": true
+      },
+      "expectedNudge": false,
+      "_why": "a cancellation is trivial"
+    },
+    {
+      "id": "a-failing-blocker-report-stays-silent",
+      "event": "agent.tool.failed",
+      "toolName": "mcp__repo__blocker_report",
+      "language": "en",
+      "input": {
+        "session_id": "f-8",
+        "hook_event_name": "PostToolUseFailure",
+        "tool_name": "mcp__repo__blocker_report",
+        "error": "log unavailable"
+      },
+      "expectedNudge": false,
+      "_why": "the nudge never recurses into its own report"
+    }
   ]
 }

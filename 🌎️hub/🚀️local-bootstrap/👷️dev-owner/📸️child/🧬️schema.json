@@ -1,5 +1,15 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
+  "$defs": {
+    "EntryPolicy": {
+      "const": {
+        "path": "🌎️hub/🚀️local-bootstrap/👷️dev-owner/📸️child/🚸️entry.ts",
+        "maximumBytes": 1048576,
+        "chunkBytes": 65536,
+        "maximumWork": 32
+      }
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -41,6 +51,25 @@
         "type": "string"
       },
       "minItems": 1
+    },
+    "matrix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "artifactDirectory"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "artifactDirectory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000]+$"
+        }
+      }
     }
   }
 }

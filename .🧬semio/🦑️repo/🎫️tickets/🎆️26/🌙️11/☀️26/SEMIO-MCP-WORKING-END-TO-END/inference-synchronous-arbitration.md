@@ -1,0 +1,5 @@
+# Synchronous inference completion and approval projection
+
+Synchronous guest inference now reserves worker ownership before publishing its job. A cancellation accepted while validation, worker startup, or guest execution is in flight is arbitrated by the registry at terminal settlement. Success is returned only when retained-result publication wins; failure is returned only when failure actually wins. A cancellation winner returns the existing typed CANCELLED result. The result map remains guarded while the success transition is decided, so a losing success is not retained.
+
+The approval projection now reads the registry snapshot’s `commit_admitted` fact instead of searching one cursor-limited journal page. The regression exercises an empty event page and verifies that the admitted proposal remains visible. Existing neutral retained-success vectors cover cancel and success winners. Rust parser checks passed on all changed Rust files. No Cargo build or live inference was run in this slice.

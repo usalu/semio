@@ -6,6 +6,7 @@ def render(language,rows):
     parts=[]
     for row in rows[:rules["maximumRows"]]:
         if row["liveness"] is None:head=words["no-record"].replace("{origin}",row["origin"])
+        elif row.get("withheld"):head=words["withholds"].replace("{origin}",row["origin"]).replace("{liveness}",row["liveness"]).replace("{withheld}",", ".join(row["withheld"]))
         else:
             template=words["staged"] if row["stage"] is not None and row["stageCount"]>0 else words["plain"]
             head=template.replace("{origin}",row["origin"]).replace("{liveness}",row["liveness"]).replace("{stage}",str(row["stage"])).replace("{index}",str(row["stageIndex"])).replace("{count}",str(row["stageCount"]))

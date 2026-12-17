@@ -1,0 +1,5 @@
+# Staged Payload Memory
+
+Verified orchestration retains staged metadata without snapshot or loader text. Commit and discard accept metadata while regular full resolution consumers retain their existing fields. Both pre-verification and later repair staging compact results before retaining or committing them. The 34-test managed verification suite passed, including a regression checking that commit receives no bodies while matching snapshot and loader bytes remain on disk. No live promotion or peak-memory measurement was performed.
+
+Commit result typing now widens status and pointer while preserving staged payload fields, and live commit/discard wrappers accept metadata directly. Cancellation is forwarded through the live commit and checked by verified orchestration before candidate execution and during publication and repair. The managed verification suite passed 35 tests, including cancellation rollback. Compile-time assertions were added but Bun does not typecheck them; a targeted TypeScript check remains outstanding.

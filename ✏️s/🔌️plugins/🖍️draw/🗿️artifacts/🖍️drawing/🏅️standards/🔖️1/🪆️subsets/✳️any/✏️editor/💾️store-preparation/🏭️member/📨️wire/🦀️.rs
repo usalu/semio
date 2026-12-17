@@ -2,6 +2,7 @@
 
 #![allow(clippy::result_large_err)]
 
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 extern crate semio_os_kernel as store;
 
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot as P;
@@ -16,9 +17,7 @@ use semio_framework_value::{
  RetirementPollExit, factory::owned::FactoryOwnedRetirement,
  retained_clone::{OriginalEffectReply, RetainedOwnedProjectionAdmission},
 };
-use semio_framework_value_native_owned::{NativeAllocationIdentity, native_decoding::{
- NativeDecodeControl, NativeReceivingFailure, NativeRetirementDecodeControl,
-}};
+use semio_framework_value_native_owned::{NativeAllocationIdentity,native_decoding::{NativeDecodeControl,NativeReceivingFailure}};use semio_framework_value_native_decoding::NativeRetirementDecodeControl;
 use semio_framework_value_snapshot_read::SnapshotRead;
 use semio_framework_pack_json::OriginalJsonReceiving;
 use std::{mem::{ManuallyDrop,size_of},sync::Arc};

@@ -1,0 +1,9 @@
+[
+  {"id":"exact","parent":true,"mapping":true,"writer":true,"loan":true,"request":true,"control":true,"expected":true},
+  {"id":"parent-ended","parent":false,"mapping":true,"writer":true,"loan":true,"request":true,"control":true,"expected":false},
+  {"id":"mapping-missing","parent":true,"mapping":false,"writer":true,"loan":true,"request":true,"control":true,"expected":false},
+  {"id":"writer-missing","parent":true,"mapping":true,"writer":false,"loan":true,"request":true,"control":true,"expected":false},
+  {"id":"loan-missing","parent":true,"mapping":true,"writer":true,"loan":false,"request":true,"control":true,"expected":false},
+  {"id":"foreign-request","parent":true,"mapping":true,"writer":true,"loan":true,"request":false,"control":true,"expected":false},
+  {"id":"foreign-control","parent":true,"mapping":true,"writer":true,"loan":true,"request":true,"control":false,"expected":false}
+]

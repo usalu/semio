@@ -96,6 +96,18 @@
   ],
   "commands": [
     {
+      "argv": ["repo", "tools", "exec", "--light", "python3", "--", "-I", "-c"],
+      "eligible": false
+    },
+    {
+      "argv": ["repo", "typecheck", "foo.ts"],
+      "eligible": false
+    },
+    {
+      "argv": ["repo", "status"],
+      "eligible": false
+    },
+    {
       "argv": [
         "repo",
         "capacity",
@@ -145,6 +157,80 @@
         "start"
       ],
       "eligible": false
+    }
+  ],
+  "diagnostics": [
+    {
+      "argv": [
+        "repo",
+        "--language=en",
+        "tools",
+        "exec",
+        "--light",
+        "python3",
+        "--",
+        "-c",
+        "pass"
+      ],
+      "mode": "sealed",
+      "verb": "tools",
+      "operation": "exec",
+      "light": true,
+      "stored": true
+    },
+    {
+      "argv": [
+        "tools",
+        "exec",
+        "python3",
+        "--",
+        "--light"
+      ],
+      "mode": "sealed",
+      "verb": "tools",
+      "operation": "exec",
+      "light": false,
+      "stored": false
+    },
+    {
+      "argv": [
+        "repo",
+        "tools",
+        "verify",
+        "--light"
+      ],
+      "mode": "sealed",
+      "verb": "tools",
+      "operation": "verify",
+      "light": true,
+      "stored": false
+    },
+    {
+      "argv": [
+        "repo",
+        "tools",
+        "exec",
+        "python3"
+      ],
+      "mode": "sealed",
+      "verb": "tools",
+      "operation": "exec",
+      "light": false,
+      "stored": false
+    },
+    {
+      "argv": [
+        "repo",
+        "tools",
+        "exec",
+        "--light",
+        "python3"
+      ],
+      "mode": "promote",
+      "verb": "tools",
+      "operation": "exec",
+      "light": true,
+      "stored": false
     }
   ],
   "drift": [

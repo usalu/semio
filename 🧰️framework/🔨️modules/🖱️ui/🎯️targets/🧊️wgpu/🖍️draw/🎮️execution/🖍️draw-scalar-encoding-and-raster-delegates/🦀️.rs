@@ -296,6 +296,11 @@ impl GpuContext {
         self.raster_store.get(key).is_some()
     }
 
+    /// 🧾️ Confirms that a completed frame owns this physical texture.
+    pub fn raster_is_committed(&self, key: &str) -> bool {
+        self.raster_store.is_committed(key)
+    }
+
     pub fn begin_raster_ownership(&mut self, witness: RasterTextureWitness) -> Result<(), String> {
         self.raster_store.begin_candidate_ownership(witness).map_err(str::to_owned)
     }

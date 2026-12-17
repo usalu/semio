@@ -265,6 +265,8 @@
             "restageAttempts",
             "stageParallel",
             "stageMegabytes",
+            "checkMegabytes",
+            "publicationMegabytes",
             "stageCoreShare"
           ],
           "properties": {
@@ -288,6 +290,8 @@
               "maximum": 8
             },
             "stageMegabytes": {"type": "integer", "minimum": 1},
+            "checkMegabytes": {"description": "🔎️ The reservation a standalone tooling freshness check starts from before its machine has measured one: a check that finds nothing to promote holds under 100 MB, the reservation is taught larger by the stored peaks of the checks that promoted nothing and is upgraded to `publicationMegabytes` only when a promotion is due.", "type": "integer", "minimum": 1},
+            "publicationMegabytes": {"description": "🎟️ The reservation a standalone tooling publication starts from before its machine has measured one: the peak footprint of the promoting process walking a tree of about 550000 paths (3979 MB measured) plus the class margin, rounded; the reservation is taught larger by the stored peaks of the machine and never smaller than this.", "type": "integer", "minimum": 1},
             "stageCoreShare": {"type": "integer", "minimum": 1},
             "stageParallel": {
               "description": "⚡️ How many entries of one verified promotion are staged (captured, parsed, booted) at the same time, further bounded by the cores and the free memory of the host; 1 stages them one after another.",

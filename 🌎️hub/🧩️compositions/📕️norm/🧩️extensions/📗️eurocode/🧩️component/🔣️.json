@@ -2744,8 +2744,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -2789,8 +2790,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -2834,8 +2836,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -2879,8 +2882,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -2924,8 +2928,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -2969,8 +2974,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -3014,8 +3020,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -3059,8 +3066,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -3104,8 +3112,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -3149,8 +3158,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -3194,8 +3204,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -3239,8 +3250,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -3284,8 +3296,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -3329,8 +3342,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -3374,8 +3388,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -3419,8 +3434,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -3464,8 +3480,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -3509,8 +3526,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -12439,8 +12457,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -12484,8 +12503,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -12529,8 +12549,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -12574,8 +12595,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -12619,8 +12641,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -12664,8 +12687,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -12709,8 +12733,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -12754,8 +12779,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -12799,8 +12825,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -12844,8 +12871,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -12889,8 +12917,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -12934,8 +12963,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -12979,8 +13009,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -13024,8 +13055,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -13069,8 +13101,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -13114,8 +13147,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -13159,8 +13193,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -13204,8 +13239,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -18629,8 +18665,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -18674,8 +18711,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -18719,8 +18757,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -18764,8 +18803,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -18809,8 +18849,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -18854,8 +18895,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -18899,8 +18941,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -18944,8 +18987,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -18989,8 +19033,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -19034,8 +19079,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -19079,8 +19125,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -19124,8 +19171,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -19169,8 +19217,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -19214,8 +19263,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -19259,8 +19309,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -19304,8 +19355,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -19349,8 +19401,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -19394,8 +19447,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -28531,8 +28585,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -28576,8 +28631,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -28621,8 +28677,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -28666,8 +28723,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -28711,8 +28769,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -28756,8 +28815,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -28801,8 +28861,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -28846,8 +28907,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -28891,8 +28953,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -28936,8 +28999,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -28981,8 +29045,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -29026,8 +29091,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -29071,8 +29137,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -29116,8 +29183,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -29161,8 +29229,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -29206,8 +29275,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -29251,8 +29321,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -29296,8 +29367,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35229,8 +35301,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35274,8 +35347,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35319,8 +35393,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35364,8 +35439,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35409,8 +35485,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35454,8 +35531,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35499,8 +35577,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35544,8 +35623,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35589,8 +35669,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35634,8 +35715,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35679,8 +35761,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35724,8 +35807,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35769,8 +35853,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35814,8 +35899,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35859,8 +35945,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35904,8 +35991,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35949,8 +36037,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -35994,8 +36083,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45257,8 +45347,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45302,8 +45393,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45347,8 +45439,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45392,8 +45485,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45437,8 +45531,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45482,8 +45577,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45527,8 +45623,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45572,8 +45669,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45617,8 +45715,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45662,8 +45761,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45707,8 +45807,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45752,8 +45853,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45797,8 +45899,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45842,8 +45945,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45887,8 +45991,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45932,8 +46037,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -45977,8 +46083,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -46022,8 +46129,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -51715,8 +51823,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -51760,8 +51869,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -51805,8 +51915,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -51850,8 +51961,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -51895,8 +52007,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -51940,8 +52053,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -51985,8 +52099,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -52030,8 +52145,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -52075,8 +52191,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -52120,8 +52237,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -52165,8 +52283,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -52210,8 +52329,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -52255,8 +52375,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -52300,8 +52421,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -52345,8 +52467,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -52390,8 +52513,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -52435,8 +52559,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -52480,8 +52605,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -61592,8 +61718,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -61637,8 +61764,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -61682,8 +61810,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -61727,8 +61856,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -61772,8 +61902,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -61817,8 +61948,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -61862,8 +61994,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -61907,8 +62040,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -61952,8 +62086,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -61997,8 +62132,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -62042,8 +62178,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -62087,8 +62224,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -62132,8 +62270,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -62177,8 +62316,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -62222,8 +62362,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -62267,8 +62408,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -62312,8 +62454,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"
@@ -62357,8 +62500,9 @@
                 "kind": "view",
                 "iconId": "circle",
                 "args": [],
-                "inPalette": true,
+                "inPalette": false,
                 "semantics": {
+                  "audience": "input",
                   "effects": {
                     "reads": [
                       "config:{self}"

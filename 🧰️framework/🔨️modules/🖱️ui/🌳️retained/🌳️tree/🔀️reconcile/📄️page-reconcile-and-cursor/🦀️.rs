@@ -2,6 +2,10 @@
 
 use super::*;
 
+#[cfg(test)]
+#[path = "🧪️tests/🔖️source-stamp/🦀️.rs"]
+mod source_stamp_tests;
+
 // #region reconcile
 //#region 📄️DocumentPageReconcile
 impl UiDocumentTree {
@@ -10,6 +14,7 @@ impl UiDocumentTree {
         let generation = page.generation();
         let revision = page.revision();
         let index = page.index();
+        let source_stamp = page.source_stamp();
         let fault = if generation != self.generation {
             Some(UiDocumentTreeFault::Generation)
         } else if revision != self.revision {
@@ -25,7 +30,10 @@ impl UiDocumentTree {
         if let Some(fault) = fault {
             return Err(UiDocumentPageRejection { fault, generation, revision, index, record });
         }
-        self.nodes.try_insert(record).map(|_| ()).map_err(|record| UiDocumentPageRejection { fault: UiDocumentTreeFault::NodeCapacity, generation, revision, index, record })
+        match self.nodes.try_insert(record) {
+            Ok(_) => { self.observe_page_source(source_stamp); Ok(()) }
+            Err(record) => Err(UiDocumentPageRejection { fault: UiDocumentTreeFault::NodeCapacity, generation, revision, index, record }),
+        }
     }
 }
 //#endregion 📄️DocumentPageReconcile
@@ -136,6 +144,7 @@ pub struct UiDocumentReconcileCursor {
     pub(super) stack: Vec<(UiNodeId, Option<usize>)>,
     pub(super) sweep: usize,
     pub(super) mount: usize,
+    pub(super) overlay_pending: bool,
     pub reveal: super::UiRevealGrace,
 }
 
@@ -175,6 +184,7 @@ impl UiDocumentReconcileCursor {
         self.stack.clear();
         self.sweep = 0;
         self.mount = 0;
+        self.overlay_pending = false;
     }
 
     /// ♻️ Discards the finished pass so the next `rearm` replans the same document, for a reveal the document itself did not announce.
@@ -186,6 +196,9 @@ impl UiDocumentReconcileCursor {
     pub fn generation(&self) -> u64 {
         self.generation
     }
+
+    /// 🫧️ Whether every overlay carrier observed in this reconcile was complete.
+    pub fn overlays_ready(&self) -> bool { !self.overlay_pending }
 
     pub fn terminal_is_complete(&self) -> bool {
         matches!(self.phase, UiDocumentReconcilePhase::Complete)

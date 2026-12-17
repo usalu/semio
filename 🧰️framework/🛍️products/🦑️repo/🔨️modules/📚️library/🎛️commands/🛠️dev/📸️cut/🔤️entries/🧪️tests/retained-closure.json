@@ -1,0 +1,30 @@
+[
+  {
+    "names": [
+      "a",
+      "b",
+      "extra"
+    ],
+    "required": [
+      "a",
+      "b"
+    ],
+    "accepted": true
+  },
+  {
+    "names": [
+      "a",
+      "extra"
+    ],
+    "required": [
+      "a",
+      "b"
+    ],
+    "accepted": false
+  },
+  {
+    "names": [],
+    "required": [],
+    "accepted": false
+  }
+]

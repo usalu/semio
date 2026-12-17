@@ -126,4 +126,15 @@ impl<'a> Fetcher<'a> {
 
     /// 📡️ Asks for a URL as a role of this machine for an audience.
     pub fn get(&self, url: &str, role: &str, audience: Audience, extra: &[(String, String)], maximum: usize) -> Result<Response, Failure> { self.send(url, role, audience, extra, maximum, true) }
+
+    /// 🔒️ Asks for an execution observation only when the configured identity can authenticate.
+    pub fn execution_observation(&self, url: &str, maximum: usize) -> Result<Response, Failure> {
+        let named = resolve::names(&self.named, url);
+        let signed = named && self.signer("cache-read") && self.signer("submit");
+        let bearer = self.token.is_some() && (named || self.explicit.as_ref().is_some_and(|explicit| resolve::origin(url) == resolve::origin(explicit)));
+        if !signed && !bearer {
+            return Err(Failure::Unavailable("scheduler credentials unavailable".to_owned()));
+        }
+        self.get(url, "submit", Audience::Execution, &[], maximum)
+    }
 }

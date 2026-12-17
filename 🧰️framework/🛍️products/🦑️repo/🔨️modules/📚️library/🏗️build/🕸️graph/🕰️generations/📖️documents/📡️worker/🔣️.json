@@ -52,6 +52,26 @@
         "storageSchema": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json"
       }
     },
+    "CurrentAdmissionDiagnostics": {
+      "const": {
+        "en": {
+          "capacity-authority-lost": "The graph reader no longer has a valid host capacity reservation. Retry through Repo.",
+          "reader-contract-unverified": "The graph reader could not verify the checkout's reader contract. Use a Repo generation built for this checkout.",
+          "language-unavailable": "The graph reader could not resolve the output language. Select en or de and retry.",
+          "storage-contract-unavailable": "The graph reader could not read the checkout's storage declaration.",
+          "storage-contract-changed": "The installed graph reader and the checkout use different storage declarations. Activate a Repo generation built for this checkout before retrying.",
+          "storage-backend-unavailable": "The current platform and storage settings do not select a directory backend supported by the graph reader."
+        },
+        "de": {
+          "capacity-authority-lost": "Der Graph-Leser hat keine gültige Kapazitätszusage mehr. Starte die Abfrage erneut über Repo.",
+          "reader-contract-unverified": "Der Graph-Leser konnte seinen Vertrag im Checkout nicht prüfen. Verwende eine für diesen Checkout gebaute Repo-Generation.",
+          "language-unavailable": "Der Graph-Leser konnte die Ausgabesprache nicht bestimmen. Wähle en oder de und wiederhole die Abfrage.",
+          "storage-contract-unavailable": "Der Graph-Leser konnte die Speicherdeklaration des Checkouts nicht lesen.",
+          "storage-contract-changed": "Der installierte Graph-Leser und der Checkout verwenden unterschiedliche Speicherdeklarationen. Aktiviere vor der nächsten Abfrage eine für diesen Checkout gebaute Repo-Generation.",
+          "storage-backend-unavailable": "Mit der aktuellen Plattform und den Speichereinstellungen ist kein vom Graph-Leser unterstütztes Verzeichnis-Backend ausgewählt."
+        }
+      }
+    },
     "PinnedCatalogue": {
       "const": {
         "backend": "semio",

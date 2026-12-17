@@ -1,0 +1,5 @@
+[
+  {"name":"hard-byte-stalled","initialFreeGiB":5,"afterFreeGiB":5,"inodeEmergency":false,"expectedEscalations":0},
+  {"name":"hard-inode","initialFreeGiB":100,"afterFreeGiB":100,"inodeEmergency":true,"expectedEscalations":0},
+  {"name":"soft-to-hard","initialFreeGiB":20,"afterFreeGiB":5,"inodeEmergency":false,"expectedEscalations":1}
+]

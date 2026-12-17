@@ -537,6 +537,11 @@ export type UiTranslationSchema = {
     };
     readonly host: {
       readonly emptyScene: UiLabelValue;
+      readonly diffProgress: UiLabelValue;
+      readonly diffCancelled: UiLabelValue;
+      readonly diffRetry: UiLabelValue;
+      readonly diffBudgetExhausted: UiLabelValue;
+      readonly diffInvalidText: UiLabelValue;
       readonly viewport3d: UiLabelValue;
       readonly inputDraftConflict: UiLabelValue;
       readonly inputDraftDiscard: UiLabelValue;

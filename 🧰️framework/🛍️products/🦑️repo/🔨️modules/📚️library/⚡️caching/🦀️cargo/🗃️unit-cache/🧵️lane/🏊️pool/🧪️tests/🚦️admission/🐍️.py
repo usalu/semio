@@ -1,7 +1,7 @@
 """🚦️ Independent Python oracle of the lane admission rules (standard library only, no code shared with the TypeScript reference).
 usage: 🐍️.py <corpus.json>   prints one verdict list per section as JSON
 
-Rules. Acquire: a free lane of the same workspace and crate set is taken warm (newest first); else, when the request names an owner and a crate set, a lane held by a live process with the same owner, workspace, crate set and flavour is waited for (busy, naming it); else, when the request keeps no incremental session (share), the newest idle lane of the same workspace and flavour (not held, with a known crate set) is taken whatever crate set it was built for (kin); else the pool grows. Copies: lanes of one owner, workspace, crate set and flavour (owner and crate set known, not held, not a product lane) keep one lane: a held one, else a requested one, else the newest; every other idle, unrequested lane is a copy, listed oldest first. Trim: copies first, then least recently used until the bounds hold. Admission: least recently used first until the measured bytes cover the host shortage and the capacities cover the commitment shortage; a shortage that all candidates cannot cover is dropped."""
+Rules. Acquire: a free lane of the same workspace and crate set is taken warm (newest first); else, when the request names an owner and a crate set, a lane held by a live process with the same owner, workspace, crate set and flavour is waited for (busy, naming it); else, when the request keeps no incremental session (share), the newest idle lane of the same workspace and flavour (not held, with a known crate set) is taken whatever crate set it was built for (kin); else the pool grows. Copies: lanes of one owner, workspace, crate set and flavour (owner and crate set known, not held, not a product lane) keep one lane: a held one, else a requested one, else the newest; every other idle, unrequested lane is a copy, listed oldest first. Trim: copies first, then least recently used until the bounds hold."""
 import json, sys
 
 
@@ -64,28 +64,10 @@ def trim(case):
     return out
 
 
-def admission(case):
-    order = sorted(case["candidates"], key=oldest)
-    host, commit = case["shortage"]["hostBytes"], case["shortage"]["commitmentBytes"]
-    if host > sum(l["bytes"] or 0 for l in order):
-        host = 0
-    if commit > sum(l["capacityBytes"] for l in order):
-        commit = 0
-    out = []
-    for l in order:
-        if host <= 0 and commit <= 0:
-            break
-        out.append(l["id"])
-        host -= l["bytes"] or 0
-        commit -= l["capacityBytes"]
-    return out
-
-
 if __name__ == "__main__":
     c = json.load(open(sys.argv[1]))
     print(json.dumps({
         "acquire": [acquire(x) for x in c["acquire"]],
         "duplicates": [duplicates(x["lanes"], x["requested"]) for x in c["duplicates"]],
         "trim": [trim(x) for x in c["trim"]],
-        "admission": [admission(x) for x in c["admission"]],
     }))

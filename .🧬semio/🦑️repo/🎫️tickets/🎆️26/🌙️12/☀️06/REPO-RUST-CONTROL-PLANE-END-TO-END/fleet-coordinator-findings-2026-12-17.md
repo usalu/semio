@@ -1,0 +1,17 @@
+# 🧭 Fleet Coordinator Findings for the Darwin Rust Substrate
+
+Source: ticket `26/12/16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4` (g1-server, 2026-12-17).
+
+- Every Mac `repo run repo-mcp:install` now ends in `🏗️compiler/🟦️.ts` `withRepositoryCompilerStoreOwnedV1`: `nativePlatformImageBackendV1(canonical)` is never `darwin-compiler-apfsx`, because no platform factory issues that backend yet (only the receipt schema names it). The refusal text reused is `refusals.caseInsensitive`, which reads like a host problem; a distinct EN+DE refusal naming the missing substrate would save operators time.
+- Generic directory partitions now birth `fold-safe` on case-insensitive APFS (`📁️directory/🟦️.ts`, `foldSafeRefusals` includes `caseInsensitive`); g1-server has d, l, o, r, t as fold-safe directory partitions. The `r` partition therefore exists but is rejected by the compiler substrate check, as intended.
+- Verified on macOS 27 as the normal user without sudo: `diskutil apfs addVolume disk3 "Case-sensitive APFS" <name> -nomount` creates a case-sensitive volume in the boot container (shared free space, no fixed size, no image). Removed again; nothing is left on g1-server.
+- Old worker image partitions were case-sensitive APFS images; with image removal plus the new retain-aside rule for mounted legacy partitions, every worker's `r` will be reborn fold-safe and then refused here until the substrate lands. The whole fleet's Rust compilation through `repo` is blocked on this.
+- The installed `repo` (generation `588bd424…`, Dec 16 19:06) embeds the pre-fold-safe directory code, so the reinstall that would bring newer code runs into the old refusal first (bootstrap cycle); see `captured-entry-staleness.md` in the coordinator ticket.
+
+## Coordination note: Rust compiler partition fold-safe fallback (2026-12-17, OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4)
+- The Rust compiler partition now accepts `fold-safe` directory partitions (declared in the substrate schema `acceptedCaseModes`); the case-sensitive substrate stays preferred and keeps its full binding. Chosen mode is recorded as `caseMode` in the compiler charge receipt; a bilingual notice prints once. Details: `🎫️tickets/🎆️26/🌙️12/☀️16/OPTIMIZE-WORK-FLEET-PRODUCTIVITY-ON-MAC-MINI-M4/compiler-fold-safe-fallback.md`.
+- `repo run repo-mcp:install` on g1-server-class Macs is still blocked before the compiler stage: the sealed-implementation capture refuses `🛡️warden/🔁️loop/🟦️.ts:840` ("Computed entry site not declared, 2 sites, 3 declared"). The computed `new URL(HOST_WARDEN_ENTRY_V1,...)` entry site needs its declaration reconciled by the owner of the warden loop edit; the install cannot be verified for the case fix until then.
+
+## Update: fold-safe fallback withdrawn (about 11:10)
+- Your strict check stays. `admitDarwinRustCompilerCaseModeV1` now admits only `caseMode` `sensitive`, so `📥️preflight.ts` refuses a fold-safe `r` before the build starts. That saves the ~28 min wasted per Mac install attempt. `acceptedCaseModes`/`foldSafeNotice` are removed from the substrate schema.
+- Fleet impact meanwhile: every Mac (coordinator and workers) cannot install a new `repo` until the case-sensitive substrate exists. Workers now run degraded readiness (`tools`/`cargo` withheld, native retried every 30 min) instead of retrying at ~10 GB a time. Retired workers stay retired until the binary with the Rust rebaseline sweep can be rolled out.

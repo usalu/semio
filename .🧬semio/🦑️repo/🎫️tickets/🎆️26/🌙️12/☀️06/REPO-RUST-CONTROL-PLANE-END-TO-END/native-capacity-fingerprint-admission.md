@@ -1,0 +1,13 @@
+# Capacity Run Preparation
+
+The installed launcher trace for a 96 MB reservation around `/usr/bin/true` reached the native supervisor and recorded `capacity.native.declined` with the reason `disk`. The process then reached `door.runtime`. The diagnostic set live mode to avoid a publication. The installed script runtime refused that mode and the child did not run. The trace establishes the disk decline and script selection. The underlying disk condition still needs a more specific observation. [Earlier publication trace](capacity-pre-admission-closure.md)
+
+The Rust supervisor now checks external-child disk eligibility before workspace preparation. This prevents a native disk refusal from initiating dependency healing or namespace publication inside that supervisor. The established script fallback can still request the broader sealed closure when the native disk controller declines.
+
+The native scheduled path previously walked the checkout before acquiring any physical capacity. It now takes a short, exact, interactive preparation reservation under the same ledger and agent session as execution. The scan starts only after it observes the authenticated booking. That scope is settled before the scheduler ticket is submitted. The subsequent execution acquires its own reservation. Interruptions and preemption exit before dispatch. The unused direct fingerprint worker and unused script bridge have been removed.
+
+The Rust and TypeScript paths both scale the maximum number of inspected entries to the preparation reservation. The authored cap is 50,000 entries at 512 MiB. A 96 MiB reservation allows 9,375 entries and a 128 MiB reservation allows 12,500. Directory and skipped entries count toward the ceiling. When the walk would exceed it, the scheduler uses the submission's unique fingerprint to prevent merging an incomplete view of the inputs.
+
+Run `20261217T050709005Z-93678-wyfxgb` passed three Rust metadata and policy tests, eight TypeScript tests with 34 assertions, and 12 independent SQLite vectors under a 256 MB Repo reservation. The Rust probe linked the exact reader against authenticated dependencies and parsed the supervisor, scheduling and capacity source. The TypeScript tests exercised acquisition, refusal, cancellation, nested reuse and release before execution. The updated native supervisor still needs linkage and an installed smoke test.
+
+The parallel lanes checked native MCP event-log validation and dashboard pointer focus during archive restore. [MCP append proof](native-mcp-event-append.md) · [Dashboard archive focus proof](dashboard-archive-pointer-focus.md)

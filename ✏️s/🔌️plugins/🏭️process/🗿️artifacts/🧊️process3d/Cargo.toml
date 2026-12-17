@@ -284,6 +284,25 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️
 [workspace.dependencies.process3d-snapshot-sql]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🗣️sources/🗄️sql/📦️packages/🦀️rust"
 
+[workspace.dependencies.process3d_sqlite_recipes]
+package = "semio-s-artifact-process-process3d-sqlite-recipe-projection"
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/🛠️projection/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-process-process3d-sqlite-cells]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/📏️cells/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-process-process3d-snapshot-converters]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🌉️converters/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-process-process3d-snapshot-sources]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🗣️sources/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-process-process3d-placement-commands]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️placement/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-process-process3d-workpiece-placement]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👆️workpiece-placement/📦️packages/🦀️rust"
+
 [workspace.dependencies.process3d-cut-plans]
 package = "semio-s-artifact-process-process3d-cut-planning"
 path = "🔨️modules/🪚️cut-planning/📦️packages/🦀️rust"

@@ -14,6 +14,14 @@ export function mcpBuildChildEnvironmentV1(environment:NodeJS.ProcessEnv):NodeJS
  return Object.fromEntries(Object.entries(environment).filter(([key])=>!held.has(key)));
 }
 
+/** 🧰️ Completes the independently admitted prerequisite before beginning MCP staging. */
+export async function withMcpStagingPrerequisiteV1<T>(environment:NodeJS.ProcessEnv,signal:AbortSignal,ensure:(environment:NodeJS.ProcessEnv,signal:AbortSignal)=>Promise<void>,stage:()=>Promise<T>):Promise<T>{
+ signal.throwIfAborted();
+ await ensure(mcpBuildChildEnvironmentV1(environment),signal);
+ signal.throwIfAborted();
+ return stage();
+}
+
 /** 🎟️ Identifies an MCP native publication for the host broker's exclusive admission. */
 export function mcpStagingAdmissionKeyV1(manifest:string,mode:string):string{
  if(!isAbsolute(manifest)||!(mode==="prototype"||mode==="release"))throw Error("Canonical MCP staging manifest and build mode required");

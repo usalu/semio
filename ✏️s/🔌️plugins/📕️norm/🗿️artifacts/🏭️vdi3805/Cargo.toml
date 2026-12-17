@@ -165,6 +165,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📄�
 [workspace.dependencies.semio-s-artifact-norm-vdi3805-examples]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-norm-vdi3805-inferences-sheet-checks]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-norm-vdi3805-inferences]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust"
 

@@ -278,7 +278,7 @@ test("owned workspace edge progress adds exact descriptor scopes and suppresses 
  if(!artifacts)throw Error("Original dependency path artifact root required");
  const base=mkdtempSync(join(artifacts,"wp-")),workspace=join(base,"ws"),batch=installSchema.$defs.InstalledPathProtocol.const.progressWorkUnits;
  const progress=storage.createJavascriptDependencyEdgeProgressV1(),independent=storage.createJavascriptDependencyEdgeProgressV1(),seen:{resource:string;mode:string;elapsedMs:number}[]=[],db=new Database(":memory:");
- const control={publish:async(row:typeof seen[number])=>{seen.push(row);},yieldContinuation:async()=>{}};
+ let yields=0;const control={publish:async(row:typeof seen[number])=>{seen.push(row);},yieldContinuation:async()=>{yields++;}};
  const prepare=(scope:string,generation:string,files:number)=>{
   const directory=join(base,"j",generation.slice(0,20));
   mkdirSync(directory,{recursive:true});
@@ -286,17 +286,17 @@ test("owned workspace edge progress adds exact descriptor scopes and suppresses 
   return {scope,plan:{generation,directory,members:[],sources:[]}};
  };
  const a=prepare("a","a".repeat(64),2*batch),b=prepare("b","b".repeat(64),batch);
- const run=(row:typeof a,accumulator:typeof progress)=>descriptors.withArtifactRelativeDirectoryV1(base,()=>{},directory=>storage.publishJavascriptDependencyExportsDescriptorV1(directory,workspace,base,row as never,control as never,()=>{},entries=>accumulator(row.scope,row.plan.generation,entries)));
+ const run=(row:typeof a,accumulator:typeof progress)=>descriptors.withArtifactRelativeDirectoryV1(base,()=>{},directory=>storage.publishJavascriptDependencyExportsDescriptorV1(directory,workspace,base,row as never,control as never,()=>{},entries=>accumulator(row.scope,row.plan.generation,entries),()=>0));
  try{
   await run(a,progress);await run(b,progress);await run(a,progress);await run(b,independent);
-  const [first,second]=[batch-1,2*batch-1];
-  const steps=[["A","a",first],["A","a",second],["A","b",first],["A","a",first],["A","a",second],["B","b",first]];
+  const [first,second,bFinal]=[batch-1,2*batch+1,batch+1];
+  const steps=[["A","a",first],["A","a",second],["A","b",first],["A","b",bFinal],["A","a",first],["B","b",first],["B","b",bFinal]];
   const expected=db.query(`WITH samples AS (SELECT key AS n,json_extract(value,'$[0]') AS op,
     json_extract(value,'$[1]') AS scope,json_extract(value,'$[2]') AS entries FROM json_each(?))
    SELECT 'dependencies:workspace-edges:'||(
     SELECT sum(entries) FROM (SELECT max(p.entries) AS entries FROM samples p WHERE p.op=s.op AND p.n<=s.n GROUP BY p.scope)
    ) AS resource,'exclusive' AS mode,0 AS elapsedMs FROM samples s ORDER BY n`).all(JSON.stringify(steps));
-  expect<unknown>(seen).toEqual(expected);
+  expect<unknown>(seen).toEqual(expected);expect(yields).toBe(6);
   const concurrent=await Promise.all([Promise.resolve().then(()=>progress("b",b.plan.generation,second)),Promise.resolve().then(()=>progress("c","c".repeat(64),first))]);
   expect(concurrent).toEqual([2*second,2*second+first]);
   expect(progress("a","f".repeat(64),first)).toBe(2*second+2*first);

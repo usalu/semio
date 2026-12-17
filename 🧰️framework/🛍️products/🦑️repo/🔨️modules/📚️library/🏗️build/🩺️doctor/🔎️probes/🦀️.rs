@@ -195,11 +195,12 @@ fn entry(path: &Path) -> Option<fs::Metadata> { fs::symlink_metadata(path).ok() 
 fn partition_directory(root: &Path, relative: &str) -> PathBuf { machine_state::path(root, relative.split('/'), &env) }
 
 fn partition(ctx: &Ctx, id: &str, row: &Json) -> Json {
-    let directory = partition_directory(&ctx.root, row.g("directory").s());
-    let Some(_) = entry(&directory) else { return Json::obj().with("id", Json::str(id)).with("state", Json::str("absent")).with("publication", Json::str("none")).with("publicationAgeSeconds", Json::Null) };
-    let residue = ["intent", "receipt"].into_iter().find(|name| directory.join(".publication").join(format!("{name}.json")).exists());
-    let age = residue.map(|name| fs::metadata(directory.join(".publication").join(format!("{name}.json"))).ok().and_then(|facts| facts.modified().ok()).map_or(0.0, |time| ((ports::now() as f64 - millis(time)) / 1000.0).floor().max(0.0)));
-    Json::obj().with("id", Json::str(id)).with("state", Json::str("directory")).with("publication", Json::str(residue.unwrap_or("none"))).with("publicationAgeSeconds", opt(age))
+    storage::row(id, &partition_directory(&ctx.root, row.g("directory").s()), std::time::SystemTime::now())
+}
+
+/// ⛔️ Whether the declared partition holds a published store whose backing is missing, so opening it must be refused.
+pub fn partition_blocks_opening(root: &Path, id: &str) -> bool {
+    storage::blocks_opening(&partition_directory(root, BUDGET.g("partitions").g(id).g("directory").s()))
 }
 
 fn read_storage(ctx: &Ctx) -> Json {
@@ -642,6 +643,8 @@ fn replica_probe(ctx: &Ctx, input: &Input) -> Read {
 
 #[path = "🌊️replica/🦀️.rs"]
 mod replica;
+#[path = "💾️storage/🦀️.rs"]
+mod storage;
 
 #[path = "🔔️event-daemons/🦀️.rs"]
 pub mod event_daemons;

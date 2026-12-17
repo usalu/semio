@@ -50,6 +50,8 @@ struct LiveState<D, C, Q: LocalInteractionQueryCapture> {
 pub struct LocalInteractionLiveQuery<D, C, Q: LocalInteractionQueryCapture = LocalInteractionCaptureCursor> {
     owned: ManuallyDrop<LiveState<D, C, Q>>,
     request_id: u64,
+    document_incarnation: u64,
+    document_generation: u64,
     started: bool,
     page_sent: bool,
     pub(crate) closing: bool,
@@ -60,11 +62,11 @@ pub struct LocalInteractionLiveQuery<D, C, Q: LocalInteractionQueryCapture = Loc
 
 impl<D, C> LocalInteractionLiveQuery<D, C> {
     #[doc(hidden)]
-    pub fn new(request_id: u64, query_generation: u64, identity: LocalInteractionIdentity, document: Option<SnapshotRead<D>>, config: Option<SnapshotRead<C>>, interaction: Option<SnapshotRead<protocol::InteractionState>>) -> Self {
+    pub fn new(request_id: u64, query_generation: u64, document_incarnation: u64, document_generation: u64, identity: LocalInteractionIdentity, document: Option<SnapshotRead<D>>, config: Option<SnapshotRead<C>>, interaction: Option<SnapshotRead<protocol::InteractionState>>) -> Self {
         let failed = document.is_none() || config.is_none() || interaction.is_none();
         let inputs = LocalInteractionInputReads::from_optional(document, config);
         let query = interaction.map(|read| LocalInteractionQuery::new(LocalInteractionCaptureCursor::new(read, identity), request_id, query_generation));
-        let mut owner = Self { owned: ManuallyDrop::new(LiveState { query, inputs, error: None, error_close:None }), request_id, started: false, page_sent: false, closing: false, cancelled: false, failed, terminal_sent: false };
+        let mut owner = Self { owned: ManuallyDrop::new(LiveState { query, inputs, error: None, error_close:None }), request_id, document_incarnation, document_generation, started: false, page_sent: false, closing: false, cancelled: false, failed, terminal_sent: false };
         if failed {
             owner.begin_close();
         }
@@ -73,6 +75,14 @@ impl<D, C> LocalInteractionLiveQuery<D, C> {
 }
 
 impl<D, C, Q: LocalInteractionQueryCapture> LocalInteractionLiveQuery<D, C, Q> {
+    /// 🛑️ A changed generation or replacement invalidates the captured roots, including identical bytes.
+    #[doc(hidden)]
+    pub fn cancel_if_document_changed(&mut self, incarnation: u64, generation: u64) -> bool {
+        if self.terminal_sent || (self.document_incarnation == incarnation && self.document_generation == generation) { return false; }
+        if !self.started { self.failed = true; }
+        self.begin_close();
+        true
+    }
     #[doc(hidden)]
     pub fn acknowledge(&mut self, token: &LocalInteractionQueryToken) -> bool {
         if !self.started || !self.page_sent || self.closing {

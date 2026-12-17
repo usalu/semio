@@ -1,0 +1,132 @@
+[
+  {
+    "id": "outline",
+    "operation": {
+      "mutation": "changeSolid",
+      "id": "sol1",
+      "patch": {},
+      "footprintPoint": {
+        "ring": 0,
+        "vertex": 0,
+        "ringCount": 2,
+        "vertexCount": 4,
+        "previous": [
+          0,
+          10
+        ],
+        "from": [
+          0,
+          0
+        ],
+        "next": [
+          10,
+          0
+        ],
+        "to": [
+          1,
+          0
+        ]
+      }
+    },
+    "expected": [
+      1,
+      0
+    ]
+  },
+  {
+    "id": "opening",
+    "operation": {
+      "mutation": "changeSolid",
+      "id": "sol1",
+      "patch": {},
+      "footprintPoint": {
+        "ring": 1,
+        "vertex": 1,
+        "ringCount": 2,
+        "vertexCount": 4,
+        "previous": [
+          2,
+          2
+        ],
+        "from": [
+          3,
+          2
+        ],
+        "next": [
+          3,
+          3
+        ],
+        "to": [
+          3.5,
+          2
+        ]
+      }
+    },
+    "expected": [
+      3.5,
+      2
+    ]
+  },
+  {
+    "id": "stale-neighbor",
+    "operation": {
+      "mutation": "changeSolid",
+      "id": "sol1",
+      "patch": {},
+      "footprintPoint": {
+        "ring": 0,
+        "vertex": 0,
+        "ringCount": 2,
+        "vertexCount": 4,
+        "previous": [
+          0,
+          9
+        ],
+        "from": [
+          0,
+          0
+        ],
+        "next": [
+          10,
+          0
+        ],
+        "to": [
+          1,
+          0
+        ]
+      }
+    },
+    "expected": null
+  },
+  {
+    "id": "stale-topology",
+    "operation": {
+      "mutation": "changeSolid",
+      "id": "sol1",
+      "patch": {},
+      "footprintPoint": {
+        "ring": 0,
+        "vertex": 0,
+        "ringCount": 3,
+        "vertexCount": 4,
+        "previous": [
+          0,
+          10
+        ],
+        "from": [
+          0,
+          0
+        ],
+        "next": [
+          10,
+          0
+        ],
+        "to": [
+          1,
+          0
+        ]
+      }
+    },
+    "expected": null
+  }
+]

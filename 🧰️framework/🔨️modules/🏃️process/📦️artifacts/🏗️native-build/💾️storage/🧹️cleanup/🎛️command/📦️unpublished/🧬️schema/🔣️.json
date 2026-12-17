@@ -1,0 +1,124 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/native-asif-unpublished/v1",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "retainedPrefix": "birth-",
+        "identityDigestCharacters": 24,
+        "maximumImages": 4096,
+        "maximumEntities": 64
+      }
+    },
+    "Observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "image",
+        "root",
+        "names",
+        "rootEmpty",
+        "sameDevice",
+        "nlink",
+        "format",
+        "receiptAbsent",
+        "publicationSettled",
+        "destinationAbsent",
+        "physicalBytes",
+        "maximumPhysicalBytes",
+        "rows",
+        "authoredRust",
+        "calibrated"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "names": {
+          "type": "array",
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "rootEmpty": {
+          "type": "boolean"
+        },
+        "sameDevice": {
+          "type": "boolean"
+        },
+        "nlink": {
+          "type": "integer"
+        },
+        "format": {
+          "const": "asif"
+        },
+        "receiptAbsent": {
+          "type": "boolean"
+        },
+        "publicationSettled": {
+          "type": "boolean"
+        },
+        "destinationAbsent": {
+          "type": "boolean"
+        },
+        "physicalBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "maximumPhysicalBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "image",
+              "mounts"
+            ],
+            "properties": {
+              "image": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "mounts": {
+                "type": "array",
+                "maxItems": 64,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                }
+              }
+            }
+          }
+        },
+        "authoredRust": {
+          "type": "boolean"
+        },
+        "calibrated": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

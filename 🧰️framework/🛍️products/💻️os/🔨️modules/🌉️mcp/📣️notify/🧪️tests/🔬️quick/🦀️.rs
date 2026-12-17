@@ -295,7 +295,7 @@ fn a_progress_scope_restores_the_one_it_replaced() {
 fn a_tools_call_progress_token_binds_the_jobs_that_call_mints() {
     let (mut server, sink) = server_with_sink();
     sink.taken();
-    let called = request(77, "tools/call", serde_json::json!({ "name": "job_get", "arguments": { "jobId": "job-does-not-exist" }, "_meta": { "progressToken": "tok-m5b-2" } }));
+    let called = request(77, "tools/call", serde_json::json!({ "name": "job_get", "arguments": { "jobHandle": "job-does-not-exist" }, "_meta": { "progressToken": "tok-m5b-2" } }));
     let _ = server.dispatch(&called);
     assert!(active_progress_binding().is_none(), "the progress scope outlived the call");
     assert!(sink.taken().iter().all(|notification| notification.method != NOTIFICATION_PROGRESS));
@@ -494,3 +494,4 @@ fn answering_waits_out_the_gap_since_the_last_row() {
     assert!(started.elapsed() >= std::time::Duration::from_millis(20), "answered {:?} after the last row", started.elapsed());
     assert!(!semio_os_mcp_wire::notify::publish_call_progress(0.5, "late"), "a row was pushed after the call was answered");
 }
+

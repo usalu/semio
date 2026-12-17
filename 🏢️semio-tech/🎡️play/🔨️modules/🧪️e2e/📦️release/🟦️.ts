@@ -8,14 +8,33 @@ export function releaseAssetPath(root: string, request: string): string | undefi
   const path = request.split(/[?#]/, 1)[0]!;
   let parts: string[];
   try { parts = path.split("/").slice(1).map(decodeURIComponent); } catch { return undefined; }
-  if (parts.some(part => part === "." || part === ".." || /[/\\\0]/.test(part))) return undefined;
+  if (parts.some(part => /[/\\:\0]|[. ]$/u.test(part))) return undefined;
   return resolve(root, ...(parts.every(part => part.length === 0) ? ["index.html"] : parts));
 }
 
 /** 🌐 Maps exact CDN origins onto independent static listeners for browser verification. */
 export function releaseRequestUrl(request: string, origins: Readonly<Record<string, string>>): string | undefined {
   const url = new URL(request), origin = origins[url.origin];
-  return origin === undefined ? undefined : new URL(url.pathname + url.search, origin).href;
+  if (origin === undefined) return undefined;
+  const listener = new URL(origin);
+  listener.pathname = url.pathname;
+  listener.search = url.search;
+  return listener.href;
+}
+
+/** 🛣️ Routes Play asset requests to the held publication listeners and returns their monitored origins. */
+export async function installPublishedPlayRoutes(context: import("playwright").BrowserContext, origins: Readonly<Record<string, string>>): Promise<readonly string[]> {
+  if (!Object.keys(origins).length) return [];
+  const assetHosts = ["map", "media", "modules"].map(name => playPageHost(name, PLAY_HOST));
+  const hosts = assetHosts.map(host => host.replaceAll(".", "\\."));
+  await context.route(new RegExp(`^https://(?:${hosts.join("|")})(?::443)?(?:/|\\?|#|$)`, "u"), async route => {
+    const target = releaseRequestUrl(route.request().url(), origins);
+    if (target === undefined) return route.abort("failed");
+    const response = await route.fetch({ url: target }).catch(() => undefined);
+    if (response === undefined) return route.abort("failed");
+    try { await route.fulfill({ response }); } finally { await response.dispose(); }
+  });
+  return assetHosts.map(host => `https://${host}`);
 }
 
 /** 📦 Serves the four emitted deployment pages, preserving file responses, cache and CORS metadata. */

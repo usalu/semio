@@ -10,3 +10,6 @@ export function encodedAdministrativeRootV1(name:string):boolean{
 export function playgroundSourceEntriesV1(names:readonly string[],excluded:ReadonlySet<string>,metadata:ReadonlySet<string>=new Set()):readonly string[]{
  return Object.freeze(names.filter(name=>!excluded.has(name)&&!metadata.has(name)&&!encodedAdministrativeRootV1(name)).sort());
 }
+
+/** 🧩️ Requires every declared source root in a verified retained checkout. */
+export function retainedPlaygroundClosureCoveredV1(names:readonly string[],required:readonly string[]):boolean{const present=new Set(names);return required.length>0&&required.every(name=>present.has(name));}

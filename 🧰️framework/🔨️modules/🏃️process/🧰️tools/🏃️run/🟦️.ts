@@ -11,6 +11,7 @@ import { testCheckoutRootV1 } from "../../🧪️testing/🏖️sandbox/🛡️g
 import { settleOwnedChildV1 } from "../../🎛️owned-execution/🏁️settlement/🟦️.ts";
 import { hostCapacityDirectoryV1, hostFloorMegabytesV1, hostLearnCeilingV1, measuredHostPeakV1, learnableHostRunV1, newHostCapacityIdV1, readHostEstimateStoreV1, recordHostOutcomeV1, sizeGateRequestV1, sizeHostRequestV1, updateHostEstimateStoreV1, withHostCapacityV1, type HostActionKindV1, type HostCapacityPolicyV1, type HostCapacityPortsV1, type HostRunV1 } from "../../🏗️build/🌡️host-capacity/🟦️.ts";
 import { hostProfileV1 } from "../../🏗️build/🌡️host-capacity/🪞️profile/🟦️.ts";
+import { lockedCargoArgumentsV1 } from "../../🦀️cargo-workspace/🔒️lock/🧷️locked-arguments/🟦️.ts";
 import { cargoSelectionPeakHintV1, cargoPeakHintOfLineageV1, CARGO_GRANT_POLICY_V1, boundCargoRequestV1, capCargoGrantJobsV1, cargoFrozenLockCommandV1, cargoGrantEnvironmentV1, cargoGrantJobsV1, cargoGrantLineageV1 } from "../../🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
 import { findToolV1, toolCommandNameV1, toolForCommandV1, toolCallerAllowedV1, toolLanguageV1, toolMessageV1, TOOL_REGISTRY_V1, type ToolEntryV1, type ToolRegistryV1 } from "../📖️registry/🟦️.ts";
 import { resolveToolV1, systemToolHostV1, toolRootV1, type ToolHostV1, type ToolResolutionV1 } from "../🔎️resolve/🟦️.ts";
@@ -201,16 +202,24 @@ function rustupCommandOffset(args: readonly string[]): number {
   return index < args.length ? index : -1;
 }
 
+/** 🧷️ The arguments of a registered tool run: a Cargo run reads every lockfile under `--locked`, so no build, check, test, doc, run or metadata rewrites a `Cargo.lock` in the shared worktree; every other tool and command keeps its arguments.
+ * @see ../../🦀️cargo-workspace/🔒️lock/🧷️locked-arguments/🧬️schema/🔣️.json */
+function sealedToolArgumentsV1(entry: ToolEntryV1, options: ToolRunOptionsV1, args: readonly string[]): readonly string[] {
+  return entry.id === "cargo" && toolCommandNameV1(options.command ?? entry.commands[0]!) === "cargo" ? lockedCargoArgumentsV1(args) : args;
+}
+
 /** 🏃️ Runs a registered tool: checks the declared caller (`caller: import.meta.url`; the static law reads the call sites, because a stack cannot attribute tail calls) against the registry, finds the executable, builds the sanitized environment, waits for machine capacity when the tool is heavy, and runs it with progress and process-tree cancellation. A failed run throws unless `check: false`; `capture: true` returns the output instead of forwarding it. */
 export async function runToolV1(toolId: string, args: readonly string[], options: ToolRunOptionsV1 = {}): Promise<ToolRunResultV1> {
   const { entry, registry, language, resolution, environment, cwd } = prepare(toolId, options);
-  const started = performance.now(), label = options.label ?? entry.id, command = resolution.command!, fullArguments = [...resolution.prefix, ...args, ...resolution.suffix ?? []];
+  const started = performance.now(), label = options.label ?? entry.id, command = resolution.command!;
   const requested = toolCommandNameV1(options.command ?? entry.commands[0]!);
   const offset = requested === "rustup" ? rustupCommandOffset(args) : -1;
   const delegated = offset >= 0 && args[offset] ? toolForCommandV1(args[offset]!, registry) : undefined;
   const owner = delegated ?? entry;
   const commandName = delegated ? toolCommandNameV1(args[offset]!) : requested;
-  const commandArgs = delegated ? args.slice(offset + 1) : args;
+  const sealed = owner.id === "cargo" && commandName === "cargo" ? [...args.slice(0, delegated ? offset + 1 : 0), ...lockedCargoArgumentsV1(delegated ? args.slice(offset + 1) : args)] : args;
+  const commandArgs = delegated ? sealed.slice(offset + 1) : sealed;
+  const fullArguments = [...resolution.prefix, ...sealed, ...resolution.suffix ?? []];
   const declaredCapacity = owner.capacity.rules?.find(rule => rule.command === commandName
     && (!rule.exactArguments || rule.argumentsPrefix.length === commandArgs.length)
     && rule.argumentsPrefix.every((value, index) => commandArgs[index] === value)) ?? owner.capacity;
@@ -280,8 +289,9 @@ export function runToolSyncV1(toolId: string, args: readonly string[], options?:
 export function runToolSyncV1(toolId: string, args: readonly string[], options?: ToolRunOptionsV1): ToolSyncResultV1<string | Buffer>;
 export function runToolSyncV1(toolId: string, args: readonly string[], options: ToolRunOptionsV1 = {}): ToolSyncResultV1<string | Buffer> {
   const { entry, registry, language, resolution, environment, cwd } = prepare(toolId, options);
-  requireExplicitBunTestOperandsV1(resolution.command!, [...resolution.prefix, ...args, ...resolution.suffix ?? []], cwd, environment, testCheckoutRootV1(cwd, environment as NodeJS.ProcessEnv) ?? cwd);
-  const result = spawnSync(resolution.command!, [...resolution.prefix, ...args, ...resolution.suffix ?? []], {
+  const sealed = sealedToolArgumentsV1(entry, options, args);
+  requireExplicitBunTestOperandsV1(resolution.command!, [...resolution.prefix, ...sealed, ...resolution.suffix ?? []], cwd, environment, testCheckoutRootV1(cwd, environment as NodeJS.ProcessEnv) ?? cwd);
+  const result = spawnSync(resolution.command!, [...resolution.prefix, ...sealed, ...resolution.suffix ?? []], {
     cwd, env: environment, encoding: options.encoding ?? "buffer", maxBuffer: options.maxBuffer ?? 64 * 1024 * 1024, windowsHide: true,
     ...options.stdio === undefined ? {} : { stdio: options.stdio }, ...options.timeout ? { timeout: options.timeout } : {}, ...options.killSignal === undefined ? {} : { killSignal: options.killSignal }, ...options.input === undefined ? {} : { input: options.input },
   });
@@ -292,9 +302,10 @@ export function runToolSyncV1(toolId: string, args: readonly string[], options: 
 
 /** 🌊️ Starts a registered tool and answers its process at once, for streams, long runs and children the caller cancels itself (a stream exists only for a stdio entry set to `pipe`); the registry resolves the executable and sanitizes the environment, every other option is Node's. */
 export function startToolV1(toolId: string, args: readonly string[], options: ToolRunOptionsV1 = {}): ChildProcessByStdio<Writable, Readable, Readable> {
-  const { resolution, environment, cwd } = prepare(toolId, options);
-  requireExplicitBunTestOperandsV1(resolution.command!, [...resolution.prefix, ...args, ...resolution.suffix ?? []], cwd, environment, testCheckoutRootV1(cwd, environment as NodeJS.ProcessEnv) ?? cwd);
-  return spawn(resolution.command!, [...resolution.prefix, ...args, ...resolution.suffix ?? []], {
+  const { entry, resolution, environment, cwd } = prepare(toolId, options);
+  const sealed = sealedToolArgumentsV1(entry, options, args);
+  requireExplicitBunTestOperandsV1(resolution.command!, [...resolution.prefix, ...sealed, ...resolution.suffix ?? []], cwd, environment, testCheckoutRootV1(cwd, environment as NodeJS.ProcessEnv) ?? cwd);
+  return spawn(resolution.command!, [...resolution.prefix, ...sealed, ...resolution.suffix ?? []], {
     cwd, env: environment, windowsHide: true, ...options.stdio === undefined ? {} : { stdio: options.stdio }, ...options.detached === undefined ? {} : { detached: options.detached }, ...options.signal === undefined ? {} : { signal: options.signal },
     ...options.timeout ? { timeout: options.timeout } : {}, ...options.killSignal === undefined ? {} : { killSignal: options.killSignal },
   }) as ChildProcessByStdio<Writable, Readable, Readable>;

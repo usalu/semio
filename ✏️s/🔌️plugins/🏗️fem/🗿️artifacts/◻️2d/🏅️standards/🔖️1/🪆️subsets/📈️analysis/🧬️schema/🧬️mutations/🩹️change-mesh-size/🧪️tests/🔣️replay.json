@@ -1,0 +1,145 @@
+{
+  "baseMesh": {
+    "growthRate": 1.75,
+    "sizes": [
+      {
+        "id": "local",
+        "target": {
+          "kind": "point",
+          "at": [
+            1.25,
+            2.5
+          ]
+        },
+        "size": 0.2,
+        "radius": 0.8
+      },
+      {
+        "id": "other",
+        "target": {
+          "kind": "point",
+          "at": [
+            7,
+            8
+          ]
+        },
+        "size": 0.4
+      }
+    ]
+  },
+  "modalCount": 3,
+  "operations": [
+    {
+      "mutation": "changeMeshSize",
+      "id": "local",
+      "patch": {
+        "pointX": 4.25,
+        "clearRadius": true
+      }
+    },
+    {
+      "mutation": "changeMeshSize",
+      "id": "other",
+      "patch": {
+        "size": 0.6
+      }
+    },
+    {
+      "mutation": "changeMeshSize",
+      "id": "local",
+      "patch": {
+        "pointY": 5.5
+      }
+    }
+  ],
+  "projectedSizes": [
+    {
+      "id": "local",
+      "target": {
+        "kind": "point",
+        "at": [
+          4.25,
+          5.5
+        ]
+      },
+      "size": 0.2
+    },
+    {
+      "id": "other",
+      "target": {
+        "kind": "point",
+        "at": [
+          7,
+          8
+        ]
+      },
+      "size": 0.6
+    }
+  ],
+  "expectedAfterUndo": [
+    {
+      "id": "local",
+      "target": {
+        "kind": "point",
+        "at": [
+          1.25,
+          5.5
+        ]
+      },
+      "size": 0.2,
+      "radius": 0.8
+    },
+    {
+      "id": "other",
+      "target": {
+        "kind": "point",
+        "at": [
+          7,
+          8
+        ]
+      },
+      "size": 0.6
+    }
+  ],
+  "refused": [
+    {
+      "mutation": "changeMeshSize",
+      "id": "not-present",
+      "patch": {
+        "size": 0.2
+      }
+    },
+    {
+      "mutation": "changeMeshSize",
+      "id": "local",
+      "patch": {
+        "radius": 0.5,
+        "clearRadius": true
+      }
+    },
+    {
+      "mutation": "changeMeshSize",
+      "id": "local",
+      "patch": {
+        "target": {
+          "kind": "point",
+          "at": [
+            2,
+            3
+          ]
+        },
+        "pointX": 7
+      }
+    },
+    {
+      "mutation": "changeMeshSize",
+      "id": "local",
+      "patch": {
+        "target": {
+          "kind": "node",
+          "id": "not-present"
+        }
+      }
+    }
+  ]
+}

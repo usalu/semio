@@ -1,0 +1,52 @@
+[
+  {
+    "id": "full-stage-crosses-guard",
+    "level": "guard",
+    "available": 7000,
+    "guard": 3000,
+    "floor": 1000,
+    "need": 4000,
+    "hold": true,
+    "expected": true
+  },
+  {
+    "id": "full-stage-fits-guard",
+    "level": "guard",
+    "available": 8000,
+    "guard": 3000,
+    "floor": 1000,
+    "need": 4000,
+    "hold": true,
+    "expected": false
+  },
+  {
+    "id": "zero-learned-need",
+    "level": "guard",
+    "available": 7000,
+    "guard": 3000,
+    "floor": 1000,
+    "need": 0,
+    "hold": true,
+    "expected": false
+  },
+  {
+    "id": "danger-holds-even-if-room",
+    "level": "danger",
+    "available": 12000,
+    "guard": 3000,
+    "floor": 1000,
+    "need": 4000,
+    "hold": true,
+    "expected": true
+  },
+  {
+    "id": "calm-never-holds",
+    "level": "calm",
+    "available": 2000,
+    "guard": 3000,
+    "floor": 1000,
+    "need": 4000,
+    "hold": false,
+    "expected": false
+  }
+]

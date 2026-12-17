@@ -362,10 +362,31 @@ pub fn rank_fuzzy_items<Item>(items: Vec<Item>, query: &str, fields: &[(fn(&Item
 //#endregion 🔎️FuzzyRankingParity
 //#endregion ActionPanelAndUtilities
 
+/// 🧺️ Resolves collection text using the owned JSON parser while keeping malformed drafts visible.
+pub fn native_staged_effective_args(defs: &[semio_framework::ActionArgDef], staged: &DslValue, seed: Option<&DslValue>) -> DslValue {
+    let mut typed = staged.clone();
+    let mut omitted = Vec::new();
+    if let DslValue::Object(entries) = &mut typed {
+        for def in defs {
+            if !matches!(def.schema, semio_framework::ArgSchema::Array { .. } | semio_framework::ArgSchema::Object { .. }) { continue; }
+            let Some((_, slot)) = entries.iter_mut().find(|(id, _)| id == &def.id) else { continue; };
+            let DslValue::String(text) = slot else { continue; };
+            if text.trim().is_empty() { omitted.push(def.id.clone()); continue; }
+            if let Ok(value) = semio_framework_pack_json::parse(text, semio_framework_pack_json::JsonMemberPolicy::Replace) {
+                let parsed = semio_framework_pack_json::to_dsl_value(&value);
+                if matches!(parsed, DslValue::Array(_) | DslValue::Object(_)) { *slot = parsed; }
+            }
+        }
+    }
+    let mut effective = semio_framework::effective_action_args(defs, &typed, seed);
+    if let DslValue::Object(entries) = &mut effective { entries.retain(|(id, _)| !omitted.contains(id)); }
+    effective
+}
+
 /// 🧮️ Resolves required presence and current catalog membership before native staged execution.
 pub fn resolved_execute_args(defs: &[semio_framework::ActionArgDef], staged: &serde_json::Map<String, Value>) -> Option<serde_json::Map<String, Value>> {
     let staged_dsl = semio_framework_value::DslValue::from(Value::Object(staged.clone()));
-    let effective = semio_framework::effective_action_args(defs, &staged_dsl, None);
+    let effective = native_staged_effective_args(defs, &staged_dsl, None);
     if semio_framework::unresolved_action_args(defs, &effective).is_empty() {
         Value::from(&effective).as_object().cloned()
     } else {

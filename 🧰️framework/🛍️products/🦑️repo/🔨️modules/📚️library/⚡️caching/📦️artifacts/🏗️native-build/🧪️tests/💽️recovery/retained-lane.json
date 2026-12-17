@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "retry",
+    "attempts": 2
+  },
+  {
+    "kind": "terminal",
+    "attempts": 1
+  },
+  {
+    "kind": "cancel",
+    "attempts": 1
+  }
+]

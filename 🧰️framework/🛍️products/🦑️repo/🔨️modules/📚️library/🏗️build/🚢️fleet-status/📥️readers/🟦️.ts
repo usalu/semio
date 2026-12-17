@@ -1,6 +1,6 @@
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {existsSync,readFileSync,readdirSync,statSync} from "node:fs";
-import {readdir} from "node:fs/promises";
+import {open,readdir} from "node:fs/promises";
 import {readBoundedRecordV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
 import {CURRENT_PHYSICAL_CONCURRENCY_V1,mapBoundedV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts";
 import {execFile} from "node:child_process";
@@ -25,7 +25,7 @@ import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem
 import {fleetWorkerDiskV1,type FleetWorkerDiskV1} from "../💽️worker-disk/🟦️.ts";
 import {FLEET_COLLECT_POLICY_V1,fleetCollectLastV1,type FleetCollectLastV1} from "../../🧺️fleet-collect/🟦️.ts";
 import type {HostWardenMirrorV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
-import type {FleetBazelSlotFactV1,FleetCapacityWaiterFactV1,FleetCasFactV1,FleetOffloadFactV1,FleetFactsV1,FleetGrantFactV1,FleetHolderFactV1,FleetLanguageV1,FleetSealedEntryFactV1,FleetWorkerCrashLoopV1,FleetWorkerHostNameV1,FleetWorkerMappingV1,FleetWorkerMemoryV1,FleetWorkerTreeV1,FleetSourceV1,FleetStandingFactV1,FleetWaiterFactV1} from "../🟦️.ts";
+import type {FleetBazelSlotFactV1,FleetCapacityWaiterFactV1,FleetCasFactV1,FleetOffloadFactV1,FleetFactsV1,FleetGrantFactV1,FleetHolderFactV1,FleetLanguageV1,FleetSealedEntryFactV1,FleetWorkerCrashLoopV1,FleetWorkerHealV1,FleetWorkerHostNameV1,FleetWorkerMappingV1,FleetWorkerMemoryV1,FleetWorkerTreeV1,FleetSourceV1,FleetStandingFactV1,FleetWaiterFactV1} from "../🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 /** 📥️ The readers of the fleet status: each one asks an existing status reader of the build (leases, capacity, Bazel slots, cache ledger, sealed store, graph generation pointer) and turns the answer into the facts the aggregation reads. A reader never takes a lease, never loads the graph and never writes; a reader that fails is reported in `sources` and leaves its section out.
@@ -227,6 +227,29 @@ export async function readFleetSidecarCrashesV1(store:string,origins:readonly st
  return new Map(rows.filter(([,loops])=>loops.length>0));
 }
 
+/** 🩹️ What the fleet healers did to every given origin inside `readers.healWindowSeconds`, from the audit files `<store>/v1/fleet/heal/audit/*.jsonl` (one per healer): only the last `readers.healAuditTailBytes` of at most `readers.maximumHealAuditFiles` files are read, only well formed `done` and `failed` rows of the given origins inside the window count, grouped per origin, action and outcome with the count, the time of the last row and the reason of the last failure (`notice.params.error`, at most 200 characters), at most 16 groups per origin. */
+export async function readFleetHealsV1(store:string,origins:readonly string[],nowMs:number,signal?:AbortSignal):Promise<ReadonlyMap<string,readonly FleetWorkerHealV1[]>>{
+ const directory=join(store,"v1","fleet","heal","audit"),wanted=new Set(origins),groups=new Map<string,Map<string,{action:string;outcome:"done"|"failed";count:number;atMs:number;reason:string}>>();
+ const files=(await readdir(directory).catch(()=>[] as string[])).filter(name=>name.endsWith(".jsonl")).sort().slice(0,policy.readers.maximumHealAuditFiles),since=nowMs-policy.readers.healWindowSeconds*1000;
+ await mapBoundedV1(files,CURRENT_PHYSICAL_CONCURRENCY_V1,async name=>{
+  if(signal?.aborted)return;
+  const handle=await open(join(directory,name),"r").catch(()=>undefined);
+  if(handle===undefined)return;
+  try{
+   const size=(await handle.stat()).size,start=Math.max(0,size-policy.readers.healAuditTailBytes),buffer=Buffer.alloc(size-start),{bytesRead}=await handle.read(buffer,0,buffer.length,start);
+   const lines=buffer.subarray(0,bytesRead).toString("utf8").split("\n").slice(start>0?1:0);
+   for(const line of lines){
+    let row:any;try{row=JSON.parse(line);}catch{continue;}
+    if(row?.version!==1||!wanted.has(row.peer)||!/^[a-z][a-z-]{0,31}$/u.test(String(row.action))||(row.outcome!=="done"&&row.outcome!=="failed")||!Number.isSafeInteger(row.atMs)||row.atMs<since||row.atMs>nowMs+60000)continue;
+    const byKey=groups.get(row.peer)??new Map(),key=`${row.action}\0${row.outcome}`,found=byKey.get(key),reason=row.outcome==="failed"?String(row.notice?.params?.error??row.notice?.en??"").slice(0,200):"";
+    byKey.set(key,{action:row.action,outcome:row.outcome,count:(found?.count??0)+1,atMs:Math.max(found?.atMs??0,row.atMs),reason:found!==undefined&&found.atMs>row.atMs?found.reason:reason});
+    groups.set(row.peer,byKey);
+   }
+  }catch{}finally{await handle.close().catch(()=>{});}
+ });
+ return new Map([...groups].map(([origin,byKey])=>[origin,[...byKey.values()].sort((left,right)=>left.action<right.action?-1:left.action>right.action?1:left.outcome<right.outcome?-1:1).slice(0,16)] as const));
+}
+
 async function readRecordJsonV1(file:string,maximum:number,signal?:AbortSignal):Promise<unknown>{
  const record=await readBoundedRecordV1(file,maximum,{signal});
  try{return record===undefined?undefined:JSON.parse(record.text);}catch{return undefined;}
@@ -309,6 +332,7 @@ export async function readFleetWorkersV1(context:FleetReaderContextV1):Promise<P
     readFleetWorkerCollectsV1(store,origins,at,signal).then(rows=>merge("collect",rows)),
      readFleetHostNamesV1(store,origins,signal).then(rows=>merge("hostName",rows)),
      readFleetSidecarCrashesV1(store,origins,at,signal).then(rows=>merge("crashLoops",rows)),
+     readFleetHealsV1(store,origins,at,signal).then(rows=>merge("heals",rows)),
      readFleetWorkerDisksV1(store,origins,at,signal).then(rows=>merge("disk",rows)),
      readWorkerAccessV1(store,origins,signal).then(rows=>merge("access",rows)),
      mapBoundedV1(origins,CURRENT_PHYSICAL_CONCURRENCY_V1,async id=>[id,await readWorkerMappingV1(join(store,"v1","origins",id,"slice-memory.json"),at,policy.readers.maximumMemoryRecordBytes,policy.readers.mappingFreshSeconds,signal)] as const).then(rows=>merge("mapping",rows.filter(([,value])=>value!==undefined))),

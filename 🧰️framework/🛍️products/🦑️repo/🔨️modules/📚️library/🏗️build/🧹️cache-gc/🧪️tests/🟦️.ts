@@ -6,11 +6,11 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {CACHE_SIZE_FILE_V1,cacheTextV1,classifyCachePathV1,formatCacheBytesV1,readCacheLedgerV1,type CacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {cacheRunnerPortsV1,cacheSqliteFreeV1,collectCacheV1,createCacheImagesV1,type CacheImagesV1,measureCacheTreeV1,probeCacheHeldV1,removeCacheTreeV1,loadCacheSizesV1,recordCacheSizesV1,reportCacheLedgerV1,undeclaredEntriesV1,type CacheRunnerPortsV1} from "../🏃️runner/🟦️.ts";
-import {cacheArgumentsV1,cacheCargoRouteV1,cacheDedupePressedV1,cacheSelectedImagesV1,runCacheLedgerCommandV1} from "../⌨️command/🟦️.ts";
+import {cacheArgumentsV1,cacheCargoRouteV1,cacheDedupePressedV1,runCacheLedgerCommandV1} from "../⌨️command/🟦️.ts";
 import {cacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {testScratchRootV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
 import {acquireResourceLease} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {nativeImageSharedReadResourceV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
+import {nativeDirectorySharedReadResourceV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
 import {machinePolicyV1,planMachineBudgetV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import {CACHE_RUNTIME_V1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 
@@ -345,6 +345,7 @@ test("the command refuses unknown, repeated and misplaced options in both langua
  for(const[args,english]of[
   [["clear"],"Expected repo cache status [--deep] [--budget=<size>]|gc"],
   [["gc","--deep"],"Unknown cache option: --deep"],
+  [["gc","--image-refresh"],"Unknown cache option: --image-refresh"],
   [["status","--bogus"],"Unknown cache option: --bogus"],
   [["status","--json","--json"],"Repeated cache option: --json"],
   [["status","--dry-run"],"Unknown cache option: --dry-run"],
@@ -369,13 +370,6 @@ test("the command refuses unknown, repeated and misplaced options in both langua
  expect(document.dryRun).toBe(true);
  expect(document.removed.length).toBeGreaterThan(0);
  expect(existsSync(join(workspace,"r/cache/old/a.bin"))).toBe(true);
-});
-
-test("scoped idle gc accepts its option through the complete ledger command",async()=>{
- reset();const path=file("r/cache/t1/old/a",100,30*DAY),output:string[]=[],context={workspace,environment:{SEMIO_LANGUAGE:"en"},write:(line:string)=>output.push(line),ledger,partitions};
- expect(cacheArgumentsV1(["gc","--idle","--dry-run","--area=t1"],ledger)).toMatchObject({operation:"gc",dryRun:true,only:new Set(["t1"])});
- expect(await runCacheLedgerCommandV1(["gc","--idle","--dry-run","--area=t1"],context,ports())).toBe(0);expect(existsSync(path)).toBe(true);
- for(const args of [["status","--idle"],["verify","--idle"],["dedupe","--idle"],["gc","--idle=1"],["gc","--idle","--idle"]])expect(()=>cacheArgumentsV1(args,ledger),args.join(" ")).toThrow();
 });
 
 test("the default status walks nothing: unmeasured sizes are unknown, recorded ones carry their age, and only deep walks and records",async()=>{
@@ -474,7 +468,7 @@ const imageLedger:CacheLedgerV1=readCacheLedgerV1({
 const none=new AbortController().signal;
 async function withLeases<T>(body:(leaseDirectory:string,image:string,busy:()=>ReturnType<typeof acquireResourceLease>)=>Promise<T>):Promise<T>{
  const leaseDirectory=mkdtempSync(join(testScratchRootV1("cgc-lease"),"l-")),image=join(workspace,".cache/b/a");
- try{return await body(leaseDirectory,image,()=>acquireResourceLease({directory:leaseDirectory,resource:nativeImageSharedReadResourceV1(image),mode:"exclusive",signal:none,timeoutMs:0}));}
+ try{return await body(leaseDirectory,image,()=>acquireResourceLease({directory:leaseDirectory,resource:nativeDirectorySharedReadResourceV1(image),mode:"exclusive",signal:none,timeoutMs:0}));}
  finally{rmSync(leaseDirectory,{recursive:true,force:true});}
 }
 
@@ -562,15 +556,6 @@ test("a delegated reclaim refusal is structured, preserves completed owners and 
  }finally{sqlite.close();}
 });
 
-test("a collection that touched an image returns its blocks to the host: the images of the selected areas are compacted in the fixed order, none selected means every image",()=>{
- const real=cacheLedgerV1();
- expect(cacheSelectedImagesV1(real,new Set(["unit-cache","rust-tmp"]))).toEqual(["rust"]);
- expect(cacheSelectedImagesV1(real,new Set(["graph-inference","unit-cache","nx-tmp"]))).toEqual(["rust","graph"]);
- expect(cacheSelectedImagesV1(real,new Set(["retired","undeclared"]))).toEqual([]);
- expect(cacheSelectedImagesV1(real,new Set(["dependencies"]))).toEqual(["dependencies"]);
- expect(cacheSelectedImagesV1(real,undefined)).toEqual(["rust","dependencies","graph","products","tools","diagnostics","nx"]);
-});
-
 test("a store over its quota with a declared dedupe place makes the collection deduplicate, the dependency generations being one",()=>{
  const declared=machinePolicyV1(),GIB=1024**3,totalBytes=20*GIB;
  const uses=(dependencies:number,rust:number)=>declared.stores.map(store=>({id:store.id,usedBytes:store.id==="dependencies"?dependencies:store.id==="rust"?rust:0,envelopeBytes:store.loose?null:64*GIB,evictableBytes:null}));
@@ -598,13 +583,6 @@ test("collection rechecks snapshot custody before removal",async()=>{
  expect(result.removed).toEqual([]);
  expect(out.out.some(line=>line.includes("pid:"+process.pid))).toBe(true);
  expect(existsSync(join(workspace,"r/cache/snap/abcd/sp/p/source"))).toBe(true);
-});
-
-test("an elastic image inside its rule is no recreate pending while one outside it is",async()=>{
- const{elasticImageSizeAdmittedV1}=await import("../🏃️runner/🟦️.ts"),GIB=1024**3,elastic={graph:{minimumBytes:6*GIB,maximumBytes:32*GIB}};
- for(const[partition,bytes,expected]of[["graph",8*GIB,true],["graph",6*GIB,true],["graph",32*GIB,true],["graph",4*GIB,false],["graph",33*GIB,false],["graph",null,false],["tools",8*GIB,false]] as const)
-  expect(elasticImageSizeAdmittedV1(partition,bytes,elastic)).toBe(expected);
- expect(elasticImageSizeAdmittedV1("graph",8*GIB)).toBe(true);
 });
 
 test("a bounded run takes its seconds, only for gc and never with a chosen area",()=>{

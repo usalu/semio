@@ -4,6 +4,163 @@ use super::*;
 
 //#region ShellActions
 impl<'ctx> FramePumpsCtx<'ctx> {
+    /// ↩️ Advances at most one disconnected transaction cleanup without blocking the frame.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn pump_gateway_transaction_cleanup(&mut self) -> bool {
+        if let Some((key, cell)) = self.plugins.gateway_cleanup.as_ref() {
+            let completed = match cell.try_lock() {
+                Ok(mut slot) => slot.take(),
+                Err(std::sync::TryLockError::Poisoned(error)) => error.into_inner().take(),
+                Err(std::sync::TryLockError::WouldBlock) => None,
+            };
+            let Some((owner, error)) = completed else { return false };
+            if let Err(owner) = self.plugins.gateway_transactions.restore_closing(key, owner, error) {
+                *cell.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((owner, Some("transaction cleanup owner lost its slot".into())));
+                return false;
+            }
+            self.plugins.gateway_cleanup = None;
+            return true;
+        }
+        for key in self.plugins.gateway_transactions.closing_keys() {
+            if self.plugins.gateway_transactions.take_terminal(&key).is_some() { return true; }
+            let Some(owner) = self.plugins.gateway_transactions.closing_mut(&key) else { continue };
+            if owner.close_unadmitted() {
+                let _ = self.plugins.gateway_transactions.take_terminal(&key);
+                return true;
+            }
+            if !owner.can_rollback() { continue; }
+            let Some(owner) = self.plugins.gateway_transactions.checkout_closing(&key) else { continue };
+            let cell = std::sync::Arc::new(std::sync::Mutex::new(None));
+            let completion = cell.clone();
+            self.plugins.gateway_cleanup = Some((key, cell));
+            let guard = owner.begin_cleanup(completion);
+            semio_renderer_wgpu_host_base::spawn_app_task(guard.run());
+            return true;
+        }
+        false
+    }
+
+    /// 🧭️ Identifies selection owners from live document sessions and their committed dock windows.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn selection_routes(&mut self) -> std::collections::BTreeMap<String, (u32, String)> {
+        let mut routes = std::collections::BTreeMap::new();
+        let windows = self.dock.dock.window_instances();
+        for (window_id, _) in &windows {
+            if windows.iter().filter(|(candidate, _)| candidate == window_id).count() != 1 { continue; }
+            let Some(session) = self.docs.agent_window_document_session(window_id, self.plugins, self.dock.agent_window_owners.get(window_id)).cloned() else { continue };
+            if !self.plugins.plugins.iter().any(|program| program.plugin_id == session.plugin_id) { continue; }
+            let view = self.as_session().live_view_state(&session);
+            if view.window_instances.iter().any(|window| window.id.as_str() == window_id.as_str()) {
+                routes.insert(window_id.clone(), (session.instance_id, session.plugin_id));
+            }
+        }
+        routes
+    }
+
+    /// 📥️ Starts native captures off the frame pump and settles only their current window owner.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn pump_agent_selection_reads(&mut self, routes: &std::collections::BTreeMap<String, (u32, String)>) -> bool {
+        use semio_renderer_wgpu_agent_elements::agent_bridge::AgentSelectionRead;
+        let owns_window = |read: &AgentSelectionRead| routes.get(&read.window_id).is_some_and(|(instance, plugin)| *instance == read.instance_id && plugin == &read.plugin_id);
+        let agent = &mut self.chrome.chrome_build.agent;
+        for read in agent.take_selection_reads() {
+            if !owns_window(&read) {
+                read.complete(Err("selection window no longer belongs to the requested app".into()));
+                continue;
+            }
+            let Some(program) = self.plugins.plugins.iter().find(|program| program.plugin_id == read.plugin_id).cloned() else {
+                read.complete(Err("selection app closed".into()));
+                continue;
+            };
+            semio_renderer_wgpu_host_base::spawn_app_task(async move {
+                let capture = program.read_local_interaction(read.instance_id, || read.is_cancelled()).await;
+                read.complete(capture.map(|capture| semio_framework_value::ToValue::to_value(&capture)).map_err(|error| error.to_string()));
+            });
+        }
+        agent.settle_selection_reads(owns_window)
+    }
+
+    /// 🔍️ Dispatches pure previews only to the current exact native window owner.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn pump_agent_preview_reads(&mut self, routes: &std::collections::BTreeMap<String, (u32, String)>) -> bool {
+        use semio_renderer_wgpu_agent_elements::agent_bridge::AgentPreviewRead;
+        use semio_framework::manifest::{ActionAddress, ActionInvocation, CommandAddress, CommandInvocation, CommandOwnerAddress};
+        use semio_framework::kernel::{PureCommandRequest, PureInvocation};
+        let owns = |read: &AgentPreviewRead| routes.get(&read.window_id).is_some_and(|(instance, plugin)| *instance == read.instance_id && plugin == &read.plugin_id);
+        let reads = self.chrome.chrome_build.agent.take_preview_reads();
+        for read in reads {
+            if read.command.get("kind").and_then(|value| value.as_str()) == Some("readHistory") {
+                let program = owns(&read).then(|| self.plugins.plugins.iter().find(|program| program.plugin_id == read.plugin_id).cloned()).flatten();
+                let artifact = read.command.get("ownerArtifactRef").and_then(|value| value.as_str()).filter(|value| !value.is_empty() && value.len() <= 256).map(str::to_owned);
+                match (program, artifact) {
+                    (Some(program), Some(artifact)) => semio_renderer_wgpu_host_base::spawn_app_task(async move {
+                        if read.is_cancelled() { read.complete(Err("history read cancelled".into())); return; }
+                        let answer = program.gateway_history(read.instance_id, &artifact).await;
+                        read.complete(answer);
+                    }),
+                    _ => read.complete(Err("history window or artifact owner unavailable".into())),
+                }
+                continue;
+            }
+            let mut prepare = || -> Result<_, String> {
+                if !owns(&read) { return Err("preview window no longer belongs to the requested app".into()); }
+                let session = self.docs.agent_window_document_session(&read.window_id, self.plugins, self.dock.agent_window_owners.get(&read.window_id)).cloned().ok_or("preview session closed or ambiguous")?;
+                if session.instance_id != read.instance_id || session.plugin_id != read.plugin_id { return Err("preview session owner changed".into()); }
+                let program = self.plugins.plugins.iter().find(|program| program.plugin_id == read.plugin_id).cloned().ok_or("preview app closed")?;
+                let artifact = read.command.get("ownerArtifactRef").and_then(|value| value.as_str()).filter(|value| !value.is_empty() && value.len() <= 256).ok_or("preview artifact owner missing")?.to_string();
+                let live_view = self.as_session().live_view_state(&session);
+                let view_state = match read.command.get("context").filter(|value| !value.is_null()) {
+                    Some(value) => {
+                        let view: semio_framework::ViewModel = semio_framework_value::FromValue::from_value(semio_framework_value::DslValue::from(value.clone())).map_err(|error| error.to_string())?;
+                        if !view.is_window_projection_of(&live_view, &read.window_id) { return Err("preview context does not match the live window".into()); }
+                        view
+                    }
+                    None => live_view.for_window_instance(&read.window_id).ok_or("preview window view missing")?,
+                };
+                let capability = read.command.get("capabilityId").and_then(|value| value.as_str()).ok_or("preview capability missing")?;
+                let arguments = match read.command.get("input") {
+                    None => Default::default(),
+                    Some(value) if value.is_null() => Default::default(),
+                    Some(value) => value.as_object().ok_or("preview input must be an object or null")?.iter().map(|(key, value)| (key.clone(), semio_framework_value::DslValue::from(value.clone()))).collect(),
+                };
+                let app = &session.app;
+                let plugin = &session.plugin_id;
+                let command = app.commands.iter().find(|command| capability == format!("{plugin}.{}.cmd.{}", app.id, command.id)).map(|command| (CommandOwnerAddress::App { plugin_id: plugin.clone(), app_id: app.id.clone() }, command.id.clone()))
+                    .or_else(|| app.modes.iter().find_map(|mode| mode.commands.iter().find(|command| capability == format!("{plugin}.{}.mode.{}.{}", app.id, mode.id, command.id)).map(|command| (CommandOwnerAddress::Mode { plugin_id: plugin.clone(), app_id: app.id.clone(), mode_id: mode.id.clone() }, command.id.clone()))))
+                    .or_else(|| program.manifest.commands.iter().find(|command| capability == format!("{plugin}.cmd.{}", command.id)).map(|command| (CommandOwnerAddress::Plugin { plugin_id: plugin.clone() }, command.id.clone())));
+                let invocation = if let Some((owner, command_id)) = command {
+                    PureInvocation::Command(CommandInvocation { address: CommandAddress { owner, command_id }, arguments })
+                } else {
+                    let window_kind = view_state.active_window_kind_id.as_deref().ok_or("preview window kind missing")?;
+                    let kind = app.window_kinds.iter().find(|kind| kind.id == window_kind).ok_or("preview window kind unavailable")?;
+                    let action_id = capability.strip_prefix("framework.").filter(|id| !id.is_empty()).or_else(|| kind.actions.iter().chain(app.actions.iter()).find(|action| capability == format!("{plugin}.{}.{}", app.id, action.id)).map(|action| action.id.as_str())).ok_or("preview capability is not declared by this app")?;
+                    let address = ActionAddress { plugin_id: plugin.clone(), app_id: app.id.clone(), mode_id: view_state.active_mode_id.clone().ok_or("preview active mode missing")?, window_kind_id: window_kind.into(), window_instance_id: read.window_id.clone(), action_id: action_id.into() };
+                    PureInvocation::Action(ActionInvocation { expected_document_revision: None, address, arguments })
+                };
+                Ok((program, artifact, PureCommandRequest { invocation, view_state: Some(view_state), expected_document_witness: None }))
+            };
+            match prepare() {
+                Err(error) => read.complete(Err(error)),
+                Ok((program, artifact, request)) => semio_renderer_wgpu_host_base::spawn_app_task(async move {
+                    if read.is_cancelled() { read.complete(Err("preview cancelled".into())); return; }
+                    let answer = async {
+                        let before = program.read_app_document_identity(read.instance_id).await.map_err(|error| error.to_string())?;
+                        if before.app_instance_id != read.instance_id || before.parent_document_id.as_deref() != Some(artifact.as_str()) { return Err("preview artifact owner changed".into()); }
+                        if read.is_cancelled() { return Err("preview cancelled".into()); }
+                        let (seq, outcome) = program.preview_command(read.instance_id, &request).await.map_err(|error| error.to_string())?;
+                        let frame = program.preview_gateway_frame(seq, outcome)?;
+                        if read.is_cancelled() { return Err("preview cancelled".into()); }
+                        let after = program.read_app_document_identity(read.instance_id).await.map_err(|error| error.to_string())?;
+                        if before != after { return Err("preview artifact changed during execution".into()); }
+                        Ok(frame)
+                    }.await;
+                    read.complete(answer);
+                }),
+            }
+        }
+        self.chrome.chrome_build.agent.settle_preview_reads(owns)
+    }
+
     /// 📇️ The browser's every-frame directory turn — the same three steps the native
     /// `pump_directory_events` takes, minus the two halves whose transports this target has no door
     /// for: the retained Home projection (needs the directory WebSocket) and the document-sync
@@ -20,7 +177,7 @@ impl<'ctx> FramePumpsCtx<'ctx> {
         self.directory.flush_pending_directory_commands().await;
         let creation_changed = self.as_actions().pump_hub_artifact_creation().await;
         let hub_changed = self.sync.poll_hub_workspace_tasks(&mut self.directory);
-        let bridge_changed = self.dock.pump_agent_bridge(&mut self.chrome, &mut self.directory, &mut self.windows);
+        let bridge_changed = self.dock.pump_agent_bridge(&mut self.chrome, &mut self.directory, &mut self.windows, None);
         let media_changed = self.pump_media_actions().await;
         identity_changed || administration_changed || creation_changed || hub_changed || bridge_changed || media_changed
     }
@@ -35,8 +192,14 @@ impl<'ctx> FramePumpsCtx<'ctx> {
     pub async fn pump_directory_events(&mut self) -> bool {
         self.sync.poll_identity_bootstrap(&mut self.chrome, &mut self.directory);
         let inference_changed = self.directory.pump_inference_port();
-        let bridge_changed = self.dock.pump_agent_bridge(&mut self.chrome, &mut self.directory, &mut self.windows);
-        let mut changed = self.directory.pump_space_administration().await || inference_changed || bridge_changed;
+        let selection_routes = self.selection_routes();
+        let bridge_changed = self.dock.pump_agent_bridge(&mut self.chrome, &mut self.directory, &mut self.windows, Some(&selection_routes));
+        let disconnected = self.plugins.gateway_transactions.disconnect_except(self.chrome.chrome_build.agent.open_connection_epoch()) != 0;
+        let transaction_cleanup = self.pump_gateway_transaction_cleanup();
+        let current_routes = self.selection_routes();
+        let selection_changed = self.pump_agent_selection_reads(&current_routes);
+        let preview_changed = self.pump_agent_preview_reads(&current_routes);
+        let mut changed = self.directory.pump_space_administration().await || inference_changed || bridge_changed || disconnected || transaction_cleanup || selection_changed || preview_changed;
         changed |= self.as_actions().pump_hub_artifact_creation().await;
         changed |= self.opening.pump_hub_check_in(&mut self.directory, &mut self.sync).await;
         self.opening.pump_agent_bridge_offer_scope(&mut self.directory).await;
@@ -183,6 +346,25 @@ impl<'ctx> FramePumpsCtx<'ctx> {
 
         self.directory.start_directory_event_page_fetch();
         self.directory.flush_pending_directory_commands().await;
+        if self.opening.document_opening.is_none() {
+            let selected = match (self.directory.identity.as_ref(), self.directory.verified_session_authority.as_ref(), self.docs.session.as_ref()) {
+                (Some(identity), Some(authority), Some(session)) if self.directory.directory_client.is_some() && identity.user_id == authority.user_id && authority.validate() && std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok().is_some_and(|now| now.as_millis() < authority.expires_at as u128) => {
+                    let actor = self.directory.current_shell_actor(session.instance_id);
+                    semio_renderer_wgpu_host_base::native_selection::take_verified_native_document_selection(&identity.hub_base_url, &authority.user_id, &authority.session_binding_sha256, &actor, &self.directory.shell_session_id, &session.plugin_id, &session.app.id)
+                }
+                _ => Ok(None),
+            };
+            match selected {
+                Ok(Some(selection)) => {
+                    let origin = selection.origin.strip_prefix("http://").expect("verified native selection origin");
+                    let uri = format!("remote://{origin}/{}/{}", selection.space_id, selection.document_id);
+                    if let Err(error) = self.as_actions().attach_sync_backbone_as(uri, None).await { self.chrome.error = Some(error); }
+                    changed = true;
+                }
+                Err(error) => { self.chrome.error = Some(error.into()); changed = true; }
+                Ok(None) => {}
+            }
+        }
         changed
     }
 
@@ -290,12 +472,15 @@ impl<'ctx> FramePumpsCtx<'ctx> {
                     self.opening.document_opening = Some(opening);
                     return true;
                 }
-                if let Err(error) = self.sync.install_document_seed(&prepared, pair) {
-                    self.opening.document_opening = Some(opening);
-                    self.opening.fail_document_opening(error, &mut self.chrome, &self.prefs);
-                    return true;
-                }
-                let opened = self.as_actions().finish_document_open(prepared).await;
+                let proof = match self.sync.install_document_seed(&prepared, pair) {
+                    Ok(proof) => proof,
+                    Err(error) => {
+                        self.opening.document_opening = Some(opening);
+                        self.opening.fail_document_opening(error, &mut self.chrome, &self.prefs);
+                        return true;
+                    }
+                };
+                let opened = self.as_actions().finish_document_open(prepared, proof).await;
                 match opened {
                     Ok(()) => {
                         self.settle.owe_refresh(UiDirtyScope::Full);

@@ -9,11 +9,12 @@ import rows from "./🔣️.json" with {type:"json"};
 
 const source=ts.createSourceFile("substrate.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true);
 const body=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="requireDarwinRustCompilerSubstrateV1");
+const binding=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="requireSubstrateBindingV1");
 const protocol=schema.definitions.Protocol.const;
 
 test("Darwin substrate binds case, physical paths and native reservation custody",()=>{
- if(!body)throw Error("Actual Darwin Rust compiler substrate admission required");
- const script=ts.transpileModule(body.getText(source).replace(/^export /u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ if(!body||!binding)throw Error("Actual Darwin Rust compiler substrate admission required");
+ const script=ts.transpileModule(binding.getText(source)+"\n"+body.getText(source).replace(/^export /u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  const db=new Database(":memory:"),workspace=join(process.cwd(),"virtual"),rust=join(workspace,".cache","b","r"),phase={},layout={root:"m",anchor:"fixed.dir"};
  try{
   const oracle=db.query("SELECT (?1 = ?2 AND ?3 = ?4 AND ?5 = ?6 AND (?7 - ?6) = 1048576 AND (?6 % 1048576) = 0 AND ?8 = 'sensitive' AND ?9 = ?10 AND ?11 = ?12 AND ?10 = ?13) AS admitted");

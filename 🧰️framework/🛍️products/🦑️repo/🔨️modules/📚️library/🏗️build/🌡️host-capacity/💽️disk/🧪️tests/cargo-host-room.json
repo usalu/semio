@@ -1,0 +1,82 @@
+[
+  {
+    "name": "redirected-state-most-constrained",
+    "volumes": [
+      [
+        100,
+        25,
+        5
+      ],
+      [
+        100,
+        22,
+        5
+      ],
+      [
+        1000,
+        24,
+        10
+      ]
+    ],
+    "selected": "machine"
+  },
+  {
+    "name": "below-floor",
+    "volumes": [
+      [
+        100,
+        16,
+        5
+      ],
+      [
+        100,
+        1,
+        5
+      ],
+      [
+        1000,
+        7,
+        10
+      ]
+    ],
+    "selected": "workspace"
+  },
+  {
+    "name": "missing-machine-measurement",
+    "volumes": [
+      [
+        100,
+        30,
+        5
+      ],
+      [
+        100,
+        25,
+        5
+      ],
+      null
+    ],
+    "selected": null
+  },
+  {
+    "name": "equal-headroom",
+    "volumes": [
+      [
+        100,
+        15,
+        5
+      ],
+      [
+        1000,
+        20,
+        10
+      ],
+      [
+        100,
+        15,
+        5
+      ]
+    ],
+    "selected": "cas"
+  }
+]

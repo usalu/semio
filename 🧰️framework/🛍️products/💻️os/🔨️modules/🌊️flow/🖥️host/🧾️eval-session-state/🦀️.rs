@@ -51,7 +51,7 @@ pub struct FlowEvalSessionState {
     pub(super) retiring_geometry_port: Option<semio_os_flow_geometry::GeometryPortRetirement>,
     pub geometry_port: Option<Box<dyn semio_os_flow_geometry::GeometryPort>>,
     pub(super) operator_registry: Option<neural::SharedRegistry>,
-    pub(super) neural_cache: Option<SharedOwner<NeuralCache>>,
+    pub neural_cache: Option<SharedOwner<NeuralCache>>,
     pub(super) previous_snapshot: Option<SharedOwner<TreeSnapshot>>,
     pub(super) previous_channels: Option<SharedOwner<EvalChannels>>,
     pub eval_json: Option<SharedOwner<String>>,
@@ -421,7 +421,7 @@ pub enum FlowSnapshotIntakeFailure<Original>{Original{failure:semio_framework_jo
 /// 🔒️ Evaluation ownership stays guarded until every collection, domain, cache, and byte frontier is empty.
 pub struct FlowEvalSession {
     pub(super) preview_cache_identity: u64,
-    pub(super) state: std::mem::ManuallyDrop<FlowEvalSessionState>,
+    pub state: std::mem::ManuallyDrop<FlowEvalSessionState>,
 }
 impl std::ops::Deref for FlowEvalSession {
     type Target = FlowEvalSessionState;
@@ -463,4 +463,17 @@ impl FlowSourceBaseline for FlowEvalSession {
     fn preview_cancelled(&self) -> bool { self.preview_cancelled }
     fn pending_host(&self) -> Option<&FlowHost> { self.tick_host() }
     fn flow_extension_generation(&self) -> u64 { self.flow_extension_generation }
+}
+
+#[cfg(any(test,feature="testkit"))]
+impl FlowEvalSession{
+ /// 📐️ Counts the original retained cache without creating another lease.
+ pub fn test_evaluation_cache_len(&self)->Option<usize>{self.state.neural_cache.as_ref().map(|cache|cache.len())}
+ /// 🕵️ Inspects one genuine cached Dictionary under its defining owner's original borrow.
+ pub fn test_inspect_evaluation_cache_original<R>(&self,hash:u64,inspect:impl FnOnce(&Dictionary)->R)->Option<R>{self.state.neural_cache.as_ref().and_then(|cache|cache.inspect_original(hash,inspect))}
+}
+
+impl FlowEvalSession{
+ /// 🔒️ Whether explicit close has begun, after which no receiver may admit new rows.
+ pub fn is_closing(&self)->bool{self.closing}
 }

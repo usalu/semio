@@ -1,0 +1,69 @@
+[
+  {
+    "name": "legacy readiness follows its handshake",
+    "mode": "legacy",
+    "replacement": false,
+    "reply": "success",
+    "ready": [
+      0
+    ]
+  },
+  {
+    "name": "refused legacy handshake never serves",
+    "mode": "legacy",
+    "replacement": false,
+    "reply": "error",
+    "ready": []
+  },
+  {
+    "name": "modern readiness follows live discovery",
+    "mode": "modern",
+    "replacement": false,
+    "reply": "success",
+    "ready": [
+      0
+    ]
+  },
+  {
+    "name": "unmatched modern response cannot serve",
+    "mode": "modern",
+    "replacement": false,
+    "reply": "wrong",
+    "ready": []
+  },
+  {
+    "name": "modern replacement must answer its internal discovery",
+    "mode": "modern",
+    "replacement": true,
+    "reply": "success",
+    "ready": [
+      0,
+      1
+    ]
+  },
+  {
+    "name": "a replacement response after EOF cannot serve",
+    "mode": "modern",
+    "replacement": true,
+    "reply": "closed",
+    "ready": [
+      0
+    ]
+  },
+  {
+    "name": "legacy request cannot impersonate handshake response",
+    "mode": "legacy",
+    "replacement": false,
+    "reply": "request",
+    "ready": []
+  },
+  {
+    "name": "candidate request cannot impersonate discovery response",
+    "mode": "modern",
+    "replacement": true,
+    "reply": "request",
+    "ready": [
+      0
+    ]
+  }
+]

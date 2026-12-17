@@ -1,7 +1,7 @@
 // 🔬️ Support module 1 of the split test module `🔬️plugin-runtime-plugin-builder-contract`: the fixtures that more than one piece uses, as real definitions the pieces import.
 use semio_plugin_reactor_app::InstanceBirth;
 use semio_plugin_operation::original_catalog_constructor::ArtifactStoreConstructorPhase;
-use semio_plugin_decl_app::tool_contract::{ArtifactToolPublicContract, ToolOwnerWitness};
+use semio_plugin_decl_tool_records::{ArtifactToolPublicContract,ToolOwnerWitness};
 use semio_framework_tool_run::ToolRunTraceCursor;
 use semio_plugin_job::{EmitWire, TransactionProposalDraft, TypedOperationCompletion, TypedOperationResultPage, TypedOperationResultToken, TypedOperationUiProgress};
 use semio_plugin_job::reserved_jobs::FrameworkReservedCommitProgress;
@@ -14,13 +14,13 @@ use semio_plugin_store_lifecycle::store_lifecycle::bounded_document_store_initia
 use semio_plugin_mounted_owner::MountedOwnerPhaseV1;
 use semio_plugin_ownership::sdk_fault::PluginAssemblyError;
 use semio_plugin_decl_app::MediaArtifactError;
-use semio_plugin_decl_app::EphemeralSnapshot;
+use semio_plugin_decl_viewer_actions::EphemeralSnapshot;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
 use semio_plugin_mounted_owner::MountedOwnerTurnV1;
 use semio_plugin_store_lifecycle::store_lifecycle::bounded_document_store_disposer;
 use semio_plugin_decl_app::MediaConsumption;
-use semio_plugin_decl_app::TransactionPrepareOutcome;
+use semio_plugin_decl_viewer_actions::TransactionPrepareOutcome;
 use semio_ui_layout::layout::WindowEngagement;
 use semio_plugin_window_config::WindowConfigPack;
 use semio_plugin_peer::PresenceRosterAdmission;
@@ -79,7 +79,8 @@ use semio_plugin_app_builder::AppBuilder;
 use semio_framework::{AppDefinition, *};
 use semio_plugin_decl_views::{AppOperationContext, NoTransient, NoTransientMutation, PresenceView};
 use semio_plugin_abi::{ArtifactAnalysis, ArtifactAnalyzer, ArtifactBuilder, ArtifactChildren, ArtifactComposer, ArtifactComposition, ArtifactDecomposer, DerivedArtifactSpec};
-use semio_plugin_decl_app::tool_contract::{ArtifactBoundedFirstStepProof, ArtifactOwnedToolJobContext, ArtifactOwnedToolJobFactory, ArtifactOwnedToolJobRequest, ArtifactReservedJob, ArtifactReservedToolInput, ArtifactReservedToolJob, ArtifactReservedToolJobRequest, ArtifactToolCompletion, ArtifactToolCompletionRejection, ArtifactToolFactoryRegistry, ArtifactToolPublicationContract, ArtifactToolPublicationLane, ArtifactToolRawInput, ReservedJobOutcomes};
+use semio_plugin_decl_app::tool_contract::{ArtifactBoundedFirstStepProof,ArtifactOwnedToolJobContext,ArtifactOwnedToolJobFactory,ArtifactOwnedToolJobRequest,ArtifactReservedJob,ArtifactReservedToolInput,ArtifactReservedToolJob,ArtifactReservedToolJobRequest,ArtifactToolCompletion,ArtifactToolCompletionRejection,ArtifactToolFactoryRegistry};
+use semio_plugin_decl_tool_records::{ArtifactToolPublicationContract,ArtifactToolPublicationLane,ArtifactToolRawInput,ReservedJobOutcomes};
 use semio_framework_artifact_reference::ArtifactDialect;
 use semio_plugin_decl_surface::{ArtifactEditor, ArtifactViewer, Editor};
 use semio_plugin_decl_tool_contract::{ArtifactInstanceOperationOwner, ArtifactInstanceOperationOwnerHandle};
@@ -118,6 +119,8 @@ use semio_ui_contract::*;
 use semio_framework::kernel::*;
 
 pub use semio_plugin_tests_05_5::plugin_runtime_plugin_builder_contract_support_1::*;
+pub use semio_plugin_tests_mounted_fixtures::plugin_runtime_plugin_builder_contract_support_1::{PackMemberSnapshotOpen, TestMemberStoreProducer, TestMembers, TestMembersOpen, declare_test_child, register_test_child, test_child_dialect, meta, declare_test_app_verbs, migrated_contract_registry, contract_mounted_policy, contract_app_raw, contract_composed_app_raw};
+
 
 include!("🗝️keyed-dispatch-fixtures/🦀️.rs");
 include!("🗃️contract-registries-and-reserved-helpers/🦀️.rs");

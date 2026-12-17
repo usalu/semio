@@ -1,6 +1,10 @@
 //! 🗄️ Store and geometry of the drawing kernel: the drawing store with its node operations plus the primitive segment builders and the scene bounds. See [`super`].
 
 use super::*;
+use semio_framework_replication_history_index::HistoryFoldIndex;
+#[path = "../🔐️scene-read/🦀️.rs"]
+mod original_pack_read;
+pub use original_pack_read::{decode_rectangle_projection, encode_rectangle_projection, DrawingPackRead, DrawingReadState, DrawingReadStep, DrawingTextRead, DrawingTextSource, DrawingTextDecimal, DrawingTextTransfer, DrawingTextTransferOutput, TextSceneView, RectangleStroke, RectangleView, RECTANGLE_PROJECTION_MAX_BYTES};
 
 // #region 🔖️Store
 /// 📏️ Deepest group nesting that [`DrawingStore::flatten_scene_sync`] expands.
@@ -11,9 +15,18 @@ pub const MAX_SCENE_VISITS: usize = 1 << 16;
 /// 🗄️ [`DrawingKernel`] using engine derive through the WIT `engine-derive`/`engine-read` guest↔host
 /// boundary (process-local [`semio_framework_2d_compute::EngineCache`]) — flow's own ephemeral node-evaluation kernel,
 /// not a persisted artifact store.
+struct TextPack { node: StoredNode, content: std::sync::Arc<String> }
+struct DrawingPack { bytes: Vec<u8>, rectangle: Option<RectangleView>, text: Option<TextPack> }
+static NEXT_DRAWING_STORE_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+fn next_drawing_store_id() -> u64 {
+    NEXT_DRAWING_STORE_ID.fetch_update(std::sync::atomic::Ordering::Relaxed, std::sync::atomic::Ordering::Relaxed, |value| value.checked_add(1)).expect("drawing store identity exhausted")
+}
+
 pub struct DrawingStore {
+    identity: u64,
     cache: semio_framework_2d_compute::EngineCache,
-    packs: std::collections::HashMap<String, Vec<u8>>,
+    packs: HistoryFoldIndex<String, DrawingPack>,
 }
 
 impl Default for DrawingStore {
@@ -26,13 +39,13 @@ impl DrawingStore {
     pub fn new() -> Self {
         let mut cache = semio_framework_2d_compute::EngineCache::new(ENGINE_CACHE_BUDGET_BYTES);
         cache.register(DrawingEngine);
-        Self { cache, packs: std::collections::HashMap::new() }
+        Self { identity: next_drawing_store_id(), cache, packs: HistoryFoldIndex::new() }
     }
 
     /// 🧩 Attach to an existing host-owned cache (registers [`DrawingEngine`]).
     pub fn with_engine_cache(mut cache: semio_framework_2d_compute::EngineCache) -> Self {
         cache.register(DrawingEngine);
-        Self { cache, packs: std::collections::HashMap::new() }
+        Self { identity: next_drawing_store_id(), cache, packs: HistoryFoldIndex::new() }
     }
 
     /// 🧠 Mutable engine cache backing the WIT `engine-derive`/`engine-read` guest↔host boundary.
@@ -40,21 +53,28 @@ impl DrawingStore {
         &mut self.cache
     }
 
-    fn derive_node(&mut self, node: &StoredNode) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
-        let pack = StoredNode::encode_pack(node).map_err(semio_framework_2d::DrawingError::InvalidInput)?;
+    fn derive_node(&mut self, mut node: StoredNode) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        let pack = StoredNode::encode_pack(&node).map_err(semio_framework_2d::DrawingError::InvalidInput)?;
         let compute_handle = self.cache.derive(DrawingEngine::ENGINE_ID, &pack).map_err(map_engine_fault)?;
         let drawing = drawing_handle_from_key(compute_handle.key);
-        self.packs.insert(drawing.as_str().to_string(), pack);
+        if let Some(existing) = self.packs.get(drawing.as_str()) {
+            if existing.bytes != pack { return Err(semio_framework_2d::DrawingError::Operation("drawing content-key collision".into())); }
+        } else {
+            let rectangle = original_pack_read::rectangle_view(&node);
+            let content = match &mut node.node { DrawingNode::Text { content, .. } => Some(std::mem::take(content)), _ => None };
+            let text = content.map(|content| TextPack { node, content: std::sync::Arc::new(content) });
+            self.packs.insert(drawing.as_str().to_string(), DrawingPack { bytes: pack, rectangle, text });
+        }
         Ok(drawing)
     }
 
     pub(super) fn register(&mut self, kind: DrawingKind, node: DrawingNode) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
-        self.derive_node(&StoredNode { kind, node, transform: Affine2D::identity(), fill: None, stroke: None, clip: None, opacity: 1.0 })
+        self.derive_node(StoredNode { kind, node, transform: Affine2D::identity(), fill: None, stroke: None, clip: None, opacity: 1.0 })
     }
 
     pub(super) fn fork(&mut self, source: &DrawingHandle) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
         let entry = self.entry(source)?;
-        self.derive_node(&entry)
+        self.derive_node(entry)
     }
 
     pub(super) fn with_mutated<F>(&mut self, source: &DrawingHandle, mutate: F) -> Result<DrawingHandle, semio_framework_2d::DrawingError>
@@ -63,12 +83,17 @@ impl DrawingStore {
     {
         let mut entry = self.entry(source)?;
         mutate(&mut entry);
-        self.derive_node(&entry)
+        self.derive_node(entry)
     }
 
     pub fn entry(&self, handle: &DrawingHandle) -> Result<StoredNode, semio_framework_2d::DrawingError> {
         let pack = self.packs.get(handle.as_str()).ok_or_else(|| semio_framework_2d::DrawingError::MissingHandle(handle.as_str().to_string()))?;
-        StoredNode::decode_pack(pack).map_err(semio_framework_2d::DrawingError::InvalidInput)
+        StoredNode::decode_pack(&pack.bytes).map_err(semio_framework_2d::DrawingError::InvalidInput)
+    }
+
+    /// 🖼️ Borrows the fixed projection of an exact stored drawing.
+    pub fn rectangle_projection(&self, handle: &DrawingHandle) -> Option<RectangleView> {
+        self.packs.get(handle.as_str()).and_then(|row| row.rectangle)
     }
 
     pub fn registry_len(&self) -> usize {
@@ -76,11 +101,13 @@ impl DrawingStore {
     }
 
     pub fn dispose_sync(&mut self, handle: &DrawingHandle) {
-        self.packs.remove(handle.as_str());
+        drop(self.packs.remove_entry(handle.as_str()));
     }
 
     pub fn retain_sync(&mut self, live: &HashSet<String>) {
-        self.packs.retain(|handle, _| live.contains(handle));
+        for slot in 0..self.packs.slot_count() {
+            drop(self.packs.extract_slot_if(slot, |handle, _| live.contains(handle)));
+        }
     }
 
     pub(super) fn node_to_segments(node: &DrawingNode) -> Vec<semio_framework_2d::PathSegment> {
@@ -210,3 +237,7 @@ fn scene_bounds(nodes: &[SceneNode]) -> (f64, f64) {
     (max_x.max(1.0), max_y.max(1.0))
 }
 // #endregion 🔖️Geometry
+
+#[cfg(test)]
+#[path = "../🔐️scene-read/🧪️tests/🦀️index.rs"]
+mod original_index_tests;

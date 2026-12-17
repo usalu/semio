@@ -1,0 +1,113 @@
+{
+  "peaks": [
+    {
+      "id": "warden",
+      "runs": [
+        {
+          "stage": "native",
+          "outcome": "interrupted",
+          "sender": "warden",
+          "peakMegabytes": 1308
+        }
+      ],
+      "expected": 1308
+    },
+    {
+      "id": "outside",
+      "runs": [
+        {
+          "stage": "native",
+          "outcome": "interrupted",
+          "sender": "outside-child",
+          "peakMegabytes": 6341
+        }
+      ],
+      "expected": 0
+    },
+    {
+      "id": "other-stage",
+      "runs": [
+        {
+          "stage": "dependencies",
+          "outcome": "interrupted",
+          "sender": "warden",
+          "peakMegabytes": 6341
+        }
+      ],
+      "expected": 0
+    },
+    {
+      "id": "later-success-resets",
+      "runs": [
+        {
+          "stage": "native",
+          "outcome": "interrupted",
+          "sender": "warden",
+          "peakMegabytes": 6341
+        },
+        {
+          "stage": "native",
+          "outcome": "ok",
+          "sender": null,
+          "peakMegabytes": 900
+        }
+      ],
+      "expected": 0
+    },
+    {
+      "id": "latest-valid-maximum",
+      "runs": [
+        {
+          "stage": "native",
+          "outcome": "interrupted",
+          "sender": "warden",
+          "peakMegabytes": 1100
+        },
+        {
+          "stage": "native",
+          "outcome": "interrupted",
+          "sender": "warden",
+          "peakMegabytes": 1400
+        }
+      ],
+      "expected": 1400
+    }
+  ],
+  "backoff": [
+    {
+      "id": "resource-same-stage",
+      "sameDigest": false,
+      "sameStage": true,
+      "code": "memory-cancelled",
+      "expected": true
+    },
+    {
+      "id": "disk-same-stage",
+      "sameDigest": false,
+      "sameStage": true,
+      "code": "disk-guard",
+      "expected": true
+    },
+    {
+      "id": "resource-other-stage",
+      "sameDigest": false,
+      "sameStage": false,
+      "code": "memory-cancelled",
+      "expected": false
+    },
+    {
+      "id": "source-change",
+      "sameDigest": false,
+      "sameStage": true,
+      "code": "stage-failed",
+      "expected": false
+    },
+    {
+      "id": "same-digest",
+      "sameDigest": true,
+      "sameStage": true,
+      "code": "stage-failed",
+      "expected": true
+    }
+  ]
+}

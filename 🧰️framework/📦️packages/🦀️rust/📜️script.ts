@@ -22,7 +22,7 @@ import { basename, join, relative, resolve, isAbsolute } from "node:path";
 import { runtimeTypeEnvironmentV1 } from "../../🔨️modules/⚙️runtime/🏷️identity/🟦️.ts";
 
 /** 📦️ Every Rust package of the framework facade and its carved producer crates, in workspace order. */
-const FRAMEWORK_PACKAGES:string[]=["semio-framework-abi", "semio-framework-action-bus", "semio-framework-interaction", "semio-framework-kernel", "semio-framework-kernel-history", "semio-framework-kernel-identity", "semio-framework-kernel-media-jobs", "semio-framework-kernel-ui", "semio-framework-manifest-actions", "semio-framework-manifest-address", "semio-framework-manifest-app-surface", "semio-framework-manifest-arg-schema", "semio-framework-manifest-contribution", "semio-framework-manifest-media", "semio-framework-manifest-mutation-inputs", "semio-framework-manifest-plugin", "semio-framework-manifest-view-model", "semio-framework-onboarding", "semio-framework-source-projection", "semio-framework-time-travel-actions", "semio-framework-tool-run-actions", "semio-framework"];
+const FRAMEWORK_PACKAGES:string[]=["semio-framework-abi", "semio-framework-action-bus", "semio-framework-interaction", "semio-framework-kernel", "semio-framework-kernel-history", "semio-framework-kernel-identity", "semio-framework-kernel-media-jobs", "semio-framework-kernel-ui", "semio-framework-manifest-actions", "semio-framework-manifest-address", "semio-framework-manifest-app-surface", "semio-framework-manifest-arg-schema", "semio-framework-manifest-contribution", "semio-framework-manifest-media", "semio-framework-manifest-mutation-inputs", "semio-framework-manifest-plugin", "semio-framework-manifest-view-model", "semio-framework-onboarding", "semio-framework-schema-projection", "semio-framework-source-projection", "semio-framework-time-travel-actions", "semio-framework-tool-run-actions", "semio-framework"];
 /** 🔐️ Selects a policy only for an explicitly declared owning package manifest. */
 function cargoPolicy(root:string,manifest:string){
  const path=resolve(root,manifest),policies=JSON.parse(process.env.SEMIO_CARGO_TEST_POLICIES??"[]") as unknown[];
@@ -218,7 +218,7 @@ class LintScript extends BundleScript {
 }
 
 //#region 🔖️Typegen
-const TYPEGEN_TEST_ARGS = ["test", "--lib", "typegen_tests::exports_typescript_bindings", "--", "--exact"];
+const TYPEGEN_TEST_ARGS = ["test", "-p", "semio-framework-schema-projection", "--lib", "typegen_tests::exports_typescript_bindings", "--", "--exact"];
 
 function generatedManifestPath(root: string): string {
   return join(root, "..", "..", "🔨️modules", "🛂️manifest", "🤖️generated", "🪪️manifest", "🟦️.ts");

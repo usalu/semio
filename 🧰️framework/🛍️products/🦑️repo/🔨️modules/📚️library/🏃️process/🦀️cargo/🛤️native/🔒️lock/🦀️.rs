@@ -14,6 +14,9 @@ use std::time::{Duration, Instant};
 
 #[path = "📥️registry/🦀️.rs"]
 mod registry;
+#[allow(dead_code)]
+#[path = "../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🧷️locked-arguments/🦀️.rs"]
+mod locked_arguments;
 pub use registry::{ensure_registry, locked_archives, registry_missing, Registry};
 
 static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/lock.json")).expect("lock schema"));
@@ -56,8 +59,8 @@ pub trait Port {
     fn report(&self, line: &str);
 }
 
-/// 🧾️ What one ensure is asked: the workspace root, the selected manifest, where receipts live, the network grant and whether the check is forced or the lock immutable.
-pub struct Request<'a> { pub workspace_root: &'a Path, pub manifest: &'a Path, pub receipt_directory: Option<&'a Path>, pub offline: bool, pub force: bool, pub immutable: bool }
+/// 🧾️ What one ensure is asked: the workspace root, the selected manifest, where receipts live, the network grant and whether the check is forced or the explicit lock operation (`refresh`) may rewrite a stale lock.
+pub struct Request<'a> { pub workspace_root: &'a Path, pub manifest: &'a Path, pub receipt_directory: Option<&'a Path>, pub offline: bool, pub force: bool, pub refresh: bool }
 
 /// 🧾️ Bounded original streams of a failed resolution.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -288,7 +291,7 @@ fn detail(run: &Run) -> String {
 
 fn words(items: &[&str]) -> Vec<String> { items.iter().map(|item| (*item).to_owned()).collect() }
 
-/// ♻️ Brings the lockfile of the workspace owning the manifest up to date with every manifest it depends on, once per manifest set, under a per-workspace try-lease.
+/// ♻️ Verifies that the lockfile of the workspace owning the manifest is current with every manifest it depends on, once per manifest set, under a per-workspace try-lease; a lock that lags only in workspace path crates is refreshed by the minimal offline `cargo metadata` and kept when no registry or git entry changed, otherwise it is restored and refused with the lock command in both languages. Only `refresh` (the explicit lock operation) runs the full update.
 pub fn ensure(request: &Request<'_>, port: &dyn Port) -> Result<Outcome, Failure> {
     let manifest = resolve(request.manifest);
     let manifest_text = posix_native(&manifest);
@@ -307,14 +310,14 @@ pub fn ensure(request: &Request<'_>, port: &dyn Port) -> Result<Outcome, Failure
         let (characters, lines) = (limit("diagnosticCharacters"), limit("diagnosticLines"));
         let (stderr, stdout) = (bounded(&run.stderr, characters, lines).to_owned(), bounded(&run.stdout, characters, lines).to_owned());
         let truncated = stderr != run.stderr || stdout != run.stdout;
-        let (en, de) = say(key, &values);
+        let (en, de) = if !request.refresh && key != "interrupted" && key != "missingPathManifest" && stale_output(&output) { locked_arguments::out_of_date(&workspace_text, &manifest_text) } else { say(key, &values) };
         Failure::Refused(Box::new(Refused { crate_name, diagnostic: Diagnostic { version: 1, status: run.status, stderr, stdout, truncated }, en, de }))
     };
     if located.status.is_none() { return Err(refuse(None, &located)); }
     let record = || {
         let Some(receipt) = receipt.as_deref() else { return };
         let mut args = words(&["metadata", "--no-deps", "--format-version=1", "--offline"]);
-        if request.immutable { args.push("--locked".to_owned()); }
+        if !request.refresh { args.push("--locked".to_owned()); }
         args.extend(["--manifest-path".to_owned(), manifest_text.clone()]);
         let listing = port.run(&args);
         if listing.status != Some(0) { return }
@@ -333,11 +336,27 @@ pub fn ensure(request: &Request<'_>, port: &dyn Port) -> Result<Outcome, Failure
     let refresh = || -> Result<Outcome, Failure> {
         if !request.force && current() { return Ok(Outcome::Current); }
         let both = |run: &Run| format!("{}\n{}", run.stderr, run.stdout);
-        if request.immutable {
+        if !request.refresh {
             let checked = port.run(&probe(&manifest_text));
-            if checked.status != Some(0) { return Err(refuse(missing_crate(&both(&checked)), &checked)); }
+            if checked.status == Some(0) { record(); return Ok(Outcome::Current); }
+            if checked.status.is_none() { return Err(refuse(None, &checked)); }
+            let lock = workspace.join("Cargo.lock");
+            let before = std::fs::read_to_string(&lock).ok();
+            let restore = |text: &Option<String>| match text { Some(text) => { if std::fs::read_to_string(&lock).ok().as_ref() != Some(text) { let _ = write_atomic(&lock, text); } } None => { let _ = std::fs::remove_file(&lock); } };
+            let minimal = port.run(&[locked_arguments::refresh_arguments(), vec![manifest_text.clone()]].concat());
+            if minimal.status != Some(0) { restore(&before); return Err(refuse(missing_crate(&both(&minimal)), &minimal)); }
+            let after = std::fs::read_to_string(&lock).ok();
+            if after != before && !locked_arguments::path_only(before.as_deref().unwrap_or(""), after.as_deref().unwrap_or("")) {
+                restore(&before);
+                let (en, de) = locked_arguments::texts("registryChanged", &workspace_text, &manifest_text);
+                return Err(Failure::Refused(Box::new(Refused { crate_name: None, diagnostic: Diagnostic { version: 1, status: minimal.status, stderr: bounded(&minimal.stderr, limit("diagnosticCharacters"), limit("diagnosticLines")).to_owned(), stdout: String::new(), truncated: false }, en, de })));
+            }
+            let verified = port.run(&probe(&manifest_text));
+            if verified.status != Some(0) { restore(&before); return Err(refuse(missing_crate(&both(&verified)), &verified)); }
             record();
-            return Ok(Outcome::Current);
+            if after == before { return Ok(Outcome::Current); }
+            say_line("refreshed", &[("workspace", workspace_text.clone())]);
+            return Ok(Outcome::Refreshed);
         }
         let dropped = repair(&workspace.join("Cargo.lock"));
         if !dropped.is_empty() { say_line("deduplicated", &[("workspace", workspace_text.clone()), ("count", dropped.len().to_string())]); }

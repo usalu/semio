@@ -207,19 +207,40 @@ impl LiveInvocation {
         Self { command: LiveCommand::CancelEvaluation, gesture: None, placement: None }
     }
 
-    /// ⏳️ `evaluateUnits` of a JSON array of unit ids (absent = the whole plan) for a reason.
-    pub fn evaluate_units(units_json: Option<&str>, reason: &str) -> Result<Self, String> {
-        let units = units_json.map(|json| semio_framework_pack_json::from_json_str::<DslValue>(json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())).transpose()?;
-        let args = object(vec![("units", units.unwrap_or(DslValue::Null)), ("reason", DslValue::String(reason.to_string()))]);
-        Ok(Self { command: LiveCommand::parse("evaluateUnits", Some(&args))?, gesture: None, placement: None })
+    /// ⏳️ Builds an evaluation invocation from its typed unit selection and scheduling reason.
+    pub fn evaluate_units(units: Option<&[String]>, reason: &str) -> Result<Self, String> {
+        let reason = crate::EvalReason::parse(reason).ok_or("unknown evaluation reason")?;
+        Ok(Self { command: LiveCommand::EvaluateUnits { units: units.map(<[String]>::to_vec), reason }, gesture: None, placement: None })
     }
 }
+/// 🎯️ The shared native payload carried by each editor's retained evaluation command.
+#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[dsl(keyword = "evaluate-units")]
+pub struct EvaluateUnitsArguments {
+    pub units: Option<Vec<String>>,
+    pub reason: String,
+}
+
+impl EvaluateUnitsArguments {
+    /// 🗂️ Decodes an editor action into the owned native selection and canonical reason.
+    pub fn from_action(args: Option<&DslValue>) -> Result<Self, Fault> {
+        let (units, reason) = crate::evaluation_args(args).map_err(|message| fault("norm.evaluation-args", message))?;
+        Ok(Self { units, reason: reason.as_str().to_owned() })
+    }
+
+    /// ⏱️ Preserves the same selection when the editor reads the action for its live lanes.
+    pub fn invocation(&self) -> Result<LiveInvocation, String> {
+        LiveInvocation::evaluate_units(self.units.as_deref(), &self.reason)
+    }
+}
+
 //#endregion 🔖️Invocation
 
 //#region 🔖️Editor
 /// 🎛️ What a norm editor adds to be live: its handles, its entities, its insert palette, its edit resolution and the reading of its five live command rows. Every hook that reads the retained evaluation takes the [`LiveRequest`] of its caller: the owner (window) whose session it reads and the token that stops it.
 pub trait NormLiveEditor: NormRetainedEditor {
     fn live_invocation(command: &Self::Command) -> Option<Result<LiveInvocation, String>>;
+    fn evaluation_arguments_mut(_command: &mut Self::Command) -> Option<&mut EvaluateUnitsArguments> { None }
     fn view_event(command: &Self::Command) -> Option<LaneEvent>;
     fn live_handles(document: &Self::Snapshot, selection: &[EntityRef], request: &LiveRequest) -> Vec<Handle>;
     fn live_entities(document: &Self::Snapshot, request: &LiveRequest) -> Vec<EntityRef>;
@@ -647,7 +668,6 @@ macro_rules! norm_live_commands {
             #[dsl(keyword = "cancel-evaluation")]
             pub struct CancelEvaluation {}
             pub fn handle(_payload: &CancelEvaluation, _doc: &semio_plugin::ArtifactView<'_, <$app as semio_plugin::ArtifactEditor>::Snapshot>, _cfg: &semio_plugin::ConfigView<'_, semio_plugin::NoConfig>) -> Result<semio_plugin::Emit<<$app as semio_plugin::ArtifactEditor>::Mutation, semio_plugin::NoConfigMutation>, semio_plugin::Fault> {
-                <<$app as $crate::NormRetainedEditor>::Family as semio_s_plugin_norm_compliance::NormFamily>::cancel_live($crate::instance_request().owner());
                 Ok(semio_plugin::Emit::default())
             }
         }
@@ -725,14 +745,11 @@ macro_rules! norm_live_commands {
             }
         }
         pub mod evaluate_units {
-            #[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
-            #[dsl(keyword = "evaluate-units")]
-            pub struct EvaluateUnits {
-                pub units_json: Option<String>,
-                pub reason: String,
-            }
-            pub fn handle(_payload: &EvaluateUnits, doc: &semio_plugin::ArtifactView<'_, <$app as semio_plugin::ArtifactEditor>::Snapshot>, _cfg: &semio_plugin::ConfigView<'_, semio_plugin::NoConfig>) -> Result<semio_plugin::Emit<<$app as semio_plugin::ArtifactEditor>::Mutation, semio_plugin::NoConfigMutation>, semio_plugin::Fault> {
-                let _ = $crate::paint_report::<<$app as $crate::NormRetainedEditor>::Family>(doc.snapshot, &$crate::instance_request());
+            pub use $crate::EvaluateUnitsArguments as EvaluateUnits;
+            pub fn handle(payload: &EvaluateUnits, doc: &semio_plugin::ArtifactView<'_, <$app as semio_plugin::ArtifactEditor>::Snapshot>, _cfg: &semio_plugin::ConfigView<'_, semio_plugin::NoConfig>) -> Result<semio_plugin::Emit<<$app as semio_plugin::ArtifactEditor>::Mutation, semio_plugin::NoConfigMutation>, semio_plugin::Fault> {
+                if $crate::evaluation_has_units(payload.units.as_deref()) {
+                    let _ = $crate::paint_report::<<$app as $crate::NormRetainedEditor>::Family>(doc.snapshot, &$crate::instance_request());
+                }
                 Ok(semio_plugin::Emit::default())
             }
         }
@@ -744,13 +761,16 @@ macro_rules! norm_live_commands {
 macro_rules! norm_live_editor {
     ($app:ty, $command:ident, handles = $handles:path, entities = $entities:path, palette = $palette:path, resolve = $resolve:path, scene = $scene:expr $(, diagrams = $diagrams:expr)?) => {
         impl $crate::NormLiveEditor for $app {
+            fn evaluation_arguments_mut(command: &mut $command) -> Option<&mut $crate::EvaluateUnitsArguments> {
+                match command { $command::EvaluateUnits(arguments) => Some(arguments), _ => None }
+            }
             fn live_invocation(command: &$command) -> Option<Result<$crate::LiveInvocation, String>> {
                 Some(match command {
                     $command::SetFields(p) => $crate::LiveInvocation::set_fields(&p.writes_json, p.gesture_json.as_deref(), p.insert_json.as_deref()),
                     $command::PreviewRemedy(p) => $crate::LiveInvocation::preview_remedy(&p.check_id, p.remedy_index, p.option_index, p.insert_json.as_deref()),
                     $command::ClearPreview(_) => Ok($crate::LiveInvocation::clear_preview()),
                     $command::CancelEvaluation(_) => Ok($crate::LiveInvocation::cancel_evaluation()),
-                    $command::EvaluateUnits(p) => $crate::LiveInvocation::evaluate_units(p.units_json.as_deref(), &p.reason),
+                    $command::EvaluateUnits(p) => p.invocation(),
                     _ => return None,
                 })
             }

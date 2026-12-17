@@ -75,6 +75,7 @@
             "mount-payload",
             "mount-link",
             "foreign-entry",
+            "foreign-backing",
             "collision",
             "changed-backing",
             "changed-parent",
@@ -507,7 +508,8 @@
         "rootDevice",
         "holdsRuntime",
         "entries",
-        "verdict"
+        "verdict",
+        "alternate"
       ],
       "properties": {
         "name": {
@@ -558,8 +560,12 @@
             "open",
             "rebirth",
             "retain-mounted",
-            "refuse-mounted"
+            "refuse-mounted",
+            "refuse-protected"
           ]
+        },
+        "alternate": {
+          "type": "boolean"
         }
       }
     }

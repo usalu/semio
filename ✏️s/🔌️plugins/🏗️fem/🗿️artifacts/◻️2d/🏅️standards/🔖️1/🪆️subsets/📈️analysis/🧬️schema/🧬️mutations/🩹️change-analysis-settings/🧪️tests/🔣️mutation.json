@@ -1,0 +1,7 @@
+{
+  "mutation": "changeAnalysisSettings",
+  "patch": {
+    "modalCount": 8,
+    "formulation": "planeStrain"
+  }
+}

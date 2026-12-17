@@ -27,6 +27,14 @@ message PathSegment {
   bool sweep = 10;
 }
 
+// 📐️ Exactly six affine coefficients in a, b, c, d, e, f order.
+message DrawingTextAffine { repeated double values = 1; }
+message DrawingSourceTextMetadata {
+  optional string family = 1;
+  oneof size { double size_number = 2; string size_expression = 3; }
+  optional DrawingTextAffine transform = 4;
+}
+
 message DrawNode {
   enum Kind { PATH = 0; TEXT = 1; GROUP = 2; IMAGE = 3; }
   Kind kind = 1;
@@ -40,6 +48,7 @@ message DrawNode {
   optional double height = 9;
   optional string mime = 10;
   optional bytes bytes = 11;
+  optional DrawingSourceTextMetadata metadata = 12;
 }
 
 message DrawStyle {

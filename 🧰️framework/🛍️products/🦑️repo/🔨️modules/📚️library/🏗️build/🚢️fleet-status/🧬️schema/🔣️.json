@@ -27,7 +27,10 @@
      "maximumBuildOwners": 64,
      "maximumMemoryRecordBytes": 262144,
      "mappingFreshSeconds": 600,
-     "crashLoopFreshSeconds": 1200
+     "crashLoopFreshSeconds": 1200,
+     "healWindowSeconds": 3600,
+     "healAuditTailBytes": 1048576,
+     "maximumHealAuditFiles": 64
     },
     "graph": {
      "builderResources": [
@@ -57,6 +60,10 @@
      "workerOfflineAlertSeconds": 900,
      "workerSwapWarnBasisPoints": 2500,
      "workerCacheRefusedMinimum": 2,
+     "healRepeatedMinimum": 3,
+     "wedgedActions": ["restart-wedged", "rebaseline"],
+     "heldActions": ["release-held"],
+     "reassertActions": ["restore-reasserted"],
      "wardenOverheadBasisPoints": 500
     },
     "rates": {
@@ -317,6 +324,9 @@
       "maximumBuildOwners",
       "mappingFreshSeconds",
       "crashLoopFreshSeconds",
+      "healWindowSeconds",
+      "healAuditTailBytes",
+      "maximumHealAuditFiles",
       "maximumMemoryRecordBytes",
       "timeoutMilliseconds",
       "interactiveMilliseconds",
@@ -329,6 +339,9 @@
       "interactiveReaders": {"type": "array", "items": {"type": "string"}},
       "mappingFreshSeconds": {"type": "integer", "minimum": 1},
       "crashLoopFreshSeconds": {"type": "integer", "minimum": 1},
+      "healWindowSeconds": {"description": "EN: The window of the fleet healer audit rows (`<store>/v1/fleet/heal/audit/*.jsonl`) that the findings worker-auto-healed and worker-heal-failed count. DE: Das Fenster der Heil-Protokollzeilen des Flottenheilers, die die Befunde worker-auto-healed und worker-heal-failed zählen.", "type": "integer", "minimum": 1},
+      "healAuditTailBytes": {"description": "EN: How many bytes at the end of every audit file are read, so the read stays bounded however long the file grows. DE: Wie viele Bytes am Ende jeder Protokolldatei gelesen werden, damit das Lesen beschränkt bleibt, so lang die Datei auch wird.", "type": "integer", "minimum": 1024},
+      "maximumHealAuditFiles": {"description": "EN: At most this many audit files (one per healer) are read. DE: Höchstens so viele Protokolldateien (eine je Heiler) werden gelesen.", "type": "integer", "minimum": 1},
       "maximumMemoryRecordBytes": {
        "type": "integer",
        "minimum": 1
@@ -391,6 +404,10 @@
       "workerMemoryStaleSeconds",
       "workerOfflineAlertSeconds",
       "workerCacheRefusedMinimum",
+      "healRepeatedMinimum",
+      "wedgedActions",
+      "heldActions",
+      "reassertActions",
       "workerSwapWarnBasisPoints"
      ],
      "properties": {
@@ -416,6 +433,29 @@
       },
       "workerCacheRefusedMinimum": {
        "description": "How many requests of a worker the remote cache must have refused (401 or 403) inside the first rate window before the finding worker-cache-refused names it; a worker that is refused backs off, so the count stays small while it lasts.",
+       "type": "integer",
+       "minimum": 1
+      },
+      "wedgedActions": {
+       "description": "EN: The healer actions that only run against a replica whose process lives while its health record is stale (`restart-wedged`, `rebaseline`); one of them inside the heal window makes the finding worker-replica-wedged (a warning, an alert once both ran). DE: Die Heileraktionen, die nur gegen eine Replika laufen, deren Prozess lebt, während ihr Gesundheitssatz veraltet ist; eine davon im Heilfenster ergibt den Befund worker-replica-wedged (Warnung, Alarm sobald beide liefen).",
+       "type": "array",
+       "items": {"type": "string"},
+       "minItems": 1
+      },
+      "reassertActions": {
+       "description": "EN: The healer actions that restore the newer content of a path that a stale worker overwrote by re-asserting older disk content (`restore-reasserted`); they are reported by the finding worker-stale-reassert with the number of restored files per stale origin and not by worker-auto-healed. DE: Die Heileraktionen, die den neueren Inhalt eines Pfads wiederherstellen, den ein veralteter Worker durch erneutes Behaupten älteren Platteninhalts überschrieben hat (`restore-reasserted`); sie meldet der Befund worker-stale-reassert mit der Zahl wiederhergestellter Dateien je veralteter Herkunft und nicht worker-auto-healed.",
+       "type": "array",
+       "items": {"type": "string"},
+       "minItems": 1
+      },
+      "heldActions": {
+       "description": "EN: The healer actions that publish the edits of a worker the publish floor holds back (`release-held`: the coordinator writes the held content into its own tree, so its daemon publishes it as an ordinary put); they are reported by the finding worker-publish-held with the number of released edits per origin and not by worker-auto-healed. DE: Die Heileraktionen, die die Änderungen eines Workers veröffentlichen, die die Veröffentlichungsschwelle zurückhält (`release-held`: der Koordinator schreibt den gehaltenen Inhalt in seinen eigenen Baum, sodass sein Daemon ihn als gewöhnliches Put veröffentlicht); sie meldet der Befund worker-publish-held mit der Zahl freigegebener Änderungen je Herkunft und nicht worker-auto-healed.",
+       "type": "array",
+       "items": {"type": "string"},
+       "minItems": 1
+      },
+      "healRepeatedMinimum": {
+       "description": "EN: How many times one action must have healed the same machine inside the heal window before the finding worker-auto-healed turns from info into a warning (the repair does not hold). DE: Wie oft dieselbe Aktion dieselbe Maschine im Heilfenster geheilt haben muss, bevor der Befund worker-auto-healed von Info zur Warnung wird (die Reparatur hält nicht).",
        "type": "integer",
        "minimum": 1
       },
@@ -1058,6 +1098,10 @@
      "en": "ready (retired, runs offloaded jobs only)",
      "de": "bereit (ausgemustert, führt nur ausgelagerte Aufträge aus)"
     },
+    "workers.state.readyDegraded": {
+     "en": "ready, degraded (withholds: {withheld})",
+     "de": "bereit, eingeschränkt (hält zurück: {withheld})"
+    },
     "workers.state.idle": {
      "en": "idle",
      "de": "untätig"
@@ -1085,6 +1129,30 @@
     "finding.worker-sidecar-crashloop": {
      "en": "{count} workers crash-loop their sidecar {role} on the same refusal and publish no readiness beat meanwhile: {origins}; refusal: {refusal}; likely fix: {fix}",
      "de": "{count} Worker lassen ihren Begleitdienst {role} an derselben Ablehnung in Dauerschleife abstürzen und veröffentlichen währenddessen keinen Bereitschaftsschlag: {origins}; Ablehnung: {refusal}; wahrscheinliche Abhilfe: {fix}"
+    },
+    "finding.worker-auto-healed": {
+     "en": "the fleet healers repaired {count} time(s) by {action} in the last {window}: {origins}",
+     "de": "die Flottenheiler haben in den letzten {window} {count} Mal mit {action} repariert: {origins}"
+    },
+    "finding.worker-replica-wedged": {
+     "en": "the replica of {origin} is wedged (its process lives, its health record is stale): the fleet healers ran {actions} ({attempts} time(s) in the last {window})",
+     "de": "die Replika von {origin} hängt (ihr Prozess lebt, ihr Gesundheitssatz ist veraltet): die Flottenheiler führten {actions} aus ({attempts} Mal in den letzten {window})"
+    },
+    "finding.worker-publish-held": {
+     "en": "the publish floor holds back the edits of {origin} (its replica attests no publish code at the required level): the coordinator released {count} held edit(s) of it in the last {window}; update its replica binary to end the hold",
+     "de": "die Veröffentlichungsschwelle hält die Änderungen von {origin} zurück (seine Replika bestätigt keinen Veröffentlichungscode auf der geforderten Stufe): der Koordinator hat in den letzten {window} {count} gehaltene Änderung(en) davon freigegeben; die Replika-Programmdatei aktualisieren, um das Halten zu beenden"
+    },
+    "finding.worker-stale-reassert": {
+     "en": "the stale replica of {origin} re-asserted older content over newer heads: the coordinator restored {count} file(s) in the last {window}; update its replica binary to end the regressions",
+     "de": "die veraltete Replika von {origin} hat älteren Inhalt über neuere Köpfe erneut behauptet: der Koordinator hat in den letzten {window} {count} Datei(en) wiederhergestellt; die Replika-Programmdatei aktualisieren, um die Rückschritte zu beenden"
+    },
+    "finding.worker-stale-reassert-rebaselined": {
+     "en": "the stale replica of {origin} keeps re-asserting older content over newer heads: the coordinator restored {count} file(s) in the last {window} and ordered {rebaselines} receive-only rebaseline(s) of it; if the regressions continue, update its replica binary",
+     "de": "die veraltete Replika von {origin} behauptet immer wieder älteren Inhalt über neuere Köpfe: der Koordinator hat in den letzten {window} {count} Datei(en) wiederhergestellt und {rebaselines} Neubasierung(en) nur zum Empfangen angeordnet; setzen sich die Rückschritte fort, die Replika-Programmdatei aktualisieren"
+    },
+    "finding.worker-heal-failed": {
+     "en": "the fleet healers could not repair {origin} by {action} ({attempts} attempt(s) in the last {window}): {reason}",
+     "de": "die Flottenheiler konnten {origin} mit {action} nicht reparieren ({attempts} Versuch(e) in den letzten {window}): {reason}"
     },
     "workers.crashloop.fix.policy": {
      "en": "an authored policy file and the schema that closes it disagree after a migration; make the policy match the schema (drop or add the field) or revert the schema change",
@@ -5395,11 +5463,13 @@
     "refusal": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
     "fault": {"description": "The first error line of the failed stage of this worker, whole, as its readiness record keeps it; null when the stage did not fail or its log named none.", "type": ["string", "null"]},
     "lastFault": {"description": "The first error line of the last failed run of this worker, whole, as its readiness record keeps it as `lastFailure`; null when it kept none.", "type": ["string", "null"]},
+    "degraded": {"description": "EN: The degraded readiness the worker publishes: the failed stage and the capabilities no request may be given; null or absent when the worker is not degraded. DE: Die eingeschränkte Bereitschaft, die der Worker meldet: die gescheiterte Stufe und die Fähigkeiten, die keine Anfrage bekommen darf; null oder fehlend, wenn der Worker nicht eingeschränkt ist.", "anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["stage", "capabilitiesWithheld"], "properties": {"stage": {"type": "string"}, "capabilitiesWithheld": {"type": "array", "items": {"type": "string"}}}}]},
     "disk": {"description": "What the machine published as `partitions.json` about its volume: free and total bytes, the bytes its cache images hold, the bytes of local ticket output, the largest partition and the age of the reading; absent when nothing readable was published.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerDisk"}]},
     "collect": {"description": "The last answer of the machine to `repo fleet collect` as its `collect-last.json` states it: the request id, the age of the answer, its state, the bytes it freed (or, in a dry run, would free); absent when the machine never answered a request.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerCollect"}]},
     "access": {"description": "Why the replica of the machine cannot read its worktree, from the `access.json` record it publishes while it waits: `waiting-for-consent` (the operating system consent prompt has no answer) or `denied`; absent or null when it can read it.", "anyOf": [{"type": "null"}, {"enum": ["waiting-for-consent", "denied"]}]},
     "hostName": {"description": "The state of the operating system host name of the machine as its published address set says: `ok`, `duplicate` (another origin carries the same label, named in `others`), `named-as` (the machine carries the semantic name of another origin, named in `others`) or `unknown` (no published set or no usable label). Never an identity; the way out is `repo fleet hostname apply` on that machine.", "anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["state", "label", "others"], "properties": {"state": {"enum": ["ok", "duplicate", "named-as", "unknown"]}, "label": {"type": ["string", "null"]}, "others": {"type": "array", "items": {"type": "string"}}}}]},
     "crashLoops": {"description": "EN: The sidecar roles of the machine that crashed again and again, as its launcher published them in the fleet store (`sidecar-crashes.json`, fresh only): how many times in a row, the last status, the wait it is on in seconds and its last refusal. DE: Die Begleitdienste der Maschine, die immer wieder abgestürzt sind, wie ihr Starter sie im Flottenspeicher veröffentlicht hat (`sidecar-crashes.json`, nur frisch): wie oft hintereinander, der letzte Status, die aktuelle Wartezeit in Sekunden und die letzte Ablehnung.", "anyOf": [{"type": "null"}, {"type": "array", "maxItems": 16, "items": {"type": "object", "additionalProperties": false, "required": ["role", "crashes", "code", "seconds", "refusal"], "properties": {"role": {"type": "string"}, "crashes": {"type": "integer", "minimum": 1}, "code": {"type": "integer"}, "seconds": {"type": "integer", "minimum": 0}, "refusal": {"type": "string"}}}}]},
+    "heals": {"description": "EN: What the fleet healers did to the machine inside the heal window, from the audit files in the fleet store (`<store>/v1/fleet/heal/audit/*.jsonl`, bounded tail read): per action and outcome (`done` or `failed`) how many times, when last and, for a failure, why. DE: Was die Flottenheiler im Heilfenster an der Maschine getan haben, aus den Protokolldateien im Flottenspeicher (`<store>/v1/fleet/heal/audit/*.jsonl`, beschränktes Lesen am Dateiende): je Aktion und Ergebnis (`done` oder `failed`) wie oft, wann zuletzt und bei einem Fehlschlag warum.", "anyOf": [{"type": "null"}, {"type": "array", "maxItems": 16, "items": {"type": "object", "additionalProperties": false, "required": ["action", "outcome", "count", "atMs", "reason"], "properties": {"action": {"type": "string"}, "outcome": {"enum": ["done", "failed"]}, "count": {"type": "integer", "minimum": 1}, "atMs": {"type": "integer", "minimum": 0}, "reason": {"type": "string", "maxLength": 200}}}}]},
     "tree": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["reference", "files", "onlyThere", "onlyHere", "stale", "verdict"], "properties": {"reference": {"type": "string"}, "files": {"type": "integer", "minimum": 0}, "onlyThere": {"type": "integer", "minimum": 0}, "onlyHere": {"type": "integer", "minimum": 0}, "stale": {"type": "boolean"}, "verdict": {"enum": ["ok", "off", "retired", "missing", "stale", "lagging", "diverged"]}}}]},
     "recent": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["hours", "ok", "failed", "stalled", "timedOut", "seconds"], "properties": {"hours": {"type": "integer", "minimum": 1}, "ok": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0}, "stalled": {"type": "integer", "minimum": 0}, "timedOut": {"type": "integer", "minimum": 0}, "seconds": {"type": "integer", "minimum": 0}}}]},
     "mapping": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["taken", "waiting", "step", "longestWaitedSeconds", "holderKind", "holderPid", "holderCommand", "holderSeconds", "queued", "sharedGrants", "sharedWaitedSeconds", "sharedLongestSeconds", "exclusiveHeldSeconds", "ageSeconds"], "properties": {"taken": {"type": ["integer", "null"], "minimum": 0}, "waiting": {"type": "integer", "minimum": 0}, "step": {"enum": ["slot", "grant", null]}, "longestWaitedSeconds": {"type": "integer", "minimum": 0}, "holderKind": {"enum": ["shared", "exclusive", null]}, "holderPid": {"type": ["integer", "null"]}, "holderCommand": {"type": ["string", "null"]}, "holderSeconds": {"type": ["integer", "null"], "minimum": 0}, "queued": {"type": ["integer", "null"], "minimum": 0}, "sharedGrants": {"type": "integer", "minimum": 0}, "sharedWaitedSeconds": {"type": "integer", "minimum": 0}, "sharedLongestSeconds": {"type": "integer", "minimum": 0}, "exclusiveHeldSeconds": {"type": "integer", "minimum": 0}, "ageSeconds": {"type": "integer", "minimum": 0}}}]}
@@ -5488,12 +5558,14 @@
     "refusal": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["code", "en", "de"], "properties": {"code": {"type": "string"}, "en": {"type": "string"}, "de": {"type": "string"}}}]},
     "fault": {"description": "The first error line of the failed stage of this worker, whole, as its readiness record keeps it; null when the stage did not fail or its log named none.", "type": ["string", "null"]},
     "lastFault": {"description": "The first error line of the last failed run of this worker, whole, as its readiness record keeps it as `lastFailure`; null when it kept none.", "type": ["string", "null"]},
+    "degraded": {"description": "EN: The degraded readiness the worker publishes: the failed stage and the capabilities no request may be given; null or absent when the worker is not degraded. DE: Die eingeschränkte Bereitschaft, die der Worker meldet: die gescheiterte Stufe und die Fähigkeiten, die keine Anfrage bekommen darf; null oder fehlend, wenn der Worker nicht eingeschränkt ist.", "anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["stage", "capabilitiesWithheld"], "properties": {"stage": {"type": "string"}, "capabilitiesWithheld": {"type": "array", "items": {"type": "string"}}}}]},
     "memory": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerMemory"}]},
     "disk": {"description": "What the machine published as `partitions.json` about its volume: free and total bytes, the bytes its cache images hold, the bytes of local ticket output, the largest partition and the age of the reading; absent when nothing readable was published.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerDisk"}]},
     "collect": {"description": "The last answer of the machine to `repo fleet collect` as its `collect-last.json` states it: the request id, the age of the answer, its state, the bytes it freed (or, in a dry run, would free); absent when the machine never answered a request.", "anyOf": [{"type": "null"}, {"$ref": "#/definitions/WorkerCollect"}]},
     "access": {"description": "Why the replica of the machine cannot read its worktree, from the `access.json` record it publishes while it waits: `waiting-for-consent` (the operating system consent prompt has no answer) or `denied`; absent or null when it can read it.", "anyOf": [{"type": "null"}, {"enum": ["waiting-for-consent", "denied"]}]},
     "hostName": {"description": "The state of the operating system host name of the machine as its published address set says: `ok`, `duplicate` (another origin carries the same label, named in `others`), `named-as` (the machine carries the semantic name of another origin, named in `others`) or `unknown` (no published set or no usable label). Never an identity; the way out is `repo fleet hostname apply` on that machine.", "anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["state", "label", "others"], "properties": {"state": {"enum": ["ok", "duplicate", "named-as", "unknown"]}, "label": {"type": ["string", "null"]}, "others": {"type": "array", "items": {"type": "string"}}}}]},
     "crashLoops": {"description": "EN: The sidecar roles of the machine that crashed again and again, as its launcher published them in the fleet store (`sidecar-crashes.json`, fresh only): how many times in a row, the last status, the wait it is on in seconds and its last refusal. DE: Die Begleitdienste der Maschine, die immer wieder abgestürzt sind, wie ihr Starter sie im Flottenspeicher veröffentlicht hat (`sidecar-crashes.json`, nur frisch): wie oft hintereinander, der letzte Status, die aktuelle Wartezeit in Sekunden und die letzte Ablehnung.", "anyOf": [{"type": "null"}, {"type": "array", "maxItems": 16, "items": {"type": "object", "additionalProperties": false, "required": ["role", "crashes", "code", "seconds", "refusal"], "properties": {"role": {"type": "string"}, "crashes": {"type": "integer", "minimum": 1}, "code": {"type": "integer"}, "seconds": {"type": "integer", "minimum": 0}, "refusal": {"type": "string"}}}}]},
+    "heals": {"description": "EN: What the fleet healers did to the machine inside the heal window, from the audit files in the fleet store (`<store>/v1/fleet/heal/audit/*.jsonl`, bounded tail read): per action and outcome (`done` or `failed`) how many times, when last and, for a failure, why. DE: Was die Flottenheiler im Heilfenster an der Maschine getan haben, aus den Protokolldateien im Flottenspeicher (`<store>/v1/fleet/heal/audit/*.jsonl`, beschränktes Lesen am Dateiende): je Aktion und Ergebnis (`done` oder `failed`) wie oft, wann zuletzt und bei einem Fehlschlag warum.", "anyOf": [{"type": "null"}, {"type": "array", "maxItems": 16, "items": {"type": "object", "additionalProperties": false, "required": ["action", "outcome", "count", "atMs", "reason"], "properties": {"action": {"type": "string"}, "outcome": {"enum": ["done", "failed"]}, "count": {"type": "integer", "minimum": 1}, "atMs": {"type": "integer", "minimum": 0}, "reason": {"type": "string", "maxLength": 200}}}}]},
     "tree": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["reference", "files", "onlyThere", "onlyHere", "stale", "verdict"], "properties": {"reference": {"type": "string"}, "files": {"type": "integer", "minimum": 0}, "onlyThere": {"type": "integer", "minimum": 0}, "onlyHere": {"type": "integer", "minimum": 0}, "stale": {"type": "boolean"}, "verdict": {"enum": ["ok", "off", "retired", "missing", "stale", "lagging", "diverged"]}}}]},
     "recent": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["hours", "ok", "failed", "stalled", "timedOut", "seconds"], "properties": {"hours": {"type": "integer", "minimum": 1}, "ok": {"type": "integer", "minimum": 0}, "failed": {"type": "integer", "minimum": 0}, "stalled": {"type": "integer", "minimum": 0}, "timedOut": {"type": "integer", "minimum": 0}, "seconds": {"type": "integer", "minimum": 0}}}]},
     "mapping": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["taken", "waiting", "step", "longestWaitedSeconds", "holderKind", "holderPid", "holderCommand", "holderSeconds", "queued", "sharedGrants", "sharedWaitedSeconds", "sharedLongestSeconds", "exclusiveHeldSeconds", "ageSeconds"], "properties": {"taken": {"type": ["integer", "null"], "minimum": 0}, "waiting": {"type": "integer", "minimum": 0}, "step": {"enum": ["slot", "grant", null]}, "longestWaitedSeconds": {"type": "integer", "minimum": 0}, "holderKind": {"enum": ["shared", "exclusive", null]}, "holderPid": {"type": ["integer", "null"]}, "holderCommand": {"type": ["string", "null"]}, "holderSeconds": {"type": ["integer", "null"], "minimum": 0}, "queued": {"type": ["integer", "null"], "minimum": 0}, "sharedGrants": {"type": "integer", "minimum": 0}, "sharedWaitedSeconds": {"type": "integer", "minimum": 0}, "sharedLongestSeconds": {"type": "integer", "minimum": 0}, "exclusiveHeldSeconds": {"type": "integer", "minimum": 0}, "ageSeconds": {"type": "integer", "minimum": 0}}}]}

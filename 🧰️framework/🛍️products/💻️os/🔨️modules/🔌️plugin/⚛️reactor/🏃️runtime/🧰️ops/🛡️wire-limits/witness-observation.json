@@ -1,0 +1,7 @@
+[
+  {"name":"stable","before":[5,12],"after":[5,12],"identity":"document-a","accepted":true},
+  {"name":"edit-during-read","before":[5,12],"after":[5,13],"identity":"document-a","accepted":false},
+  {"name":"replacement-during-read","before":[5,12],"after":[6,12],"identity":"document-a","accepted":false},
+  {"name":"unavailable-before","before":null,"after":[5,12],"identity":"document-a","accepted":false},
+  {"name":"unavailable-after","before":[5,12],"after":null,"identity":"document-a","accepted":false}
+]

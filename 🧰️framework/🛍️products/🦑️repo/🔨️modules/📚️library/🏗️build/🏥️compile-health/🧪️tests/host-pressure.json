@@ -1,0 +1,136 @@
+[
+  {
+    "name": "danger suppresses scheduler work",
+    "now": 1000000,
+    "warden": {
+      "atMs": 1000000,
+      "level": "danger",
+      "hold": true
+    },
+    "scheduler": false,
+    "busy": true,
+    "schedulerReads": 0,
+    "fleetIdleSlots": 0
+  },
+  {
+    "name": "tight host has too little space for speculative planning",
+    "now": 1000000,
+    "warden": {
+      "atMs": 1000000,
+      "level": "guard",
+      "hold": true,
+      "host": {
+        "availableMegabytes": 4000
+      },
+      "guardMegabytes": 4000
+    },
+    "scheduler": false,
+    "busy": true,
+    "schedulerReads": 0,
+    "fleetIdleSlots": 0
+  },
+  {
+    "name": "guard leaves room for the declared planning request",
+    "now": 1000000,
+    "warden": {
+      "atMs": 1000000,
+      "level": "guard",
+      "hold": true,
+      "host": {
+        "availableMegabytes": 100000
+      },
+      "guardMegabytes": 4000
+    },
+    "scheduler": false,
+    "busy": false,
+    "schedulerReads": 1,
+    "fleetIdleSlots": 0
+  },
+  {
+    "name": "stale danger does not suppress recovery",
+    "now": 1000000,
+    "warden": {
+      "atMs": 400000,
+      "level": "danger",
+      "hold": true
+    },
+    "scheduler": false,
+    "busy": false,
+    "schedulerReads": 1,
+    "fleetIdleSlots": 0
+  },
+  {
+    "name": "quiet host still respects scheduler activity",
+    "now": 1000000,
+    "warden": {
+      "atMs": 1000000,
+      "level": "calm",
+      "hold": false
+    },
+    "scheduler": true,
+    "busy": true,
+    "schedulerReads": 1,
+    "fleetIdleSlots": 0
+  },
+  {
+    "name": "a host without a fresh warden uses the scheduler",
+    "now": 1000000,
+    "warden": null,
+    "scheduler": false,
+    "busy": false,
+    "schedulerReads": 1,
+    "fleetIdleSlots": 0
+  },
+  {
+    "name": "local work is queued but other workers have idle slots, so the schedule is not busy",
+    "now": 1000000,
+    "warden": {
+      "atMs": 1000000,
+      "level": "normal",
+      "hold": false
+    },
+    "scheduler": true,
+    "schedulerReads": 1,
+    "fleetIdleSlots": 3,
+    "busy": false
+  },
+  {
+    "name": "local work is queued and no other worker has an idle slot, so the schedule is busy",
+    "now": 1000000,
+    "warden": {
+      "atMs": 1000000,
+      "level": "normal",
+      "hold": false
+    },
+    "scheduler": true,
+    "schedulerReads": 1,
+    "fleetIdleSlots": 0,
+    "busy": true
+  },
+  {
+    "name": "local work is queued and no scheduler answers, so the schedule is busy",
+    "now": 1000000,
+    "warden": {
+      "atMs": 1000000,
+      "level": "normal",
+      "hold": false
+    },
+    "scheduler": true,
+    "schedulerReads": 1,
+    "fleetIdleSlots": null,
+    "busy": true
+  },
+  {
+    "name": "danger holds even while workers are idle",
+    "now": 1000000,
+    "warden": {
+      "atMs": 1000000,
+      "level": "danger",
+      "hold": true
+    },
+    "scheduler": true,
+    "schedulerReads": 0,
+    "fleetIdleSlots": 5,
+    "busy": true
+  }
+]

@@ -24,6 +24,11 @@ const request=(over:object={})=>({id:newHostCapacityIdV1(),operation:"run",prior
 const control=(signal=new AbortController().signal)=>{const published:unknown[]=[];return {published,value:{signal,remainingMilliseconds:()=>null,publish:async(row:unknown)=>{published.push(row);},yieldContinuation:async()=>undefined}};};
 const options=(directory:string,over:Partial<HostCapacityOptionsV1>={}):HostCapacityOptionsV1=>({directory,policy,request:request(),control:control().value,environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:host(),swappedOutMegabytes:0}),observe:async()=>100,...over});
 
+test("admission uses the directory-backed host policy without an image attach limit",async()=>{
+ expect("attaches" in policy).toBe(false);
+ await withHostCapacityV1(options(fresh()),async handle=>expect(handle.jobs).toBe(1));
+});
+
 test("the heartbeat interval is the shipped one and stays below the freshness window a supervisor reads the log by",()=>{
  expect(fixture.heartbeatMilliseconds).toBe(protocol.waitNoticeMilliseconds);
  expect(protocol.waitNoticeMilliseconds).toBeGreaterThan(policy.wait.progressMilliseconds);

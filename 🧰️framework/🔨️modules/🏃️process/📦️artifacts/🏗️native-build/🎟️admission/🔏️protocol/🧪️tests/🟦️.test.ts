@@ -13,13 +13,13 @@ test("the protocol vectors satisfy their schema",()=>{expect(new Ajv().validate(
 
 test("the growth-only advice changes exactly the headroom wire definition",()=>{
   expect(ADMISSION_PROTOCOL_DIGEST_V1).toBe(headroom.currentDigest);
-  const prior=structuredClone(admissionSchema);
+  const withoutGrowth=structuredClone(admissionSchema);
   expect(headroom.definition).toBe("HeadroomV1");
-  expect(Object.hasOwn(prior.definitions.HeadroomV1.properties,headroom.addedProperty)).toBe(true);
-  expect(Object.hasOwn(prior.definitions.HeadroomV1,headroom.addedConstraint)).toBe(true);
-  Reflect.deleteProperty(prior.definitions.HeadroomV1.properties,headroom.addedProperty);
-  Reflect.deleteProperty(prior.definitions.HeadroomV1,headroom.addedConstraint);
-  expect(admissionProtocolDigestV1(prior)).toBe(headroom.priorDigest);
+  expect(Object.hasOwn(withoutGrowth.definitions.HeadroomV1.properties,headroom.addedProperty)).toBe(true);
+  expect(Object.hasOwn(withoutGrowth.definitions.HeadroomV1,headroom.addedConstraint)).toBe(true);
+  Reflect.deleteProperty(withoutGrowth.definitions.HeadroomV1.properties,headroom.addedProperty);
+  Reflect.deleteProperty(withoutGrowth.definitions.HeadroomV1,headroom.addedConstraint);
+  expect(admissionProtocolDigestV1(withoutGrowth)).toBe(headroom.withoutGrowthDigest);
   const accepts=new Ajv().compile(admissionSchema.definitions.HeadroomV1),reply={v:1,op:"headroom",wait:true,growthRequired:true,predictedBytes:1};
   expect(accepts(reply)).toBe(true);
   expect(accepts({...reply,wait:false})).toBe(false);

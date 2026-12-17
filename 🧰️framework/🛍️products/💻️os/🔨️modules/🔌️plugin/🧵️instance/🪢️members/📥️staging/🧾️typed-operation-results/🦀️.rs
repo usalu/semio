@@ -3,6 +3,47 @@
 use super::*;
 
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X: InstanceExtension> MembersCtx<'ctx, A, M, X> {
+    pub fn enqueue_witness_ack_request(&mut self, token: TypedOperationResultToken, birth: u64, request_id: u64, cx: &mut StepContext<'_>) -> Result<Option<bool>, OriginalTurnFailure> {
+        if self.tools.live_runtime_instance_id != Some(token.receiver) { return Ok(None); }
+        match self.tools.tool_operations.get_mut(token.operation) {
+            Some(operation) => operation.enqueue_witness_ack_request(token, birth, request_id, cx),
+            None => Ok(None),
+        }
+    }
+
+    pub fn witness_ack_receipt_settled(&mut self, token: TypedOperationResultToken, birth: u64, request_id: u64) -> Option<bool> {
+        if self.tools.live_runtime_instance_id != Some(token.receiver) { return None; }
+        self.tools.tool_operations.get(token.operation)?.witness_ack_receipt_settled(token, birth, request_id)
+    }
+
+    pub fn enqueue_witness_ack_release(&mut self, token: TypedOperationResultToken, birth: u64, request_id: u64, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if self.tools.live_runtime_instance_id != Some(token.receiver) { return Ok(false); }
+        match self.tools.tool_operations.get_mut(token.operation) {
+            Some(operation) => operation.enqueue_witness_ack_release(token, birth, request_id, cx),
+            None => Ok(false),
+        }
+    }
+
+    /// 🛑️ Enqueues abandonment only on the matching live instance operation.
+    pub fn request_witness_abandon(&mut self, receiver:u32, operation:u64, generation:u64, cx:&mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if self.tools.live_runtime_instance_id != Some(receiver) { return Ok(false); }
+        match self.tools.tool_operations.get_mut(operation) { Some(owner) => owner.enqueue_witness_abandon(receiver,operation,generation,cx), None => Ok(false) }
+    }
+
+    /// 🏁️ Observes the matching operation's abandonment receipt.
+    pub fn witness_abandon_ready(&mut self, receiver:u32, operation:u64, generation:u64) -> Option<bool> {
+        if self.tools.live_runtime_instance_id != Some(receiver) { return None; }
+        let owner=self.tools.tool_operations.get(operation)?;
+        if owner.admission_generation != generation { return None; }
+        Some(owner.witness_abandon_ready())
+    }
+
+    /// ✅️ Releases the matching operation's abandonment receipt.
+    pub fn acknowledge_witness_abandon(&mut self, receiver:u32, operation:u64, generation:u64, cx:&mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if self.tools.live_runtime_instance_id != Some(receiver) { return Ok(false); }
+        match self.tools.tool_operations.get_mut(operation) { Some(owner) => owner.acknowledge_witness_abandon(receiver,operation,generation,cx), None => Ok(false) }
+    }
+
     pub fn acknowledge_typed_operation_result(&mut self, token: TypedOperationResultToken) -> Result<bool, Fault> {
         if token.receiver != self.tools.live_runtime_instance_id.unwrap_or(u32::MAX) {
             return Ok(false);

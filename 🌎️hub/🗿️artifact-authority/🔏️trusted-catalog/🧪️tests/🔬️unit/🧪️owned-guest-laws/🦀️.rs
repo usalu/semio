@@ -294,3 +294,73 @@ async fn descriptor_owned_surface_is_required_before_any_catalog_or_codec_public
         assert!(document_codec(&fixture.schema).await.expect("codec registry").is_none(), "{field} published a codec");
     }
 }
+
+/// 🧯️ A transient compiling cancellation leaves the real guest verification retryable.
+#[tokio::test]
+async fn cancelled_first_guest_compile_is_retried_without_caching_refusal() {
+    struct CancelAtCompile(std::sync::atomic::AtomicBool);
+    impl AuthorityOperationControl for CancelAtCompile {
+        fn now_ms(&self) -> u64 { 0 }
+        fn is_cancelled(&self) -> bool { self.0.load(std::sync::atomic::Ordering::SeqCst) }
+        fn report(&self, progress: AuthorityProgress) {
+            if progress.stage == AuthorityProgressStage::GuestCompiling {
+                self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+            }
+        }
+    }
+    let normal = TestControl::new();
+    let mut fixture = prepared_fixture();
+    install_owned_guest(&mut fixture, OwnedTestHash::Answers([0x11; 32]));
+    let catalog = load_fixture(&fixture, &[], &normal.context()).await.expect("staged guest catalog");
+    let owner = catalog.codecs.iter().find(|codec| codec.identity.artifact_schema == fixture.schema).expect("owned codec");
+    let position = owner.guest.component.position;
+    assert_eq!(catalog.load_progress().packages[position].phase, TrustedCatalogPackagePhaseV1::Staged);
+    let cancelled = CancelAtCompile(std::sync::atomic::AtomicBool::new(false));
+    let context = OperationContext::new(u64::MAX, AuthorityLimits::maximum(), &cancelled);
+    assert_eq!(owner.guest.component.verified(&context).await, Err(AuthorityError::Cancelled));
+    assert_eq!(catalog.load_progress().packages[position].phase, TrustedCatalogPackagePhaseV1::Staged);
+    assert_eq!(catalog.load_progress().packages_refused, 0);
+    let pair = owner.guest.genesis("document-retry", &normal.context()).await.expect("the next caller retries compilation and verification");
+    assert_eq!((pair.pack, pair.spr), (vec![1, 2, 3], vec![4, 5]));
+    assert_eq!(catalog.load_progress().packages[position].phase, TrustedCatalogPackagePhaseV1::Ready);
+    assert_eq!(catalog.load_progress().rows_verified, 1);
+}
+
+/// ⏱️ A second caller cannot inherit the first initializer's unbounded wait.
+#[tokio::test]
+async fn a_waiting_guest_verification_honors_its_own_deadline() {
+    struct Clock(Arc<std::sync::atomic::AtomicU64>);
+    impl AuthorityOperationControl for Clock {
+        fn now_ms(&self) -> u64 { self.0.load(std::sync::atomic::Ordering::SeqCst) }
+        fn is_cancelled(&self) -> bool { false }
+        fn report(&self, _: AuthorityProgress) {}
+    }
+    let normal = TestControl::new();
+    let mut fixture = prepared_fixture();
+    install_owned_guest(&mut fixture, OwnedTestHash::Answers([0x11; 32]));
+    let catalog = load_fixture(&fixture, &[], &normal.context()).await.expect("staged guest catalog");
+    let owner = catalog.codecs.iter().find(|codec| codec.identity.artifact_schema == fixture.schema).expect("owned codec");
+    let component = Arc::clone(&owner.guest.component);
+    let (started, observed) = tokio::sync::oneshot::channel();
+    let held = tokio::spawn(async move {
+        let _: Result<_, AuthorityError> = component.verified.get_or_try_init(|| async move {
+            let _ = started.send(());
+            std::future::pending::<Result<Result<(), String>, AuthorityError>>().await
+        }).await;
+    });
+    observed.await.expect("the first initializer holds the cell");
+    let now = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let clock = Clock(Arc::clone(&now));
+    let context = OperationContext::new(100, AuthorityLimits::maximum(), &clock);
+    let advance = tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        now.store(100, std::sync::atomic::Ordering::SeqCst);
+    });
+    let verdict = tokio::time::timeout(std::time::Duration::from_secs(2), owner.guest.component.verified(&context)).await;
+    assert_eq!(verdict.expect("the waiter observed its own bound"), Err(AuthorityError::DeadlineExceeded));
+    advance.await.unwrap();
+    held.abort();
+    assert!(held.await.unwrap_err().is_cancelled());
+    let pair = owner.guest.genesis("document-after-waiter", &normal.context()).await.expect("a fresh caller can initialize the released cell");
+    assert_eq!((pair.pack, pair.spr), (vec![1, 2, 3], vec![4, 5]));
+}

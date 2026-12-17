@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "id": "live", "repositoryRoot": "/work", "originalRoot": "/work", "sourceRoot": "/work", "relation": "same", "source": "repository" },
+    { "id": "cut", "repositoryRoot": "/cut", "originalRoot": "/work", "sourceRoot": "/cut", "relation": "distinct", "source": "repository" },
+    { "id": "other-source", "repositoryRoot": "/cut", "originalRoot": "/work", "sourceRoot": "/other", "relation": "distinct", "source": "other" }
+  ]
+}

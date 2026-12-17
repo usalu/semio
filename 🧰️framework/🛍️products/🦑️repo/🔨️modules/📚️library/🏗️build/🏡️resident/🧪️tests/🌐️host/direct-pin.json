@@ -1,0 +1,110 @@
+[
+  {
+    "name": "matched",
+    "marker": true,
+    "token": true,
+    "root": true,
+    "group": true,
+    "door": true,
+    "implementation": true,
+    "origin": true,
+    "required": false,
+    "accepted": true
+  },
+  {
+    "name": "live",
+    "marker": false,
+    "token": true,
+    "root": true,
+    "group": true,
+    "door": true,
+    "implementation": true,
+    "origin": true,
+    "required": false,
+    "accepted": false
+  },
+  {
+    "name": "partial-pin",
+    "marker": true,
+    "token": false,
+    "root": true,
+    "group": true,
+    "door": true,
+    "implementation": true,
+    "origin": true,
+    "required": false,
+    "accepted": false
+  },
+  {
+    "name": "foreign-root",
+    "marker": true,
+    "token": true,
+    "root": false,
+    "group": true,
+    "door": true,
+    "implementation": true,
+    "origin": true,
+    "required": false,
+    "accepted": false
+  },
+  {
+    "name": "missing-group",
+    "marker": true,
+    "token": true,
+    "root": true,
+    "group": false,
+    "door": true,
+    "implementation": true,
+    "origin": true,
+    "required": false,
+    "accepted": false
+  },
+  {
+    "name": "missing-door",
+    "marker": true,
+    "token": true,
+    "root": true,
+    "group": true,
+    "door": false,
+    "implementation": true,
+    "origin": true,
+    "required": false,
+    "accepted": false
+  },
+  {
+    "name": "successor",
+    "marker": true,
+    "token": true,
+    "root": true,
+    "group": true,
+    "door": true,
+    "implementation": false,
+    "origin": true,
+    "required": false,
+    "accepted": false
+  },
+  {
+    "name": "invalid-receipt",
+    "marker": true,
+    "token": true,
+    "root": true,
+    "group": true,
+    "door": true,
+    "implementation": true,
+    "origin": false,
+    "required": false,
+    "accepted": false
+  },
+  {
+    "name": "required-launchd",
+    "marker": true,
+    "token": true,
+    "root": true,
+    "group": true,
+    "door": true,
+    "implementation": true,
+    "origin": true,
+    "required": true,
+    "accepted": false
+  }
+]

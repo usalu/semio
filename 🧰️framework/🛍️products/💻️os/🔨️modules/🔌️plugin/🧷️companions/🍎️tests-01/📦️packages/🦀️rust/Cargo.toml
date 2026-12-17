@@ -72,3 +72,4 @@ semio-plugin-window-kits = { path = "../../../../🪟️window-kits/📦️packa
 semio-framework-value-paged-text = { path = "../../../../../../../../🔨️modules/🌱️value/📝️text/📦️paged/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-plugin-decl-tool-records = { path = "../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }

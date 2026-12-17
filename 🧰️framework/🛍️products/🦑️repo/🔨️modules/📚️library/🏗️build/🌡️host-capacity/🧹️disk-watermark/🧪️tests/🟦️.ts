@@ -309,16 +309,18 @@ test("a waiting admission reports its progress, ends on cancellation and is neve
 
 test("the reclaim runs as a child process: its lines are progress, the signal ends it, and a clean exit is answered",async()=>{
  const directory=fresh(),script=join(directory,"child.ts");
- writeFileSync(script,`console.log("args "+process.argv.slice(2).join(" "));console.log("workspace "+process.env.SEMIO_WORKSPACE_ROOT+" "+process.env.REPO_ROOT);console.error("scanning");if(process.argv.includes("--reclaim=1"))process.exit(3);if(process.argv.includes("--reclaim=2"))process.exit(0);setInterval(()=>{},1000);`);
- const lines:string[]=[],run=(arguments_:readonly string[],signal:AbortSignal=new AbortController().signal)=>runDiskWatermarkReclaimV1({workspace:directory,environment:process.env,command:[process.execPath,script]},{level:"hard",arguments:arguments_,signal,spawned:()=>undefined,progress:line=>{lines.push(line);}});
+ writeFileSync(script,`console.log("args "+process.argv.slice(2).join(" "));console.log("workspace "+process.env.SEMIO_WORKSPACE_ROOT+" "+process.env.REPO_ROOT);console.error("scanning");if(process.argv.includes("--reclaim=1"))process.exit(3);if(process.argv.includes("--reclaim=2"))process.exit(0);if(process.platform!=="win32")process.on("SIGTERM",()=>setTimeout(()=>{console.log("closed safely");process.exit(0)},100));console.log("ready to stop");setInterval(()=>{},1000);`);
+ let ready:(()=>void)|undefined;
+ const lines:string[]=[],run=(arguments_:readonly string[],signal:AbortSignal=new AbortController().signal)=>runDiskWatermarkReclaimV1({workspace:directory,environment:process.env,command:[process.execPath,script]},{level:"hard",arguments:arguments_,signal,spawned:()=>undefined,progress:line=>{lines.push(line);if(line==="ready to stop")ready?.();}});
  expect(await run(["cache","gc","--reclaim=2"])).toEqual({exitCode:0});
  expect(lines).toContain("args cache gc --reclaim=2");
  expect(lines).toContain("workspace "+directory+" "+directory);
  expect(lines).toContain("scanning");
  expect(await run(["cache","gc","--reclaim=1"])).toEqual({exitCode:3});
- const controller=new AbortController(),started=run(["cache","gc","--reclaim=9"],controller.signal);
- await Bun.sleep(300);controller.abort();
+ const controller=new AbortController(),waiting=new Promise<void>(resolve=>{ready=resolve;}),started=run(["cache","gc","--reclaim=9"],controller.signal);
+ await waiting;controller.abort();
  await expect(started).rejects.toThrow();
+ if(process.platform!=="win32")expect(lines).toContain("closed safely");
 });
 
 test("MOUNTED: the warden loop drives the controller every pass, stays alive while it is busy and stops its reclaim when it ends",async()=>{
@@ -338,6 +340,10 @@ test("MOUNTED: the warden loop drives the controller every pass, stays alive whi
  const throwing=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:{...ports,directory:fresh()},policy,code:"watermark",maxTicks:2,watermark:{...watermark,tick:()=>{throw Error("boom");}}});
  expect(throwing.reason).toBe("limit");
  expect(written.some(line=>line.includes("disk watermark failed")&&line.includes("Platten-Wasserstand"))).toBe(true);
+ const observed:(Readonly<{memoryHold?:boolean;memoryDanger?:boolean}>|undefined)[]=[];
+ const critical=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports:{...ports,directory:fresh(),sample:async()=>({totalMegabytes:16384,availableMegabytes:1262,swapUsedMegabytes:3266,swapOutMegabytesPerSecond:327.85,compressedMegabytes:11129,pressure:"critical" as const,swapFreeMegabytes:473,swapVolumeFreeMegabytes:1980})},policy,code:"watermark",maxTicks:1,watermark:{...watermark,tick:(_mode,options)=>observed.push(options)}});
+ expect(critical.reason).toBe("limit");
+ expect(observed).toEqual([{memoryHold:true,memoryDanger:true}]);
 });
 
 test("the warden restarts on a change of the reclaim code: its sources are part of the digest of the warden",()=>{

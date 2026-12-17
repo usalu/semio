@@ -360,9 +360,13 @@ pub fn parse<'a>(root: &'a Command, argv: &[String]) -> Result<Parsed<'a>, Strin
                     None => return Err(format!("flag needs an argument: {arg}")),
                 },
             };
-            let value = flag.parse(&raw)?;
             let key: *const Flag = flag;
-            changed.retain(|(existing, _)| *existing != key);
+            let earlier = changed.iter().position(|(existing, _)| *existing == key).map(|at| changed.remove(at).1);
+            let value = match (earlier, flag.parse(&raw)?) {
+                (Some(FlagValue::Texts(mut before)), FlagValue::Texts(after)) => { before.extend(after); FlagValue::Texts(before) }
+                (Some(FlagValue::Ints(mut before)), FlagValue::Ints(after)) => { before.extend(after); FlagValue::Ints(before) }
+                (_, value) => value,
+            };
             changed.push((key, value));
             index += consumed;
             continue;

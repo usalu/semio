@@ -8,6 +8,26 @@ use super::*;
 pub struct Puzzle2dPlaySnapshot {
     pub typed: std::sync::Arc<Puzzle2dSnapshot>,
     pub value: std::sync::OnceLock<std::sync::Arc<HostValue>>,
+    derived: std::sync::OnceLock<std::sync::Arc<Puzzle2dDerivedForms>>,
+}
+
+/// 🧊️ The derived forms of one immutable root, allocated on first read so a root never pays for forms nobody reads and a funded handoff allocates nothing; clones that exist after the first read share them.
+#[derive(Debug, Default)]
+pub struct Puzzle2dDerivedForms {
+    projection: Puzzle2dBoardProjection,
+    entity_index: std::sync::OnceLock<Puzzle2dEntityIndex>,
+    handle_count: std::sync::OnceLock<usize>,
+}
+
+/// ♻️ Every derived form retires as its own bounded field, so a filled cache never drops unreceipted inside the seed turn.
+impl semio_framework_value::retirement::RetireOwned for Puzzle2dDerivedForms {
+    type RetirementCursor = semio_framework_value::retirement_fields_type!(Puzzle2dBoardProjection, Option<Puzzle2dEntityIndex>, Option<usize>);
+    fn retirement_seed(self) -> Self::RetirementCursor {
+        let Self { projection, entity_index, handle_count } = self;
+        semio_framework_value::retirement_fields_seed!(projection, entity_index.into_inner(), handle_count.into_inner())
+    }
+    fn retirement_birth_bytes(&self) -> Option<usize> { Some(std::mem::size_of::<Self::RetirementCursor>()) }
+    fn controlled_retirement_supported() -> bool { true }
 }
 
 impl Puzzle2dPlaySnapshot {
@@ -25,7 +45,7 @@ impl Puzzle2dPlaySnapshot {
             let (demand,work)=Self::publish_typed_demand();
             if !retained_clone_grant_admits(effect.grant(),demand) || effect.remaining_work_units()?<work {return Ok(RetainedCloneStep::Progress(Default::default()));}
             if !effect.performed(work)? {return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"play publication exceeded its original work"));}
-            *output=Some(Self {typed:source.take().expect("funded play publication source"),value:std::sync::OnceLock::new()});
+            *output=Some(Self {typed:source.take().expect("funded play publication source"),value:std::sync::OnceLock::new(),derived:std::sync::OnceLock::new()});
             Ok(RetainedCloneStep::Complete(RetainedCloneProgress {copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
         })();
         semio_framework_value::RetainedWorkOutcome {result,work:effect.performed_since(before).expect("same original play publication receipt")}
@@ -38,7 +58,7 @@ impl Puzzle2dPlaySnapshot {
 
     /// 🧬️ A root produced by typed mutation application; its `Value` projection is deferred.
     pub fn from_typed(typed: Puzzle2dSnapshot) -> Self {
-        Self { typed: std::sync::Arc::new(typed), value: std::sync::OnceLock::new() }
+        Self { typed: std::sync::Arc::new(typed), value: std::sync::OnceLock::new(), derived: std::sync::OnceLock::new() }
     }
 
     /// 👁️ The intrinsic view, materialized once per immutable root.
@@ -49,6 +69,31 @@ impl Puzzle2dPlaySnapshot {
     /// 🤝️ The legacy play projection as a shared root — what an owned tool event carries without copying the document.
     pub fn shared_value(&self) -> std::sync::Arc<HostValue> {
         std::sync::Arc::clone(self.value.get_or_init(|| std::sync::Arc::new(semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(self.typed.as_ref())))))
+    }
+
+    /// 🧹️ Drops every form derived from the typed root after it changed in place, so no clone's cell keeps serving the previous document.
+    pub fn forget_derived(&mut self) {
+        self.value = std::sync::OnceLock::new();
+        self.derived = std::sync::OnceLock::new();
+    }
+
+    fn derived(&self) -> &Puzzle2dDerivedForms {
+        self.derived.get_or_init(Default::default)
+    }
+
+    /// 🧊️ The board projection cell of this immutable root, shared with every scene built from it.
+    pub fn board_projection(&self) -> Puzzle2dBoardProjection {
+        self.derived().projection.clone()
+    }
+
+    /// 🗂️ The id index of this immutable root, built once.
+    pub fn entity_index(&self) -> &Puzzle2dEntityIndex {
+        self.derived().entity_index.get_or_init(|| Puzzle2dEntityIndex::new(self.value()))
+    }
+
+    /// 🔢️ The handles every node of this immutable root carries, counted once from the typed authority and shared with every clone; the extents, preflights and workspace sizing of the force layout and the redraw read it instead of recounting per command.
+    pub fn handle_count(&self) -> usize {
+        *self.derived().handle_count.get_or_init(|| self.typed.nodes.iter().map(|node| node.handles.len()).sum())
     }
 
     /// 🫱️ The typed authority as a shared root, for the same reason.
@@ -68,7 +113,11 @@ impl Clone for Puzzle2dPlaySnapshot {
         if let Some(projected) = self.value.get() {
             let _ = value.set(std::sync::Arc::clone(projected));
         }
-        Self { typed: std::sync::Arc::clone(&self.typed), value }
+        let derived = std::sync::OnceLock::new();
+        if let Some(forms) = self.derived.get() {
+            let _ = derived.set(std::sync::Arc::clone(forms));
+        }
+        Self { typed: std::sync::Arc::clone(&self.typed), value, derived }
     }
 }
 
@@ -77,6 +126,19 @@ impl PartialEq for Puzzle2dPlaySnapshot {
         self.typed == other.typed
     }
 }
+
+/// 🔗️ The play root shares one typed authority and caches its derived forms, so it clones deep through the shared-root cursor and projects through the owned-field projection.
+impl semio_framework_value::retained_clone::SharedTypedRoot for Puzzle2dPlaySnapshot {
+    type Typed = Puzzle2dSnapshot;
+    fn typed(&self) -> &Puzzle2dSnapshot { Puzzle2dPlaySnapshot::typed(self) }
+    fn typed_mut(&mut self) -> Option<&mut Puzzle2dSnapshot> {
+        if self.value.get().is_some() || self.derived.get().is_some() { return None; }
+        std::sync::Arc::get_mut(&mut self.typed)
+    }
+    fn from_shared_typed(typed: std::sync::Arc<Puzzle2dSnapshot>) -> Self { Self { typed, value: std::sync::OnceLock::new(), derived: std::sync::OnceLock::new() } }
+    fn forget_derived(&mut self) { Puzzle2dPlaySnapshot::forget_derived(self) }
+}
+semio_framework_value::shared_typed_root_projection!(Puzzle2dPlaySnapshot);
 
 /// 🌱️ Encodes the admitted typed authority through the native value port.
 impl semio_framework_value::ToValue for Puzzle2dPlaySnapshot {
@@ -176,14 +238,15 @@ impl protocol::SemanticMutation<Puzzle2dPlaySnapshot> for Puzzle2dMutation {
         <Self as protocol::SemanticMutation<Puzzle2dSnapshot>>::target(self)
     }
 }
+protocol::typed_root_retained!(Puzzle2dPlaySnapshot; diff Puzzle2dDiff; mutation Puzzle2dMutation);
 //#endregion 🔖️PlaySnapshot
 
 /// ♻️ The typed authority retires through its own owner, then the deferred first-party host view, each as its own bounded cursor turn.
 impl semio_framework_value::retirement::RetireOwned for Puzzle2dPlaySnapshot {
-    type RetirementCursor = semio_framework_value::retirement_fields_type!(semio_framework_value::retirement::arc_custody::ArcLease<Puzzle2dSnapshot>, Option<semio_framework_value::retirement::arc_custody::ArcLease<HostValue>>);
+    type RetirementCursor = semio_framework_value::retirement_fields_type!(semio_framework_value::retirement::arc_custody::ArcLease<Puzzle2dSnapshot>, Option<semio_framework_value::retirement::arc_custody::ArcLease<HostValue>>, Option<semio_framework_value::retirement::arc_custody::ArcLease<Puzzle2dDerivedForms>>);
     fn retirement_seed(self) -> Self::RetirementCursor {
-        let Self { typed, value } = self;
-        semio_framework_value::retirement_fields_seed!(semio_framework_value::retirement::arc_custody::ArcLease::new(typed), value.into_inner().map(semio_framework_value::retirement::arc_custody::ArcLease::new))
+        let Self { typed, value, derived } = self;
+        semio_framework_value::retirement_fields_seed!(semio_framework_value::retirement::arc_custody::ArcLease::new(typed), value.into_inner().map(semio_framework_value::retirement::arc_custody::ArcLease::new), derived.into_inner().map(semio_framework_value::retirement::arc_custody::ArcLease::new))
     }
 
     fn retirement_birth_bytes(&self) -> Option<usize> {
@@ -268,3 +331,7 @@ fn from_sqlite_database(database:&SqliteDatabase,control:&mut SqliteSnapshotCont
 #[cfg(test)]
 #[path = "🧪️publication.rs"]
 mod publication_tests;
+
+#[cfg(test)]
+#[path = "🧪️shared-root.rs"]
+mod shared_root_tests;

@@ -1,0 +1,17 @@
+# Semio gateway import closure
+
+The package's registered `repo ./📜️script.ts build` entry reached live TypeScript imports and failed in under a second, before native caller admission. The first failure was a named recovered retirement export that had no issuer. The existing recovered reader and separate funded retirement both remain available. Thirteen focused cases passed. [Fixed recovered reader](fixed-recovered-retirement-import.md)
+
+The in-memory Bun import check then found an absent funding module. The prior sealed implementation contained the actual bootstrap funding loop. I restored it to the producer module under the already verified caller and original artifact receiver. It compares current usage, bounds eligible retirements, re-observes after each retirement, and checks for cancellation before further effects. The normal over-budget measurement still decides refusal. The previously red funding test and the broader phase suite passed after restoring the producer and its current logging expectations. The independent SQLite oracle validates the pressure and cancellation vectors.
+
+The next missing export was the authored ownership-progress cadence. Its existing schema defines the 200 ms interval, initial count, and changed final count. The restored owner passed its portable and SQLite checks and the dependency module imported. [Dependency progress cadence](dependency-edge-cadence-import.md)
+
+The next unresolved edge was the absent persistent nested-directory owner. Its consumer expected to open or create a nested compiler mount without an existing issuer proof. The independent directly mounted reader and sibling funded owner remain available. The nested compiler branch still requires its genuine funding and directory owner.
+
+This import check follows the actual gateway entry's relative TypeScript modules and leaves package imports external. It catches absent files and exports before the cargo plan while the normal package entry still needs to pass its actual issuer and compiler admission. The 3,200 MB dependency wrapper was admitted independently and continues its actual setup.
+
+The retained-runtime consumers also still named a removed snapshot base helper. They now choose the repository's canonical checkout base and keep the original digest, origin and retained-root proofs. Their guarded module imports and neutral tests passed. The full in-memory Semio import check passed at 18:34 CET. Retrying the raw package script reached its process entry and refused because it carried no parent Script invocation. A normal issued target or staged launcher supplies that authority. The package comment now names the issued target boundary.
+
+The Darwin nested partition's authored geometry also now uses the same two overhead units for parent allocation, capacity quotes and receipt recovery. Eight partition tests passed, including SQLite capacity comparisons and separate coverage of the generic pinned receipt and the nested parent receipt. The actual nested-directory issuer remains absent. [Nested compiler ownership](nested-compiler-owner-import.md)
+
+At 18:41 CET the live source exposed two further unresolved exports in whole-image retirement, one for physical backing size and one for the existing storage backend. The in-memory import check catches both from the Semio entry. The earlier successful check remains evidence for its source at 18:34. The later import failures are being reconciled with the actual retained measurement and backend owners.

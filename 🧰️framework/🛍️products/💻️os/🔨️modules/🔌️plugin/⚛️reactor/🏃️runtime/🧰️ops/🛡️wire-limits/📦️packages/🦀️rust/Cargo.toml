@@ -22,6 +22,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-plugin-decl-viewer-actions = { path = "../../../../../../📜️declaration/🧩️app/🛡️viewer-actions-and-transaction-outcomes/📦️packages/🦀️rust" }
+semio-plugin-decl-tool-records = { path = "../../../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
 semio-plugin-decl-app = { path = "../../../../../../📜️declaration/🧩️app/📦️packages/🦀️rust" }
 semio-framework = { path = "../../../../../../../../../../📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }

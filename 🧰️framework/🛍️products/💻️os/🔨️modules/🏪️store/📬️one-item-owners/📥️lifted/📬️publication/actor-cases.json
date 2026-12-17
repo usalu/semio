@@ -1,0 +1,33 @@
+[
+  {
+    "author": "author",
+    "actor": "editor",
+    "index": 0,
+    "expected": "author"
+  },
+  {
+    "author": null,
+    "actor": "editor",
+    "index": 0,
+    "expected": "editor"
+  },
+  {
+    "author": null,
+    "actor": null,
+    "index": 0,
+    "expected": null
+  },
+  {
+    "author": "author",
+    "actor": "editor",
+    "index": 1,
+    "expected": null
+  },
+  {
+    "author": null,
+    "actor": "editor",
+    "index": 0,
+    "metadata": false,
+    "expected": null
+  }
+]

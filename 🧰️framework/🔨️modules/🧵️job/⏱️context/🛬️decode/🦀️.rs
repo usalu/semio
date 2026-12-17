@@ -1,4 +1,5 @@
 //! 🛬️ A paid original source lends actual native decode imports and receives the concrete producer's effects.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_job::{OriginalCallerSourceLoan,OriginalTurnFailure,OriginalTurnPrimary,StepContext};
 use semio_framework_value::{ErasedSnapshotRetirement, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value_native_owned::{native_decoding::NativeDecodeControl, native_decoding::{OriginalConstructionAuthority,OriginalConstructionRecipient,OriginalConstructionGrant,OriginalConstructionGrantComplete,OriginalConstructionAccept,OriginalConstructionAcceptComplete,NativeDecodeRetirementRecipient,OriginalWorkAuthority,OriginalWorkRecipient,OriginalWorkQuote,OriginalWorkQuoteComplete,OriginalWorkPartialCheck,OriginalWorkPartialCheckComplete,OriginalSourceTurnIdentity}};

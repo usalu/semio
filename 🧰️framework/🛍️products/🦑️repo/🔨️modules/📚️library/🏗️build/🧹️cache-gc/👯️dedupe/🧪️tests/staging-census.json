@@ -1,0 +1,5 @@
+{
+  "directories": [".dedupe-stage-abcd12", ".dedupe-probe-efgh34"],
+  "files": 2,
+  "replaced": 1
+}

@@ -19,6 +19,7 @@ semio_ui_locale::app_labels! {
         show_mode_prefix: native_en "Show mode:", native_de "Anzeigemodus:", reuse_en "Show mode:", reuse_de "Anzeigemodus:";
         form_no_inputs: native_en "No input widgets to generate from.", native_de "Keine Eingabeelemente zum Generieren vorhanden.", reuse_en "No input widgets to generate from.", reuse_de "Keine Eingabeelemente zum Generieren vorhanden.";
         form_field: native_en "Field", native_de "Feld", reuse_en "Field", reuse_de "Feld";
+        form_font_family: native_en "Font family", native_de "Schriftfamilie", reuse_en "Font family", reuse_de "Schriftfamilie";
         form_no_image: native_en "(no image)", native_de "(kein Bild)", reuse_en "(no image)", reuse_de "(kein Bild)";
         generate_hint: native_en "Add a generation to edit input values.", native_de "Erstelle eine Generation, um Eingabewerte zu bearbeiten.", reuse_en "Add a generation to edit input values.", reuse_de "Erstelle eine Generation, um Eingabewerte zu bearbeiten.";
         preview_hint: native_en "(evaluate a generation to preview output)", native_de "(Generation auswerten, um die Ausgabe in der Vorschau zu sehen)", reuse_en "(evaluate a generation to preview output)", reuse_de "(Generation auswerten, um die Ausgabe in der Vorschau zu sehen)";

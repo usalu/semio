@@ -1,6 +1,1 @@
-{
-  "cells": 32,
-  "settle": 1,
-  "nextSerial": 33,
-  "waitingForHost": [false, true, true, false]
-}
+[{"name":"free","state":0,"ack":false,"guard":false,"stage":false,"borrowed":false,"expected":false},{"name":"live claim","state":2,"ack":false,"guard":false,"stage":false,"borrowed":false,"expected":false},{"name":"settled before publication","state":3,"ack":false,"guard":false,"stage":false,"borrowed":false,"expected":true},{"name":"settled in borrowed snapshot","state":3,"ack":false,"guard":false,"stage":false,"borrowed":true,"expected":true},{"name":"acknowledged but borrowed again","state":3,"ack":true,"guard":false,"stage":false,"borrowed":true,"expected":true},{"name":"handed back","state":3,"ack":true,"guard":false,"stage":false,"borrowed":false,"expected":false},{"name":"guarded","state":3,"ack":false,"guard":true,"stage":false,"borrowed":true,"expected":false},{"name":"staged","state":3,"ack":false,"guard":false,"stage":true,"borrowed":true,"expected":false}]

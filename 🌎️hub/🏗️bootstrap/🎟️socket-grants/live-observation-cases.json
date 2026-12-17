@@ -1,0 +1,7 @@
+[
+  {"id":"live","action":"live","expected":true,"sameLease":true},
+  {"id":"actor-mismatch","action":"actor","expected":false,"sameLease":false},
+  {"id":"disconnect","action":"disconnect","expected":false,"sameLease":false},
+  {"id":"invalidated","action":"invalidate","expected":false,"sameLease":false},
+  {"id":"reregister-old","action":"reregister","expected":false,"sameLease":false}
+]

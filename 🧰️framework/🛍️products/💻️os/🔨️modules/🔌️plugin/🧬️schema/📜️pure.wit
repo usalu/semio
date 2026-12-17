@@ -14,6 +14,10 @@ interface pure {
   operation-clock-us: func(clock-binding: u64) -> option<u64>;
   /// 🎛️ Reads elapsed execution of the currently executing owned actor Poll and its bound caller.
   actor-execution-clock-us: func(clock-binding: u64) -> option<u64>;
+  /// 🔐️ Begins with u32 max, then reads up to 256 actor bytes once in ascending order; negative means refused.
+  original-query-actor: async func(index: u32) -> s32;
+  /// 🔒️ Reads the exact Source-owned edge context once; negative means refused.
+  post-apply-edge-context: async func(index: u32) -> s32;
   trace-span: func(name: string);
   /// 🩹️ The guest's last word before its call ends: one encoded `Fault` (code `plugin.guest-panic`, params `export`,
   /// `file`, `line`, `column`, `event`). The host ends the current call with this typed fault at once, so a panic never

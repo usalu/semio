@@ -1,0 +1,23 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "witness",
+      "dispatch"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "witness": {
+        "type": "boolean"
+      },
+      "dispatch": {
+        "type": "boolean"
+      }
+    }
+  }
+}

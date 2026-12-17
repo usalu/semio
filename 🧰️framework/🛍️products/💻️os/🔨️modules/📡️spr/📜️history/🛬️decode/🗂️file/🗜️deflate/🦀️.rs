@@ -1,5 +1,5 @@
 //! 🗜️ Original compressed bytes produce paid pages while codec and output custody close independently.
-use semio_framework_value_native_owned::native_decoding::NativeDecodeCloseControl;
+use semio_framework_value_native_decoding::NativeDecodeCloseControl;
 use protocol::codec::{DeflateRetainedCursor,DeflateRetainedStep,RetainedInflateCloseStep,OriginalWireSourceIdentity,RetainedWireByteSource,PackRefusal};
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value_persistent::list::{PagedListReleaseFailure,PagedListReleaseOutcome,PagedListReservationFailure,PagedListReservationOutcome};

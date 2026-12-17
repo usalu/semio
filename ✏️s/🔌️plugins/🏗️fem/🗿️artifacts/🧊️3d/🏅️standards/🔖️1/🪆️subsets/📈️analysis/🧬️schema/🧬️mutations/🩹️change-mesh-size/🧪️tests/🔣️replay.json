@@ -1,0 +1,9 @@
+{
+  "base": { "id": "local", "target": { "kind": "point", "at": [1.25, 2.5, 3.75] }, "size": 0.2, "radius": 0.8 },
+  "edit": { "mutation": "changeMeshSize", "id": "local", "patch": { "pointZ": 6.25, "clearRadius": true } },
+  "concurrent": { "mutation": "changeMeshSize", "id": "local", "patch": { "pointX": 4.25, "size": 0.4 } },
+  "expected": { "id": "local", "target": { "kind": "point", "at": [4.25, 2.5, 6.25] }, "size": 0.4 },
+  "afterUndo": { "id": "local", "target": { "kind": "point", "at": [4.25, 2.5, 3.75] }, "size": 0.4, "radius": 0.8 },
+  "conflicting": { "mutation": "changeMeshSize", "id": "local", "patch": { "pointZ": 6.25, "target": { "kind": "point", "at": [0, 0, 0] } } },
+  "nonPoint": { "id": "local", "target": { "kind": "solid", "id": "solid" }, "size": 0.2 }
+}

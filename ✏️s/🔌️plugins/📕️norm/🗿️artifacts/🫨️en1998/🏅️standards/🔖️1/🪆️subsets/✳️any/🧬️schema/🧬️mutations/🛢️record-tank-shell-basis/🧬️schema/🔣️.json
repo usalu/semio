@@ -38,10 +38,7 @@
       }
     },
     "scope": {
-      "enum": [
-        "unconfirmed",
-        "cylindrical-steel"
-      ],
+      "type": "string",
       "x-semio-ui": {
         "label": {
           "en": "Tank scope",

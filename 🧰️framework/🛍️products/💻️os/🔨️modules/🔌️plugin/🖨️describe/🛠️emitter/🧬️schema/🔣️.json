@@ -31,9 +31,9 @@
         "namespace": "descriptor-emitter",
         "binary": "semio-plugin-describe",
         "preparedVariants": [
-          "bim", "generation3d", "stdio-xlsx", "cad", "stdio-pdf-1-7"
+          "bim", "generation3d", "stdio-xlsx", "cad", "stdio-pdf-1-7", "bitmap", "grid2d", "wfc2d", "grid3d", "wfc3d"
         ],
-        "retainedVerificationVariants": ["bim", "cad", "stdio-pdf-1-7"],
+        "retainedVerificationVariants": ["bim", "cad", "stdio-pdf-1-7", "bitmap", "grid2d", "wfc2d", "grid3d", "wfc3d"],
         "observation": "compilation/receipt.json",
         "compilation": "compilation",
         "pinBinding": "emitter.json",

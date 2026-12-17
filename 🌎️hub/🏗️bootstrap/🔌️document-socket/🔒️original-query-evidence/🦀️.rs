@@ -4,11 +4,11 @@ use semio_hub_lag_rebootstrap::{RebootstrapContext, VerifiedActiveCheckpointPair
 use semio_plugin_guest_contract::original_query_wire::OriginalQueryWire;
 
 /// 🔐️ A verified checkpoint pair and the live actor guard authorizing one query handoff.
-pub(super) struct OriginalQueryEvidence<'a> {
-    state: &'a HubState,
-    actor: &'a str,
+pub(super) struct OriginalQueryEvidence {
+    state: HubState,
+    actor: String,
     expected: os_directory::ArtifactFrontier,
-    guard: member_query::MemberQueryFrontierGuard<'a>,
+    guard: member_query::MemberQueryFrontierGuard,
     pair: VerifiedActiveCheckpointPair,
     link: String,
 }
@@ -20,9 +20,9 @@ fn matches_selection(expected:&os_directory::ArtifactFrontier, selected:&semio_h
         && selected.aggregate_sha256==current.aggregate_sha256
 }
 
-impl<'a> OriginalQueryEvidence<'a> {
+impl OriginalQueryEvidence {
     /// 📥️ Rechecks socket authority after reading the canonical pair and admits only its exact baseline.
-    pub(super) async fn acquire(state:&'a HubState, live:&'a SocketLiveLeaseV1, handle:&'a db::ArtifactHandle, expected:&os_directory::ArtifactFrontier, link:String, context:&RebootstrapContext<'_>, deadline:tokio::time::Instant)->Option<Self> {
+    pub(super) async fn acquire(state:&HubState, live:&SocketLiveLeaseV1, handle:&db::ArtifactHandle, expected:&os_directory::ArtifactFrontier, link:String, context:&RebootstrapContext<'_>, deadline:tokio::time::Instant)->Option<Self> {
         let first=member_query::MemberQueryFrontierGuard::acquire_capture(state,live,handle,expected,deadline).await?;
         let snapshot=first.snapshot().clone();
         let scope=first.scope().clone();
@@ -32,7 +32,7 @@ impl<'a> OriginalQueryEvidence<'a> {
         if *guard.snapshot()!=snapshot || guard.scope()!=&scope {return None}
         let current=tokio::time::timeout_at(deadline,state.directory.get_active_artifact_checkpoint(&scope)).await.ok()?.ok()??;
         if !matches_selection(expected,&pair.selection,&current) || !guard.is_current(deadline).await {return None}
-        let evidence=Self {state,actor:&live.record.actor_id,expected:expected.clone(),guard,pair,link};
+        let evidence=Self {state:state.clone(),actor:live.record.actor_id.clone(),expected:expected.clone(),guard,pair,link};
         evidence.wire().header()?;
         Some(evidence)
     }
@@ -41,7 +41,7 @@ impl<'a> OriginalQueryEvidence<'a> {
         OriginalQueryWire {document:&self.guard.scope().document_id,link:&self.link,pack:&self.pair.pair().pack,spr:&self.pair.pair().spr}
     }
     /// 🎟️ Issues a short-lived handoff witness after rechecking the actor and active pair.
-    pub(super) async fn refresh(&self,deadline:tokio::time::Instant)->Option<FreshQueryEvidence<'_, 'a>> {
+    pub(super) async fn refresh(&self,deadline:tokio::time::Instant)->Option<FreshQueryEvidence<'_>> {
         self.is_current(deadline).await.then_some(FreshQueryEvidence(self))
     }
     /// 🔄️ Rechecks the guarded actor and session before transferring the query to a guest.
@@ -71,24 +71,25 @@ mod tests {
     }
 }
 
-impl semio_plugin_interpreter_imports::OriginalQueryActorAuthority for OriginalQueryEvidence<'_> {
+impl semio_plugin_interpreter_imports::OriginalQueryActorAuthority for OriginalQueryEvidence {
     fn actor<'a>(&'a self, cx:&semio_framework_job::StepContext<'_>)->Result<&'a str,semio_framework_job::OriginalTurnFailure> {
         cx.original_source_parent()?;
-        Ok(self.actor)
+        if !self.guard.socket_live() { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled, "original query socket is no longer live").into()); }
+        Ok(&self.actor)
     }
 }
 
 /// 🎟️ Freshly rechecked evidence required for actor lease admission.
-pub(super) struct FreshQueryEvidence<'e,'a>(&'e OriginalQueryEvidence<'a>);
+pub(super) struct FreshQueryEvidence<'e>(&'e OriginalQueryEvidence);
 
 /// 🔗️ Keeps verified socket evidence borrowed until its Source-owned actor lease retires.
-pub(super) struct GuardedQueryLease<'e,'a> {
-    evidence: &'e OriginalQueryEvidence<'a>,
+pub(super) struct GuardedQueryLease<'e> {
+    evidence: &'e OriginalQueryEvidence,
     lease: Option<Box<dyn semio_plugin_interpreter_imports::OriginalHostLease>>,
 }
-impl<'e,'a> GuardedQueryLease<'e,'a> {
+impl<'e> GuardedQueryLease<'e> {
     /// 📥️ Admits the authenticated actor on the actual guest Source; blocked grants keep ownership unchanged.
-    pub(super) fn admit(fresh:FreshQueryEvidence<'e,'a>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Self>,semio_framework_job::OriginalTurnFailure>{
+    pub(super) fn admit(fresh:FreshQueryEvidence<'e>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Self>,semio_framework_job::OriginalTurnFailure>{
         let evidence=fresh.0;
         let Some(lease)=semio_plugin_interpreter_imports::OriginalQueryHostLease::admit(evidence,cx)? else{return Ok(None)};
         Ok(Some(Self{evidence,lease:Some(lease)}))

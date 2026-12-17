@@ -20,6 +20,12 @@ pub mod repo_cli;
 
 //#endregion 🧭️RepoCli
 
+/// 🔓️ Raises the soft open file limit at the earliest start of the process.
+///
+/// @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🔓️open-files/🔣️policy.json
+#[path = "🔓️open-files/🦀️.rs"]
+pub mod open_files;
+
 //#region 🔌️McpVerb
 
 /// 🔌️ The production repository the repo MCP server serves: every tool reaches the domain owner the

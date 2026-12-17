@@ -47,6 +47,14 @@ fn preserves_the_literal_cargo_tail_and_transport_bounds() {
 }
 
 #[test]
+fn the_source_fence_is_an_explicit_native_option() {
+    let args = ["--store=shared", "--configuration=prototype", "--source-root", "/held", "--", "test"];
+    assert_eq!(read_request(&args, None).unwrap().source_root, Some("/held"));
+    let repeated = ["--store=shared", "--configuration=prototype", "--source-root", "/held", "--source-root", "/other", "--", "test"];
+    assert!(matches!(read_request(&repeated, None), Err(Refusal::UnknownOption("--source-root"))));
+}
+
+#[test]
 fn the_configuration_selects_the_cargo_profile() {
     let corpus: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
     let words = |value: &Value| value.as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect::<Vec<_>>();

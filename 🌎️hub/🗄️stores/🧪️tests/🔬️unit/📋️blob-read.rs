@@ -119,3 +119,95 @@ async fn staged_durable_source_verifies_before_publication_and_aborts(){
  }
  drop(store);std::fs::remove_dir_all(root).unwrap();
 }
+
+struct FixtureBlobInput<'a>{bytes:&'a [u8],offset:usize}
+impl HubBlobInput for FixtureBlobInput<'_>{
+ async fn read(&mut self,output:&mut [u8])->Result<usize,StorageError>{let count=output.len().min(self.bytes.len()-self.offset).min(37);output[..count].copy_from_slice(&self.bytes[self.offset..self.offset+count]);self.offset+=count;Ok(count)}
+}
+
+#[tokio::test]
+async fn bounded_input_publishes_only_verified_complete_uncanceled_sources(){
+ let rows:Vec<serde_json::Value>=serde_json::from_str(include_str!("📋️blob.json")).unwrap();let root=scratch();let store=HubBlobStore::open(&root).await.unwrap();
+ for row in rows{
+  let length=row["length"].as_u64().unwrap() as usize;let bytes=if row["pattern"]=="hello"{b"hello".to_vec()}else{(0..length).map(|i|(i%251)as u8).collect()};let hash=ContentHash(decoded(row["blake3"].as_str().unwrap()).try_into().unwrap());
+  let mut input=FixtureBlobInput{bytes:&bytes,offset:0};let mut progress=Vec::new();let receipt=store.ingest_bounded(hash,length as u64,&mut input,|done,_|{progress.push(done);true}).await.unwrap();assert_eq!(receipt.hash(),hash);assert_eq!(receipt.len(),length as u64);assert_eq!(input.offset,length);assert!(progress.windows(2).all(|w|w[0]<=w[1]));
+  let mut read=store.open_bounded(&hash).await.unwrap().unwrap();let mut page=[0;HUB_BLOB_READ_CHUNK];while read.verify_next(&mut page).await.unwrap()!=BlobVerification::Verified{};let mut recovered=Vec::new();while recovered.len()<length{let n=read.read_range(recovered.len() as u64,&mut page).await.unwrap();recovered.extend_from_slice(&page[..n]);}assert_eq!(recovered,bytes);
+ }
+ let missing=server::storage::content_hash(b"missing");let mut short=FixtureBlobInput{bytes:b"miss",offset:0};assert!(store.ingest_bounded(missing,7,&mut short,|_,_|true).await.is_err());assert!(!tokio::fs::try_exists(store.path(&missing).unwrap()).await.unwrap());
+ let mut extra=FixtureBlobInput{bytes:b"missing!",offset:0};assert!(store.ingest_bounded(missing,7,&mut extra,|_,_|true).await.is_err());assert!(!tokio::fs::try_exists(store.path(&missing).unwrap()).await.unwrap());
+ let mut changed=FixtureBlobInput{bytes:b"changed",offset:0};assert!(store.ingest_bounded(missing,7,&mut changed,|_,_|true).await.is_err());assert!(!tokio::fs::try_exists(store.path(&missing).unwrap()).await.unwrap());
+ let mut canceled=FixtureBlobInput{bytes:b"missing",offset:0};assert!(store.ingest_bounded(missing,7,&mut canceled,|_,_|false).await.is_err());assert!(!tokio::fs::try_exists(store.path(&missing).unwrap()).await.unwrap());
+ let mut interrupted=FixtureBlobInput{bytes:b"missing",offset:0};assert!(store.ingest_bounded(missing,7,&mut interrupted,|done,_|done==0).await.is_err());assert_eq!(interrupted.offset,7);assert!(!tokio::fs::try_exists(store.path(&missing).unwrap()).await.unwrap());
+ assert!(std::fs::read_dir(&root).unwrap().all(|entry|!entry.unwrap().file_name().to_string_lossy().starts_with(".incoming-")));drop(store);std::fs::remove_dir_all(root).unwrap();
+}
+
+struct FixturePackageAuthority(tokio::sync::RwLock<super::package_read::PackageReadBinding>);
+impl super::package_read::PackageReadAuthority for FixturePackageAuthority {
+ type Guard<'a> = tokio::sync::RwLockReadGuard<'a, super::package_read::PackageReadBinding>;
+ async fn admit<'a>(&'a self, binding: &super::package_read::PackageReadBinding) -> Result<Self::Guard<'a>, StorageError> {
+  let guard = self.0.read().await;
+  if *guard != *binding { return Err(StorageError::Conflict("admission changed".into())); }
+  Ok(guard)
+ }
+}
+
+#[tokio::test]
+async fn package_lease_holds_verified_source_and_rejects_spoofing_and_revocation() {
+ use super::package_read::{PackageReadBinding, PackageReadLease};
+ let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("📋️blob.json")).unwrap();
+ let row = rows.iter().find(|row| row["name"] == "hello").unwrap();
+ let hash = ContentHash(decoded(row["blake3"].as_str().unwrap()).try_into().unwrap());
+ let binding = PackageReadBinding { actor:"actor".into(), session:"session".into(), document:"document".into(), link:"link".into(), revision:"revision".into(), operation:"operation".into(), store_generation:1, work_generation:2, hash };
+ let authority = FixturePackageAuthority(tokio::sync::RwLock::new(binding.clone()));
+ let root=scratch(); let mut store=HubBlobStore::open(&root).await.unwrap(); store.put(hash,b"hello").await.unwrap();
+ let mut canceled=PackageReadLease::open(&store,&authority,binding.clone()).await.unwrap();
+ canceled.close(&binding).unwrap();canceled.close(&binding).unwrap();
+ let mut page=[0;8];assert!(canceled.verify(&binding,&mut page).await.is_err());drop(canceled);
+ let mut lease=PackageReadLease::open(&store,&authority,binding.clone()).await.unwrap();
+ assert!(lease.read(&binding,0,&mut page).await.is_err());
+ let mut variants=Vec::new();
+ let mut v=binding.clone();v.actor="other".into();variants.push(v);
+ let mut v=binding.clone();v.document="other".into();variants.push(v);
+ let mut v=binding.clone();v.link="other".into();variants.push(v);
+ let mut v=binding.clone();v.revision="other".into();variants.push(v);
+ let mut v=binding.clone();v.operation="other".into();variants.push(v);
+ let mut v=binding.clone();v.session="other".into();variants.push(v);
+ let mut v=binding.clone();v.store_generation+=1;variants.push(v);
+ let mut v=binding.clone();v.work_generation+=1;variants.push(v);
+ let mut v=binding.clone();v.hash=server::storage::content_hash(b"other");variants.push(v);
+ for v in variants { assert!(lease.close(&v).is_err()); assert!(lease.verify(&v,&mut page).await.is_err()); }
+ assert_eq!(lease.verify(&binding,&mut page).await.unwrap(),BlobVerification::Verified);
+ let path=store.path(&hash).unwrap();tokio::fs::rename(&path,root.join("prior")).await.unwrap();tokio::fs::write(&path,b"world").await.unwrap();
+ assert_eq!(lease.read(&binding,0,&mut page).await.unwrap(),5);assert_eq!(&page[..5],b"hello");
+ authority.0.write().await.store_generation+=1;
+ assert!(lease.read(&binding,0,&mut page).await.is_err());
+ *authority.0.write().await=binding.clone();
+ assert!(lease.read(&binding,0,&mut page).await.is_err());
+ lease.close(&binding).unwrap();lease.close(&binding).unwrap();drop(lease);drop(store);std::fs::remove_dir_all(root).unwrap();
+}
+
+#[tokio::test]
+async fn package_session_obeys_neutral_pages_and_retires() {
+ use super::package_read::{PackageReadBinding, PackageReadSession};
+ let vector:serde_json::Value=serde_json::from_str(include_str!("📋️package-session.json")).unwrap();
+ let bytes=vector["payload"].as_str().unwrap().as_bytes();
+ let hash=server::storage::content_hash(bytes);
+ let binding=PackageReadBinding{actor:"actor".into(),session:"session".into(),document:"document".into(),link:"link".into(),revision:"revision".into(),operation:"operation".into(),store_generation:1,work_generation:2,hash};
+ let authority=FixturePackageAuthority(tokio::sync::RwLock::new(binding.clone()));
+ let mut store=HubBlobStore::ephemeral();store.put(hash,bytes).await.unwrap();
+ let max=vector["maxPage"].as_u64().unwrap() as usize;
+ let mut session=PackageReadSession::open(&store,&authority,binding.clone(),max).await.unwrap();
+ let mut page=vec![0;max];
+ for name in vector["rejectedBindings"].as_array().unwrap() {
+  let mut changed=binding.clone();
+  match name.as_str().unwrap(){"actor"=>changed.actor.push('x'),"session"=>changed.session.push('x'),"document"=>changed.document.push('x'),"link"=>changed.link.push('x'),"revision"=>changed.revision.push('x'),"operation"=>changed.operation.push('x'),"storeGeneration"=>changed.store_generation+=1,"workGeneration"=>changed.work_generation+=1,"hash"=>changed.hash=server::storage::content_hash(b"other"),_=>panic!("unknown binding")}
+  assert!(session.verify(&changed,&mut page).await.is_err());assert!(session.cancel(&changed).is_err());
+ }
+ assert!(session.verify(&binding,&mut vec![0;max+1]).await.is_err());
+ while session.verify(&binding,&mut page).await.unwrap()!=BlobVerification::Verified {}
+ for read in vector["reads"].as_array().unwrap(){let n=session.read(&binding,read["offset"].as_u64().unwrap(),&mut page[..read["length"].as_u64().unwrap() as usize]).await.unwrap();assert_eq!(&page[..n],read["text"].as_str().unwrap().as_bytes());}
+ session.cancel(&binding).unwrap();session.close(&binding).unwrap();assert!(session.read(&binding,0,&mut page).await.is_err());
+ let mut revoked=PackageReadSession::open(&store,&authority,binding.clone(),max).await.unwrap();
+ authority.0.write().await.work_generation+=1;assert!(revoked.verify(&binding,&mut page).await.is_err());
+ *authority.0.write().await=binding.clone();assert!(revoked.verify(&binding,&mut page).await.is_err());
+}

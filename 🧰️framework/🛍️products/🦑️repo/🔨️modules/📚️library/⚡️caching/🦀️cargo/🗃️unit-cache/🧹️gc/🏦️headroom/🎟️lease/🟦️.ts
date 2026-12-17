@@ -11,8 +11,13 @@ export type HeadroomLeaseV1=Readonly<{id:string;reservedBytes:number;waitedMs:nu
 export type NativeLeaseProcessV1=Readonly<{send(line:string):void;onLine(handler:(line:string)=>void):void;onReport(handler:(line:string)=>void):void;onClose(handler:(code:number)=>void):void;kill():void}>;
 export type NativeLeaseStartV1=(request:Readonly<{directory:string;args:readonly string[]}>)=>NativeLeaseProcessV1;
 
+/** 🔒️ Keeps a nested native protocol inside the already selected sealed implementation. */
+export function nativeLeaseEnvironmentV1(environment:NodeJS.ProcessEnv):NodeJS.ProcessEnv{
+ return environment.SEMIO_REPO_SEAL?.toLowerCase()==="promote"?{...environment,SEMIO_REPO_SEAL:"sealed"}:environment;
+}
+
 const defaultStart:NativeLeaseStartV1=request=>{
- const child=spawn(process.env.SEMIO_REPO_BINARY||"repo",[...request.args],{cwd:request.directory,windowsHide:true,env:process.env,stdio:["pipe","pipe","pipe"]});
+ const child=spawn(process.env.SEMIO_REPO_BINARY||"repo",[...request.args],{cwd:request.directory,windowsHide:true,env:nativeLeaseEnvironmentV1(process.env),stdio:["pipe","pipe","pipe"]});
  child.stdin.on("error",()=>{});
  return Object.freeze({
   send:line=>{if(!child.stdin.destroyed)child.stdin.write(line+"\n");},
@@ -71,9 +76,9 @@ export function nativeLeaseCapabilityResultV1(row:Readonly<{stdout:string;stderr
 }
 
 /** 🛂️ Proves before any build work that the lease launcher answers: it sends one malformed request and requires the exact harmless refusal (`nativeLeaseCapabilityResultV1`), so a missing launcher, an older command line or a foreign program is refused here instead of after preparation. A cancelled control ends the probe with its reason. */
-export async function requireNativeLeaseCapabilityV1(directory:string,control:Pick<ResourceLeaseControl,"signal">,start:NativeLeaseStartV1=defaultStart):Promise<void>{
+export async function requireNativeLeaseCapabilityV1(directory:string,store:string,language:"en"|"de",control:Pick<ResourceLeaseControl,"signal">,start:NativeLeaseStartV1=defaultStart):Promise<void>{
  control.signal?.throwIfAborted();
- const child=start({directory,args:["cache","cargo-unit-hashes-lease"]}),lines:string[]=[],errors:string[]=[];
+ const child=start({directory,args:["cache","cargo-unit-hashes-lease","--store="+store,"--language="+language]}),lines:string[]=[],errors:string[]=[];
  const status=await new Promise<number>((resolve,reject)=>{
   const abort=()=>{child.kill();reject(control.signal?.reason);};
   control.signal?.addEventListener("abort",abort,{once:true});

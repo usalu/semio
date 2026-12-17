@@ -346,6 +346,23 @@ impl FrameBuildCursor {
         }
     }
 
+    /// 📦️ Holds the same generation-bound resource input from the first raster handoff through publication.
+    pub fn ensure_resource_input(&mut self) -> Result<(), &'static str> {
+        if self.resource_input.is_some() {
+            return Ok(());
+        }
+        match semio_ui_prepared::PreparedRenderInput::try_new(self.presentation_witness.scene_revision, self.presentation_witness.input_generation, DrawList::empty(), None, 0.0) {
+            Ok(input) => {
+                self.resource_input = Some(input);
+                Ok(())
+            }
+            Err(rejected) => {
+                self.input_rejected = Some(rejected);
+                Err("frame prepared input process admission was refused")
+            }
+        }
+    }
+
     pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure> {
         let policy=self.retained;
         cx.with_retained_loan(policy,|cx|self.close_original_step(cx))

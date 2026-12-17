@@ -143,8 +143,9 @@ describe("retired instance faults", () => {
 describe("pending window body", () => {
   it("a window whose UI has not arrived renders its pending node, never an empty body", () => {
     expect(shellTreeSource).not.toMatch(/Object\.keys\(windowUiByWindowId\)\.length === 0 && currentBrowserActorUi === undefined\) return \[\]/);
-    expect(panelHostingSource).toMatch(/windowUiByWindowId\[kind\.id\]\?\.store \?\? builtNodeStoreFor\(`window:\$\{kind\.id\}`, PENDING_WINDOW_UI_NODE\)/);
-    expect(contributionsRefreshSource).toMatch(/publishWindowBodiesV1\(builtNodeStoreCacheRef\.current, pendingBodies\)/);
+    expect(panelHostingSource).toMatch(/windowUiByWindowId\[kind\.id\]\?\.store \?\? builtNodeStoreFor\(`window-pending:\$\{kind\.id\}`, PENDING_WINDOW_UI_NODE\)/);
+    expect(panelHostingSource).toMatch(/windowUiByWindowId\[instance\.id\]\?\.store \?\? builtNodeStoreFor\(`window-pending:\$\{instance\.id\}`, PENDING_WINDOW_UI_NODE\)/);
+    expect(contributionsRefreshSource).toMatch(/publishWindowBodiesV1\(builtNodeStoreCacheRef\.current, appliedBodies\)/);
   });
 });
 

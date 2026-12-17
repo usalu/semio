@@ -1,0 +1,8 @@
+[
+  {"id":"exact","parent":true,"mapping":true,"loan":true,"writer":true,"enrollment":true,"expected":true},
+  {"id":"parent-ended","parent":false,"mapping":true,"loan":true,"writer":true,"enrollment":true,"expected":false},
+  {"id":"mapping-lost","parent":true,"mapping":false,"loan":true,"writer":true,"enrollment":true,"expected":false},
+  {"id":"loan-lost","parent":true,"mapping":true,"loan":false,"writer":true,"enrollment":true,"expected":false},
+  {"id":"writer-lost","parent":true,"mapping":true,"loan":true,"writer":false,"enrollment":true,"expected":false},
+  {"id":"foreign-enrollment","parent":true,"mapping":true,"loan":true,"writer":true,"enrollment":false,"expected":false}
+]

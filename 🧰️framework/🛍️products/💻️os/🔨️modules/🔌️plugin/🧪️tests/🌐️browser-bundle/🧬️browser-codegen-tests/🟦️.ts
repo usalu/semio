@@ -3,7 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.ts | createBrowserBundleTests}: a factory over the same `dependencies` bag and `source` as the root, returning its test functions. */
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { captureOwnedProcess } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
-import type { ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { withContainedIssuedResourceControlV1, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import assert from "node:assert/strict";
 
 /** 🏗️ Builds the browser codegen test functions over the shared dependency bag. */
@@ -89,10 +89,12 @@ export function createBrowserCodegenTests(dependencies: import("../../../🌐️
     reset();
     writeFileSync(join(evidence, "foreign.js"), "export const value = 900;", { mode: 0o600 });
     writeFileSync(join(directory, "entry.js"), "export { value } from '../foreign.js';", { mode: 0o600 });
-    await assert.rejects(captureBrowserCodegenSources(join(directory, "entry.js"), roots, () => {}, invocation, scriptCompilerAdmissionControlV1(invocation,"test:browser-phase",0)), /compiler source/);
+    const refusedSource = (error: unknown) => typeof error === "object" && error !== null && "tail" in error && typeof error.tail === "string" && /compiler source/.test(error.tail);
+    const rejectSource = async () => { const result = await withContainedIssuedResourceControlV1(scriptCompilerAdmissionControlV1(invocation,"test:browser-refusal",0), control => captureBrowserCodegenSources(join(directory, "entry.js"), roots, () => {}, invocation, control)); assert.equal(result.status, "failed"); if (result.status === "failed") assert.ok(refusedSource(result.error)); };
+    await rejectSource();
     writeFileSync(join(directory, "value.json"), "{}", { mode: 0o600 });
     writeFileSync(join(directory, "entry.js"), "export { default } from './value.json';", { mode: 0o600 });
-    await assert.rejects(captureBrowserCodegenSources(join(directory, "entry.js"), roots, () => {}, invocation, scriptCompilerAdmissionControlV1(invocation,"test:browser-phase",0)), /compiler source/);
+    await rejectSource();
     await assert.rejects(captureBrowserCodegenSources(join(directory, "entry.js"), roots, () => { throw new Error("cancelled compiler source"); }, invocation, scriptCompilerAdmissionControlV1(invocation,"test:browser-phase",0)), /cancelled compiler source/);
     console.log(`browser-compiler-sources: AJV=1 Node-oracle=1 WebCrypto=1 laws=${fixture.laws.length} inputs=${baseline.inputs.length} evidence=${evidence}`);
   }

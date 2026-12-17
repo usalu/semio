@@ -17,9 +17,11 @@ export function readWatcherPinV1(pinPath,sourcePath){
  return{version:pin.version,sha256:digest};
 }
 
+const watcherPackage='name = "semio-repo-watch"\nversion = "1.0.0"\n';
+
 /** 📄 The standalone package the compile step builds: one binary, no dependencies, its own workspace so no root lease is taken. */
 export function watcherManifestV1(){
- return'[package]\nname = "semio-repo-watch"\nversion = "1.0.0"\nedition = "2021"\n\n[[bin]]\nname = "semio-repo-watch"\npath = "main.rs"\n\n[workspace]\n';
+ return'[package]\n'+watcherPackage+'edition = "2021"\n\n[[bin]]\nname = "semio-repo-watch"\npath = "main.rs"\n\n[workspace]\n';
 }
 
 const executableName=platform=>platform==="win32"?"semio-repo-watch.exe":"semio-repo-watch";
@@ -39,7 +41,9 @@ export async function ensureWatcherV1({sourcePath,pinPath,outputRoot,locate,comp
  const work=mkdtempSync(join(workRoot,"semio-watch-"));
  try{
   progress("compile");
-  writeFileSync(join(work,"Cargo.toml"),watcherManifestV1());copyFileSync(sourcePath,join(work,"main.rs"));
+  writeFileSync(join(work,"Cargo.toml"),watcherManifestV1());
+  writeFileSync(join(work,"Cargo.lock"),'version = 4\n\n[[package]]\n'+watcherPackage);
+  copyFileSync(sourcePath,join(work,"main.rs"));
   const built=await compile({directory:work,signal});
   await checkWritable();
   const target=join(outputRoot,pin.sha256.slice(0,16));

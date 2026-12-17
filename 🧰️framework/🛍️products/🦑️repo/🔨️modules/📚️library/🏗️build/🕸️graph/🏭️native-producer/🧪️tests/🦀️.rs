@@ -104,6 +104,19 @@ fn cancellation_produces_nothing() {
 }
 
 #[test]
+fn managed_preparation_never_creates_a_sibling_of_the_graph_image() {
+    let rule: Value = serde_json::from_str(include_str!("managed-birth.json")).unwrap();
+    let case = &fixture()["cases"][0];
+    let root = workspace(rule["id"].as_str().unwrap(), case["files"].as_object().unwrap());
+    let store = root.join(rule["store"].as_str().unwrap());
+    let options = Options { cache: false, closure_root: Some(store.clone()), ..Options::default() };
+    let _ = super::prepare(&root, &options, &|| false, &|_| {}).unwrap();
+    assert!(!root.join(rule["cacheDirectory"].as_str().unwrap()).exists());
+    assert!(!store.join("native").exists());
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
 fn the_manifest_follows_the_generation_schema_and_the_fragments_are_stored_brotli() {
     use semio_framework_schema_validator::{parse_bounded_buffer, JsonBufferBounds, OwnedJsonSchemaValidator};
     let case = &fixture()["cases"][0];

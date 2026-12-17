@@ -1,0 +1,53 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "marker",
+      "token",
+      "root",
+      "group",
+      "door",
+      "implementation",
+      "origin",
+      "required",
+      "accepted"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "marker": {
+        "type": "boolean"
+      },
+      "token": {
+        "type": "boolean"
+      },
+      "root": {
+        "type": "boolean"
+      },
+      "group": {
+        "type": "boolean"
+      },
+      "door": {
+        "type": "boolean"
+      },
+      "implementation": {
+        "type": "boolean"
+      },
+      "origin": {
+        "type": "boolean"
+      },
+      "required": {
+        "type": "boolean"
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

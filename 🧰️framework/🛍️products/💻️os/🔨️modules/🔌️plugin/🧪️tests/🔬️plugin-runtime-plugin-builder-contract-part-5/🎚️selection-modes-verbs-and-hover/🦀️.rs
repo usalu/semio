@@ -270,6 +270,45 @@
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
 
+    /// 🧪 A pending hover keeps one worker job and publishes the latest target on completion.
+    #[semio_framework_async_macros::async_test]
+    async fn interaction_hover_reuses_one_job_and_publishes_latest_target() {
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
+        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
+        let identity_started = std::time::Instant::now();
+        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
+            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
+        };
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
+
+        let mut app = interaction_app_under_test(mounted_policy, &mut identity).await;
+        let first = interaction_target_args(json!({ "domainId": "items", "channel": "pointer" }), "item-2");
+        let latest = interaction_target_args(json!({ "domainId": "items", "channel": "pointer" }), "item-1");
+        let action_meta = meta();
+        let admitted = artifact_app_laws::dispatch_fixture_action(&mut app.0, INTERACTION_HOVER_ACTION_ID, Some(first), &action_meta, &mut identity, cx, mounted_policy.maintenance).await.expect("admit first hover");
+        assert_eq!(admitted.requested_effects.iter().filter(|effect| matches!(effect, Effect::SpawnJob { .. })).count(), 1);
+        let replacement = artifact_app_laws::dispatch_fixture_action(&mut app.0, INTERACTION_HOVER_ACTION_ID, Some(latest), &action_meta, &mut identity, cx, mounted_policy.maintenance).await.expect("replace pending hover");
+        let operation = admitted.output.get("operationId").and_then(semio_framework_value::DslValue::as_str).expect("first hover operation");
+        assert_eq!(replacement.output.get("operationId").and_then(semio_framework_value::DslValue::as_str), Some(operation));
+        assert!(!replacement.requested_effects.iter().any(|effect| matches!(effect, Effect::SpawnJob { .. })));
+        let keyboard = interaction_target_args(json!({ "domainId": "items", "channel": "keyboard" }), "item-1");
+        let other_channel = artifact_app_laws::dispatch_fixture_action(&mut app.0, INTERACTION_HOVER_ACTION_ID, Some(keyboard), &action_meta, &mut identity, cx, mounted_policy.maintenance).await.expect("admit separate channel");
+        let other_operation = other_channel.output.get("operationId").and_then(semio_framework_value::DslValue::as_str).expect("separate channel operation");
+        assert_ne!(other_operation, operation);
+        assert_eq!(other_channel.requested_effects.iter().filter(|effect| matches!(effect, Effect::SpawnJob { .. })).count(), 1);
+        let settled = settle_reserved(&mut app, admitted, cx).await;
+        let view = settled.output.get("interactionView").expect("leftover InteractionView");
+        let hover = view.get("hoverTarget").expect("hover target");
+        assert_eq!(hover.get("id").and_then(semio_framework_value::DslValue::as_str), Some("item-1"));
+        assert_eq!(hover.get("domain").and_then(semio_framework_value::DslValue::as_str), Some("items"));
+        settle_reserved(&mut app, other_channel, cx).await;
+        artifact_app_laws::settle_registered_typed_operation(&mut app.0, action_meta.instance_id, mounted_policy, &mut identity, cx).await.expect("retire both hover completions");
+        close_reserved_app(&mut app, mounted_policy,cx);
+
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }
+
     /// 🐁️ Wave B34 — the plugin-host half of the app-declared interaction scope: an `interactionHover`
     /// dirties ONLY the hover lane of its own window. The framework used to answer `UiDirtyScope::Full`
     /// for all six `INTERACTION_ACTION_IDS`, hover included, so every pointer move repainted every

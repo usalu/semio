@@ -1,0 +1,7 @@
+# Rust image collector custody
+
+The documented repo-owned Rust image collection route is `repo cache gc --area=unit-cache,cargo-store`, which reaches `collectRustImageV1` and the native single-flight collector. Its stages cover compiler temporaries, incremental sessions and native stale-unit work before idle lanes. The idle-lane collector excludes live lanes, unexpired restart holds, active compiler lanes and unresolved custody; it takes the lane claim and rechecks before removal. This is a separate mechanism from a product lane hold and does not justify changing the active `qc2bbd7` lane.
+
+Semantic stale-unit retirement and host CAS object reclamation have separate retention and pin rules. Prior ticket research found that the host CAS collector's planned entry unlink did not re-read newly granted pins immediately before unlink; object-level pin checks alone do not prove every concurrent entry is protected. Host CAS objects also are not automatically bytes inside the mounted 19 GiB Rust image. Therefore this review cannot assert that every stage honors all unexpired pins or equate host-CAS reclaim with same-image free space.
+
+The existing recorded status does not establish a currently eligible, same-image candidate larger than 512 MiB. The old `q6426be` measured 2,825,914,287 logical bytes but its authorized exact-owner attempt refused unresolved lane custody; the active lane is excluded. No new dry run, collection, promotion, removal, or process action was performed.

@@ -4,7 +4,7 @@ import {basename,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {checkoutSnapshotBaseOfV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,withExistingCheckoutSnapshotV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,withExistingCheckoutSnapshotV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import {requireHeldCargoPreparationV1,requirePendingCargoPreparationBatchV1,requireCompletedCargoPreparationBatchV1,type HeldCargoPreparationV1,type CargoPreparationBatchV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts";
 import {cargoPreparationInputV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🟦️.ts";
@@ -25,7 +25,7 @@ const key=(manifest:string,packages:readonly string[])=>JSON.stringify([manifest
 
 function checkSource(source:Source,workspace:string):void{
  if(validateJsonSchemaSubset(schema,source).length||!isAbsolute(source.sourceRoot)||resolve(source.sourceRoot)!==source.sourceRoot)throw Error("Canonical retained component source required");
- const root=source.sourceRoot,id=checkoutSnapshotIdV1(source.sourceDigest),base=checkoutSnapshotBaseOfV1(workspace,id);if(root!==join(base,id)||realpathSync(root)!==join(realpathSync(base),id))throw Error("Held managed component snapshot required");
+ const root=source.sourceRoot,id=checkoutSnapshotIdV1(source.sourceDigest),base=checkoutSnapshotBaseV1(workspace);if(root!==join(base,id)||realpathSync(root)!==join(realpathSync(base),id))throw Error("Held managed component snapshot required");
  const protocol=checkoutSnapshotProtocolV1(),receipt=JSON.parse(readFileSync(join(root,protocol.receiptName),"utf8")) as {origin?:string;digest?:string},digest=createHash("sha256").update(readFileSync(join(root,protocol.rowsName))).digest("hex");
  if(receipt.origin!==workspace||receipt.digest!==source.sourceDigest||digest!==source.sourceDigest||basename(root)!==id)throw Error("Exact retained component source receipt required");
 }

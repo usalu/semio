@@ -211,7 +211,7 @@
       "executor": "repo:script",
       "dependsOn": [],
       "options": {
-        "command": "repo ./✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript/📜️script.ts stdio quick",
+        "command": "repo stdio quick",
         "cwd": "."
       },
       "outputs": [],
@@ -223,7 +223,7 @@
         "stdio-quick"
       ],
       "options": {
-        "command": "repo ./✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript/📜️script.ts stdio long",
+        "command": "repo stdio long",
         "cwd": "."
       },
       "outputs": [],
@@ -235,7 +235,7 @@
         "stdio-long"
       ],
       "options": {
-        "command": "repo ./✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript/📜️script.ts stdio exhaustive",
+        "command": "repo stdio exhaustive",
         "cwd": "."
       },
       "outputs": [],
@@ -247,7 +247,7 @@
         "stdio-quick"
       ],
       "options": {
-        "command": "repo ./✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript/📜️script.ts stdio schema-parity",
+        "command": "repo stdio schema-parity",
         "cwd": "."
       },
       "outputs": [],
@@ -259,7 +259,7 @@
         "stdio-schema-parity"
       ],
       "options": {
-        "command": "repo ./✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript/📜️script.ts stdio standards-coverage",
+        "command": "repo stdio standards-coverage",
         "cwd": "."
       },
       "outputs": [],
@@ -271,7 +271,7 @@
         "stdio-standards-coverage"
       ],
       "options": {
-        "command": "repo ./✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript/📜️script.ts stdio codec",
+        "command": "repo stdio codec",
         "cwd": "."
       },
       "outputs": [],
@@ -283,7 +283,7 @@
         "stdio-codec"
       ],
       "options": {
-        "command": "repo ./✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript/📜️script.ts stdio mutation-law",
+        "command": "repo stdio mutation-law",
         "cwd": "."
       },
       "outputs": [],
@@ -295,7 +295,7 @@
         "stdio-mutation-law"
       ],
       "options": {
-        "command": "repo ./✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript/📜️script.ts stdio inference",
+        "command": "repo stdio inference",
         "cwd": "."
       },
       "outputs": [],
@@ -307,7 +307,7 @@
         "stdio-inference"
       ],
       "options": {
-        "command": "repo ./✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript/📜️script.ts stdio runtime",
+        "command": "repo stdio runtime",
         "cwd": "."
       },
       "outputs": [],
@@ -319,7 +319,7 @@
         "stdio-runtime"
       ],
       "options": {
-        "command": "repo ./✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript/📜️script.ts stdio fuzz",
+        "command": "repo stdio fuzz",
         "cwd": "."
       },
       "cache": false,
@@ -339,7 +339,7 @@
         "stdio-fuzz"
       ],
       "options": {
-        "command": "repo ./✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript/📜️script.ts stdio cross-platform",
+        "command": "repo stdio cross-platform",
         "cwd": "."
       },
       "outputs": [],

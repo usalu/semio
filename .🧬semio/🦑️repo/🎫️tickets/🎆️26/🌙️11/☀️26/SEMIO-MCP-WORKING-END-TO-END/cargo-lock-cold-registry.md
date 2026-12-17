@@ -1,0 +1,5 @@
+# Cargo Lock Cold Registry Recovery
+
+When offline path-only metadata reports Cargo’s specific missing-archive HTTP refusal and the original network grant is online, the lock owner now verifies any provisional lock change affects workspace paths only, invokes the existing per-home locked registry fetch, and retries metadata once only when that owner establishes a real missing archive gap. The original workspace lease and its rollback guard remain active throughout. An offline grant, another failure, a zero gap, an interrupted child, a registry-version mutation, or a failed fetch retains the original refusal and restores the original lock bytes.
+
+The repository port connects the retry to the actual `ensureRepositoryCargoRegistryV1` owner, preserving its Cargo home, per-home lease, cancellation and locked fetch. A language-neutral six-case fixture checked against SQLite covers online, offline, absent gap, other error, registry mutation and fetch failure. The focused case and existing owned-capture rollback tests passed; the live launcher retry remains separate.

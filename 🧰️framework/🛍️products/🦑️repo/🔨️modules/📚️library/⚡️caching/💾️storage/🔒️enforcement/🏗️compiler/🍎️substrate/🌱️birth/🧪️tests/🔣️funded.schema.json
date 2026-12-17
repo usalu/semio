@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "fault",
+    "gib",
+    "accepted"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "fault": {
+      "enum": [
+        "none",
+        "cap",
+        "geometry",
+        "overlap",
+        "lease",
+        "rust-writer",
+        "sibling-writer",
+        "selection",
+        "custody",
+        "stage",
+        "receipt",
+        "envelope",
+        "movement"
+      ]
+    },
+    "gib": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "accepted": {
+      "type": "boolean"
+    }
+  }
+}

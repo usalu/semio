@@ -1,0 +1,7 @@
+# Native Backing Owned Census — December 17
+
+The Native image creator passed a tail-only, throwing command capture into its backing-holder probe. That discarded the probe's typed accepted exit contract, so an ordinary empty `lsof` status 1 was interpreted as unknown and the 120-second wait exhausted. The live detach schema also lacked the two accepted-status fields read by the probe.
+
+The creator now uses a bounded owned separated capture for typed holder census calls and passes its complete stdout, stderr, exit status, and signal through the existing strict census validator. Output overflow refuses rather than eliding; incomplete records, warnings, signals, and unexpected statuses remain uncertain and cannot authorize growth. Other probe commands keep their original owned capture. Both census contracts declare accepted statuses 0 and 1; the validator accepts status 1 only for clean empty output and status 0 only for complete holder records.
+
+Managed run `20261217T115336531Z-60243-n6prgx` passed 9 tests and 38 assertions. It includes language-neutral cases checked by SQLite and a genuine macOS no-holder `lsof` executed through an issued Original and the production owned adapter. An intermediate run `20261217T115257978Z-59856-4scllt` failed because the fixture requested an inherited Original in a direct capacity test; the fixture was corrected to receive or issue its genuine Original before the passing run. No image was mounted or resized, and the live setup was not retried.

@@ -58,6 +58,78 @@ struct BackpressureSceneHost {
     external_completed: u64,
 }
 
+#[derive(Default)]
+struct FundedSceneHost {
+    events: Vec<&'static str>,
+}
+
+impl SceneHost for FundedSceneHost {
+    fn prepare_slot_step(&mut self, _slot: &SceneSlot<'_>, _cursor: &mut ScenePaintCursor, turn: &mut semio_framework_job::StepContext<'_>) -> Option<ScenePaintStep> {
+        if self.events.is_empty() {
+            assert!(turn.charge_work_units(1));
+            self.events.push("prepare-work");
+            return Some(ScenePaintStep::Pending);
+        }
+        assert!(turn.charge_retained_item(0, 0, 0).unwrap());
+        if self.events.len() == 1 {
+            self.events.push("prepare-pending");
+            Some(ScenePaintStep::Pending)
+        } else {
+            self.events.push("prepare-complete");
+            Some(ScenePaintStep::Complete)
+        }
+    }
+
+    fn paint_slot_step(&mut self, _slot: &SceneSlot<'_>, cursor: &mut ScenePaintCursor, _draw: &mut DrawList, _atlas: &mut FontAtlas, _icons: Option<&IconAtlas>) -> ScenePaintStep {
+        self.events.push("paint");
+        cursor.finish()
+    }
+}
+
+#[test]
+fn funded_scene_preparation_yields_and_keeps_draw_append_receipts_separate() {
+    let mut ui = UiFixture::new(semio_ui_locale::Locale::En);
+    let mut atlas = FontAtlas::builtin();
+    let mut target = DrawList::default();
+    let mut host = FundedSceneHost::default();
+    let body = semio_ui_theme::geometry::Rect { x: 0.0, y: 0.0, w: 400.0, h: 400.0 };
+    ui.apply_tree("funded-scene", &stack_ui(vec![component_scene_ui("surface.funded")]));
+    drive_layout(&mut ui, "funded-scene", body.w, body.h, &mut atlas);
+    let stock = ui_contract::UI_WORKER_RETIREMENT_POLICY;
+    let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(
+        semio_framework_trace::allocate_operation_id(), semio_framework_trace::Generation(1), stock, || Some(1), u64::MAX, 10_000_000,
+    );
+    let mut events = String::new();
+    let mut ready = false;
+    for _ in 0..8192 {
+        let before = host.events.len();
+        let frame_progress = ui.paint_frame_progress("funded-scene");
+        let (paint, receipt, charged) = caller.refreshed_turn(stock, |turn| {
+            let before = turn.retained_progress().copied_items;
+            let (paint, receipt) = ui.frame_into_step_with_context(
+                "funded-scene", body, semio_ui_theme::Level::Window, &mut atlas, None, Some(&mut host), &mut target, turn,
+            );
+            let charged = turn.retained_progress().copied_items - before;
+            turn.consume_retained(receipt)?;
+            Ok((paint, receipt, charged))
+        }).unwrap();
+        if host.events.len() != before {
+            assert_eq!(host.events.len() - before, 1);
+            assert!(matches!(paint, UiFrameStep::Pending));
+            assert_ne!(ui.paint_frame_progress("funded-scene"), frame_progress);
+            events.push_str(&format!("{}\t{}\t{}\n", host.events[before], charged, receipt.copied_items));
+        }
+        match paint {
+            UiFrameStep::Ready => { ready = true; break; }
+            UiFrameStep::Pending => {}
+            other => panic!("funded scene frame answered {other:?}"),
+        }
+    }
+    assert!(ready);
+    assert_eq!(events, include_str!("🔣️funded-scene-turn.tsv"));
+    caller.retire(stock);
+}
+
 impl SceneHost for BackpressureSceneHost {
     fn paint_slot_step(&mut self, slot: &SceneSlot<'_>, cursor: &mut ScenePaintCursor, _draw: &mut DrawList, _atlas: &mut FontAtlas, _icons: Option<&IconAtlas>) -> ScenePaintStep {
         self.calls += 1;

@@ -4,7 +4,8 @@ import{createHash}from"node:crypto";
 import{chmodSync,existsSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,rmSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
 import{type ResourceLeaseControl}from"../../../../../../../../🔒️leases/🟦️.ts";
-import{healNativeProcessBootV1,settleNativePartitionPublicationV1,type NativeBootHostV1}from"../../🩺️heal/🟦️.ts";
+import{healNativeProcessBootV1,settleNativePartitionPublicationV1,nativeBootLedgerDirectoryV1,type NativeBootHostV1}from"../../🩺️heal/🟦️.ts";
+import{nativeBootLedgerPathV1}from"../../🟦️.ts";
 
 const BOOT="1E4A0CBE-3710-481F-9614-F8F1FCBD61D0";
 const scratch=()=>{const base=testScratchRootV1("heal");mkdirSync(base,{recursive:true});return realpathSync(mkdtempSync(join(base,"hl-")));};
@@ -55,3 +56,15 @@ test("publication residue of a killed publisher is settled under the held lease 
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
+
+
+test("recovery failure retains bounded actual phase provenance",async()=>{
+ const rows=await Bun.file(new URL("./failure-phase.json",import.meta.url)).json() as {failure:string;phase:string;message:string}[];
+ for(const row of rows){const root=scratch();try{
+  const leaseDirectory=join(root,".cache","b","c"),published:string[]=[];mkdirSync(join(leaseDirectory,"claims"),{recursive:true});
+  const host={clock:async()=>{if(row.failure==="clock")throw Error("controlled failure");return {bootSession:BOOT,bootEpochMs:Date.now()};},capture:async()=>{throw Error("unexpected host capture");}};
+  await healNativeProcessBootV1({leaseDirectory,control:control(published),host,roster:async()=>{throw Error("controlled failure");}});
+  expect(published).toContain("boot-recovery:failed:"+row.message+":phase:"+row.phase);
+  if(row.failure==="roster")expect(existsSync(nativeBootLedgerPathV1(nativeBootLedgerDirectoryV1(leaseDirectory),leaseDirectory+"#images")+".stamp")).toBe(false);
+ }finally{rmSync(root,{recursive:true,force:true});}}
+});

@@ -150,7 +150,7 @@ impl Renderer<'_> {
         let age = |key: &str| row[key].as_u64().map_or_else(||"-".into(),|seconds|self.duration(seconds));
         self.say("workers.row",[
             ("origin",field(row,"origin")),("platform",default_field(row,"platform","-")),
-            ("state",self.say(&format!("workers.state.{}",if row_text(row,"liveness")=="ready"&&row["tree"]["verdict"].as_str()==Some("retired"){"readyRetired".to_owned()}else{row_text(row,"liveness").to_string()}),[])),("stage",default_field(row,"stage","-")),
+            ("state",self.say(&format!("workers.state.{}",if row_text(row,"liveness")=="ready"&&row["tree"]["verdict"].as_str()==Some("retired"){"readyRetired".to_owned()}else if row_text(row,"liveness")=="ready"&&!row["degraded"].is_null(){"readyDegraded".to_owned()}else{row_text(row,"liveness").to_string()}),[("withheld",row["degraded"]["capabilitiesWithheld"].as_array().map_or_else(String::new,|list|list.iter().filter_map(|item|item.as_str()).collect::<Vec<_>>().join(", ")))])),("stage",default_field(row,"stage","-")),
             ("index",field(row,"stageIndex")),("count",field(row,"stageCount")),("attempts",field(row,"attempts")),
             ("record",age("recordAgeSeconds")),("machine",age("heartbeatAgeSeconds")),("memory",self.memory(row)),
             ("tree",self.tree(row)),("mapping",self.mapping(row)),("recent",self.recent(row)),

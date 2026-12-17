@@ -4,6 +4,48 @@
   "dependenciesSynopsis": "dependencies sync|lock --all|--scope <owner> | ensure",
   "scopedSubcommands": [
     {
+      "operation": "fleet",
+      "subcommand": "hostname",
+      "flags": [],
+      "examples": ["repo fleet hostname apply"],
+      "excludedExamples": ["repo fleet status", "repo fleet collect", "repo fleet mesh"]
+    },
+    {
+      "operation": "cache",
+      "subcommand": "cas",
+      "flags": ["--dry-run", "--json", "--unreferenced"],
+      "examples": ["repo cache cas status --json"],
+      "excludedExamples": ["repo cache status", "repo cache gc", "repo cache verify"]
+    },
+    {
+      "operation": "fleet",
+      "subcommand": "mesh",
+      "flags": ["--json"],
+      "examples": ["repo fleet mesh reach"],
+      "excludedExamples": ["repo fleet collect", "repo fleet status", "repo fleet why-not-ready"]
+    },
+    {
+      "operation": "tools",
+      "subcommand": "verify",
+      "flags": [],
+      "examples": ["repo tools verify"],
+      "excludedExamples": ["repo tools setup all", "repo tools list"]
+    },
+    {
+      "operation": "tools",
+      "subcommand": "list",
+      "flags": ["--json"],
+      "examples": ["repo tools list"],
+      "excludedExamples": ["repo tools verify", "repo tools setup all"]
+    },
+    {
+      "operation": "tools",
+      "subcommand": "exec",
+      "flags": ["--cwd", "--light"],
+      "examples": ["repo tools exec --light cargo -- --version"],
+      "excludedExamples": ["repo tools verify", "repo tools list"]
+    },
+    {
       "operation": "dependencies",
       "subcommand": "ensure",
       "flags": [],
@@ -51,7 +93,9 @@
         "--budget",
         "--json",
         "--deep",
-        "--tasks"
+        "--tasks",
+        "--action-key",
+        "--task"
       ],
       "examples": [
         "repo cache status",
@@ -136,7 +180,8 @@
       "operation": "capacity",
       "subcommand": "status",
       "flags": [
-        "--json"
+        "--json",
+        "--pressure-history"
       ],
       "examples": [
         "repo capacity status"

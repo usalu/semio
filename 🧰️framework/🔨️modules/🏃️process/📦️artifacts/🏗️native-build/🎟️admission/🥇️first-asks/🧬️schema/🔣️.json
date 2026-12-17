@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"Bounded first admission ask","definitions":{"Policy":{"const":{"directory":"first-asks","version":1,"maximumBytes":512,"maximumMemoryEntries":4096}},"Record":{"type":"object","additionalProperties":false,"required":["version","atMs"],"properties":{"version":{"const":1},"atMs":{"type":"integer","minimum":0}}}}}

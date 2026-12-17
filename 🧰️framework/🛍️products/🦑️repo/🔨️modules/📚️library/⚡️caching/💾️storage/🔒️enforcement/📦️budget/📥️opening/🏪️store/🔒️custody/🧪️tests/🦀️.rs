@@ -164,9 +164,10 @@ mod journal_custody {
         let writer = LeaseWriteTransaction::try_acquire(&fixture.namespace, attachment.journal_resource(), &|| false).unwrap();
         let (journal, far) = (attachment.journal_resource(), Duration::from_secs(3600));
         let touched = std::cell::RefCell::new(Vec::<String>::new());
-        let snapshot = request(&fixture).read_charge(Charge::Graph, JournalCustody::Snapshot, Instant::now() + far, &|| false, &|detail| touched.borrow_mut().push(detail.to_owned()), |store| Ok(store.allowance()));
-        assert_eq!(snapshot, Ok(BYTES));
-        assert!(touched.borrow().iter().all(|detail| detail != journal), "{:?}", touched.borrow());
+        let snapshot = request(&fixture).read_document(Instant::now() + far, &|| false, &|detail| touched.borrow_mut().push(detail.to_owned()), |store| Ok(store.allowance()));
+        let cases: serde_json::Value = serde_json::from_str(include_str!("document-custody.json")).unwrap();
+        assert_eq!(if snapshot == Ok(BYTES) { "accepted" } else { "refused" }, cases["writer"]["result"].as_str().unwrap());
+        assert_eq!(touched.borrow().iter().any(|detail| detail == journal), cases["writer"]["journal"].as_bool().unwrap());
         let stop = std::cell::Cell::new(false);
         let held = request(&fixture).read_charge(Charge::Graph, JournalCustody::Held, Instant::now() + far, &|| stop.get(), &|detail| if detail == journal { stop.set(true); }, |store| Ok(store.allowance()));
         assert_eq!(held, Err(GraphReservationError::Cancelled));
@@ -182,7 +183,9 @@ mod journal_custody {
         let mut text = fs::read_to_string(&journal).unwrap();
         text.push_str(&format!("{}\n", serde_json::json!({"type":"retiring","id":ALLOCATION})));
         fs::write(&journal, text).unwrap();
-        assert_eq!(read(&fixture, JournalCustody::Snapshot, Duration::from_secs(5), &|_| ()), Err(GraphReservationError::Invalid));
+        let cases: serde_json::Value = serde_json::from_str(include_str!("document-custody.json")).unwrap();
+        let result = request(&fixture).read_document(Instant::now() + Duration::from_secs(5), &|| false, &|_| (), |store| Ok(store.allowance()));
+        assert_eq!(if result == Err(GraphReservationError::Invalid) { "invalid" } else { "other" }, cases["retired"]["result"].as_str().unwrap());
     }
 
     fn rank(resource: &str) -> u64 {

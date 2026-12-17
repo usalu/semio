@@ -1,0 +1,86 @@
+{
+  "cases": [
+    {
+      "id": "same-source",
+      "operation": 1,
+      "generation": 2,
+      "source": 3,
+      "address": 4,
+      "extent": 5,
+      "accepted": true
+    },
+    {
+      "id": "foreign-operation",
+      "operation": 9,
+      "generation": 2,
+      "source": 3,
+      "address": 4,
+      "extent": 5,
+      "accepted": false
+    },
+    {
+      "id": "foreign-generation",
+      "operation": 1,
+      "generation": 9,
+      "source": 3,
+      "address": 4,
+      "extent": 5,
+      "accepted": false
+    },
+    {
+      "id": "foreign-source",
+      "operation": 1,
+      "generation": 2,
+      "source": 9,
+      "address": 4,
+      "extent": 5,
+      "accepted": false
+    },
+    {
+      "id": "replaced-bytes",
+      "operation": 1,
+      "generation": 2,
+      "source": 3,
+      "address": 9,
+      "extent": 5,
+      "accepted": false
+    },
+    {
+      "id": "changed-extent",
+      "operation": 1,
+      "generation": 2,
+      "source": 3,
+      "address": 4,
+      "extent": 9,
+      "accepted": false
+    },
+    {
+      "id": "different-range",
+      "operation": 1,
+      "generation": 2,
+      "source": 3,
+      "address": 4,
+      "extent": 5,
+      "rangeStart": 1,
+      "accepted": false
+    },
+    {
+      "id": "different-authority",
+      "operation": 1,
+      "generation": 2,
+      "source": 3,
+      "address": 4,
+      "extent": 5,
+      "authority": [
+        7,
+        8
+      ],
+      "accepted": false
+    }
+  ],
+  "laws": {
+    "cancelRequiresPaidClose": true,
+    "publishedLogOwnedByRecipient": true,
+    "preserveProducerAndReceivingRefusal": true
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "sources": [
+    "🟦️.ts",
+    "../entry.ts",
+    "../🧬️schema/🔣️.json"
+  ],
+  "add": "../added.ts",
+  "escape": "../../outside.ts",
+  "duplicate": "../entry.ts",
+  "oversized": {
+    "source": "../large.ts",
+    "bytes": 4194305
+  },
+  "linked": "../alias/file.ts",
+  "ledger": "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json"
+}

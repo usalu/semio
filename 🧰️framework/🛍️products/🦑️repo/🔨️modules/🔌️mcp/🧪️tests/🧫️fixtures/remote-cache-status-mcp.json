@@ -1,0 +1,17 @@
+{
+  "tool": "remote_cache_status",
+  "report": {
+    "version": 1,
+    "configured": false,
+    "contract": null,
+    "effectiveUpload": false,
+    "token": null,
+    "renderings": null,
+    "probes": null,
+    "server": null,
+    "serverFault": null,
+    "store": null,
+    "resolution": null,
+    "remote": null
+  }
+}

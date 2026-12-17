@@ -16,7 +16,7 @@ const protocol=stageSchema.definitions.Protocol.const;
 export const STAGE_SWEEP_V1=Object.freeze({
  prefix:protocol.prefix,
  folder:new RegExp("^"+protocol.prefix.replace(/[.*+?^${}()|[\]\\]/gu,"\\$&")+"[A-Za-z0-9._-]+-[0-9a-f]{"+protocol.hashCharacters+"}$","u"),
- sidecars:Object.freeze([protocol.writerLockSuffix,syncSchema.definitions.Policy.const.manifestSuffix,".real"]),
+ sidecars:Object.freeze([protocol.writerLockSuffix,syncSchema.definitions.Policy.const.manifestSuffix,protocol.realSuffix]),
  hashCharacters:protocol.hashCharacters,
 });
 

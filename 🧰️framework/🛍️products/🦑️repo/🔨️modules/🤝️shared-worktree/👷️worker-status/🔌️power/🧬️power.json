@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fleet power projection for the worker status view",
+  "type": "object",
+  "required": ["version", "observedAtMs", "observers", "outlets", "machines"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "observedAtMs": {"type": "integer", "minimum": 0},
+    "observers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["origin", "atMs", "fresh"],
+        "additionalProperties": false,
+        "properties": {"origin": {"$ref": "#/$defs/origin"}, "atMs": {"type": "integer", "minimum": 0}, "fresh": {"type": "boolean"}}
+      }
+    },
+    "outlets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["device", "channel", "label", "host", "on", "watts", "atMs", "observer", "origin"],
+        "additionalProperties": false,
+        "properties": {
+          "device": {"type": "string"},
+          "channel": {"type": "integer", "minimum": 0, "maximum": 15},
+          "label": {"type": ["string", "null"]},
+          "host": {"type": ["string", "null"]},
+          "on": {"type": "boolean"},
+          "watts": {"type": "number", "minimum": 0},
+          "atMs": {"type": "integer", "minimum": 0},
+          "observer": {"$ref": "#/$defs/origin"},
+          "origin": {"anyOf": [{"$ref": "#/$defs/origin"}, {"type": "null"}]}
+        }
+      }
+    },
+    "machines": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["device", "channel", "label", "on", "watts", "atMs", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "device": {"type": "string"},
+          "channel": {"type": "integer", "minimum": 0, "maximum": 15},
+          "label": {"type": ["string", "null"]},
+          "on": {"type": "boolean"},
+          "watts": {"type": "number", "minimum": 0},
+          "atMs": {"type": "integer", "minimum": 0},
+          "source": {"enum": ["binding", "calibration"]}
+        }
+      }
+    }
+  },
+  "$defs": {"origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"}}
+}

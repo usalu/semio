@@ -1,7 +1,7 @@
 //! 🧠️ Context broker + resource projection — packet `P2-catalog`/`W2-workspace-resources`, [Design notes](README.md#source-notes-1).
 
 use std::sync::Arc;
-use crate::ui::{read_ui_resource, ui_resource_templates, ui_resources};
+use crate::ui::{read_ui_resource, ui_resource_templates, ui_resources, JobAccess};
 use semio_os_mcp_bridge::shell_command_dispatch::BridgeSlot;
 use semio_os_mcp_catalog::catalog::Catalog;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
@@ -46,18 +46,19 @@ pub struct WorkspaceResourceRegistry {
     pub catalog: Arc<Catalog>,
     pub workspace: Option<Arc<HeadlessWorkspace>>,
     pub bridge: Option<BridgeSlot>,
+    pub jobs: Option<JobAccess>,
 }
 
 impl WorkspaceResourceRegistry {
     /// 🕳️ Bare tier — no workspace bound.
     pub fn new(catalog: Arc<Catalog>) -> Self {
-        Self { catalog, workspace: None, bridge: None }
+        Self { catalog, workspace: None, bridge: None, jobs: None }
     }
 
     /// 🏠️ Headless/attached tier — `workspace` MUST be the exact `Arc<HeadlessWorkspace>`
     /// `McpServer::backend` (`GatewayBackends::WorkspaceArc`) also holds.
     pub fn with_workspace(catalog: Arc<Catalog>, workspace: Arc<HeadlessWorkspace>) -> Self {
-        Self { catalog, workspace: Some(workspace), bridge: None }
+        Self { catalog, workspace: Some(workspace), bridge: None, jobs: None }
     }
 
     /// 🔌️ Binds the late-filled `/bridge` slot so `semio://window…`, `semio://ui/…` and
@@ -69,6 +70,10 @@ impl WorkspaceResourceRegistry {
         self.bridge = bridge;
         self
     }
+
+    /// 🎫️ Binds job resources to the same owner as the registered tools.
+    #[must_use]
+    pub fn with_jobs(mut self, jobs: JobAccess) -> Self { self.jobs = Some(jobs); self }
 
     fn is_workspace_uri(uri: &str) -> bool {
         uri == "semio://workspace" || uri == "semio://workspace/artifacts" || uri.starts_with("semio://workspace/scopes/") || uri.starts_with("semio://artifact/")
@@ -160,7 +165,7 @@ impl ResourceRegistry for WorkspaceResourceRegistry {
         if let Some(outcome) = read_inference_resource(uri, self.workspace.as_ref()) {
             return outcome;
         }
-        if let Some(outcome) = read_ui_resource(uri, self.bridge.as_ref(), self.workspace.as_ref()) {
+        if let Some(outcome) = read_ui_resource(uri, self.bridge.as_ref(), self.workspace.as_ref(), self.jobs.as_ref()) {
             return outcome;
         }
         if Self::is_workspace_uri(uri) {

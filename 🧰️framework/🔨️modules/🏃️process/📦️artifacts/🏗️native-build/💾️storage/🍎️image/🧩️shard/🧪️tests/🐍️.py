@@ -63,7 +63,7 @@ def select(rule,platform,live,path,host_free,budget=None):
     if want>cap:return {"kind":"refused",**base,"reason":"cap"}
     room=None if budget is None else budget-sum(r["capacityBytes"] for r in live if r["root"]==found["root"])
     c=capacity(platform,rule,need,host_free,room)
-    if c is None:return {"kind":"refused",**base,"reason":"host-free"}
+    if c is None:return {"kind":"refused",**base,"reason":"host-free","hostFree":{"hostFreeBytes":host_free,"reserveBytes":floor_of(rule),"requiredBytes":want,"desiredBytes":want,"fittedBytes":max(0,host_free-floor_of(rule))//ALIGN*ALIGN}}
     if c=="budget":return {"kind":"refused",**base,"reason":"budget"}
     return {"kind":"birth",**base,"capacityBytes":c}
 def aggregate(rows):

@@ -12,6 +12,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 
 const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
 const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as string[][];})();
+const fullLaneHostPolicyV1={...shipped.hostCapacity,lightLane:{megabytes:2048,maximumRequestMegabytes:1024}};
 const now=1_000_000_000,policy=readHostCapacityPolicyV1(fullLaneHostPolicyV1);
 
 const decide=(row:(typeof fixture.cases)[number])=>{

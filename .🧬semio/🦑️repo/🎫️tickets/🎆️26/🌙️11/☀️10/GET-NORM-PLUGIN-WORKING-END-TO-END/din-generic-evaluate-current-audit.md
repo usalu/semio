@@ -1,0 +1,7 @@
+# DIN 4108 generic evaluation path
+
+The production editor registers `evaluateUnits` as a migrated View command. Its arguments accept a list of strings and canonical reason; `units=["part:zones-none"]` and `reason="manual"` are valid. The selected-work module and the early call to its `build` are both `cfg(test)` in the DIN editor. The family does not override `NormRetainedEditor::build_selected_evaluation_job`, whose default returns `None`; consequently production `build_norm_tool_job` admits the generic `BoundedArtifactCommandWork` under the current-snapshot requirement.
+
+The generic `LiveCommand::EvaluateUnits` reduction emits an `EvalStarted` transient event when selected units are nonempty. It does not reserve a selection, execute the paid zone receiver, or call `NormEvaluationSelection::handoff`/`NormEvaluationFamily::handoff_window`. Thus the generic path may yield a genuine guest-applied terminal operation, but that terminal alone does not establish a selected paid result. The selected-revision Checks row is driven by the committed window memo and is not supplied by that fallback.
+
+The existing browser route `🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts` uses the real command form and exact selection, checks the actor terminal receipt, then waits for the selected-evaluation row. It is an honest end-to-end assertion for both parts, but is not yet a passing production result. The closest paid lifecycle test is `🎯️evaluation-work/🧪️tests/🦀️.rs`, which is test-only and cannot by itself prove the production route.

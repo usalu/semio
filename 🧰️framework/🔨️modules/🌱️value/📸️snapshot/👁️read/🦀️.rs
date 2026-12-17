@@ -72,6 +72,7 @@ impl SnapshotReadReturn {
 pub struct SnapshotRead<T: ?Sized> {
     pub(crate) owner: Option<Arc<T>>,
     pub(crate) lease: Option<SnapshotReadLease>,
+    capture: Option<(u64, [u8; 32])>,
 }
 
 impl<T: ?Sized> SnapshotRead<T> {
@@ -86,7 +87,12 @@ impl<T: ?Sized> SnapshotRead<T> {
     pub fn capture_copy_byte_demand() -> usize { size_of::<Self>() + size_of::<Arc<T>>() }
 
     pub fn new(owner: Arc<T>, lease: SnapshotReadLease) -> Self {
-        Self { owner: Some(owner), lease: Some(lease) }
+        Self { owner: Some(owner), lease: Some(lease), capture: None }
+    }
+
+    /// 🪪️ Captures the issuer's matching Store cursor at the point its exact owner is leased.
+    pub fn new_captured(owner: Arc<T>, lease: SnapshotReadLease, generation: u64, revision: [u8; 32]) -> Self {
+        Self { owner: Some(owner), lease: Some(lease), capture: Some((generation, revision)) }
     }
 
     /// 🪶️ Borrows the original alias only while it is still held by this read.
@@ -103,7 +109,7 @@ impl<T: ?Sized> SnapshotRead<T> {
     /// a session-local registry. A concurrent publication produces an odd or changed sequence and
     /// therefore fails closed.
     pub fn commit_authority_matches(&self, generation: u64, revision: [u8; 32]) -> bool {
-        self.lease.as_ref().is_some_and(|lease| lease.registry.authority_matches(generation, revision))
+        self.owner.is_some() && self.capture == Some((generation, revision)) && self.lease.as_ref().is_some_and(|lease| lease.registry.authority_matches(generation, revision))
     }
 
     /// 🧬️ Stages this original captured lease as source authority without replacing its registry.
@@ -157,7 +163,7 @@ impl<T: semio_framework_value::retirement::RetireOwned + Sync + 'static> semio_f
 impl<T: Send + Sync + 'static> SnapshotRead<T> {
     /// 🪞️ Moves the original captured root and lease into erased custody without cloning or allocating.
     pub fn into_erased(mut self) -> ErasedSnapshotRead {
-        ErasedSnapshotRead { owner: self.owner.take().map(|owner| owner as Arc<dyn std::any::Any + Send + Sync>), lease: self.lease.take() }
+        ErasedSnapshotRead { owner: self.owner.take().map(|owner| owner as Arc<dyn std::any::Any + Send + Sync>), lease: self.lease.take(), capture: self.capture }
     }
 }
 
@@ -180,6 +186,7 @@ impl<T: ?Sized> std::ops::Deref for SnapshotRead<T> {
 pub struct ErasedSnapshotRead {
     pub(crate) owner: Option<Arc<dyn std::any::Any + Send + Sync>>,
     pub(crate) lease: Option<SnapshotReadLease>,
+    capture: Option<(u64, [u8; 32])>,
 }
 
 impl ErasedSnapshotRead {
@@ -189,7 +196,7 @@ impl ErasedSnapshotRead {
 
     /// 🐙️ Revalidates the original erased lease against its issuer's current event authority.
     pub fn commit_authority_matches(&self,generation:u64,revision:[u8;32])->bool{
-        self.owner.is_some()&&self.lease.as_ref().is_some_and(|lease|lease.registry.authority_matches(generation,revision))
+        self.owner.is_some()&&self.capture==Some((generation,revision))&&self.lease.as_ref().is_some_and(|lease|lease.registry.authority_matches(generation,revision))
     }
     /// ⚛️ Generation leases use the registry's fixed inline atomics and allocate no per-read backing.
     pub const LEASE_ALLOCATION_BYTES: usize = 0;
@@ -203,7 +210,12 @@ impl ErasedSnapshotRead {
     pub fn prepared_read_demands() -> semio_framework_value::RetirementDemand { semio_framework_value::RetirementDemand { depth: 2, ..Default::default() } }
 
     pub fn new<T: Send + Sync + 'static>(owner: Arc<T>, lease: SnapshotReadLease) -> Self {
-        Self { owner: Some(owner), lease: Some(lease) }
+        Self { owner: Some(owner), lease: Some(lease), capture: None }
+    }
+
+    /// 🪪️ Captures a trusted Store-issued root together with its exact cursor.
+    pub fn new_captured<T: Send + Sync + 'static>(owner: Arc<T>, lease: SnapshotReadLease, generation: u64, revision: [u8; 32]) -> Self {
+        Self { owner: Some(owner), lease: Some(lease), capture: Some((generation, revision)) }
     }
 
     /// 💎️ Acquires another genuine lease over this exact captured root and original issuer without allocating.
@@ -224,7 +236,7 @@ impl ErasedSnapshotRead {
         state.slots[next].write(SnapshotReadLeaseSlot { generation, owner: Arc::clone(owner) });
         lease.registry.lease_generations[next].store(generation, std::sync::atomic::Ordering::Release);
         state.occupied[next / 64] |= 1 << (next % 64);
-        Ok(Self { owner: Some(Arc::clone(owner)), lease: Some(SnapshotReadLease { registry: lease.registry.clone(), index: next as u16, generation }) })
+        Ok(Self { owner: Some(Arc::clone(owner)), lease: Some(SnapshotReadLease { registry: lease.registry.clone(), index: next as u16, generation }), capture: self.capture })
     }
     pub fn typed<T: Send + Sync + 'static>(&self) -> Option<SnapshotReadRef<'_, T>> {
         self.owner.as_deref()?.downcast_ref::<T>().map(|owner| SnapshotReadRef { owner })
@@ -235,7 +247,7 @@ impl ErasedSnapshotRead {
         if self.lease.is_none() { return Err(self); }
         let Some(owner) = self.owner.take() else { return Err(self); };
         match owner.downcast::<T>() {
-            Ok(owner) => Ok(SnapshotRead { owner: Some(owner), lease: self.lease.take() }),
+            Ok(owner) => Ok(SnapshotRead { owner: Some(owner), lease: self.lease.take(), capture: self.capture }),
             Err(owner) => { self.owner = Some(owner); Err(self) }
         }
     }

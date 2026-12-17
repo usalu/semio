@@ -21,6 +21,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding-retirement = { path = "../../♻️retirement/📦️packages/🦀️rust" }
 semio-framework-value-retirement-recipient = { path = "../../../♻️retirement/🫴️recipient/📦️packages/🦀️rust" }
 semio-framework-value-native-receiving-frame = { path = "../../🏭️construction/📦️effect/🧳️frame/📦️packages/🦀️rust" }
 semio-framework-value-retirement-contract = { path = "../../../♻️retirement/🧬️contract/📦️packages/🦀️rust" }
@@ -46,7 +47,3 @@ path = "../../🎟️work/🧪️tests/view.rs"
 [[test]]
 name = "native-backing"
 path = "../../🏭️construction/📦️backing/🧪️tests/🦀️.rs"
-
-[[test]]
-name = "native-continuation"
-path = "../../🫴️recipient/🔁️continuation/🧪️tests/🦀️.rs"

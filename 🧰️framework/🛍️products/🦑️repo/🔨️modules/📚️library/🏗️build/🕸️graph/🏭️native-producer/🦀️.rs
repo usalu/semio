@@ -29,10 +29,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 /// ⚙️ What one production run is asked to do.
-pub struct Options { pub threads: usize, pub language: String, pub output: Option<PathBuf>, pub identity: Option<String>, pub registry_source: Option<String>, pub implementation: Option<String> }
+pub struct Options { pub threads: usize, pub language: String, pub output: Option<PathBuf>, pub identity: Option<String>, pub registry_source: Option<String>, pub implementation: Option<String>, pub cache: bool, pub closure_root: Option<PathBuf> }
 
 impl Default for Options {
-    fn default() -> Self { Self { threads: parallel::default_threads(), language: "en".to_owned(), output: None, identity: None, registry_source: None, implementation: None } }
+    fn default() -> Self { Self { threads: parallel::default_threads(), language: "en".to_owned(), output: None, identity: None, registry_source: None, implementation: None, cache: true, closure_root: None } }
 }
 
 /// 📋️ What one production run sealed.
@@ -77,14 +77,14 @@ pub fn prepare(root: &Path, options: &Options, cancelled: &(dyn Fn() -> bool + S
     let threads = options.threads.clamp(1, POLICY.maximum_threads);
     let rules = roster::Roster::new();
     let directories_file = native_directory(root).join(&POLICY.directories_file);
-    let directories = walk::DirectoryStamps::load(&directories_file, &rules);
+    let directories = if options.cache { walk::DirectoryStamps::load(&directories_file, &rules) } else { walk::DirectoryStamps::default() };
     let walked = walk::walk(root, &rules, &directories, threads, cancelled, &|files| progress(&message(language, "discovering", &[&files]))).ok_or(Error::Cancelled)?;
     timings.push(("walk", mark.elapsed().as_millis()));
     let mark = Instant::now();
     let (project_files, cargo_files) = rules.candidates(walked.roster.iter().map(String::as_str));
     let (roots, with_project) = infer::roots_of(&project_files, &cargo_files);
     let cache = native_directory(root).join(&POLICY.stamps_file);
-    let mut stamps = Stamps::load(&cache);
+    let mut stamps = if options.cache { Stamps::load(&cache) } else { Stamps::default() };
     let (reused, read) = (AtomicUsize::new(0), AtomicUsize::new(0));
     let done = AtomicUsize::new(0);
     let loaded = parallel::map(&roots, threads, cancelled, &|directory: &String| {
@@ -159,8 +159,8 @@ pub fn prepare(root: &Path, options: &Options, cancelled: &(dyn Fn() -> bool + S
         "externals": externals.iter().map(|(name, list)| (name.clone(), list.iter().cloned().collect::<Vec<_>>())).collect::<BTreeMap<_, _>>()});
     timings.push(("assemble", mark.elapsed().as_millis()));
     let mark = Instant::now();
-    if stamps.replace(learned) { stamps.store(&cache)?; }
-    if walked.listed > 0 || directories.len() != walked.learned.len() { walked.learned.store(&directories_file, &rules)?; }
+    if options.cache && stamps.replace(learned) { stamps.store(&cache)?; }
+    if options.cache && (walked.listed > 0 || directories.len() != walked.learned.len()) { walked.learned.store(&directories_file, &rules)?; }
     timings.push(("stamps", mark.elapsed().as_millis()));
     let (reused, read) = (reused.load(Ordering::Relaxed), read.load(Ordering::Relaxed));
     Ok(Prepared { sealing, graph, edges: edges.len(), reused, read, started, timings })
@@ -269,7 +269,7 @@ fn assemble(world: &World<'_>, set: &Value, edges: &[Edge], externals: &BTreeMap
         unavailable.push(json!({"root": display_root(root), "source": if root.is_empty() { file.to_owned() } else { format!("{root}/{file}") }, "sha256": read.sha256, "reason": "unparseable"}));
     }
     unavailable.sort_by(|left, right| left["root"].as_str().cmp(&right["root"].as_str()));
-    let closures = native_directory(Path::new(workspace)).join(&POLICY.lock_directory);
+    let closures = options.closure_root.clone().unwrap_or_else(|| native_directory(Path::new(workspace))).join(&POLICY.lock_directory);
     for (environment, text) in &locks {
         let Some(key) = environment.strip_prefix("SEMIO_CARGO_LOCK_") else { continue; };
         let path = closures.join(format!("{key}.json"));

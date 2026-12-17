@@ -264,6 +264,32 @@ fn cancelled_domain_cause_is_captured_and_published_only_in_actual_retirement(){
 }
 
 #[test]
+fn typed_native_frame_projection_borrows_the_original_output() {
+ use semio_framework_job_failure::{OriginalDomainView, OriginalNativeFrameOutcome, OriginalNativeFrameSource, OriginalNativeFrameStatus, OriginalTurnPrimary, key_original_turn_failure, project_original_turn_failure};
+ use semio_framework_value::RetainedWorkOutcome;
+ use semio_framework_value_native_owned::native_decoding::NativeCallFailure;
+ let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️fixtures/🛬️native-source/🔣️.json")).unwrap();
+ for row in fixture["typedCases"].as_array().unwrap() {
+  let output = OriginalNativeFrameOutcome::from(RetainedWorkOutcome { result: Ok(OriginalNativeFrameStatus::Idle), work: 3 });
+  let call = if row["callSucceeded"] == true { Ok(output) } else { Err(NativeCallFailure {
+   output: (row["outputPresent"] == true).then_some(output),
+   operation: None, context: None, receipt_refusal: None,
+  }) };
+  let source = OriginalNativeFrameSource { call, source_refusal: None, scope_refusal: None, observation_refusal: None, settlement_refusal: None };
+  let failure = OriginalTurnFailure::from(OriginalTurnPrimary::NativeFrameSource(source));
+  let keys = row["expectedKeys"].as_array().unwrap();
+  for (index, key) in keys.iter().enumerate() {
+   assert_eq!(key_original_turn_failure(&failure, &[0, 1], index).unwrap(), key.as_str().unwrap());
+  }
+  if let Some(index) = keys.iter().position(|key| key.as_str() == Some("outcome")) {
+   assert!(matches!(project_original_turn_failure(&failure, &[0, 1, index, 0]).unwrap(), OriginalDomainView::IntrinsicText("idle")));
+   assert!(matches!(project_original_turn_failure(&failure, &[0, 1, index, 1]).unwrap(), OriginalDomainView::IntrinsicNumber(semio_framework_value::Number::UInt(3))));
+  }
+  assert!(key_original_turn_failure(&failure, &[0, 1], keys.len()).is_err());
+ }
+}
+
+#[test]
 fn native_source_original_projection_keeps_all_independent_causes(){
  use semio_framework_job::{OriginalNativeReceivingOutcome,OriginalTurnPrimary,OriginalJobFixtureCaller,key_original_turn_failure};
  use semio_framework_value_native_owned::native_decoding::NativeCallFailure;
@@ -271,7 +297,8 @@ fn native_source_original_projection_keeps_all_independent_causes(){
  for (index,case) in corpus["cases"].as_array().unwrap().iter().enumerate(){
   let value=|key:&str|case[key].as_str().map(|message|ValueError::new(ValueRefusalKind::InvariantViolated,message.to_owned()));
   let call=if case["callSucceeded"].as_bool().unwrap(){Ok(())}else{Err(NativeCallFailure{output:case["outputPresent"].as_bool().unwrap().then_some(()),operation:value("operation"),context:value("context"),receipt_refusal:value("receiptRefusal")})};
-  let original=OriginalNativeReceivingOutcome{call,source_refusal:value("sourceRefusal")};
+  let original=OriginalNativeReceivingOutcome{call,source_refusal:value("sourceRefusal"),scope_refusal:value("scopeRefusal"),observation_refusal:value("observationRefusal"),settlement_refusal:value("settlementRefusal")};
+  let original=if original.is_refused(){original.into_result().unwrap_err()}else{original};
   let failure=OriginalTurnFailure::from(OriginalTurnPrimary::NativeSource(original));
   let expected=case["expectedKeys"].as_array().unwrap();
   for (ordinal,key) in expected.iter().enumerate(){assert_eq!(key_original_turn_failure(&failure,&[0,1],ordinal).unwrap(),key.as_str().unwrap());}
@@ -284,6 +311,21 @@ fn native_source_original_projection_keeps_all_independent_causes(){
 }
 
 #[test]
+fn retirement_native_scope_retains_original_owners_together(){
+ use semio_framework_job::{OriginalNativeReceivingOutcome,OriginalRetirementNativeReceivingPrimary,OriginalTurnPrimary,OriginalJobFixtureCaller,key_original_turn_failure};
+ use semio_framework_value_native_owned::native_decoding::NativeCallFailure;
+ let error=|message:&str|ValueError::new(ValueRefusalKind::InvariantViolated,message.to_owned());
+ let original=OriginalNativeReceivingOutcome{call:Err(NativeCallFailure{output:Some(()),operation:Some(error("operation")),context:None,receipt_refusal:None}),source_refusal:Some(error("source")),scope_refusal:Some(error("scope")),observation_refusal:Some(error("observation")),settlement_refusal:Some(error("settlement"))};
+ let retirement=semio_framework_value::OriginalRetirementFailure::from_primary(error("retirement"));
+ let failure=OriginalTurnFailure::from(OriginalTurnPrimary::RetirementNativeReceiving(OriginalRetirementNativeReceivingPrimary{retirement,receiving:original}));
+ assert_eq!(key_original_turn_failure(&failure,&[0,1],0).unwrap(),"retirement");assert_eq!(key_original_turn_failure(&failure,&[0,1],1).unwrap(),"receiving");
+ for (i,key) in ["callSucceeded","outputPresent","operation","sourceRefusal","scopeRefusal","observationRefusal","settlementRefusal"].into_iter().enumerate(){assert_eq!(key_original_turn_failure(&failure,&[0,1,1],i).unwrap(),key);}
+ let stock=failure_source_stock();let mut caller=OriginalJobFixtureCaller::admit(OperationId(91399),Generation(7),stock,||Some(1),u64::try_from(stock.maximum_copy_bytes).unwrap(),u64::try_from(stock.maximum_items).unwrap());let mut owner=ControlledRetirement::retain(failure);
+ for _ in 0..stock.maximum_items{if owner.terminal_is_empty(){break}caller.turn(stock,|cx|{let demand=owner.next_demand(7)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(7,effect))?;Ok(())}).unwrap();}
+ assert!(owner.terminal_is_empty());caller.retire(stock);
+}
+
+#[test]
 fn native_retirement_source_projection_keeps_child_and_source_together(){
  use semio_framework_job::{OriginalNativeReceivingOutcome,OriginalTurnPrimary,OriginalJobFixtureCaller,key_original_turn_failure};
  use semio_framework_value::native_decoding::OriginalReceivingPrimary;use semio_framework_value_native_owned::native_decoding::NativeCallFailure;
@@ -292,7 +334,7 @@ fn native_retirement_source_projection_keeps_child_and_source_together(){
   let value=|key:&str|case[key].as_str().map(|message|ValueError::new(ValueRefusalKind::InvariantViolated,message.to_owned()));
   let child=if case["childSucceeded"].as_bool().unwrap(){Ok(())}else{Err(OriginalReceivingPrimary::from(value("childReceiving").unwrap()))};
   let call=if case["callSucceeded"].as_bool().unwrap(){Ok(child)}else{Err(NativeCallFailure{output:case["outputPresent"].as_bool().unwrap().then_some(child),operation:value("operation"),context:value("context"),receipt_refusal:value("receiptRefusal")})};
-  let original=OriginalNativeReceivingOutcome{call,source_refusal:value("sourceRefusal")};
+  let original=OriginalNativeReceivingOutcome{call,source_refusal:value("sourceRefusal"),scope_refusal:value("scopeRefusal"),observation_refusal:value("observationRefusal"),settlement_refusal:value("settlementRefusal")};
   let failure=OriginalTurnFailure::from(OriginalTurnPrimary::NativeRetirementSource(original));
   let expected=case["expectedKeys"].as_array().unwrap();for (ordinal,key) in expected.iter().enumerate(){assert_eq!(key_original_turn_failure(&failure,&[0,1],ordinal).unwrap(),key.as_str().unwrap());}
   assert!(key_original_turn_failure(&failure,&[0,1],expected.len()).is_err());

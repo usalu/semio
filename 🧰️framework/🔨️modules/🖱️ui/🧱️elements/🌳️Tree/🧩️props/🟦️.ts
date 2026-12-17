@@ -54,6 +54,7 @@ export interface TreeSectionProps {
 export interface SortableTreeItemProps {
   id: string;
   label?: React.ReactNode;
+  ariaLabel?: string;
   icon?: React.ReactNode;
   children?: React.ReactNode;
   onClick?: (event: React.MouseEvent) => void;
@@ -81,6 +82,7 @@ export interface SortableTreeItemProps {
 export interface TreeItemProps {
   focusPath?: readonly string[];
   label?: React.ReactNode;
+  ariaLabel?: string;
   id?: string;
   icon?: React.ReactNode;
   children?: React.ReactNode;

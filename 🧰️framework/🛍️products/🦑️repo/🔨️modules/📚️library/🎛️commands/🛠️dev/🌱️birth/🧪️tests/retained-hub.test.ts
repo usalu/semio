@@ -5,7 +5,7 @@ import {Database} from "bun:sqlite";
 import Ajv2020 from "ajv/dist/2020.js";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./retained-hub.json" with {type:"json"};
-import {rootDevHubRequestV1} from "../🟦️.ts";
+import {rootDevHubRequestV1} from "../🌐️hub-request/🟦️.ts";
 
 test("the retained Hub request requires an explicit private loopback origin and exact cut selection",()=>{
  const validate=new Ajv2020({strict:true}).compile(schema.$defs.HubRequest),db=new Database(":memory:");

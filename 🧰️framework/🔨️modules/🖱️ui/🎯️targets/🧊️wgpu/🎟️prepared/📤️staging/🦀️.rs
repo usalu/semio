@@ -14,6 +14,10 @@ pub use semio_ui_raster_owner::RASTER_CONTENT_PAGE_BYTES as PREPARED_RASTER_PAGE
 
 pub use semio_ui_raster_owner::RasterContentIdentity;
 
+#[path = "🧾️raster-upload-receipt.rs"]
+mod raster_upload_receipt;
+pub use raster_upload_receipt::{RasterUploadAttempt, RasterUploadDisposition, RasterUploadReceipt};
+
 #[path = "🧾️raster-ledger-and-atlas-permits/🦀️.rs"]
 mod raster_ledger_and_atlas_permits;
 use raster_ledger_and_atlas_permits::{
@@ -42,6 +46,10 @@ pub use raster_reservation_and_producer::{
     PreparedRasterProducer, PreparedRasterProducerStep, PreparedRasterRejected,
     PreparedRasterReservation,
 };
+
+#[path = "🖼️raster-finalizer/🦀️.rs"]
+mod raster_finalizer;
+pub use raster_finalizer::PreparedRasterFinalizer;
 
 #[path = "🛫️render-upload-and-eviction/🦀️.rs"]
 mod render_upload_and_eviction;

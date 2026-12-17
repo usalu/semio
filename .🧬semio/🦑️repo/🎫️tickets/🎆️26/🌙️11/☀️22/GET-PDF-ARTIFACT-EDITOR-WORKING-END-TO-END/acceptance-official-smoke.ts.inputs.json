@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "name": "acceptance-cut.ts",
+      "bytes": 22358,
+      "sha256": "db08244793a52951250ee884ebe407d14e0b1a61e4129ce1f0e656608b4f0520"
+    },
+    {
+      "name": "acceptance-official-smoke.ts",
+      "bytes": 1421,
+      "sha256": "b3bdc5d9c6b9cb737f8395a4ccec70443c29d6869803a283ef4f8b4d94e8e6f5"
+    },
+    {
+      "name": "activation-module.ts",
+      "bytes": 1360,
+      "sha256": "8faade2403a3c980497fa986bcd01294f07e36ac35d154f09e463c5724c6e952"
+    },
+    {
+      "name": "browser-fingerprint.ts",
+      "bytes": 972,
+      "sha256": "2df2bde830e26d3a8913b689268f050d51f0b62cfa82d6b1715400300c99972e"
+    },
+    {
+      "name": "connected-output.ts",
+      "bytes": 3288,
+      "sha256": "5b9377aaf9dfff0ca43b0c9eadbc1f65928636110142d099f4ff3e5d68f7ce4f"
+    },
+    {
+      "name": "core-receipts.mjs",
+      "bytes": 1255,
+      "sha256": "554b3b34a08a662e73f54f95bb1172f00e13d9d2a9554b2c852825a6b6f9bbc7"
+    }
+  ]
+}

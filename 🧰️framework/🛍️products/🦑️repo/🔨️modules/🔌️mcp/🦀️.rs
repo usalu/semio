@@ -23,6 +23,9 @@ use std::sync::{Arc, Condvar, Mutex, OnceLock};
 
 pub use semio_framework_repo_mcp_wire::*;
 
+#[path = "../../../../🔨️modules/🏃️process/🧬️record-schema/🦀️.rs"]
+mod record_schema;
+
 #[path = "🔐️session/🦀️.rs"]
 mod session;
 pub use session::*;

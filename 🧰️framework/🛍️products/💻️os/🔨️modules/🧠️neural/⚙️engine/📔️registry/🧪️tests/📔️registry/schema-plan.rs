@@ -43,6 +43,18 @@ fn cancellation_during_apply_and_output_closes_original_owners(){
 }
 
 #[test]
+fn cancelled_schema_close_quotes_work_and_preserves_owner_without_work(){
+ let cases:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/schema-plan.json")).unwrap();
+ let registry=vector_registry();let mut job=admit(&registry,"math.vector",&cases[0]["input"]);let mut caller=EffectCaller::new();
+ job.cancel();assert_eq!(job.next_close_work_demand(stock().maximum_copy_bytes).unwrap(),1);
+ let denied=caller.poll(stock(),0,|effect|job.close_step(effect)).unwrap();assert_eq!(denied.progress(),Default::default());assert_eq!(caller.last(),Default::default());
+ assert!(!job.terminal_is_empty());assert_eq!(job.next_close_work_demand(stock().maximum_copy_bytes).unwrap(),1);
+ let quote=job.next_close_work_demand(stock().maximum_copy_bytes).unwrap();let step=caller.poll(stock(),quote,|effect|job.close_step(effect)).unwrap();assert_eq!(step.progress().copied_items,1);assert_eq!(caller.last(),step.progress());
+ for _ in 0..100000{if job.terminal_is_empty(){break}let quote=job.next_close_work_demand(stock().maximum_copy_bytes).unwrap();caller.poll(stock(),quote,|effect|job.close_step(effect)).unwrap();}
+ assert!(job.terminal_is_empty());assert_eq!(job.next_close_work_demand(stock().maximum_copy_bytes).unwrap(),0);drop(job);registry.retire_cold();
+}
+
+#[test]
 fn text_nested_schema_and_list_match_cold_registry(){
  let case:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/schema-composite.json")).unwrap();let mut registry=Registry::new();
  registry.register_schema(Schema{id:"member".into(),module:"test".into(),name:"Member".into(),icon:String::new(),summary:String::new(),fields:vec![FieldSpec::new("label",ValueType::Text),FieldSpec::new("profile",ValueType::Schema("profile".into())),FieldSpec::new("tags",ValueType::List(Box::new(ValueType::Text)))]});registry.finalize();

@@ -271,7 +271,6 @@
         "version",
         "platform",
         "digest",
-        "backendDigest",
         "executable",
         "directory",
         "source",
@@ -291,17 +290,6 @@
         "digest": {
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
-        },
-        "backendDigest": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string",
-              "pattern": "^[a-f0-9]{64}$"
-            }
-          ]
         },
         "executable": {
           "type": "string",

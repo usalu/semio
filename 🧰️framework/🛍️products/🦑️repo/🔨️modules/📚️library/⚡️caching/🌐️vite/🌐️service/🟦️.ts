@@ -27,6 +27,8 @@ export async function runViteBunxDev(
     strictPort?: boolean;
     /** 📌️ When true, bind only `defaultPort` / env — never bump into another playground port. */
     fixedPort?: boolean;
+    /** 🔐️ Binds this child to the listener selected by its owner. */
+    ownedListener?: Readonly<{host: string; port: number}>;
     reservedPorts?: ReadonlySet<number>;
     env?: NodeJS.ProcessEnv;
     /** 🎮️ When set with `fixedPort`, only reuse an existing listener serving this play entry. */
@@ -34,10 +36,12 @@ export async function runViteBunxDev(
   },
 ): Promise<void> {
   requireIssuedResourceControlInvocationV1(control,invocation);const runtimeChannels=readViteRuntimeChannelsV1(opts.runtimeChannels);checkScriptInvocation(invocation);
-  const host = process.env.DEVCONTAINER === "true" ? "0.0.0.0" : "127.0.0.1";
-  const preferredPort = Number(process.env[opts.portEnv ?? "VITE_PORT"] ?? opts.defaultPort ?? "5173");
+  const owned = opts.ownedListener;
+  const host = owned?.host ?? (process.env.DEVCONTAINER === "true" ? "0.0.0.0" : "127.0.0.1");
+  const preferredPort = owned?.port ?? Number(process.env[opts.portEnv ?? "VITE_PORT"] ?? opts.defaultPort ?? "5173");
   const spawnEnv = playPollingEnv(opts.env);
-  if (opts.fixedPort && isDevPortInUse(host, preferredPort)) {
+  if (owned && isDevPortInUse(host, preferredPort)) throw Error("Owned Vite listener is already in use");
+  if (!owned && opts.fixedPort && isDevPortInUse(host, preferredPort)) {
     const url = devServerUrl(host, preferredPort);
     if (canReuseDevPort(host, preferredPort, opts.expectedPlayEntry)) {
       console.log(`[dev] Port ${preferredPort} is already in use — dev server appears to be running at ${url} / [dev] Port ${preferredPort} ist bereits belegt — der Dev-Server läuft anscheinend unter ${url}`);
@@ -53,7 +57,7 @@ export async function runViteBunxDev(
     process.exit(1);
   }
   const port = (() => {
-    if (opts.fixedPort) {
+    if (owned || opts.fixedPort) {
       return preferredPort;
     }
     const skip = opts.reservedPorts ?? new Set<number>();
@@ -71,6 +75,9 @@ export async function runViteBunxDev(
     if(flag==="--strictPort"||flag==="--no-strictPort"){strictPort=flag==="--strictPort";continue;}
     const value=segments[++index];if(!value||!["--host","--port"].includes(flag))throw Error("Vite service accepts only explicit host, port and strictPort options");
     if(flag==="--host")selectedHost=value;else selectedPort=Number(value);
+  }
+  if (owned && (selectedHost !== owned.host || selectedPort !== owned.port || !strictPort)) {
+    throw Error("Vite options changed the owned listener");
   }
   const {serveViteCommandV1}=await import("../🟦️.ts");
   await serveViteCommandV1({runtimeChannels,invocation,control,root:bundleRoot,config:resolve(bundleRoot,opts.config),configLoader:opts.configLoader,mode:readBuildMode(spawnEnv.SEMIO_BUILD_MODE),host:selectedHost,port:selectedPort,strictPort,environment:spawnEnv,artifactInputs:opts.artifactInputs,artifactProducers:opts.artifactProducers,runtime:opts.runtime,signal:invocation.control.signal});

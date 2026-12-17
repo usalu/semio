@@ -173,9 +173,9 @@ pub fn write(path: &std::path::Path, value: &Value) -> Result<(), String> {
 }
 
 /// 📦 The shared capture result of one invocation.
-pub fn result(command: &[String], status: i32, signal: Option<i32>, capacity: &str, observation: Option<(usize, usize)>, graph: Option<Value>, diagnostics: Value, receipt: Option<(&str, &str)>) -> Value {
+pub fn result(command: &[String], status: i32, signal: Option<i32>, capacity: &str, observation: Option<(usize, usize)>, graph: Option<Value>, diagnostics: Value, receipt: Option<(&str, &str)>, source_root: Option<&str>) -> Value {
     json!({
-        "schema": "semio.cargo.capture/v1", "version": 1, "command": command,
+        "schema": "semio.cargo.capture/v1", "version": 1, "command": command, "sourceRoot": source_root,
         "exit": {"status": status, "signal": signal, "capacity": capacity},
         "observation": observation.map(|(units, scripts)| json!({"version":1,"units":units,"buildScripts":scripts})),
         "graph": graph, "diagnostics": diagnostics,

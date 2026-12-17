@@ -1,7 +1,7 @@
 import {afterAll,expect,test} from "bun:test";
 import readiness from "../../../../🛰️sidecar/🚦️ready/🧬️schema/🔣️.json" with {type:"json"};
 import {spawnSync} from "node:child_process";
-import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {checkoutReplicaIncompleteV1,fleetCheckoutReplicaV1,type CheckoutPollReadV1} from "../🟦️.ts";
@@ -142,4 +142,46 @@ test("a replica that finds no peer says for each worker of the platform what it 
  const view=fleetCheckoutReplicaV1(root,()=>now)!;
  expect(await view.peers!("win32-x64")).toEqual([]);
  expect(await view.refused!("win32-x64")).toEqual({en:": g1-peer working in stage native 1/5: its previous attempt failed with: error: could not compile `semio-framework-repo-cli`",de:": g1-peer working in Stufe native 1/5: sein voriger Versuch scheiterte mit: error: could not compile `semio-framework-repo-cli`"});
+});
+
+test("a degraded worker is a peer for every capability it does not withhold and none for the ones it withholds, and the replica says why in both languages",async()=>{
+ const {root,store}=fleet({"g1-self":{platform:"windows",ready:true,state:"ready",ageMs:4000},"g1-peer":{platform:"windows",ready:true,state:"ready",ageMs:2000},"g1-whole":{platform:"windows",ready:true,state:"ready",ageMs:2000}},"g1-self");
+ const file=join(store,"v1","origins","g1-peer","ready.json"),record=JSON.parse(readFileSync(file,"utf8"));
+ writeFileSync(file,JSON.stringify({...record,stage:"native",stageIndex:1,stageCount:5,lastFailure:{stage:"native",atMs:1,exit:1,code:"stage-failed",fault:"error: could not compile"},degraded:{stage:"native",fault:"error: could not compile",attempts:3,capabilitiesWithheld:["tools","cargo"],skippedStages:[],nextAttemptMs:null,en:"e",de:"d"}}));
+ const view=fleetCheckoutReplicaV1(root,()=>now)!;
+ expect([...await view.peers!("win32-x64",undefined,undefined,"test")].sort()).toEqual(["g1-peer","g1-whole"]);
+ expect([...await view.peers!("win32-x64",undefined,undefined,"typecheck")].sort()).toEqual(["g1-peer","g1-whole"]);
+ expect(await view.peers!("win32-x64",undefined,undefined,"cargo")).toEqual(["g1-whole"]);
+ expect(await view.peers!("win32-x64",undefined,undefined,"tools")).toEqual(["g1-whole"]);
+ expect(await view.peers!("win32-x64",undefined,"g1-peer","cargo")).toEqual([]);
+ expect(await view.peers!("win32-x64",undefined,"g1-peer")).toEqual(["g1-peer"]);
+ expect(await view.refused!("win32-x64",undefined,"g1-peer","cargo")).toEqual({en:": g1-peer ready but withholds tools, cargo: its previous attempt failed with: error: could not compile",de:": g1-peer ready, hält aber tools, cargo zurück: sein voriger Versuch scheiterte mit: error: could not compile"});
+});
+
+test("named setup requires the selected origin's own current operation-ready record",async()=>{
+ const vectors=join(import.meta.dir,"🔣️setup.json"),source=join(import.meta.dir,"../../../../🛰️sidecar/🚦️ready/🧬️schema/🔣️.json");
+ const result=spawnSync("python3",[join(import.meta.dir,"🐍️setup.py"),vectors,source,join(import.meta.dir,"../🪪️eligibility/🔣️.json")],{encoding:"utf8"});
+ expect(result.status,result.stderr).toBe(0);
+ const checked=JSON.parse(result.stdout) as Record<string,boolean>;
+ const cases=JSON.parse(readFileSync(vectors,"utf8")) as ReadonlyArray<{id:string;ageMs:number|null;allow:boolean;recordOrigin?:string;version?:number;ready?:boolean;state?:string;refusal?:string;platform?:string;withheld?:string;refreshing?:boolean}>;
+ const own={code:"tested",platform:"win32-x64"},polls=new Map([["g1-peer",{...own,ageSeconds:2}]]);
+ let polled=0;
+ const {root,store}=fleet({"g1-self":origins["g1-self"],"g1-peer":null},"g1-self"),directory=join(store,"v1","origins","g1-peer");
+ const poll=async()=>{polled++;return{own,polls};},replica=fleetCheckoutReplicaV1(root,()=>now,undefined,poll)!;
+ const heartbeat=join(directory,"pool.json");
+ writeFileSync(heartbeat,"{}");utimesSync(heartbeat,now/1000,now/1000);
+ const caller=new AbortController(),identity={origin:"g1-peer",capability:"tools",platform:"win32-x64"} as const;
+ for(const vector of cases){
+  writeFileSync(join(directory,"ready.json"),JSON.stringify({version:vector.version??1,origin:vector.recordOrigin??identity.origin,platform:vector.platform??"windows",state:vector.state??"ready",ready:vector.ready??true,
+   updatedMs:vector.ageMs===null?undefined:now-vector.ageMs,beatMilliseconds:30000,refreshing:vector.refreshing,refusal:vector.refusal===undefined?null:{code:vector.refusal,en:"e",de:"d"},
+   degraded:vector.withheld===undefined?undefined:{stage:"tools",capabilitiesWithheld:[vector.withheld]}}));
+  expect(checked[vector.id],vector.id).toBe(vector.allow);
+  expect((await replica.namedSetup!(identity,caller.signal)).ready,vector.id).toBe(vector.allow);
+ }
+ expect(polled).toBe(0);
+ writeFileSync(join(directory,"ready.json"),JSON.stringify({version:1,origin:identity.origin,platform:"windows",state:"running",ready:false,updatedMs:now}));
+ expect(await replica.peers!(identity.platform,caller.signal,identity.origin)).toEqual([identity.origin]);
+ expect(polled).toBe(1);
+ caller.abort(Error("cancelled setup observation"));
+ await expect(replica.namedSetup!(identity,caller.signal)).rejects.toThrow("cancelled setup observation");
 });

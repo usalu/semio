@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["id","state","recorded","current","identity","accepted"],"properties":{"id":{"type":"string"},"state":{"enum":["detached","mounted"]},"recorded":{"type":"integer","minimum":1},"current":{"type":"integer","minimum":1},"identity":{"type":"string"},"accepted":{"type":"boolean"}}}

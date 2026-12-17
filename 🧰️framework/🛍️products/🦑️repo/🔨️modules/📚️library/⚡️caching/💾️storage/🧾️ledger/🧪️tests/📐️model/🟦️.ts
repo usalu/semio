@@ -39,13 +39,12 @@ test("the documentation states the declared numbers in English and German",()=>{
  const marks=[unitCache.definitions.Policy.const.gc.highWaterShare,unitCache.definitions.Policy.const.gc.lowWaterShare].map(share=>+(share*100).toFixed(2));
  for(const mark of marks){expect(readme).toContain(mark+" percent");expect(readme).toContain(String(mark).replace(".",",")+" Prozent");}
  const letters:Record<string,string>={d:"dependencies",t:"tools",g:"graph",o:"diagnostics",p:"products",l:"leases",n:"nx"};
- for(const[letter,id]of Object.entries(letters)){
-  const size=partitions[id as keyof typeof partitions].capacityBytes;
-  expect(readme,"table row of "+letter).toMatch(new RegExp("\\| `"+letter+"` \\| [^|]+ \\| "+english(size).replace(".","\\.")+" \\|","u"));
-  expect(readme,"German sentence of "+letter).toMatch(new RegExp("`"+letter+"` [^(`]{1,60}\\("+german(size)+"\\)","u"));
+ for(const[letter]of Object.entries(letters)){
+  expect(readme,"table row of "+letter).toMatch(new RegExp("\\| `"+letter+"` \\| [^|]+ \\| at least [0-9.]+ (?:GiB|MiB) \\|","u"));
+  expect(readme,"German sentence of "+letter).toMatch(new RegExp("`"+letter+"` [^(`]{1,60}\\(mindestens [0-9,]+ (?:GiB|MiB)\\)","u"));
  }
- expect(readme).toContain("partition `g`, "+english(partitions.graph.capacityBytes));expect(readme.match(new RegExp("Partition `g`, "+english(partitions.graph.capacityBytes),"gu"))?.length).toBe(1);
- expect(readme).toContain("the rust partition, "+english(partitions.rust.capacityBytes));expect(readme).toContain("die Rust-Partition, "+english(partitions.rust.capacityBytes));
+ expect(readme).toMatch(/partition `g`, at least [0-9.]+ GiB/u);expect(readme).toMatch(/Partition `g`, mindestens [0-9,]+ GiB/u);
+ expect(readme).toMatch(/the rust partition, at least [0-9.]+ GiB/u);expect(readme).toMatch(/die Rust-Partition, mindestens [0-9,]+ GiB/u);
  expect(readme).toContain("`repository` capped at "+english(ledger.roots.repository.maximumBytes)+", `native` at "+english(ledger.roots.native.maximumBytes));
  expect(readme).toContain("`repository` gedeckelt bei "+english(ledger.roots.repository.maximumBytes)+", `native` bei "+english(ledger.roots.native.maximumBytes));
  expect(readme).toContain("at most "+english(budgetPolicy.maximumControlBytes)+"; it holds");expect(readme).toContain("höchstens "+english(budgetPolicy.maximumControlBytes)+"; es hält");

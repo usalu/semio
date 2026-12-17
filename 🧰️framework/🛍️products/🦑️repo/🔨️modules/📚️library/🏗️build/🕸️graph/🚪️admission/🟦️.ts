@@ -4,6 +4,7 @@ import {refuseBuildV1} from "../../📖️texts/🟦️.ts";
 import {isOwnerFailureV1,joinOwnerFailuresV1,type OwnerFailureV1} from "../📥️load/🛟️owner-isolation/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {createDiscoveryAheadV1} from "./🔮️ahead/🟦️.ts";
+import {graphCutConcurrencyV1} from "../../🧠️memory/✂️cut/🟨️.mjs";
 import selectionSchema from "../../🧬️schema/🚪️selection.json" with {type:"json"};
 import registrySchema from "../../🧬️schema/📋️owners.json" with {type:"json"};
 import admissionSchema from "../../🧬️schema/🚪️admission.json" with {type:"json"};
@@ -286,8 +287,10 @@ export async function closeBuildOwnerAdmissionV1(selection:BuildGraphSelectionV1
   for(let name=frontier.take(pass);name!==undefined;name=frontier.take(pass)){
    cursor=name;
    const owner=byName.get(name)!,selected=targets.get(name),optional=(target:string)=>optionalTasks.has(name+"\0"+target);
-   if((width?.()??0)>0)flights.ahead(frontier.peek(pass,OWNER_LOOKAHEAD_V1).map(next=>requestOf(next,facts.get(next)?.targets)).filter((request):request is OwnerObservationRequestV1=>request!==undefined),follow);
-   if(heavy!==undefined&&heavy.width()>0)flights.aheadHeavy(frontier.peek(pass,OWNER_HEAVY_LOOKAHEAD_V1).map(next=>requestOf(next,facts.get(next)?.targets)).filter((request):request is OwnerObservationRequestV1=>request!==undefined),heavy.is,heavy.width());
+   if(graphCutConcurrencyV1()>1){
+    if((width?.()??0)>0)flights.ahead(frontier.peek(pass,OWNER_LOOKAHEAD_V1).map(next=>requestOf(next,facts.get(next)?.targets)).filter((request):request is OwnerObservationRequestV1=>request!==undefined),follow);
+    if(heavy!==undefined&&heavy.width()>0)flights.aheadHeavy(frontier.peek(pass,OWNER_HEAVY_LOOKAHEAD_V1).map(next=>requestOf(next,facts.get(next)?.targets)).filter((request):request is OwnerObservationRequestV1=>request!==undefined),heavy.is,heavy.width());
+   }
    if(ownership.has(name)){files.add(owner.manifest);continue;}
    const known=facts.get(name);
    let prior:BuildOwnerAdmissionFactsV1|undefined,knownTargets=known?.targets;

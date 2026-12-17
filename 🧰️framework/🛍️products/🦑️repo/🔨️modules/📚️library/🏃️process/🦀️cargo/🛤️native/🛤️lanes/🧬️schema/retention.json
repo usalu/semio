@@ -78,6 +78,36 @@
           "de": "Ungeklärter Lane-Beleg erforderlich"
         }
       }
+    },
+    "RemovalGuardCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "entries",
+        "remove"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "remove": {
+          "type": "boolean"
+        }
+      }
+    },
+    "RemovalGuard": {
+      "const": {
+        "binding": ".cargo-store.json"
+      }
     }
   }
 }

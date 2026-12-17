@@ -173,5 +173,36 @@
   "gone": [
    "e"
   ]
+ },
+ {
+  "name": "shared-generation sidecars never occupy a retention slot or become a collection candidate",
+  "hosted": true,
+  "recent": 1,
+  "quietMs": 600000,
+  "lanes": [
+   {
+    "name": "new",
+    "hours": 1,
+    "leased": false
+   },
+   {
+    "name": "old",
+    "hours": 4,
+    "leased": false
+   }
+  ],
+  "protected": [
+   {
+    "name": "main.queue",
+    "hours": 9
+   },
+   {
+    "name": "main.readers",
+    "hours": 9
+   }
+  ],
+  "gone": [
+   "old"
+  ]
  }
 ]

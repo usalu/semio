@@ -49,11 +49,13 @@ use protocol::ArtifactId as ProtocolArtifactId;
 use semio_hub_route_models::document_socket::{AGENT_COMMAND_PATIENCE_MS, AdmittedCommandsV1, ClientFrameStepV1, DOCUMENT_SOCKET_FRAME_DEADLINE, DocumentPlanBootstrapV1, DocumentWsV1Query, HUB_CATCH_UP_ORIGIN, SocketRebootstrapControl, admit_writes, best_effort_frontier, close_socket, credential_from_protocol_header, document_socket_gate, encode, error_frame, messages_for_error, plan_seeded_hello_frontier, socket_grant_from_protocol_header, submit_commands, transient_apply_refusal_messages, undeclared_batch_refusal, wire_frontier_to_db, wire_rebootstrap};
 
 #[path = "🔒️member-query/🦀️.rs"]
-mod member_query;
+pub(crate) mod member_query;
 #[path = "🔒️original-query-evidence/🦀️.rs"]
 mod original_query_evidence;
 #[path = "📦️original-upload/🦀️.rs"]
 mod original_upload;
+#[path = "📦️original-source/🔀️wire/🦀️.rs"]
+mod original_wire;
 
 //#region 🔖️WebSocket
 
@@ -900,6 +902,17 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
                             }
                     }
                     Some(Ok(Message::Text(text))) => {
+                        if let Some(message) = protocol::original::decode_client(&text) {
+                            if socket_live_authority(&state, &socket_grant, &socket_live.id).await.is_err() { break; }
+                            let (response, guard) = original_wire::admit(&state, &socket_live, &handle, message).await;
+                            if let Some(guard) = &guard {
+                                if !guard.is_current(tokio::time::Instant::now() + std::time::Duration::from_secs(2)).await { break; }
+                            } else if socket_live_authority(&state, &socket_grant, &socket_live.id).await.is_err() { break; }
+                            let Some(text) = protocol::original::encode_server(&response) else { break; };
+                            if !matches!(tokio::time::timeout(std::time::Duration::from_secs(2), sender.send(Message::Text(text.into()))).await, Ok(Ok(()))) { break; }
+                            drop(guard);
+                            continue;
+                        }
                         let Some(message)=protocol::original::decode_upload_client(&text) else { continue };
                         let frontier=original_upload.frontier_for(&message);
                         if socket_live_authority(&state, &socket_grant, &socket_live.id).await.is_err() { break; }

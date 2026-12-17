@@ -27,7 +27,7 @@ semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️m
 semio-s-artifact-stdio-contract-assembly = { path = "../../🏗️assembly/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract-editing = { path = "../../✏️editing/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract-editing-details = { path = "../../✏️editing/🪟️details/📦️packages/🦀️rust" }
-semio-s-artifact-stdio-contract-editing-artifact-tree-view = { path = "../../✏️editing/🌲️artifact-tree-view/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-contract-editing-artifact-tree-view = { package = "semio-s-artifact-stdio-contract-editing-artifact-tree-view", path = "../../✏️editing/🌲️artifact-tree-view/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract-editing-patch = { path = "../../✏️editing/🩹️patch/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract-list-delta = { path = "../../🪡️list-delta/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract-media-export = { path = "../../🎬️media-export/📦️packages/🦀️rust" }

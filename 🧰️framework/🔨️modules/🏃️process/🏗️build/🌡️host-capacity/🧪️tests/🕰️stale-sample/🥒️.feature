@@ -1,28 +1,19 @@
 @capability-host-capacity-stale-sample
-@no-oracle-host-capacity-own-admission-law
 @comparison-ordered-json-v1
 Feature: Admission Fails Safe When The Host Sample Is Starved
 
-  @id-a-failing-read-keeps-the-last-good-sample
+  @id-failed-refresh-holds-admission
   @level-quick
   @mode-conformance
-  Scenario: A Failing Read Keeps The Last Good Sample
-    Given a host sample that was read a few seconds ago
-    When the live read fails under load
-    Then admission and the fleet status use the last good sample with its age
+  Scenario: Failed Refresh Holds Admission
+    Given the cached sample is beyond the freshness window or future dated
+    When the required refresh fails
+    Then admission holds and the last measured timestamp is preserved
 
-  @id-a-sample-that-is-too-old-is-not-evidence
+  @id-missing-pressure-evidence-prevents-override
   @level-quick
   @mode-conformance
-  Scenario: A Sample That Is Too Old Is Not Evidence
-    Given a host sample older than the stale threshold
-    When admission reads it
-    Then it reads as raised pressure with partial counters and never as a healthy host
-
-  @id-stale-data-admits-one-run-at-a-time
-  @level-quick
-  @mode-conformance
-  Scenario: Stale Data Admits One Run At A Time
+  Scenario: Missing Pressure Evidence Prevents Override
     Given two waiting requests that both fit a healthy host
-    When the sample is stale and nothing else runs
-    Then only the first is admitted, with its minimum jobs, and the second waits
+    When the refresh fails and both requests have waited long enough for an override
+    Then both requests wait for trustworthy pressure evidence

@@ -1,6 +1,6 @@
 import {createRequire} from "node:module";
 import {currentCargoToolInstallEnvironmentV1} from "../../../../🚀️bootstrap/📦️dependencies/🏗️native/🎟️capacity/🟦️.ts";
-import {readNativeCallerAuthorityV1} from "../🟦️.ts";
+import {callerMachineRootV1,callerMachineWorkspaceV1,readNativeCallerAuthorityV1} from "../🟦️.ts";
 import {withRepositoryCompilerRuntimeEntriesV1} from "../../../../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts";
 import progressSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -18,7 +18,7 @@ export function cargoPreparationControlV1(phase:NativeCallerPhaseV1,nowMilliseco
 }
 
 import {parseCargoPreparationStorageV1,type CargoPreparationStorageV1} from "../../../../../🗂️workspaces/🦀️cargo/🛠️preparation/📦️storage/🟦️.ts";
-import {join,isAbsolute} from "node:path";
+import {join,isAbsolute,resolve} from "node:path";
 import {repositoryCachePartitionRootV1,repositoryLeaseDirectoryV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 
 const CARGO_PREPARATION_PROGRAM_V1="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/📜️script.ts";
@@ -33,6 +33,8 @@ export function repositoryCargoPreparationProgramAdmittedV1(authority:Readonly<{
 export function repositoryCargoPreparationDeclarationV1(authority:Readonly<{originalRoot:string;codeRoot:string}>):CargoPreparationStorageV1{return repositoryCargoPreparationStorageV1(authority.originalRoot,authority.codeRoot);}
 
 import {withRepositoryCompilerStoreV1} from "../../../../💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
+import {requireRepositoryCompilerCaseV1} from "../../../../💾️storage/🔒️enforcement/🏗️compiler/🔠️case.ts";
+import {repositoryCompilerHostV1} from "../../../../💾️storage/🔒️enforcement/🏗️compiler/📍️layout/🟦️.ts";
 import {withCompilerWorkspaceSharedWriteV1} from "../../../../💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts";
 import {acquireCargoBuildLeaseV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🔒️lease/🟦️.ts";
 type CargoInstallationV1=<T>(body:()=>Promise<T>)=>Promise<T>;
@@ -45,6 +47,7 @@ import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 /** 🏪️ Opens authentic Rust storage before selected preparation writes and retains it through child settlement. */
 export async function withRepositoryCargoPreparationV1<T>(workspace:string,root:string,invocation:ScriptInvocation,parent:import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts").ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(environment:Readonly<Record<string,string|undefined>>,phase:NativeCallerPhaseV1,store:import("../../../../💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts").RepositoryCompilerStoreV1,storeControl:import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts").ResourceLeaseControl,install:CargoInstallationV1)=>Promise<T>):Promise<T>{
  const original=nativeCallerPhaseV1(invocation,workspace,parent),mode=original.authority.original.buildMode;
+ await requireRepositoryCompilerCaseV1(repositoryCompilerHostV1(resolve(callerMachineRootV1(invocation.capabilities)),resolve(callerMachineWorkspaceV1(invocation.capabilities,workspace))),parent);
  return withRepositoryCompilerRuntimeEntriesV1(readNativeCallerAuthorityV1(invocation.capabilities).codeRoot,invocation,parent,()=>withRequestedIssuedResourceControlV1(original.leaseControl,0,phaseControl=>withRepositoryCompilerStoreV1(workspace,mode,phaseControl,environment,(store,control)=>withRequestedIssuedResourceControlV1(control,0,async actual=>{
   const targetDirectory=store.environment.CARGO_TARGET_DIR;
   if(!targetDirectory)throw Error("Original Cargo preparation target required");

@@ -1,0 +1,12 @@
+[
+  {
+    "name": "same-source",
+    "source": "live",
+    "expected": true
+  },
+  {
+    "name": "foreign-source",
+    "source": "private",
+    "expected": false
+  }
+]

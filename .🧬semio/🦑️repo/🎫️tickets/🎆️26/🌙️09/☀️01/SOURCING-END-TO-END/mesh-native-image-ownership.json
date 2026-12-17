@@ -1,0 +1,11 @@
+{
+  "partitions": [
+    {"leaf": "p", "id": "products", "candidate": true},
+    {"leaf": "r", "id": "rust", "candidate": false}
+  ],
+  "siblings": [
+    {"leaf": "p", "stamp": "42:201:16877", "candidate": true},
+    {"leaf": "r", "stamp": "42:202:16877", "candidate": false}
+  ],
+  "leaseDirectory": ["b", "l", "m", "data"]
+}

@@ -41,6 +41,7 @@ semio-plugin-instance-app = { path = "../../../🧵️instance/📦️packages/�
 semio-plugin-instance-construction = { path = "../../../🧵️instance/🧱️construction/📦️packages/🦀️rust"}
 semio-plugin-instance-initialization = { path = "../../../🧵️instance/🌱️initialization/📦️packages/🦀️rust" }
 semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }
+semio-framework-manifest-plugin = { path = "../../../../../../../🔨️modules/🛂️manifest/🧾️plugin-manifest/📦️packages/🦀️rust" }
 semio-ui-locale = { path = "../../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
 semio-framework-async = { path = "../../../../../../../🔨️modules/⏳️async/📦️packages/🦀️rust" }
 semio-framework-canvas-assets = { path = "../../../../../../../🔨️modules/🖼️canvas/🔌️runtime-assets/📦️packages/🦀️rust", optional = true }

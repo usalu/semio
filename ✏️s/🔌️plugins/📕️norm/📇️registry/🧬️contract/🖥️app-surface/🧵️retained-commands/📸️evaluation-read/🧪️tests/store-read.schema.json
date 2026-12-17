@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "document",
+    "generation",
+    "revisionByte",
+    "cancelAfterTurns",
+    "deniedPreservesOwner",
+    "wrongSnapshotRefused",
+    "currentSourceSamePointer",
+    "supersededReadRefused",
+    "closeReturnsLease"
+  ],
+  "properties": {
+    "document": {
+      "const": "issued root"
+    },
+    "generation": {
+      "const": 41
+    },
+    "revisionByte": {
+      "const": 13
+    },
+    "cancelAfterTurns": {
+      "const": [
+        0,
+        1,
+        2,
+        4,
+        8
+      ]
+    },
+    "deniedPreservesOwner": {
+      "const": true
+    },
+    "wrongSnapshotRefused": {
+      "const": true
+    },
+    "currentSourceSamePointer": {
+      "const": true
+    },
+    "supersededReadRefused": {
+      "const": true
+    },
+    "closeReturnsLease": {
+      "const": true
+    }
+  }
+}

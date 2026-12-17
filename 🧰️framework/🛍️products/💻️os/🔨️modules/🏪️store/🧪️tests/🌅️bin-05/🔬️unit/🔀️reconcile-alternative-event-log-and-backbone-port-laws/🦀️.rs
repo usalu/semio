@@ -254,7 +254,9 @@ async fn a_reload_adopts_the_central_apply_fold_of_the_applied_event_log() {
     }
     let candidate = owned_test_envelope(&store).await;
     let mut reloaded = fresh_demo_store().await;
-    reloaded.reset(candidate).await.expect("reload");
+    let mut committed = false;
+    reloaded.reset_with_root_commit(candidate, || committed = true).await.expect("reload");
+    assert!(committed, "a published reload advances its root witness");
 
     let envelope = reloaded.envelope();
     let mut oracle = envelope.vcs.genesis.facts().snapshot().clone();

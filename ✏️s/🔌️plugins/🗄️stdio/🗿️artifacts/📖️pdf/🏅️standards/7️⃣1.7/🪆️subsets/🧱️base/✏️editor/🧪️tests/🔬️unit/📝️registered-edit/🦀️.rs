@@ -785,6 +785,15 @@ async fn registered_pdf_png_picker_publishes_an_atomic_revision_guarded_image_ed
         [PdfOp::Save, PdfOp::Transform { matrix: applied }, PdfOp::PaintXObject { name }, PdfOp::Restore]
             if applied == &matrix && name == image_id
     ), "one-based page 1 receives the paint: {:?}", published.pages[0].content);
+    let request = capsule.get("originalMedia").unwrap();
+    let old_loan: semio_plugin::kernel::OriginalMediaWireLoan = semio_framework_value::FromValue::from_value(request.get("loan").unwrap().clone()).unwrap();
+    let late_cancel = || (Some(semio_plugin::kernel::Event::OriginalMediaControl(semio_plugin::kernel::OriginalMediaControlEvent {
+        loan: old_loan.clone(), owner: u64::from(instance), seq: 2,
+        kind: u8::try_from(request.get("kind").and_then(DslValue::as_u64).unwrap()).unwrap(), extent: u32::try_from(png.len()).unwrap(),
+        control: semio_plugin::kernel::OriginalMediaWireControl::Cancel,
+    })), None);
+    assert_eq!(shell.cross(&runtime, turn_state.as_ref(), &mut scope, semio_plugin::kernel::OriginalMediaWirePhase::Cancel, None, late_cancel).await, OriginalMediaWireResult::Stale, "cancelling a delivered picker is stale");
+    assert_eq!(shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone()), published, "a late cancellation cannot undo a committed edit");
     assert_eq!(shell.pick(&runtime, turn_state.as_ref(), &mut scope, &capsule, 3, "sample.png", "image/png", &png).await, OriginalMediaWireResult::Stale, "a delivered picker loan never applies twice");
     shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
     assert_eq!(shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone()), published);
@@ -808,6 +817,127 @@ async fn registered_pdf_png_picker_publishes_an_atomic_revision_guarded_image_ed
     assert!(operators[0].ends_with(&["q".to_owned(), "cm".to_owned(), "Do".to_owned(), "Q".to_owned()]), "lopdf reads the paint on page one: {operators:?}");
     shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await;
 }
+/// 🛑 A produced picker edit is cancelled on its original lease before Store publication.
+#[semio_framework_async_macros::async_test]
+async fn registered_pdf_picker_cancel_after_worker_completion_rejects_publication() {
+    use crate::standards::v1_7::subsets::base::schema::snapshot::PdfPage;
+    use semio_framework_value::{DslValue, FromValue};
+    use semio_plugin::{artifact_app_laws as laws, PluginApp as _, kernel::{CommandIngressStatus, CommandPageCursor, Effect, Event, FixedCommandPage, OriginalMediaControlEvent, OriginalMediaWireControl as Control, OriginalMediaWireLoan, OriginalMediaWirePhase as Phase, OriginalMediaWireResult as ResultCode}};
+
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🖼️local-png/🔣️.json")).unwrap();
+    let png = semio_framework_io_base64::base64_standard_decode(fixture["png"].as_str().unwrap().as_bytes()).unwrap();
+    let mut source = PdfSnapshot::default();
+    source.pages.push(PdfPage::new(160.0, 120.0));
+    let original = crate::standards::v1_7::subsets::base::io::import::decode_pdf(&crate::standards::v1_7::subsets::base::io::export::encode_pdf(&source).unwrap()).unwrap();
+    let _arena = laws::FixtureUiArena::admit();
+    let mut scope = laws::OriginalFixtureScope::admit();
+    let ShardHost { runtime, app_id, .. } = pdf17_shard_host();
+    let turn_state = std::pin::pin!(semio_plugin::reactor_turn_laws::ReactorTurnState::new());
+    let instance = 4_032;
+    let lifetime = shard_open_instance(&runtime, turn_state.as_ref(), &mut scope, instance, &app_id).await;
+    let mut shell = ShellSide { instance, events: Default::default(), effects: Vec::new() };
+    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
+    let Effect::LoadDocument { pack, spr } = semio_s_artifact_stdio_contract::load_example_effect(&original, STDIO_PDF17_DOCUMENT_SCHEMA) else { panic!("the PDF seed can be loaded") };
+    let cell = runtime.instances.borrow().get(instance).cloned().unwrap();
+    {
+        let mut host = cell.host_instance().unwrap();
+        semio_plugin::with_authoring_identity!(|identity| laws::load_document(&mut host.app, &store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() }, &mut identity, scope.cx()).await).unwrap();
+    }
+    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
+    let before = shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone());
+    let mut meta = laws::meta("local");
+    meta.instance_id = instance;
+    let args = DslValue::object([("page".into(), DslValue::float(1.0)), ("x".into(), DslValue::float(1.0)), ("y".into(), DslValue::float(1.0)), ("width".into(), DslValue::float(20.0)), ("height".into(), DslValue::float(20.0))]);
+    let effects = shell_action(&mut shell, &runtime, turn_state.as_ref(), &mut scope, "insert-image", args, &meta).await;
+    let [Effect::RequestFileOpen { args: Some(capsule), .. }] = effects.as_slice() else { panic!("insert image must issue its real picker") };
+    let request = capsule.get("originalMedia").unwrap();
+    let loan = OriginalMediaWireLoan::from_value(request.get("loan").unwrap().clone()).unwrap();
+    let kind = u8::try_from(request.get("kind").and_then(DslValue::as_u64).unwrap()).unwrap();
+    let extent = u32::try_from(png.len()).unwrap();
+    let seq = 1;
+    let owner = u64::from(instance);
+    let control = |control| OriginalMediaControlEvent { loan: loan.clone(), owner, seq, kind, extent, control };
+    let begin = || (Some(Event::OriginalMediaControl(control(Control::Begin { name: "sample.png".into(), media_type: "image/png".into() }))), None);
+    assert_eq!(shell.cross(&runtime, turn_state.as_ref(), &mut scope, Phase::Begin, None, begin).await, ResultCode::Accepted);
+    let chunks = png.chunks(semio_plugin::kernel::COMMAND_PAGE_MAXIMUM_BYTES).collect::<Vec<_>>();
+    let generation = u64::from_str_radix(&loan.generation, 16).unwrap();
+    for (index, chunk) in chunks.iter().enumerate() {
+        let index = u32::try_from(index).unwrap();
+        let cursor = CommandPageCursor { owner, generation, command_index: 0, command_count: 1, instance, seq, kind, page_index: index, page_count: u32::try_from(chunks.len()).unwrap(), item_count: 1, metadata: extent };
+        let offer = || { let mut bytes = [0; semio_plugin::kernel::COMMAND_PAGE_MAXIMUM_BYTES]; bytes[..chunk.len()].copy_from_slice(chunk); (None, Some((cursor.clone(), FixedCommandPage::try_from_array(bytes, chunk.len() as u32).unwrap()))) };
+        assert_eq!(shell.cross(&runtime, turn_state.as_ref(), &mut scope, Phase::Page, Some(index), offer).await, ResultCode::Accepted);
+    }
+    let renew = |scope: &mut laws::OriginalFixtureScope| {
+        laws::fixture_succeed_event_stock(scope.cx(), laws::OriginalFixtureCaller::event_stock()).unwrap();
+        let grant = scope.cx().original_turn_ceiling().0;
+        laws::fixture_renew_turn(scope.cx(), SHARD_TURN_FUEL, grant).unwrap();
+    };
+    renew(&mut scope);
+    {
+        let host = cell.host_instance().unwrap();
+        let live = host.app.original_media_live_document();
+        let mut lifetimes = runtime.guest_lifetimes.borrow_mut();
+        let slot = lifetimes.get_mut(instance).unwrap();
+        let ack = slot.raw_media.control(&control(Control::Complete), live.as_ref(), scope.cx()).unwrap().unwrap();
+        assert_eq!(ack.result, ResultCode::Pending);
+    }
+    let mut mounted_id = None;
+    for _ in 0..SHARD_STALL_TURNS {
+        renew(&mut scope);
+        let mut host = cell.host_instance().unwrap();
+        let mut lifetimes = runtime.guest_lifetimes.borrow_mut();
+        let slot = lifetimes.get_mut(instance).unwrap();
+        host.app.advance_original_media_format(&mut slot.raw_media.picker, &mut laws::fixture_identity(), scope.cx()).await.unwrap();
+        if let Some(operation) = host.app.media.original_picker.as_ref().and_then(|owner| owner.operation) {
+            mounted_id = Some(operation.operation.0);
+            break;
+        }
+    }
+    let mounted_id = mounted_id.expect("the real picker format must mount its worker");
+    let mut produced = false;
+    for _ in 0..SHARD_STALL_TURNS {
+        renew(&mut scope);
+        let mut host = cell.host_instance().unwrap();
+        let mounted = host.app.tools.tool_operations.get_mut(mounted_id).unwrap();
+        if mounted.terminal_seen { produced = true; break; }
+        mounted.drive_worker_step(scope.cx()).unwrap();
+    }
+    assert!(produced, "the real worker must produce its emission before cancellation");
+    {
+        let mut host = cell.host_instance().unwrap();
+        let mounted = host.app.tools.tool_operations.get(mounted_id).unwrap();
+        assert!(!mounted.published_artifact && !mounted.user_cancel_requested);
+        assert!(!mounted.cancellation_lease.as_ref().unwrap().publication_is_cancelled());
+        assert_eq!(host.app.snapshot().unwrap(), before);
+        let live = host.app.original_media_live_document();
+        let mut lifetimes = runtime.guest_lifetimes.borrow_mut();
+        let slot = lifetimes.get_mut(instance).unwrap();
+        renew(&mut scope);
+        let ack = slot.raw_media.control(&control(Control::Cancel), live.as_ref(), scope.cx()).unwrap().unwrap();
+        assert_eq!(ack.result, ResultCode::Pending);
+        renew(&mut scope);
+        let denied = semio_framework_value::RetainedCloneGrant { maximum_items: 0, ..scope.cx().retained_grant() };
+        scope.cx().with_retained_loan(denied, |cx| semio_plugin::__async::poll::resolve_ready(std::pin::pin!(host.app.advance_original_media_format(&mut slot.raw_media.picker, &mut laws::fixture_identity(), cx)))).unwrap();
+        let mounted = host.app.tools.tool_operations.get(mounted_id).unwrap();
+        assert!(!mounted.user_cancel_requested && !mounted.cancellation_lease.as_ref().unwrap().publication_is_cancelled(), "unfunded cancellation cannot mutate its original lease");
+        renew(&mut scope);
+        host.app.advance_original_media_format(&mut slot.raw_media.picker, &mut laws::fixture_identity(), scope.cx()).await.unwrap();
+        let mounted = host.app.tools.tool_operations.get(mounted_id).unwrap();
+        assert!(mounted.user_cancel_requested && mounted.cancellation_lease.as_ref().unwrap().publication_is_cancelled(), "funded cancellation closes the exact publication lease");
+    }
+    let mut cancelled = false;
+    for _ in 0..SHARD_STALL_TURNS {
+        if let CommandIngressStatus::OriginalMediaAck(ack) = shell.turn(&runtime, turn_state.as_ref(), &mut scope, &mut None).await {
+            if ack.phase == Phase::Cancel && ack.result == ResultCode::Accepted { cancelled = true; break; }
+        }
+    }
+    assert!(cancelled, "the original picker cancellation must retire and acknowledge");
+    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
+    assert_eq!(shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone()), before, "a produced but cancelled edit never enters the Store");
+    drop(cell);
+    shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await;
+}
+
 #[test]
 fn controlled_pdf_terminal_publication_requires_both_owned_headers() {
     use crate::standards::v1_7::subsets::base::io::import::retained_graph::PreparedPdfFile;

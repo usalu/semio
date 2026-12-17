@@ -66,7 +66,8 @@ export function prepareBootstrapWorkspaceV1(root, check) {
         const requireEndpoint=()=>{const current=lstatSync(endpoint);if(!current.isSymbolicLink()||current.dev!==endpointFacts.dev||current.ino!==endpointFacts.ino||current.mtimeMs!==endpointFacts.mtimeMs||readlinkSync(endpoint)!==targetText)throw Error("Workspace namespace changed during bootstrap");};
         const inside=(base,path)=>{ const distance=relative(base,path); return distance!=="" && !distance.startsWith("..") && !isAbsolute(distance); };
         const linkPresent=inside(store,link)?physicalDirectoryIfPresent(link):undefined;
-        if (inside(store,link) && (!linkPresent || !inside(namespace,link))) { requireEndpoint(); unlinkSync(endpoint); }
+        const vanished=!inside(store,link) && (inside(join(root,".cache"),link) || state && inside(state,link)) && physicalDirectoryIfPresent(link)===false;
+        if (inside(store,link) && (!linkPresent || !inside(namespace,link)) || vanished) { requireEndpoint(); unlinkSync(endpoint); }
         else {
             const present=physicalDirectoryIfPresent(namespace), checkoutNamespace=join(root,metadata.partitions.dependencies.directory,"m",bun.generationDirectory);
             const allowed=present?namespace:checkoutNamespace;

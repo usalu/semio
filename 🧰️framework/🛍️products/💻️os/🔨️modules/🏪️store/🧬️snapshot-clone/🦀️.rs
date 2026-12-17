@@ -5,7 +5,6 @@ use semio_os_store_one_item::{ARTIFACT_STORE_ONE_ITEM_ID_BYTES, ArtifactStoreOne
 use semio_os_store_canonical_json::ArtifactCanonicalJson;
 use semio_framework_pack_json::ArtifactCanonicalJsonTree;
 use semio_os_store_one_item_publication::native_source::pay;
-pub use semio_os_store_one_item_publication::native_source::{take_seal_traversal_costs, take_seal_windows, SealTraversalCost};
 use semio_os_store_one_item_publication::batch_digest::{ArtifactStoreBatchDigest, admit_artifact_batch_digest};
 use semio_framework_value::{ArtifactOwnedValueRetirementFactory, ErasedSnapshotRetirement, SnapshotRetirementFactory, RetainedAllocationEffect, OriginalRetirementPoll, RetirementDemand, RetirementPollExit};
 use semio_os_store_one_item_publication::{ArtifactStoreOneItemLiveAuthority, ArtifactStoreOneItemPreparation, ArtifactStoreOneItemPreparationFactory, ArtifactStoreOneItemPreparationRequest, ArtifactStoreOneItemPrepared};
@@ -747,7 +746,7 @@ where
     fn has_pending_receiving_recovery(&self)->bool{false}
     fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{None}
     fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{None}
-    fn finish_receiving_recovery(&mut self,_body:usize,_:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"snapshot clone preparation opens every native effect atomically and never retains a pending receiving frame to recover").into()),work:0}}
+    fn finish_receiving_recovery(&mut self,_body:usize,_:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"snapshot clone preparation opens every native effect atomically and never retains a pending receiving frame to recover").into()),work:0}}
 
     fn checkpoint(&self) -> ArtifactStoreOneItemCheckpoint {
         self.checkpoint

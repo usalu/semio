@@ -1,0 +1,7 @@
+# C121 owner settlement and lane
+
+After the observer failure, the owner log ended with a PID 22805 profiling record. It contains 2,038 parseable Cargo compiler-artifact frames, all nonfresh. The previously critical XLSX workbook-formulas, direct-work and reference-work targets emitted frames 1867, 1882 and 1901 respectively. Neither `semio_hub_native_openable` nor `os-hub` emitted a frame; no completed Hub producer is established.
+
+The recorded `qc2bbd7` directory remains on device 16777259, inode 2540922, with product key `c2bbd7f46d435880fd254c50a7b866877fe0d331c03551b094a5c1bb4955c0f3`, c121 snapshot root and release `semio-hub` lane identity. The holder marker directory and the lane claim entry were empty at the sample. `lane.json` had no explicit restart hold; `lane.builds` still recorded one start with no interruption mark. The recorded lane size was 7,790,791,638 bytes. Empty marker and claim evidence supports release but does not independently establish that every descendant and owner has settled.
+
+The product acquisition route chooses a lane from the full product key and validates its receipt, so a future request with all the same key inputs can select this lane, subject to physical retention and exclusive custody. Same lane identity does not guarantee Cargo freshness. A restart hold is a mutation and marks recorded work interrupted; it must only be considered after exact live owner and descendant settlement checks. No process, hold or cache state was modified.

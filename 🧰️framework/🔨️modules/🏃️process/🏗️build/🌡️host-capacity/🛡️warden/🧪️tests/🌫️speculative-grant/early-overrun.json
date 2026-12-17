@@ -1,0 +1,104 @@
+{
+  "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 2160,
+    "swapUsedMegabytes": 1600,
+    "swapOutMegabytesPerSecond": 6,
+    "compressedMegabytes": 1450,
+    "pressure": "warn",
+    "swapFreeMegabytes": 2048,
+    "swapVolumeFreeMegabytes": 40000
+  },
+  "subject": {
+    "id": "publisher",
+    "pid": 77,
+    "kind": "granted",
+    "rank": 70,
+    "elapsedSeconds": 10,
+    "megabytes": 3700,
+    "suspended": false,
+    "suspendedSeconds": 0,
+    "canSuspend": true,
+    "canCancel": true,
+    "scope": "tree",
+    "speculative": true,
+    "speculativeRoot": true,
+    "grantMegabytes": 2048,
+    "keepsProgress": true
+  },
+  "cases": [
+    ["captured warning and 412 MB excess do not terminate a speculative publication", {"availableMegabytes": 3422, "swapUsedMegabytes": 1383, "swapOutMegabytesPerSecond": 0.35, "compressedMegabytes": 7128, "pressure": "warn", "swapFreeMegabytes": 1688, "swapVolumeFreeMegabytes": 68844, "compressedGrowthMegabytesPerMinute": 4911.4, "compressedOwnedMegabytes": 3412}, {"megabytes": 2460}, false, false],
+    ["captured warning with the observed publication peak terminates only the speculative tree", {"availableMegabytes": 3422, "swapUsedMegabytes": 1383, "swapOutMegabytesPerSecond": 0.35, "compressedMegabytes": 7128, "pressure": "warn", "swapFreeMegabytes": 1688, "swapVolumeFreeMegabytes": 68844, "compressedGrowthMegabytesPerMinute": 4911.4, "compressedOwnedMegabytes": 3412}, {"megabytes": 2978}, false, true],
+    [
+      "warn with overrun",
+      {},
+      {},
+      false,
+      true
+    ],
+    [
+      "low memory before warning",
+      {
+        "pressure": "normal",
+        "availableMegabytes": 1450
+      },
+      {},
+      false,
+      true
+    ],
+    [
+      "normal available headroom",
+      {
+        "pressure": "normal",
+        "availableMegabytes": 7800
+      },
+      {},
+      false,
+      false
+    ],
+    [
+      "small overrun",
+      {},
+      {
+        "megabytes": 2049
+      },
+      false,
+      false
+    ],
+    [
+      "inherited mark only",
+      {},
+      {
+        "speculativeRoot": false
+      },
+      false,
+      false
+    ],
+    [
+      "foreground grant",
+      {},
+      {
+        "speculative": false,
+        "speculativeRoot": false
+      },
+      false,
+      false
+    ],
+    [
+      "interactive scope",
+      {},
+      {
+        "interactiveService": true
+      },
+      false,
+      false
+    ],
+    [
+      "already releasing",
+      {},
+      {},
+      true,
+      false
+    ]
+  ]
+}

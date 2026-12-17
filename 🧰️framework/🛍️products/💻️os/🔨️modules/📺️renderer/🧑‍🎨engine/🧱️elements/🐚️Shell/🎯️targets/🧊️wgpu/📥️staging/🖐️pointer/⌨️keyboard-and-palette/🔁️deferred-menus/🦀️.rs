@@ -336,6 +336,9 @@ impl<'ctx> PointerCtx<'ctx> {
         self.as_session().sync_dock();
         let scope = self.settle.take_owed_refresh();
         let view_state = semio_renderer_wgpu_shell_session::LiveViewState(self.as_session().live_view_state(&session));
+        for kind in session.app.window_kinds.iter().filter(|kind| kind.surface_kind == ui_contract::SurfaceKind::Canvas2d) {
+            self.plugins.admit_verified_draw_roster_instance(&program, &session.plugin_id, session.instance_id, &session.app, &kind.id, &kind.body_key);
+        }
         let mut jobs = Vec::new();
         for (window_id, window_kind_id) in self.dock.dock.window_instances() {
             let Some(kind) = session.app.window_kinds.iter().find(|kind| kind.id == window_kind_id) else { continue };
@@ -345,14 +348,15 @@ impl<'ctx> PointerCtx<'ctx> {
             if let Some(window_view) = view_state.for_window_instance(&window_id) {
                 let mut window_view = semio_renderer_wgpu_shell_session::LiveViewState(window_view);
                 #[cfg(not(target_arch = "wasm32"))]
-                semio_renderer_wgpu_shell_dock::advertise_native_scene_resources(&mut window_view, &window_id, &kind.body_key, kind.surface_kind);
-                jobs.push((window_id, kind.body_key.clone(), window_view));
+                semio_renderer_wgpu_shell_dock::advertise_native_scene_resources(&mut window_view, &window_id, &kind.body_key, kind.surface_kind, self.plugins.permits_draw_authored_raster_render(&program,&session.plugin_id,session.instance_id,&session.app,&kind.id,&kind.body_key));
+                let authored = kind.surface_kind == ui_contract::SurfaceKind::Canvas2d && self.plugins.permits_draw_authored_raster_render(&program, &session.plugin_id, session.instance_id, &session.app, &kind.id, &kind.body_key);
+                jobs.push((window_id, kind.body_key.clone(), window_view, authored));
             }
         }
         let panel_view = semio_renderer_wgpu_shell_session::LiveViewState(view_state.for_panel());
         for tab in flatten_panel_tab_leaves(&session.app.panel_tabs) {
             if let Some(body_key) = tab.body_key.as_deref().filter(|body_key| scope.wants_panel_body(body_key)) {
-                jobs.push((tab.id().to_string(), body_key.to_string(), panel_view.clone()));
+                jobs.push((tab.id().to_string(), body_key.to_string(), panel_view.clone(), false));
             }
         }
         let sections = ShellRefreshSections {
@@ -367,7 +371,8 @@ impl<'ctx> PointerCtx<'ctx> {
                 session.instance_id, jobs.len(), matches!(&scope, UiDirtyScope::Full)
             ));
         }
-        self.settle.settle_pump.rendering = Some((scope, ShellDetached::spawn(render_refresh_detached(program, session.instance_id, jobs, sections, panel_view, view_state))));
+        let authored_roster_component = session.app.window_kinds.iter().find(|kind| kind.surface_kind == ui_contract::SurfaceKind::Canvas2d && self.plugins.permits_draw_authored_raster_render(&program, &session.plugin_id, session.instance_id, &session.app, &kind.id, &kind.body_key)).and_then(|_| self.plugins.trusted_draw_roster_digest(session.instance_id));
+        self.settle.settle_pump.rendering = Some((scope, ShellDetached::spawn(render_refresh_detached(program, session.instance_id, authored_roster_component, jobs, sections, panel_view, view_state))));
     }
 
     pub async fn open_context_menu(&mut self, x: f32, y: f32, hit: Option<HitTarget<ActionDescriptor>>) {

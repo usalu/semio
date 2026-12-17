@@ -267,7 +267,7 @@ def summarize(facts,language):
         if recent("cache.skip.read-only")>0: say("unit-cache-read-only","warn",m["origin"],{"origin":m["origin"],"count":recent("cache.skip.read-only"),"window":window})
     for d in ((facts.get("fleet") or {}).get("keys") or {}).get("diffs",[]):
         if d["sameSource"]: say("unit-key-machine-dependent","warn",d["crate"],{"crate":d["crate"],"origins":",".join(d["origins"]),"components":",".join(d["differs"])})
-    crash_groups={}
+    crash_groups={};heal_groups={};heal_failures=[];heal_window=duration(language,POLICY["readers"]["healWindowSeconds"])
     for w in (facts.get("workers") or {}).get("rows",[]):
         ages=[a for a in (w["recordAgeSeconds"],w["heartbeatAgeSeconds"]) if a is not None]
         values={"origin":w["origin"],"age":duration(language,min(ages) if ages else 0),"recorded":w["recorded"] if w["recorded"] is not None else "-","stage":w["stage"] if w["stage"] is not None else "-"}
@@ -279,11 +279,34 @@ def summarize(facts,language):
         rf=sum(((facts.get("rates") or {}).get("origins",{}).get(w["origin"],{}).get(i) or [0])[0] for i in ("cache.refused.unauthorized","cache.refused.forbidden"))
         if rf>=POLICY["findings"]["workerCacheRefusedMinimum"]: say("worker-cache-refused-retired" if (w.get("tree") or {}).get("verdict")=="retired" else "worker-cache-refused","warn",w["origin"],{"origin":w["origin"],"refused":rf,"window":duration(language,facts["rates"]["windowsSeconds"][0])})
         for lp in (w.get("crashLoops") or []): crash_groups.setdefault((lp["role"],lp["refusal"]),[]).append(w["origin"])
+        held=0;reasserted=0
+        for hl in (w.get("heals") or []):
+            if hl["action"] in POLICY["findings"]["heldActions"] or hl["action"] in POLICY["findings"]["reassertActions"]:
+                if hl["outcome"]=="done":
+                    if hl["action"] in POLICY["findings"]["heldActions"]: held+=hl["count"]
+                    else: reasserted+=hl["count"]
+                elif not any(o["action"]==hl["action"] and o["outcome"]=="done" and o["atMs"]>hl["atMs"] for o in w["heals"]): heal_failures.append((w["origin"],hl["action"],hl["count"],hl["reason"] if hl["reason"]!="" else "-"))
+            elif hl["outcome"]=="done":
+                g=heal_groups.setdefault(hl["action"],[0,False,[]]);g[0]+=hl["count"];g[1]=g[1] or hl["count"]>=POLICY["findings"]["healRepeatedMinimum"];g[2].append(w["origin"]+" x"+str(hl["count"]) if hl["count"]>1 else w["origin"])
+            elif not any(o["action"]==hl["action"] and o["outcome"]=="done" and o["atMs"]>hl["atMs"] for o in w["heals"]):
+                heal_failures.append((w["origin"],hl["action"],hl["count"],hl["reason"] if hl["reason"]!="" else "-"))
+        if held>0: say("worker-publish-held","warn",w["origin"],{"origin":w["origin"],"count":held,"window":heal_window})
+        rb=sum(hl["count"] for hl in (w.get("heals") or []) if hl["action"]=="rebaseline" and hl["outcome"]=="done")
+        if reasserted>0: say("worker-stale-reassert-rebaselined" if rb>0 else "worker-stale-reassert","warn",w["origin"],dict({"origin":w["origin"],"count":reasserted,"window":heal_window},**({"rebaselines":rb} if rb>0 else {})))
+        wh=[hl for hl in (w.get("heals") or []) if hl["action"] in POLICY["findings"]["wedgedActions"]]
+        if wh:
+            acts=sorted({hl["action"] for hl in wh},key=lambda x:[ord(c) for c in x])
+            say("worker-replica-wedged","alert" if len(acts)>1 else "warn",w["origin"],{"origin":w["origin"],"actions":", ".join(acts),"attempts":sum(hl["count"] for hl in wh),"window":heal_window})
         h=w.get("hostName")
         if h and h["state"] in ("duplicate","named-as"): say("worker-host-name-"+h["state"],"warn",w["origin"],{"origin":w["origin"],"label":h["label"] if h["label"] is not None else "-","others":", ".join(h["others"])})
     for (role,refusal),origins in sorted(crash_groups.items(),key=lambda kv:([ord(c) for c in kv[0][0]],[ord(c) for c in kv[0][1]])):
         origins=sorted(origins,key=lambda x:[ord(c) for c in x]);shown=refusal if refusal!="" else "-"
         say("worker-sidecar-crashloop","alert",role+": "+shown,{"role":role,"refusal":shown,"count":len(origins),"origins":", ".join(origins),"fix":text(language,"workers.crashloop.fix.policy" if "policy" in refusal.lower() else "workers.crashloop.fix.other")})
+    for action in sorted(heal_groups,key=lambda x:[ord(c) for c in x]):
+        g=heal_groups[action]
+        say("worker-auto-healed","warn" if g[1] else "info",action,{"action":action,"count":g[0],"origins":", ".join(sorted(g[2],key=lambda x:[ord(c) for c in x])),"window":heal_window})
+    for o,a,c,rs in sorted(heal_failures,key=lambda t:([ord(c) for c in t[0]],[ord(c) for c in t[1]])):
+        say("worker-heal-failed","alert",o+": "+a,{"origin":o,"action":a,"attempts":c,"reason":rs,"window":heal_window})
     rows=(facts.get("workers") or {}).get("rows",[]);gone=[w for w in rows if w["liveness"] in ("offline","silent")];here=len([w for w in rows if w["liveness"] in ("ready","working","idle")])
     if gone: say("workers-missing","alert" if any(w["liveness"]=="offline" and min([a for a in (w["recordAgeSeconds"],w["heartbeatAgeSeconds"]) if a is not None] or [INF])>=POLICY["findings"]["workerOfflineAlertSeconds"] for w in gone) else "warn","fleet",{"expected":len(gone)+here,"present":here,"missing":", ".join(sorted(w["origin"] for w in gone))})
     wardens={};stale=POLICY["findings"]["workerMemoryStaleSeconds"];mem=facts.get("memory");local=mem["local"] if mem else None
@@ -469,6 +492,16 @@ def generate(seed,count):
             cr=random.Random(seed*32452843+index)
             for row in facts["workers"]["rows"]:
                 if cr.random()<0.3: row["crashLoops"]=[{"role":cr.choice(["cache","spool","agent","health"]),"crashes":cr.randint(3,9),"code":cr.choice([1,2,75]),"seconds":cr.choice([0,15,60,300,900]),"refusal":cr.choice(["","invalid native-build.storage.image-not-mounted","Closed remote execution policy required: /a is not allowed"])} for _ in range(cr.randint(1,2))]
+            hlr=random.Random(seed*67867979+index)
+            for row in facts["workers"]["rows"]:
+                if hlr.random()<0.4:
+                    row["heals"]=[{"action":a,"outcome":o,"count":hlr.randint(1,5),"atMs":at-hlr.randint(0,3600000),"reason":"" if o=="done" else hlr.choice(["","freed 0.0 GiB, free 1.0 -> 1.0 GiB of floor 24.0 GiB; blocked by: build-images 20.0 GiB (image-held)","exit 255 without an answer (timeout or connection lost)"])} for a in sorted(hlr.sample(["collect-disk","resume-agents","restart-replica","self-resume","escalate","restart-wedged","rebaseline"],hlr.randint(1,3))) for o in sorted(hlr.sample(["done","failed"],hlr.randint(1,2)))]
+            pr=random.Random(seed*86028121+index)
+            for row in facts["workers"]["rows"]:
+                if pr.random()<0.15: row["heals"]=sorted((row.get("heals") or [])+[{"action":"release-held","outcome":pr.choice(["done","done","failed"]),"count":pr.randint(1,400),"atMs":at-pr.randint(0,3600000),"reason":""}],key=lambda h:(h["action"],h["outcome"]))
+            rr=random.Random(seed*104729+index)
+            for row in facts["workers"]["rows"]:
+                if rr.random()<0.15: row["heals"]=sorted((row.get("heals") or [])+[{"action":"restore-reasserted","outcome":rr.choice(["done","done","failed"]),"count":rr.randint(1,100),"atMs":at-rr.randint(0,3600000),"reason":""}],key=lambda h:(h["action"],h["outcome"]))
             dr=random.Random(seed*49979687+index)
             for row in facts["workers"]["rows"]:
                 kind=dr.choice(["none","none","ok","low","critical","stale"]);quarter=2**28

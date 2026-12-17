@@ -1,0 +1,47 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "fault",
+    "read",
+    "release",
+    "outcome"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "fault": {
+      "enum": [
+        "none",
+        "disabled",
+        "refused",
+        "short",
+        "read-error",
+        "cancel-before",
+        "cancel-during",
+        "stale-parent",
+        "no-parent",
+        "control-cancel"
+      ]
+    },
+    "read": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "release": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "outcome": {
+      "enum": [
+        "ok",
+        "unfunded",
+        "error"
+      ]
+    }
+  }
+}

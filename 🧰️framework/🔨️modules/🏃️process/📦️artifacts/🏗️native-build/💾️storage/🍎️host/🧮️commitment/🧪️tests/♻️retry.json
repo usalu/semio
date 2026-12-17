@@ -1,0 +1,65 @@
+[
+  {
+    "id": "empty",
+    "rows": [],
+    "target": "a",
+    "bytes": 64,
+    "outcome": "new"
+  },
+  {
+    "id": "unrelated",
+    "rows": [
+      {
+        "id": "old",
+        "target": "b",
+        "bytes": 64,
+        "backing": null
+      }
+    ],
+    "target": "a",
+    "bytes": 64,
+    "outcome": "new"
+  },
+  {
+    "id": "exact",
+    "rows": [
+      {
+        "id": "old",
+        "target": "a",
+        "bytes": 64,
+        "backing": null
+      }
+    ],
+    "target": "a",
+    "bytes": 64,
+    "outcome": "old"
+  },
+  {
+    "id": "different-amount",
+    "rows": [
+      {
+        "id": "old",
+        "target": "a",
+        "bytes": 65,
+        "backing": null
+      }
+    ],
+    "target": "a",
+    "bytes": 64,
+    "outcome": "refuse"
+  },
+  {
+    "id": "already-bound",
+    "rows": [
+      {
+        "id": "old",
+        "target": "a",
+        "bytes": 64,
+        "backing": "physical"
+      }
+    ],
+    "target": "a",
+    "bytes": 64,
+    "outcome": "refuse"
+  }
+]

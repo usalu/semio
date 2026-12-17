@@ -21,8 +21,11 @@ def size(policy,name,kinds,targets,total):
     limit=reach(policy,operation,total);fixed=min(operation["fixedMegabytes"],limit)
     if operation["shape"]=="fixed":return {"fixedMegabytes":fixed,"perJobMegabytes":0,"envelopePerJobMegabytes":None}
     rows=[policy["kinds"][kind] for kind in ([operation["kind"]] if "kind" in operation else kinds)+["build"]]
-    rows+= [row for row in policy["envelopes"] if any(re.search(row["pattern"],target) for target in targets)]
-    declared=max(row["megabytes"] for row in rows);per_job=min(declared,max(policy["estimates"]["minimumMegabytes"],limit-fixed))
+    envelopes=[row for row in policy["envelopes"] if any(re.search(row["pattern"],target) for target in targets)]
+    rows+=envelopes
+    declared=max(row["megabytes"] for row in rows)
+    if envelopes: fixed=operation["fixedMegabytes"];per_job=declared
+    else: per_job=min(declared,max(policy["estimates"]["minimumMegabytes"],limit-fixed))
     return {"fixedMegabytes":fixed,"perJobMegabytes":per_job,"envelopePerJobMegabytes":declared if per_job<declared else None}
 
 def swap_stop(policy,host):

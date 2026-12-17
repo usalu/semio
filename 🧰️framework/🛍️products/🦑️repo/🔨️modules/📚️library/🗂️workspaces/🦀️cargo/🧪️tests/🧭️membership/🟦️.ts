@@ -81,3 +81,16 @@ test("repeated entries left by a merge are dropped before discovery and the owne
   expect(healed).toEqual([{ kind: "missing", workspace: ".", member: "crates/b" }]);
   expect((Bun.TOML.parse(readFileSync(join(root, "Cargo.toml"), "utf8")) as { workspace: { members: string[] } }).workspace.members).toEqual(["crates/a", "crates/b"]);
 });
+
+
+test("an explicit manifest heals only its selected owner for a named package", async () => {
+  const row = fixture.cases.find(entry => entry.name === "clean")!;
+  const nested = row.files["standalone/Cargo.toml"]!.replace('members=["lone"]', 'members=["lone","vanished"]');
+  const root = build("explicit-owner", { ...row.files, "standalone/Cargo.toml": nested });
+  const args = ["build", "--manifest-path", join(root, "Cargo.toml"), "-p", "a"];
+  const metadata = native(root);
+  expect(metadata.exitCode, metadata.stderr.toString()).toBe(0);
+  expect(JSON.parse(metadata.stdout.toString()).packages.map((pkg: { name: string }) => pkg.name)).toContain("a");
+  expect(await healCargoMembershipV1(root, args, root, {}, control, { lock: async () => {}, report: () => {} })).toEqual([]);
+  expect(readFileSync(join(root, "standalone/Cargo.toml"), "utf8")).toBe(nested);
+});

@@ -1,6 +1,6 @@
 /** 📇️ The schema-document index shards the mutation derive reads: per plugin or module directory, which production schema document answers each `$id`. */
 
-import Ajv from "ajv";
+import { compileJsonSchemaSubset } from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { readFileSync, readdirSync, type Dirent } from "node:fs";
 import { join, relative, sep } from "node:path";
 
@@ -124,16 +124,16 @@ export function schemaIndexShardPathV1(root: string): string {
 export function mutationSchemaDocumentIndexShardsProjection(repoRoot: string): SchemaIndexShardV1[] {
   const ignored = schemaIndexIgnoredNamesV1(repoRoot);
   const document = JSON.parse(readFileSync(join(import.meta.dirname, "../🧬️schema/🔣️.json"), "utf8"));
-  const ajv = new Ajv({ strict: true, allErrors: true });
-  ajv.addSchema(document);
-  const validate = ajv.getSchema(`${document.$id}#/$defs/MutationSchemaDocumentIndexShardV1`)!;
+  const validator = compileJsonSchemaSubset(document.$defs.MutationSchemaDocumentIndexShardV1, document);
   const shards: SchemaIndexShardV1[] = [];
   for (const root of schemaIndexRoots(repoRoot, ignored)) {
     const documents: Record<string, string> = {};
     for (const [id, path] of [...schemaDocumentIndex(join(repoRoot, root), ignored, repoRoot)].sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)) documents[id] = schemaIndexRelative(repoRoot, path);
     if (Object.keys(documents).length === 0) continue;
     const projection = { schema: SCHEMA_INDEX_SCHEMA, root, documents };
-    if (!validate(projection) || Object.values(documents).some((path) => !path.startsWith(`${root}/`))) throw new Error(`schema document index shard ${root} is outside its schema: ${JSON.stringify(validate.errors)}`);
+    const validation = validator.validate(projection);
+    if (validation.length) throw new Error(`schema document index shard ${root} is outside its schema: ${validation.join("; ")}`);
+    if (Object.values(documents).some((path) => !path.startsWith(`${root}/`))) throw new Error(`schema document index shard ${root} references a path outside its root`);
     shards.push({ root, path: schemaIndexShardPathV1(root), text: `${JSON.stringify(projection, null, 2)}\n` });
   }
   return shards;

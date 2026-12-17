@@ -19,13 +19,13 @@ impl CandidateRaster{
  pub(super) fn advance(&mut self,identity:SceneIdentity,job:u64,index:usize,asset:&RasterSceneAsset,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
   if !self.matches(identity,job,index,asset)||self.closing{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"drawing.candidate-raster-stale").into())}
   if self.failed{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"drawing.candidate-raster-refused").into())}
-  if cx.is_cancelled()||cx.should_yield()||cx.fuel_remaining()<64{return Ok(())}
+  if cx.is_cancelled()||cx.should_yield()||cx.fuel_remaining() == 0{return Ok(())}
   let body=usize::try_from(cx.fuel_remaining().min(4096)).unwrap_or(4096).max(1);
   let Some(work)=self.work.as_mut()else{return Ok(())};
   if self.output.is_none(){
    if !work.output_ready() {
     for _ in 0..64 {
-     if work.output_ready() || cx.is_cancelled() || cx.should_yield() || cx.fuel_remaining() < 64 {
+     if work.output_ready() || cx.is_cancelled() || cx.should_yield() || cx.fuel_remaining() == 0 {
       break;
      }
      if !cx.admit_work_step(work.demands(body)?)? {
@@ -46,7 +46,7 @@ impl CandidateRaster{
     }
     return Ok(());
    }
-   let grant=cx.retained_grant();let extra=std::mem::size_of::<Option<PagedPngDataUri>>();if grant.maximum_items<2||grant.maximum_copy_bytes<extra||grant.maximum_depth==0{return Ok(())}
+   let grant=cx.retained_grant();let extra=std::mem::size_of::<Option<PagedPngDataUri>>();if cx.fuel_remaining()<2||grant.maximum_items<2||grant.maximum_copy_bytes<extra||grant.maximum_depth==0{return Ok(())}
    let child=RetainedCloneGrant{maximum_items:grant.maximum_items-1,maximum_copy_bytes:grant.maximum_copy_bytes-extra,..grant};let turn=work.take_output(child);let units=turn.work;
    let result=turn.result.map(|value|match value{Some((uri,mut progress))=>{self.output=Some(uri);progress.copied_items+=1;progress.copied_bytes+=extra;RetainedCloneStep::Progress(progress)},None=>RetainedCloneStep::Progress(Default::default())});
    let handoff=if self.output.is_some(){1}else{0};semio_framework_job::receive_original_retained_work(cx,semio_framework_value::RetainedWorkOutcome{result,work:units+handoff})?;

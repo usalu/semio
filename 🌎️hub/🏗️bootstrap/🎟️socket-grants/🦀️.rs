@@ -463,7 +463,7 @@ impl SocketGrantLedgerV1 {
         let notify = Arc::new(tokio::sync::Notify::new());
         let mut inner = self.inner.lock().map_err(|_| SocketGrantLedgerErrorV1::Rejected)?;
         let stored = inner.records.get(&record.selector).ok_or(SocketGrantLedgerErrorV1::Rejected)?;
-        if stored.state != SocketGrantStateV1::Consumed || stored.key != record.key || stored.audience != record.audience || stored.subject != record.subject || stored.document_plan != record.document_plan {
+        if stored.state != SocketGrantStateV1::Consumed || stored.key != record.key || stored.audience != record.audience || stored.actor_id != record.actor_id || stored.subject != record.subject || stored.document_plan != record.document_plan {
             return Err(SocketGrantLedgerErrorV1::Rejected);
         }
         for binding in record.bindings() {
@@ -484,6 +484,7 @@ impl SocketGrantLedgerV1 {
             stored.state == SocketGrantStateV1::Consumed
                 && stored.key == record.key
                 && stored.audience == record.audience
+                && stored.actor_id == record.actor_id
                 && stored.subject == record.subject
                 && stored.document_plan == record.document_plan
                 && record.bindings().iter().all(|binding| inner.live_by_binding.get(binding).and_then(|live| live.get(live_id)).is_some_and(|(selector, _)| selector == &record.selector))
@@ -532,6 +533,110 @@ pub struct SocketLiveLeaseV1 {
     pub record: SocketGrantRecordV1,
     pub id: String,
     pub notify: Arc<tokio::sync::Notify>,
+}
+
+/// 👁️ A non-owning observation of the exact registered socket; only its lease can mint one.
+pub struct SocketLiveObservationV1 {
+    ledger: Arc<SocketGrantLedgerV1>,
+    record: SocketGrantRecordV1,
+    id: String,
+}
+
+impl SocketLiveLeaseV1 {
+    /// 🎟️ Captures a revocable observation without extending socket registration.
+    pub fn observe(&self) -> SocketLiveObservationV1 {
+        SocketLiveObservationV1 { ledger: Arc::clone(&self.ledger), record: self.record.clone(), id: self.id.clone() }
+    }
+}
+
+impl SocketLiveObservationV1 {
+    /// 🔎️ Rechecks the original record and live registration against its ledger.
+    pub fn is_live(&self) -> bool { self.ledger.is_live(&self.record, &self.id) }
+    /// 🪪️ Borrows the immutable record bound to this observation.
+    pub fn record(&self) -> &SocketGrantRecordV1 { &self.record }
+    /// 🏦️ Confirms that this observation came from the selected ledger.
+    pub fn belongs_to(&self, ledger: &Arc<SocketGrantLedgerV1>) -> bool { Arc::ptr_eq(&self.ledger, ledger) }
+    /// 🔗️ Rechecks the exact registration and immutable grant held by the supplied live lease.
+    pub fn is_same_live_lease(&self, lease: &SocketLiveLeaseV1) -> bool {
+        let a = &self.record;
+        let b = &lease.record;
+        Arc::ptr_eq(&self.ledger, &lease.ledger) && self.id == lease.id
+            && a.selector == b.selector && a.key == b.key && a.audience == b.audience
+            && a.actor_id == b.actor_id && a.subject == b.subject && a.document_plan == b.document_plan
+            && a.issued_at_ms == b.issued_at_ms && a.expires_at_ms == b.expires_at_ms && a.state == b.state
+            && self.is_live()
+    }
+}
+
+#[cfg(test)]
+mod live_actor_tests {
+    use super::*;
+
+    #[test]
+    fn socket_observation_is_revoked_without_owning_the_lease() {
+        fn assert_send_static<T: Send + 'static>() {}
+        assert_send_static::<SocketLiveObservationV1>();
+        let rows: serde_json::Value = serde_json::from_str(include_str!("live-observation-cases.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let scope = DocumentScope::new("space", "doc");
+            let record = SocketGrantRecordV1 { selector: "selector".into(), key: SocketGrantKeyV1::CredentialBinding, audience: SocketAudienceV1::Document(scope.clone()), actor_id: "actor-a".into(), subject: SocketSubjectV1::Share { share_id: "share".into(), selector: "share-selector".into(), scope, expires_at_ms: 100 }, document_plan: None, issued_at_ms: 0, expires_at_ms: 100, state: SocketGrantStateV1::Consumed };
+            let ledger = Arc::new(SocketGrantLedgerV1::default());
+            ledger.inner.lock().unwrap().records.insert(record.selector.clone(), record.clone());
+            let (id, notify) = ledger.register_live(&record).unwrap();
+            let mut lease = Some(SocketLiveLeaseV1 { ledger: Arc::clone(&ledger), record: record.clone(), id, notify });
+            let mut observation = lease.as_ref().unwrap().observe();
+            match row["action"].as_str().unwrap() {
+                "live" => {},
+                "actor" => observation.record.actor_id = "actor-b".into(),
+                "disconnect" => { drop(lease.take()); },
+                "invalidate" => ledger.invalidate_binding(record.subject.binding()),
+                "reregister" => {
+                    drop(lease.take());
+                    ledger.inner.lock().unwrap().records.insert(record.selector.clone(), record.clone());
+                    let (id, notify) = ledger.register_live(&record).unwrap();
+                    lease = Some(SocketLiveLeaseV1 { ledger: Arc::clone(&ledger), record: record.clone(), id, notify });
+                    assert!(lease.as_ref().unwrap().observe().is_live());
+                },
+                _ => panic!("unknown observation case"),
+            }
+            assert_eq!(observation.is_live(), row["expected"].as_bool().unwrap(), "{}", row["id"]);
+            assert_eq!(lease.as_ref().is_some_and(|lease| observation.is_same_live_lease(lease)), row["sameLease"].as_bool().unwrap(), "{}", row["id"]);
+        }
+    }
+
+    #[test]
+    fn worker_observation_does_not_keep_disconnected_socket_live() {
+        let scope = DocumentScope::new("space", "doc");
+        let record = SocketGrantRecordV1 { selector: "selector".into(), key: SocketGrantKeyV1::CredentialBinding, audience: SocketAudienceV1::Document(scope.clone()), actor_id: "actor-a".into(), subject: SocketSubjectV1::Share { share_id: "share".into(), selector: "share-selector".into(), scope, expires_at_ms: 100 }, document_plan: None, issued_at_ms: 0, expires_at_ms: 100, state: SocketGrantStateV1::Consumed };
+        let ledger = Arc::new(SocketGrantLedgerV1::default());
+        ledger.inner.lock().unwrap().records.insert(record.selector.clone(), record.clone());
+        let (id, notify) = ledger.register_live(&record).unwrap();
+        let lease = SocketLiveLeaseV1 { ledger, record, id, notify };
+        let observation = lease.observe();
+        let (go, wait) = std::sync::mpsc::channel();
+        let worker = std::thread::spawn(move || { wait.recv().unwrap(); observation.is_live() });
+        drop(lease);
+        go.send(()).unwrap();
+        assert!(!worker.join().unwrap());
+    }
+
+    #[test]
+    fn live_socket_requires_the_exact_registered_actor() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("live-actor-cases.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let scope = DocumentScope::new("space", "doc");
+            let record = SocketGrantRecordV1 { selector: "selector".into(), key: SocketGrantKeyV1::CredentialBinding, audience: SocketAudienceV1::Document(scope.clone()), actor_id: "actor-a".into(), subject: SocketSubjectV1::Share { share_id: "share".into(), selector: "share-selector".into(), scope, expires_at_ms: 100 }, document_plan: None, issued_at_ms: 0, expires_at_ms: 100, state: SocketGrantStateV1::Consumed };
+            let ledger = SocketGrantLedgerV1::default();
+            ledger.inner.lock().unwrap().records.insert(record.selector.clone(), record.clone());
+            let mut candidate = record.clone();
+            if row["changedActor"].as_bool().unwrap() { candidate.actor_id = "actor-b".into(); }
+            let attempted = ledger.register_live(&candidate);
+            assert_eq!(attempted.is_ok(), row["register"].as_bool().unwrap());
+            let (id, _) = ledger.register_live(&record).unwrap();
+            if row["revoked"].as_bool().unwrap() { ledger.invalidate_binding(record.subject.binding()); }
+            assert_eq!(ledger.is_live(&candidate, &id), row["live"].as_bool().unwrap());
+        }
+    }
 }
 
 impl Drop for SocketLiveLeaseV1 {

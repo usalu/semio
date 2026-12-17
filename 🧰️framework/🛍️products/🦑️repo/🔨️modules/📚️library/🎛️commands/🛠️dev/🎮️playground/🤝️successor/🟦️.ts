@@ -10,8 +10,12 @@ import {withRetainedBrowserCompletionsV1} from "../../../../../../../💻️os/�
 import {withRetainedComponentDemandV1} from "../🧩️demand/🏭️producer/🟦️.ts";
 import {withRetainedBrowserHostLaunchV1} from "./🏁️host/🟦️.ts";
 import {rootDevPlaygroundRequestV1} from "../../🌱️birth/📨️playground-request/🟦️.ts";
+import type {PlaygroundServeRequestV1} from "../../🌱️birth/📨️playground-request/🟦️.ts";
 import {retainedPlaygroundCatalogRootV1} from "../🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+
+/** 🎯️ Selects only the already-admitted exact retained browser reuse request. */
+export function retainedBrowserColdDigestV1(request:PlaygroundServeRequestV1|null):string|undefined{return request?.sourceCut&&request.serveExisting&&request.renderer==="react"&&request.profile==="prototype"?request.sourceCutDigest:undefined;}
 
 /** 🛑️ A cold owner succeeds only after authenticated readiness and a clean resident terminal. */
 export function requireRetainedBrowserTerminalV1(ready:boolean,terminal:Readonly<{status:number|null;signal:string|null}>,signal:AbortSignal):void{

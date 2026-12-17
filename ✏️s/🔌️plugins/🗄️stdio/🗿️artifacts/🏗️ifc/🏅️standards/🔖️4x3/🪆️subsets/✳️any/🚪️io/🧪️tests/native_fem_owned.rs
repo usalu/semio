@@ -1,3 +1,4 @@
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::*;
 use semio_framework_value::native_encoding::NativeEncodeRetirementRecipient;
 use semio_framework_value::{NativeDecodeControl, RetainedCloneGrant, ValueRefusalKind};

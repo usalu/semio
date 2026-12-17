@@ -3,7 +3,7 @@ import {spawn} from "node:child_process";
 import {createRequire} from "node:module";
 import {appendFileSync,closeSync,openSync} from "node:fs";
 import {statSync} from "node:fs";
-import {mkdir,stat,writeFile} from "node:fs/promises";
+import {mkdir,readFile,stat,writeFile} from "node:fs/promises";
 import {setPriority} from "node:os";
 import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {dirname,join} from "node:path";
@@ -23,11 +23,17 @@ const environmentKeys=Object.freeze(["PATH","HOME","USERPROFILE","TMPDIR","TEMP"
 
 type RetainedGraphUsageV1=Readonly<{usedBytes:number;targetBytes:number}>;
 
-/** 🧮️ Launches at most once per interval when physical free space or the retained optional graph quota needs relief. */
-export function graphCollectorDecisionV1(input:Readonly<{availableBytes:number;softBytes:number;nowMs:number;lastLaunchMs:number|null;minimumIntervalMs:number;retained?:RetainedGraphUsageV1}>):GraphCollectorDecisionV1{
+/** 🧯️ The wait before the next launch of a collector that found the image pressed again after `streak` launches in a row: the interval doubles with every launch and ends at `collectorBackoffMaximumMilliseconds`, so a shortage that collecting does not relieve is not retried every few minutes for ever and explicit commands get the room. Pure.
+ * @see ../🧪️tests/🚀️launch/🟦️.ts */
+export function collectorBackoffIntervalV1(intervalMs:number,streak:number):number{
+ return Math.min(Math.max(intervalMs,CACHE_GC_LIMITS_V1.collectorBackoffMaximumMilliseconds),intervalMs*2**Math.min(30,Math.max(0,Math.floor(streak))));
+}
+
+/** 🧮️ Launches at most once per interval, which doubles with every launch in a row while the image stays pressed when physical free space or the retained optional graph quota needs relief. */
+export function graphCollectorDecisionV1(input:Readonly<{availableBytes:number;softBytes:number;nowMs:number;lastLaunchMs:number|null;minimumIntervalMs:number;streak?:number;retained?:RetainedGraphUsageV1}>):GraphCollectorDecisionV1{
  const retainedFull=input.retained!==undefined&&input.retained.usedBytes>input.retained.targetBytes;
  if(input.availableBytes>=input.softBytes&&!retainedFull)return "enough";
- if(input.lastLaunchMs!==null&&input.nowMs-input.lastLaunchMs<input.minimumIntervalMs)return "throttled";
+ if(input.lastLaunchMs!==null&&input.nowMs-input.lastLaunchMs<collectorBackoffIntervalV1(input.minimumIntervalMs,input.streak??0))return "throttled";
  return "launch";
 }
 
@@ -44,12 +50,14 @@ export function backgroundCacheCollectorCommandV1(workspace:string,args:readonly
 }
 
 /** 🔌️ The host side of a launch: clock, stamp file, process start (its output goes to a log file, a failure to start is appended to it), the status file and the report line of a failed launch; tests replace them. */
-export type GraphCollectorPortsV1=Readonly<{now():number;readStamp(path:string):Promise<number|null>;writeStamp(path:string):Promise<void>;start(command:string,args:readonly string[],options:Readonly<{cwd:string;env:Readonly<Record<string,string>>;log:string}>):void;writeStatus(path:string,text:string):Promise<void>;report(line:string):void;environment:Readonly<Record<string,string|undefined>>;command?:RepoExecutableV1}>;
+export type GraphCollectorPortsV1=Readonly<{now():number;readStamp(path:string):Promise<number|null>;writeStamp(path:string):Promise<void>;readStreak(path:string):Promise<number>;writeStreak(path:string,streak:number):Promise<void>;start(command:string,args:readonly string[],options:Readonly<{cwd:string;env:Readonly<Record<string,string>>;log:string}>):void;writeStatus(path:string,text:string):Promise<void>;report(line:string):void;environment:Readonly<Record<string,string|undefined>>;command?:RepoExecutableV1}>;
 
 export const collectorPortsDefaultsV1=():GraphCollectorPortsV1=>({
  now:()=>Date.now(),
  readStamp:async path=>stat(path).then(row=>row.mtimeMs,()=>null),
  writeStamp:async path=>{await mkdir(dirname(path),{recursive:true});await writeFile(path,"");},
+ readStreak:async path=>readFile(path,"utf8").then(text=>Math.max(0,Number.parseInt(text,10)||0),()=>0),
+ writeStreak:async(path,streak)=>{await mkdir(dirname(path),{recursive:true});await writeFile(path,String(streak));},
  start:(command,args,options)=>{
   const fd=openSync(options.log,"w");
   try{const child=spawn(command,[...args],{cwd:options.cwd,env:{...options.env},detached:true,stdio:["ignore",fd,fd],windowsHide:true});child.on("error",error=>{appendFileSync(options.log,"launch failed: "+error.message+"\n");});child.unref();if(child.pid!==undefined)try{setPriority(child.pid,10);}catch(error){appendFileSync(options.log,"priority not lowered: "+String((error as Error).message)+"\n");}}
@@ -82,10 +90,12 @@ export async function launchCollectorV1(workspace:string,availableBytes:number,t
  try{ledger=given??cacheLedgerV1();}catch(error){ports.report(["en","de"].map(language=>cacheTextV1(language as "en"|"de",target.failed,{message:String((error as Error).message)})).join("\n"));return "failed";}
  const area=ledger.areas.find(row=>row.id===target.area),soft=area?.reclaim?.softAvailableBytes;
  if(soft===undefined)return "enough";
- const stamp=repoCacheDirectory(workspace,"build",target.name+".stamp"),log=repoCacheDirectory(workspace,"build",target.name+".log"),status=repoCacheDirectory(workspace,"build",target.name+".status.json"),now=ports.now(),decision=graphCollectorDecisionV1({availableBytes,softBytes:soft,nowMs:now,lastLaunchMs:await ports.readStamp(stamp),minimumIntervalMs:target.intervalMs,...retained===undefined?{}:{retained}});
+ const stamp=repoCacheDirectory(workspace,"build",target.name+".stamp"),log=repoCacheDirectory(workspace,"build",target.name+".log"),streakFile=repoCacheDirectory(workspace,"build",target.name+".streak"),status=repoCacheDirectory(workspace,"build",target.name+".status.json"),now=ports.now(),streak=await ports.readStreak(streakFile),decision=graphCollectorDecisionV1({availableBytes,softBytes:soft,nowMs:now,lastLaunchMs:await ports.readStamp(stamp),minimumIntervalMs:target.intervalMs,streak,...retained===undefined?{}:{retained}});
+ if(decision==="enough"&&streak>0)try{await ports.writeStreak(streakFile,0);}catch{}
  if(decision!=="launch")return decision;
  try{
   await ports.writeStamp(stamp);
+  await ports.writeStreak(streakFile,streak+1);
   const [command,args,env]=backgroundCacheCollectorCommandV1(workspace,target.arguments,ports.environment,ports.command);
   ports.start(command,args,{cwd:workspace,env,log});
  }

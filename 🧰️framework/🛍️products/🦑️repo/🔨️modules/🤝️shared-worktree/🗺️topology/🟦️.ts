@@ -1,7 +1,8 @@
-import {MACOS_PEER_DIRECTORY_V1 as MACOS_PEERS,groupV1,hostOf,peerHostV1 as peerHost,peerStorePathV1,readTopologyV1,storeSourceV1 as source,type FleetGroupV1,type FleetPlatformV1,type FleetServerV1,type FleetTopologyV1} from "./📖️reader/🟦️.ts";
+import {MACOS_PEER_DIRECTORY_V1 as MACOS_PEERS,groupV1,hostOf,peerHostV1 as peerHost,peerStorePathV1,readTopologyV1,storeSourceV1 as source,type FleetGroupV1,type FleetPlatformV1,type FleetTopologyV1} from "./📖️reader/🟦️.ts";
 export {groupV1,hostOf,peerStorePathV1,readTopologyV1,type FleetGroupV1,type FleetLinkV1,type FleetPlatformV1,type FleetPortsV1,type FleetRolesV1,type FleetServerV1,type FleetTopologyV1} from "./📖️reader/🟦️.ts";
-import {networkInterfaces} from "node:os";
-import {launchdPriorityKeysV1,servicePriorityOfServiceV1,shellPriorityLinesV1,taskPriorityXmlV1} from "../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🪜️priority/🟦️.ts";
+import {serverNetworksV1} from "./🌐️networks/🟦️.ts";
+export {serverNetworksV1} from "./🌐️networks/🟦️.ts";
+import {launchdPriorityKeysV1,servicePriorityOfServiceV1,servicePriorityV1,shellPriorityLinesV1,taskPriorityXmlV1} from "../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🪜️priority/🟦️.ts";
 import buildPolicy from "../../📚️library/🏗️build/🔣️policy.json" with {type:"json"};
 
 const MODULE="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree",
@@ -26,6 +27,10 @@ const MODULE="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝�
  MACOS_REPLICA_PLIST=`${MACOS_AGENTS}/${MACOS_REPLICA_LABEL}.plist`,
  MACOS_COMPACT_LABEL="tech.semio.fleet.compact",
  MACOS_COMPACT_PLIST=`${MACOS_AGENTS}/${MACOS_COMPACT_LABEL}.plist`,
+ MACOS_STATUS_LABEL="tech.semio.fleet.worker-status",
+ MACOS_STATUS_PLIST=`${MACOS_AGENTS}/${MACOS_STATUS_LABEL}.plist`,
+ MACOS_STATUS_CLIENT="__WORKER_HOME__/Library/Application Support/semio/fleet/worker-status/SemioWorkerStatus.app/Contents/MacOS/SemioWorkerStatus",
+ WORKER_STATUS=`${MODULE}/👷️worker-status`,
  LINUX_REPLICA_UNIT="/etc/systemd/system/semio-fleet-replica@.service",
  LINUX_COMPACT_UNIT="/etc/systemd/system/semio-fleet-compact@.service",
  LINUX_COMPACT_TIMER="/etc/systemd/system/semio-fleet-compact@.timer",
@@ -111,18 +116,6 @@ const SCRIPT="./📜️script.ts",
 type FleetPeerV1=Readonly<{group:FleetGroupV1;path:string}>;
 
 const xml=(text:string):string=>text.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
-/** 🌐️ The networks of the workers of a group server as CIDR text: the pinned `network` when an operator set one, otherwise one network per private IPv4 interface of this machine at the moment of rendering (so the exports and rules follow the machine to another subnet when a plan is rendered again). */
-export function serverNetworksV1(server:FleetServerV1,interfaces:ReturnType<typeof networkInterfaces>=networkInterfaces()):readonly string[]{
- if(server.network!==undefined)return [server.network];
- const found=new Set<string>();
- for(const rows of Object.values(interfaces))for(const row of rows??[]){
-  const parts=row.address.split(".").map(Number),bits=Number(row.cidr?.split("/")[1]);
-  if(row.family!=="IPv4"||row.internal||parts.length!==4||!Number.isInteger(bits)||bits<8||bits>30||(parts[0]===169&&parts[1]===254))continue;
-  const value=((parts[0]!<<24)|(parts[1]!<<16)|(parts[2]!<<8)|parts[3]!)>>>0,mask=(0xFFFFFFFF<<(32-bits))>>>0,base=(value&mask)>>>0;
-  found.add(`${base>>>24}.${(base>>>16)&255}.${(base>>>8)&255}.${base&255}/${bits}`);
- }
- return [...found].sort();
-}
 const maskOf=(network:string):string=>{
  const bits=Number(network.split("/")[1]),value=bits===0?0:(0xFFFFFFFF<<(32-bits))>>>0;
  return [24,16,8,0].map(shift=>(value>>>shift)&255).join(".");
@@ -206,10 +199,10 @@ export function mountPlanV1(topology:FleetTopologyV1,groupId:string,platform:Fle
 }
 
 const environmentOf=`<key>EnvironmentVariables</key><dict><key>HOME</key><string>${FLEET_WORKER_HOME_PLACEHOLDER_V1}</string><key>PATH</key><string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>`;
-const agentOf=(label:string,service:string,directory:string,program:readonly string[],schedule:readonly string[],log:string):string=>[
+const agentOf=(label:string,service:string,directory:string,program:readonly string[],schedule:readonly string[],log:string,sessions:readonly string[]=["Aqua","Background"]):string=>[
  ...PLIST_HEAD,
  `<key>Label</key><string>${label}</string>`,
- "<key>LimitLoadToSessionType</key><array><string>Aqua</string><string>Background</string></array>",
+ `<key>LimitLoadToSessionType</key><array>${sessions.map(session=>`<string>${session}</string>`).join("")}</array>`,
  ...launchdPriorityKeysV1(servicePriorityOfServiceV1(service)),
  ...directory===""?[]:[`<key>WorkingDirectory</key><string>${directory}</string>`],
  "<key>SoftResourceLimits</key><dict><key>NumberOfFiles</key><integer>10240</integer></dict>","<key>HardResourceLimits</key><dict><key>NumberOfFiles</key><integer>65536</integer></dict>",
@@ -221,6 +214,7 @@ const agentOf=(label:string,service:string,directory:string,program:readonly str
 /** 📂️ The LaunchDaemon that raises the launchd file limit at every boot (`launchctl limit maxfiles 65536 524288`): without it every job that sets no limit of its own, such as a build started over `ssh` or by the mesh, inherits the soft limit 256 of launchd. See https://ss64.com/mac/launchctl.html */
 const limitsOf=(label:string):string=>[...PLIST_HEAD,`<key>Label</key><string>${label}</string>`,`<key>ProgramArguments</key><array>${["/bin/launchctl","limit","maxfiles","65536","524288"].map(item=>`<string>${item}</string>`).join("")}</array>`,"<key>RunAtLoad</key><true/>","</dict>","</plist>"].join("\n");
 const KEEP_ALIVE=["<key>RunAtLoad</key><true/>","<key>KeepAlive</key><true/>","<key>ThrottleInterval</key><integer>5</integer>","<key>ExitTimeOut</key><integer>30</integer>"],
+ UNTIL_DRAINED=["<key>RunAtLoad</key><true/>","<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>","<key>ThrottleInterval</key><integer>5</integer>","<key>ExitTimeOut</key><integer>30</integer>"],
  UNLIMITED_STARTS="StartLimitIntervalSec=0",
  STOP_BOUND=["KillMode=mixed","TimeoutStopSec=30"];
 /** 🙈️ One Windows scheduled task of the signed-in user. The action runs under `conhost.exe --headless`: an interactive task that starts a console program directly opens a terminal window on every start (once a minute for the mount task), and the headless host gives the program and its children one console without a window. See https://learn.microsoft.com/windows/console/creating-a-pseudoconsole-session */
@@ -250,7 +244,7 @@ const launchTargetOf=(entry:string,name:string):string=>`${linuxLaunchDirectoryV
 const launchOf=(service:string,lines:readonly string[]):string=>["#!/bin/sh",...shellPriorityLinesV1(servicePriorityOfServiceV1(service)),...lines].join("\n");
 const bootstrapOf=(entry:string,name:string):readonly string[]=>["AmbientCapabilities=CAP_SYS_NICE",`ExecStart=/bin/sh "${launchTargetOf(entry,name)}"`];
 
-/** 🧰️ The named pieces of the worker services: `target` and `definition` of the replica daemon (`run`), `compact-target` and `compact-definition` of the daily `compact`, and on Linux `timer-target` and `timer-definition` of the timer that starts it. With `server` (the group server, on the platform that the topology names for it) the daily compaction passes `--collect-blobs`: only group servers delete unreferenced blobs, because a worker's view of the other origins may lag. */
+/** 🧰️ The named pieces of the worker services: `target` and `definition` of the replica daemon (`run`), `compact-target` and `compact-definition` of the daily `compact`, Linux timer parts, and Linux and macOS status service parts. A successful drain leaves the status service stopped. With `server` the daily compaction passes `--collect-blobs`: only group servers delete unreferenced blobs, because a worker's view of the other origins may lag. */
 export function workerPartsV1(topology:FleetTopologyV1,groupId:string,platform:FleetPlatformV1,server:boolean=false):Readonly<Record<string,string>>{
  const group=groupV1(topology,groupId),directory=replicaDirectory(topology,platform),entry=entryDirectoryPathV1(platform),collect=server?["--collect-blobs"]:[];
  if(server&&group.server.platform!==platform)throw Error(`Server platform required: ${group.id} runs its server on ${group.server.platform}, not ${platform}`);
@@ -267,10 +261,16 @@ export function workerPartsV1(topology:FleetTopologyV1,groupId:string,platform:F
   "[Unit]",`Description=daily semio fleet journal compaction (${group.id}) for %i`,"",
   "[Timer]","OnCalendar=daily","RandomizedDelaySec=3h","Persistent=true","",
   "[Install]","WantedBy=timers.target"
+ ].join("\n"),"status-target":`${FLEET_WORKER_HOME_PLACEHOLDER_V1}/.config/systemd/user/semio-fleet-worker-status.service`,"status-definition":[
+  "[Unit]","Description=semio fleet worker status","",
+  "[Service]",`WorkingDirectory=\"${worktreePathV1(topology,"linux")}/${WORKER_STATUS}\"`, `Environment=\"SEMIO_WORKSPACE_ROOT=${worktreePathV1(topology,"linux")}\"`,"Environment=\"SEMIO_LANGUAGE=__SEMIO_LANGUAGE__\"",
+  `ExecStart=${REPO} ${SCRIPT} serve`,`IOSchedulingClass=${servicePriorityV1.classes[servicePriorityOfServiceV1("status")].linux.ioSchedulingClass}`,`IOSchedulingPriority=${servicePriorityV1.classes[servicePriorityOfServiceV1("status")].linux.ioSchedulingPriority}`,"CPUWeight=1000","IOWeight=1000",...STOP_BOUND,"Restart=on-failure","RestartSec=2","",
+  "[Install]","WantedBy=default.target",""
  ].join("\n")});
  if(platform==="macos")return Object.freeze({target:MACOS_REPLICA_PLIST,definition:agentOf(MACOS_REPLICA_LABEL,"replica","",["/bin/sh",`${entry}/boot.sh`,"run"],KEEP_ALIVE,`${MACOS_LOGS}/semio-fleet-replica.log`),
   "compact-target":MACOS_COMPACT_PLIST,"compact-definition":agentOf(MACOS_COMPACT_LABEL,"compact",directory,[REPO,SCRIPT,"compact",...collect],["<key>StartCalendarInterval</key><dict><key>Hour</key><integer>3</integer><key>Minute</key><integer>30</integer></dict>"],`${MACOS_LOGS}/semio-fleet-compact.log`),
-  "limits-target":MACOS_LIMITS_PLIST,"limits-definition":limitsOf(MACOS_LIMITS_LABEL)});
+  "limits-target":MACOS_LIMITS_PLIST,"limits-definition":limitsOf(MACOS_LIMITS_LABEL),
+  "status-target":MACOS_STATUS_PLIST,"status-definition":agentOf(MACOS_STATUS_LABEL,"status",`${worktreePathV1(topology,"macos")}/${WORKER_STATUS}`,[REPO,SCRIPT,"serve","--client",MACOS_STATUS_CLIENT],UNTIL_DRAINED,`${MACOS_LOGS}/semio-fleet-worker-status.log`,["Aqua"])});
  const drive=topology.storeMount.windows.slice(0,2),protocol=clientProtocolV1(group,"windows"),remote=source("windows",group.nfs),mounting=protocol==="smb"?`net.exe use ${drive} ${remote} /persistent:yes`:`mount.exe ${windowsMountFlags(optionsOf(group,"windows"))} ${remote} ${drive}`;
  return Object.freeze({"mount-target":WINDOWS_MOUNT_TASK,"mount-definition":taskOf(`semio fleet store mount (${group.id})`,LOGON+REVIVE,MOUNT_LIMIT,topology.worktree.windows,"cmd.exe",`/d /c if not exist ${drive}\\ ${mounting}`),target:WINDOWS_REPLICA_TASK,definition:taskOf(`semio fleet replica daemon (${group.id})`,LOGON+REVIVE,FOREVER+priorityOf("replica"),"","powershell.exe",`-NoProfile -ExecutionPolicy Bypass -File "${entry}\\boot.ps1" run`),
   "compact-target":WINDOWS_COMPACT_TASK,"compact-definition":taskOf(`semio fleet journal compaction (${group.id})`,"<CalendarTrigger><Enabled>true</Enabled><StartBoundary>2026-01-01T03:30:00</StartBoundary><ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger>","<ExecutionTimeLimit>PT6H</ExecutionTimeLimit>"+priorityOf("compact"),directory,"repo",`${SCRIPT} compact${collect.map(flag=>` ${flag}`).join("")}`)});

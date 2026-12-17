@@ -28,6 +28,12 @@
       "type": "string",
       "pattern": "^repo:compiler:(prototype|release)$"
     },
+    "caseMode": {
+      "enum": [
+        "sensitive",
+        "fold-safe"
+      ]
+    },
     "bytes": {
       "type": "integer",
       "minimum": 1,

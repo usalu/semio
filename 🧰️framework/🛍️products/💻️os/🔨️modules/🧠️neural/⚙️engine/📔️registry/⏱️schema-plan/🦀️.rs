@@ -140,6 +140,9 @@ impl OperatorJob for SchemaJob {
     fn next_close_capacity_byte_demand(&self, copy: usize) -> Result<usize, ValueError> { Ok(self.close_demands(copy)?.capacity_bytes) }
     fn next_close_release_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.close_demands(0)?.release_bytes) }
     fn next_close_depth_demand(&self) -> Result<usize, ValueError> { Ok(self.close_demands(0)?.depth) }
+    fn next_close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+        match &self.retiring { Some(owner) => owner.next_computational_work(body), None => Ok(u64::from(!self.terminal_is_empty())) }
+    }
 
     fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
         self.cancel();
@@ -151,7 +154,7 @@ impl OperatorJob for SchemaJob {
         let result = (|| {
             if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(Default::default())); }
             let grant = effect.grant();
-            if grant.maximum_items == 0 || grant.maximum_depth == 0 || !effect.performed(1)? {
+            if grant.maximum_items == 0 || grant.maximum_depth == 0 || effect.remaining_work_units()? == 0 || !effect.performed(1)? {
                 return Ok(RetainedCloneStep::Progress(Default::default()));
             }
             self.retiring = Some(ControlledRetirement::retain((self.projection.take(), self.output.take())));

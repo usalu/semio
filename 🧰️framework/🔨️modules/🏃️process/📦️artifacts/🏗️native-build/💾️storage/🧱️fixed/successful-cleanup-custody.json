@@ -1,0 +1,1 @@
+[{"id":"exact","child":true,"mapping":true,"same":true,"expected":true},{"id":"no-child-loan","child":false,"mapping":true,"same":true,"expected":false},{"id":"no-mapping-loan","child":true,"mapping":false,"same":true,"expected":false},{"id":"foreign-receiver","child":true,"mapping":true,"same":false,"expected":false}]

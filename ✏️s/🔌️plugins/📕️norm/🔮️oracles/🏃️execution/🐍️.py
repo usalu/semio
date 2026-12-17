@@ -335,11 +335,11 @@ def identity_handler(subset):
 
 
 # region 🔖️Registration
-TAXONOMY = ("🧪️tests", "🧫️fixtures", "📇️mutation-leaf-taxonomy-v1", "🔣️.json")
+TAXONOMY = ("🧪️tests", "🧫️fixtures", "📇️mutation-leaf-taxonomy-v2", "🔣️.json")
 
 
 def declare_edit_rules(subset):
-    """📜️ Declares the subset's kinds from the `edit` rules of the committed mutation-leaf taxonomy, found by walking up from this file; the rules name the field a kind writes, so no kind depends on a noun-to-field name guess."""
+    """📜️ Declares the subset's kinds from the `edits` mappings of the committed mutation-leaf taxonomy."""
     artifact = subset.standard.lower().replace(" ", "")
     folder = os.path.dirname(os.path.abspath(__file__))
     while True:

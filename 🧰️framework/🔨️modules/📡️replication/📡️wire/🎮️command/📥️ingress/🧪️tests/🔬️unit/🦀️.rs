@@ -219,3 +219,15 @@ fn original_page_set_admission_and_capture_post_only_actual_heap_effects(){
  }
  assert!(close.terminal_is_empty());
 }
+
+/// 🧾 The authored acknowledgement fixture decodes to the exact commit witness and re-encodes to the same JSON.
+#[test]
+fn original_media_ack_commit_round_trips_the_authored_fixture() {
+    let text = include_str!("../🧫️fixtures/🎞️original-media-ack.json");
+    let ack: OriginalMediaWireAck = serde_json::from_str(text).expect("fixture decodes");
+    assert_eq!(ack.commit, Some(OriginalMediaWireCommit { operation: 8, revision: 9 }));
+    assert_eq!(ack.phase, OriginalMediaWirePhase::Complete);
+    assert_eq!(serde_json::to_value(&ack).unwrap(), serde_json::from_str::<serde_json::Value>(text).unwrap());
+    let refused = text.replace("\"operation\": 8, \"revision\": 9, ", "").replace(", \"revision\": 9", "");
+    assert!(serde_json::from_str::<OriginalMediaWireAck>(&refused).is_err());
+}

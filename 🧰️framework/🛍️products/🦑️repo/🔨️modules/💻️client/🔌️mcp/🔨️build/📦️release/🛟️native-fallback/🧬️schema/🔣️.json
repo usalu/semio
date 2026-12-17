@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native release compile fallback",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "platform": "darwin",
+        "environment": "SEMIO_REPO_NATIVE_FALLBACK",
+        "disabledValue": "off",
+        "custodyAbsent": ["Existing lease database required", "Existing Darwin compiler custody required"],
+        "tailCharacters": 2000,
+        "causeCharacters": 240,
+        "causePattern": "^error(\\[E[0-9]+\\])?: (?!could not compile|aborting due to|build failed)",
+        "cacheSegments": [".cache", "semio", "native-fallback"],
+        "arguments": ["build", "--release", "--locked", "--bins", "--manifest-path"],
+        "unset": ["RUSTC_WRAPPER", "CARGO_BUILD_RUSTC_WRAPPER"],
+        "compiler": {"RUSTC": "rustc", "CARGO_BUILD_RUSTC": "rustc"},
+        "targetVariable": "CARGO_TARGET_DIR",
+        "buildVariable": "CARGO_BUILD_BUILD_DIR",
+        "notice": {
+          "en": "The case-sensitive compiler partition is unavailable on this host; the release is built by a native cargo build in a machine-local cache directory and then published, signed and verified like any other release.",
+          "de": "Die schreibungsunterscheidende Compiler-Partition ist auf diesem Rechner nicht verfügbar; das Release wird mit einem nativen Cargo-Build in einem maschinenlokalen Cache-Verzeichnis gebaut und danach wie jedes andere Release veröffentlicht, signiert und geprüft."
+        },
+        "refused": {
+          "en": "The native compile fallback failed",
+          "de": "Der native Compile-Fallback ist fehlgeschlagen"
+        }
+      }
+    }
+  }
+}

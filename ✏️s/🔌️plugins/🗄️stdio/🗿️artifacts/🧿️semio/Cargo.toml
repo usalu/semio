@@ -157,6 +157,7 @@ members = [
     "🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/📦️packages/🦀️rust",
     "🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/💾️binary/📦️packages/🦀️rust",
     "🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/📦️packages/🦀️rust",
+    "🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/📦️packages/🦀️rust",
     "🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust",
     "🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📷️png/📦️packages/🦀️rust",
     "🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust",
@@ -648,6 +649,9 @@ path = "🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤�
 
 [workspace.dependencies.semio-s-artifact-stdio-semio-drawing-png-export]
 path = "🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📷️png/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-drawing-svg-export]
+path = "🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-semio-drawing-pdf-export]
 path = "🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust"

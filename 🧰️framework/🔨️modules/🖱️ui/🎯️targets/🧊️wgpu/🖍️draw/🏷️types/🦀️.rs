@@ -48,6 +48,9 @@ pub use chrome_motion::{chrome_enter, chrome_enter_forget, chrome_transition, ch
 mod chrome_motion_tests;
 
 pub use semio_framework_value_paged_list::{PagedList, PagedListError};
+
+/// 🧮️ Maximum live texture keys in the shared WGPU raster table.
+pub const RASTER_TEXTURE_TABLE_CAPACITY: usize = 256;
 /// 📚 Bounded draw-owned paged storage.
 pub type PagedVec<T> = PagedList<T, 262144>;
 

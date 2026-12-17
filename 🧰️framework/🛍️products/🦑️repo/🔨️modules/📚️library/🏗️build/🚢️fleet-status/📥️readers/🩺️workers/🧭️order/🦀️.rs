@@ -30,9 +30,10 @@ pub fn arrange(value: &Value, shape: &Shape) -> Json {
 
 pub const ROW: Shape = Shape::Obj(&[
     ("origin", Shape::Leaf), ("platform", Shape::Leaf), ("liveness", Shape::Leaf), ("recorded", Shape::Leaf), ("stage", Shape::Leaf),
-    ("stageIndex", Shape::Leaf), ("stageCount", Shape::Leaf), ("attempts", Shape::Leaf), ("recordAgeSeconds", Shape::Leaf), ("heartbeatAgeSeconds", Shape::Leaf),
+    ("stageIndex", Shape::Leaf), ("stageCount", Shape::Leaf), ("attempts", Shape::Leaf), ("recordAgeSeconds", Shape::Leaf), ("recordUpdatedMs", Shape::Leaf), ("heartbeatAgeSeconds", Shape::Leaf),
     ("refusal", Shape::Obj(&[("code", Shape::Leaf), ("en", Shape::Leaf), ("de", Shape::Leaf)])),
     ("fault", Shape::Leaf), ("recent", RECENT),
+    ("degraded", Shape::Obj(&[("stage", Shape::Leaf), ("capabilitiesWithheld", Shape::Leaf)])),
 ]);
 
 pub const RECENT: Shape = Shape::Obj(&[("hours", Shape::Leaf), ("ok", Shape::Leaf), ("failed", Shape::Leaf), ("stalled", Shape::Leaf), ("timedOut", Shape::Leaf), ("seconds", Shape::Leaf)]);
@@ -43,6 +44,7 @@ pub const DETAILS: Shape = Shape::Obj(&[
     ("crashLoops", Shape::Leaf),
     ("disk", Shape::Obj(&[("ageSeconds", Shape::Leaf), ("freeBytes", Shape::Leaf), ("totalBytes", Shape::Leaf), ("imagesBytes", Shape::Leaf), ("ticketOutputBytes", Shape::Leaf),
         ("largest", Shape::Obj(&[("name", Shape::Leaf), ("bytes", Shape::Leaf)]))])),
+    ("heals", Shape::Leaf),
     ("hostName", Shape::Obj(&[("state", Shape::Leaf), ("label", Shape::Leaf), ("others", Shape::Leaf)])),
     ("mapping", Shape::Obj(&[("taken", Shape::Leaf), ("waiting", Shape::Leaf), ("step", Shape::Leaf), ("longestWaitedSeconds", Shape::Leaf), ("holderKind", Shape::Leaf), ("holderPid", Shape::Leaf),
         ("holderCommand", Shape::Leaf), ("holderSeconds", Shape::Leaf), ("queued", Shape::Leaf), ("sharedGrants", Shape::Leaf), ("sharedWaitedSeconds", Shape::Leaf),

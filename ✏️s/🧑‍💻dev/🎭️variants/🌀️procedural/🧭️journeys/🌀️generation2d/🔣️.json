@@ -54,6 +54,16 @@
         "🧰️framework/🔨️modules/🛠️tool-machine/🕸️node-graph-edit",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph"
       ]
+    },
+    {
+      "id": "export",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📤️export/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
+        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
+        "✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🖼️generation2d-mounted-svg",
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/📤️export"
+      ]
     }
   ]
 }

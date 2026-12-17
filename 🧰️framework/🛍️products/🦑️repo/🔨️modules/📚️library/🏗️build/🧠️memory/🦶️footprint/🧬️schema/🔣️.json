@@ -39,6 +39,7 @@
         "waitBoundMilliseconds": 20000,
         "waitCooldownMilliseconds": 120000,
         "watchMilliseconds": 10000,
+        "detailedSliceMinimumCeilingMegabytes": 4097,
         "censusTypes": 6,
         "traceBytes": 8388608,
         "heartbeatMilliseconds": 30000,

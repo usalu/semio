@@ -1,0 +1,1 @@
+[{"failure":"clock","target":"lease-catalog","supported":true,"phase":"tool-state","message":"controlled failure"},{"failure":"roster","target":"images","supported":false,"phase":"image-sweep","message":"Unsupported Native boot recovery target kind: images"}]

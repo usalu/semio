@@ -17,10 +17,6 @@ use semio_plugin_reactor_app::PluginApp;
 use crate::render_bundle::RenderCtx;
 use semio_ui_contract::*;
 
-fn picker_host_scope_matches(loan:semio_plugin_decl_media::original_media::OriginalMediaLoan<'_>,instance:u32,document:&str,revision:&[u8;32])->bool{
-    loan.instance_id==instance && loan.document_id==document && loan.base_revision==revision
-}
-
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> RenderCtx<'ctx, A, M, X> {
     /// 🧷️ Prepares the exact current reserved owner metadata and completion under the initiating turn.
     pub fn prepare_reserved_header(&mut self, action:&str, meta:&ActionMeta, cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
@@ -61,7 +57,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     pub fn prepare_reserved_interaction_read(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         let owner=self.pending.reserved_preparation.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("reserved interaction requires its preparation"))?;
         owner.validate(self.stores.store.content_revision(),cx)?;if owner.interaction_read.is_some()||owner.input.is_some(){return Ok(true)}
-        let demand=semio_plugin_original_job_ownership::media_original_read::media_original_read_capture_demand::<protocol::InteractionState>();let grant=cx.retained_grant();
+        let demand=semio_plugin_decl_app::media_contract::media_original_read_capture_demand::<protocol::InteractionState>();let grant=cx.retained_grant();
         if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_depth<demand.depth{return Ok(false)}
         if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,2,cx)?{return Ok(false)}
         *owner.interaction_read=Some(self.stores.interaction_store.snapshot_read_original()?);cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
@@ -97,13 +93,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         owner.validate(revision,cx)?;
         if !owner.bind_cache(roots,cx)?{return Ok(false)}
         if owner.snapshot_read.is_some(){return Ok(true)}
-        let demand=semio_plugin_original_job_ownership::media_original_read::media_original_read_capture_demand::<A::Snapshot>();let grant=cx.retained_grant();
+        let demand=semio_plugin_decl_app::media_contract::media_original_read_capture_demand::<A::Snapshot>();let grant=cx.retained_grant();
         if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_depth<demand.depth{return Ok(false)}
         if !self.ingest.snapshot_read_headroom(&mut *self.stores,&mut *self.interaction,0,cx)?{return Ok(false)}
         *owner.snapshot_read=Some(self.stores.store.snapshot_read_original()?);
         cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);
         let read=owner.snapshot_read.as_ref().unwrap();let snapshot=owner.snapshot_root().unwrap();
-        if !semio_plugin_original_job_ownership::media_original_read::media_original_read_matches(read,snapshot,self.stores.store.generation(),revision){return Err(semio_framework_value::ValueError::invariant("reserved read differs from its cached snapshot authority").into())}        Ok(true)
+        if !semio_plugin_decl_app::media_contract::media_original_read_matches(read,snapshot,self.stores.store.generation(),revision){return Err(semio_framework_value::ValueError::invariant("reserved read differs from its cached snapshot authority").into())}        Ok(true)
     }
     /// 🖱️ Donates the returned original arguments with the actual interaction read authority.
     pub fn prepare_reserved_action_input(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
@@ -165,7 +161,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     }
     /// 🌐 Donates the sealed natural file source to the reserved natural import producer without recopying its pages.
     pub fn advance_reserved_natural_source(&mut self,source:&mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,meta:&ActionMeta,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-        self.advance_reserved_paged(semio_plugin_decl_tool_records::NATURAL_SOURCE_TOOL_ID,meta,cx,|owner,cx|{
+        self.advance_reserved_paged(semio_plugin_decl_app::tool_contract::NATURAL_SOURCE_TOOL_ID,meta,cx,|owner,cx|{
             if source.is_none(){return Ok(false)}
             Self::donate_paged(owner,cx,ArtifactReservedToolInput::NaturalPaged{port:semio_framework::NATURAL_FILE_PORT_ID.into(),source:source.take().unwrap()})
         })
@@ -216,18 +212,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let media=matches!(owner.input.as_ref(),Some(ArtifactReservedToolInput::Media{..}|ArtifactReservedToolInput::OriginalPicker{..}|ArtifactReservedToolInput::NaturalPaged{..}));if !media&&owner.action_returned.as_ref().is_none_or(|(_,args)|args.is_some()){return Ok(false)}
         let bytes=std::mem::size_of::<ArtifactReservedToolJobRequest<A>>()+std::mem::size_of::<ArtifactToolCompletion<A>>()+std::mem::size_of::<ChildContentView>();let grant=cx.retained_grant();
         if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false)}
-        let original_host=match owner.input.as_ref(){
-            Some(ArtifactReservedToolInput::OriginalPicker{input})=>{
-                let loan=input.loan();
-                if !picker_host_scope_matches(loan,meta.instance_id,&owner.headers.as_ref().unwrap()[3],&owner.revision) {return Err(semio_framework_value::ValueError::invariant("picker host lost its mounted document authority").into());}
-                Some(semio_plugin_reactor_tasks::tasks_extension_continuation::host_for_instance(meta.instance_id).retained_original_host())
-            }
-            _=>None,
-        };
         let headers=owner.headers.as_mut().unwrap();let controller_id=std::mem::take(&mut headers[0]);let media_tool=std::mem::take(&mut headers[1]);let payload_schema_id=std::mem::take(&mut headers[2]);let parent_document_id=std::mem::take(&mut headers[3]);
         let tool_id=if media{media_tool}else{owner.action_returned.take().unwrap().0};
         let (snapshot,config,history)=owner.take_cache_roots().unwrap();
-        *owner.request=Some(ArtifactReservedToolJobRequest{original_host,source_binding:owner.source,retained:grant,controller_id,tool_id,payload_schema_id,contract,app_instance_id:meta.instance_id,ui_axes:meta.view_state.as_deref().map(|view|(view.locale,view.terminology)),parent_document_id,canonical_base_revision:owner.revision,authoring_seed:owner.seed_output.take().unwrap(),snapshot,snapshot_read:owner.snapshot_read.take().unwrap(),config,window_config:owner.window_authority.take(),history,children:ChildContentView::clone(&self.child_composition.child_content_root),raw_wire:owner.raw_wire.take().unwrap(),input:owner.input.take(),completion:owner.completion.as_ref().unwrap().clone()});
+        *owner.request=Some(ArtifactReservedToolJobRequest{source_binding:owner.source,retained:grant,controller_id,tool_id,payload_schema_id,contract,app_instance_id:meta.instance_id,ui_axes:meta.view_state.as_deref().map(|view|(view.locale,view.terminology)),parent_document_id,canonical_base_revision:owner.revision,authoring_seed:owner.seed_output.take().unwrap(),snapshot,snapshot_read:owner.snapshot_read.take().unwrap(),config,window_config:owner.window_authority.take(),history,children:ChildContentView::clone(&self.child_composition.child_content_root),raw_wire:owner.raw_wire.take().unwrap(),input:owner.input.take(),completion:owner.completion.as_ref().unwrap().clone()});
         cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
     }
     /// 🧾️ Drives the clipboard action through the stepped reserved preparation until its concrete job is built.

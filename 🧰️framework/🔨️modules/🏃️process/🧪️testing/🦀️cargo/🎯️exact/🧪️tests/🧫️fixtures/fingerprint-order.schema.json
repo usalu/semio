@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","required":["failureAt","calls"],"additionalProperties":false,"properties":{"failureAt":{"type":"integer","minimum":0,"maximum":5},"calls":{"type":"array","items":{"enum":["cargo","list","law"]}}}}}

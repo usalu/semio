@@ -1,0 +1,10 @@
+[
+  {"mutation": "none", "accepted": true},
+  {"mutation": "parent", "accepted": false},
+  {"mutation": "nonce", "accepted": false},
+  {"mutation": "workspace", "accepted": false},
+  {"mutation": "overlay", "accepted": false},
+  {"mutation": "digest", "accepted": false},
+  {"mutation": "argument", "accepted": false},
+  {"mutation": "extra", "accepted": false}
+]

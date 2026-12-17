@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"name":"unknown key without a request","mode":"missing-key","status":503,"expected":{"kind":"http","status":503,"sealedFailure":"server-key-unknown"},"calls":0},
+    {"name":"outer service refusal","mode":"sealed","status":503,"expected":{"kind":"http","status":503,"retryAfterSeconds":1,"sealedFailure":"refused"},"calls":1},
+    {"name":"reply that cannot be opened","mode":"sealed","status":200,"expected":{"kind":"http","status":502,"sealedFailure":"reply-refused"},"calls":1},
+    {"name":"a plain response cannot claim a local transport failure","mode":"plain","status":503,"expected":{"kind":"http","status":503},"calls":1}
+  ]
+}

@@ -1,0 +1,13 @@
+{"name":"context_resolve","arguments":{"locale":"en"},"expect":"ok"}
+{"name":"artifact_create","arguments":{"artifactId":"e2e-json-any-${run}","kind":"s.stdio.json@rfc8259/*"},"expect":"ok"}
+{"name":"artifact_create","arguments":{"artifactId":"e2e-json-i-json-${run}","kind":"s.stdio.json@rfc8259/i-json"},"expect":"ok"}
+{"name":"artifact_create","arguments":{"artifactId":"e2e-xml-any-${run}","kind":"s.stdio.xml@1.0/*"},"expect":"ok"}
+{"name":"artifact_create","arguments":{"artifactId":"e2e-xml-valid-${run}","kind":"s.stdio.xml@1.0/valid#editor"},"expect":"ok"}
+{"name":"artifact_open","arguments":{"artifactId":"e2e-json-any-${run}"},"expect":"ok"}
+{"name":"artifact_open","arguments":{"artifactId":"e2e-json-i-json-${run}"},"expect":"ok"}
+{"name":"artifact_open","arguments":{"artifactId":"e2e-xml-any-${run}"},"expect":"ok"}
+{"name":"artifact_open","arguments":{"artifactId":"e2e-xml-valid-${run}"},"expect":"ok"}
+{"name":"artifact_snapshot","arguments":{"artifactId":"e2e-json-any-${run}"},"expect":"ok"}
+{"name":"artifact_snapshot","arguments":{"artifactId":"e2e-json-i-json-${run}"},"expect":"ok"}
+{"name":"artifact_snapshot","arguments":{"artifactId":"e2e-xml-any-${run}"},"expect":"ok"}
+{"name":"artifact_snapshot","arguments":{"artifactId":"e2e-xml-valid-${run}"},"expect":"ok"}

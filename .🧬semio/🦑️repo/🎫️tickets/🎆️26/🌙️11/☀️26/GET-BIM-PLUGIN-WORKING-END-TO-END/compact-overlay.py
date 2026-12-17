@@ -43,15 +43,16 @@ def snapshot():
 def active_holders():
     holders = []
     for path in (mount / "o").glob("*/c/.holders/*/*"):
-        if not path.name.isdecimal():
+        match = re.fullmatch(r"([1-9][0-9]*)(?:-[0-9a-f]{32})?", path.name)
+        if match is None:
             raise RuntimeError(f"unrecognized checkout holder {path}")
         try:
-            os.kill(int(path.name), 0)
+            os.kill(int(match[1]), 0)
         except ProcessLookupError:
             continue
         except PermissionError:
             pass
-        holders.append(path.name)
+        holders.append(match[1])
     result = subprocess.run(["/usr/sbin/lsof", "-nP", "-t", "+f", "--", str(mount)], capture_output=True, text=True)
     if result.returncode not in (0, 1) or result.stderr.strip():
         raise RuntimeError(f"failed to observe open checkout files: {result.stderr.strip()}")

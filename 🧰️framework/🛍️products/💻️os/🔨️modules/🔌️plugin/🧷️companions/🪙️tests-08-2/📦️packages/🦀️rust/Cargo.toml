@@ -25,6 +25,7 @@ path = "../../🦀️.rs"
 [dependencies]
 
 [dev-dependencies]
+semio-plugin-decl-tool-records = { path = "../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
 semio-plugin-abi = { path = "../../../../🚪️io/📦️packages/🦀️rust" }
 semio-plugin-builder = { path = "../../../../🏗️builder/📦️packages/🦀️rust" }
 semio-plugin-child = { path = "../../../../🪆️child/📦️packages/🦀️rust", features = ["artifact-app-testing"] }

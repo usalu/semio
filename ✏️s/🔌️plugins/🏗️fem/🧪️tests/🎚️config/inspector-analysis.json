@@ -1,0 +1,5 @@
+[
+  { "control": "modal-count", "field": "modalCount" },
+  { "control": "buckling-count", "field": "bucklingCount" },
+  { "control": "deformation-scale", "field": "deformationScale" }
+]

@@ -64,25 +64,31 @@ use pack::snapshot::ArtifactDsl;
 use semio_framework_artifact_flow_flow::CameraJson;
 use semio_framework_artifact_flow_flow::FlowHostSnapshot;
 
-pub fn collect_drawing_handles_from_eval(value: &semio_framework_pack_json::Value, handles: &mut Vec<String>) {
+fn collect_evaluated_drawings<'a>(value: &'a semio_framework_pack_json::Value, drawings: &mut Vec<(&'a str, &'a semio_framework_pack_json::Value)>) {
     match value {
         semio_framework_pack_json::Value::Object(map) => {
             if map.get("$schema").and_then(|entry| entry.as_str()) == Some("draw.drawing") {
                 if let Some(handle) = map.get("handle").and_then(|entry| entry.as_str()) {
-                    handles.push(handle.into());
+                    drawings.push((handle, value));
                 }
             }
             for (_, entry) in map.iter() {
-                collect_drawing_handles_from_eval(entry, handles);
+                collect_evaluated_drawings(entry, drawings);
             }
         }
         semio_framework_pack_json::Value::Array(items) => {
             for item in items {
-                collect_drawing_handles_from_eval(item, handles);
+                collect_evaluated_drawings(item, drawings);
             }
         }
         _ => {}
     }
+}
+
+pub fn collect_drawing_handles_from_eval(value: &semio_framework_pack_json::Value, handles: &mut Vec<String>) {
+    let mut drawings = Vec::new();
+    collect_evaluated_drawings(value, &mut drawings);
+    handles.extend(drawings.into_iter().map(|(handle, _)| handle.to_owned()));
 }
 
 pub fn affine_transform_array(value: &semio_framework_pack_json::Value) -> [f64; 6] {
@@ -111,7 +117,62 @@ pub fn path_segments_from_node(node: &semio_framework_pack_json::Value) -> Vec<s
             }
         }
     }
-    Vec::new()
+    let json = semio_os_flow::drawing_node_segments_json(&semio_framework_pack_json::to_string(node));
+    semio_framework_pack_json::parse(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok().and_then(|value| value.as_array().cloned()).unwrap_or_default()
+}
+
+fn canvas_text_fields(family: &str, content: &str, x: f64, baseline: f64, size: f64) -> Option<semio_framework_pack_json::Object> {
+    use semio_framework_pack_json::{Object, Value};
+    if !semio_os_flow::DrawingFontFamily::ALL.iter().any(|entry| entry.as_str() == family) { return None; }
+    let y = baseline - size;
+    if !x.is_finite() || !y.is_finite() || !size.is_finite() || size <= 0.0 { return None; }
+    let text: Object = [("content".into(), content.into()), ("fontFamily".into(), family.into()), ("size".into(), size.into())].into_iter().collect();
+    Some([("x".into(), x.into()), ("y".into(), y.into()), ("text".into(), Value::Object(text))].into_iter().collect())
+}
+
+/// 🔤 Projects baseline text onto the canvas text-layer coordinate convention.
+pub fn preview_text_layer(node: &semio_framework_pack_json::Value) -> Option<semio_framework_pack_json::Value> {
+    canvas_text_fields(node.get("family")?.as_str()?, node.get("content")?.as_str()?, node.get("x")?.as_f64()?, node.get("y")?.as_f64()?, node.get("size")?.as_f64()?).map(semio_framework_pack_json::Value::Object)
+}
+
+/// 🔠 Projects the accepted Draw text body into one canvas layer without a second JSON decode.
+pub fn received_text_layer(handle: &str, prefix: &str, body: &semio_framework_value::DslValue) -> Option<semio_framework_pack_json::Value> {
+    use semio_framework_pack_json::{Object, Value};
+    use semio_framework_value::DslValue;
+    let field = |key| body.get(key);
+    let finite = |value: &DslValue| value.as_f64().filter(|number| number.is_finite());
+    let unit = |value: &DslValue| finite(value).filter(|number| (0.0..=1.0).contains(number));
+    let rgba = |value: &DslValue| {
+        let [red, green, blue, alpha] = value.as_array()? else { return None; };
+        Some([unit(red)?, unit(green)?, unit(blue)?, unit(alpha)?])
+    };
+    let values = |numbers: &[f64]| Value::from(numbers.iter().copied().map(Value::from).collect::<Vec<_>>());
+    let [a, b, c, d, tx, ty] = field("transform")?.as_array()? else { return None; };
+    let transform = values(&[finite(a)?, finite(b)?, finite(c)?, finite(d)?, finite(tx)?, finite(ty)?]);
+    let color = match field("fill")? { DslValue::Null => [0.0, 0.0, 0.0, 1.0], other => rgba(other)? };
+    let fill: Object = [("kind".into(), "solid".into()), ("color".into(), values(&color))].into_iter().collect();
+    let stroke = match field("stroke")? {
+        DslValue::Null => Value::Null,
+        stroke => {
+            if stroke.get("cap")?.as_str()? != "butt" || stroke.get("join")?.as_str()? != "miter" { return None; }
+            let width = finite(stroke.get("width")?).filter(|width| *width >= 0.0)?;
+            Value::Object([("cap".into(), "butt".into()), ("join".into(), "miter".into()), ("color".into(), values(&rgba(stroke.get("color")?)?)), ("width".into(), width.into()), ("dash".into(), Value::from(Vec::<Value>::new()))].into_iter().collect())
+        }
+    };
+    let opacity = unit(field("opacity")?)?;
+    let mut layer = canvas_text_fields(
+        field("family")?.as_str()?, field("content")?.as_str()?, finite(field("x")?)?, finite(field("y")?)?, finite(field("size")?)?,
+    )?;
+    layer.insert("id", format!("{prefix}-{handle}-0").into());
+    layer.insert("transform", transform);
+    layer.insert("opacity", opacity.into());
+    layer.insert("fill", Value::Object(fill));
+    layer.insert("stroke", stroke);
+    layer.insert("segments", Value::from(Vec::<Value>::new()));
+    layer.insert("blendMode", "normal".into());
+    layer.insert("visible", true.into());
+    layer.insert("needsKernel", false.into());
+    Some(Value::Object(layer))
 }
 
 pub fn scene_layers_from_drawing_handle(handle: &str, prefix: &str) -> Vec<semio_framework_pack_json::Value> {
@@ -125,6 +186,10 @@ pub fn scene_layers_from_drawing_handle(handle: &str, prefix: &str) -> Vec<semio
     let Some(nodes) = scene.get("nodes").and_then(|entry| entry.as_array()) else {
         return Vec::new();
     };
+    scene_layers_from_nodes(nodes, handle, prefix)
+}
+
+fn scene_layers_from_nodes(nodes: &[semio_framework_pack_json::Value], handle: &str, prefix: &str) -> Vec<semio_framework_pack_json::Value> {
     nodes
         .iter()
         .enumerate()
@@ -141,9 +206,72 @@ pub fn scene_layers_from_drawing_handle(handle: &str, prefix: &str) -> Vec<semio
             object.insert("blendMode", semio_framework_pack_json::Value::from("normal"));
             object.insert("visible", semio_framework_pack_json::Value::from(true));
             object.insert("needsKernel", semio_framework_pack_json::Value::from(false));
+            if node_body.get("kind").and_then(|kind| kind.as_str()) == Some("text") {
+                if let Some(text_layer) = preview_text_layer(node_body) {
+                    for key in ["x", "y", "text"] { object.insert(key, text_layer.get(key).unwrap().clone()); }
+                    if node.get("fill").is_none_or(|fill| fill.is_null()) {
+                        let mut fill = semio_framework_pack_json::Object::new();
+                        fill.insert("kind", "solid".into());
+                        fill.insert("color", semio_framework_pack_json::Value::from(vec![semio_framework_pack_json::Value::from(0.0), semio_framework_pack_json::Value::from(0.0), semio_framework_pack_json::Value::from(0.0), semio_framework_pack_json::Value::from(1.0)]));
+                        object.insert("fill", semio_framework_pack_json::Value::Object(fill));
+                    }
+                }
+            }
             semio_framework_pack_json::Value::Object(object)
         })
         .collect()
+}
+
+fn scene_layers_from_evaluated_drawing(handle: &str, drawing: &semio_framework_pack_json::Value, prefix: &str) -> Vec<semio_framework_pack_json::Value> {
+    use semio_framework_pack_json::{Object, Value};
+    let Some(projection) = drawing.get("projection").and_then(Value::as_str).filter(|projection| *projection != "unsupported") else {
+        return scene_layers_from_drawing_handle(handle, prefix);
+    };
+    let Some(rectangle) = semio_os_flow::decode_rectangle_projection(projection) else { return Vec::new(); };
+    let node: Object = [
+        ("kind".into(), Value::from("rect")),
+        ("x".into(), Value::from(rectangle.x)),
+        ("y".into(), Value::from(rectangle.y)),
+        ("width".into(), Value::from(rectangle.width)),
+        ("height".into(), Value::from(rectangle.height)),
+    ].into_iter().collect();
+    let mut scene = Object::new();
+    scene.insert("node", Value::Object(node));
+    scene.insert("transform", Value::from(rectangle.transform.into_iter().map(Value::from).collect::<Vec<_>>()));
+    scene.insert("opacity", Value::from(rectangle.opacity));
+    if let Some(stroke) = rectangle.stroke {
+        let style: Object = [
+            ("color".into(), Value::from(stroke.color.into_iter().map(Value::from).collect::<Vec<_>>())),
+            ("width".into(), Value::from(stroke.width)),
+            ("cap".into(), Value::from("butt")),
+            ("join".into(), Value::from("miter")),
+            ("dash".into(), Value::from(Vec::<Value>::new())),
+        ].into_iter().collect();
+        scene.insert("stroke", Value::Object(style));
+    }
+    scene_layers_from_nodes(&[Value::Object(scene)], handle, prefix)
+}
+
+/// 🧿️ Renders evaluated drawing values in the stable handle order shared by both preview windows.
+pub fn evaluated_drawing_layers(eval_json: &str, prefix: &str) -> Vec<semio_framework_pack_json::Value> {
+    evaluated_drawing_layers_with_text(eval_json, prefix, |_| None)
+}
+
+/// 📮 Uses the accepted Text reply only for the corresponding drawing in the current evaluation.
+pub fn evaluated_drawing_layers_with_text<'a>(
+    eval_json: &str, prefix: &str, mut text_reply: impl FnMut(&str) -> Option<&'a semio_framework_value::DslValue>,
+) -> Vec<semio_framework_pack_json::Value> {
+    let Ok(outputs) = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return Vec::new(); };
+    let mut drawings = Vec::new();
+    collect_evaluated_drawings(&outputs, &mut drawings);
+    drawings.sort_by(|left, right| left.0.cmp(right.0));
+    drawings.dedup_by(|left, right| left.0 == right.0);
+    drawings.into_iter().flat_map(|(handle, drawing)| {
+        if drawing.get("kind").and_then(semio_framework_pack_json::Value::as_str) == Some("text") {
+            if let Some(reply) = text_reply(handle) { return received_text_layer(handle, prefix, reply).into_iter().collect(); }
+        }
+        scene_layers_from_evaluated_drawing(handle, drawing, prefix)
+    }).collect()
 }
 
 pub fn generation_preview_host(host_snapshot: &FlowHostSnapshot, values: &semio_framework_artifact_playbook_playbook::PlaybookValues) -> FlowHost {
@@ -158,43 +286,36 @@ pub fn generation_preview_host(host_snapshot: &FlowHostSnapshot, values: &semio_
 /// (`output-preview`, `output-export`), read off the evaluation at the synapse's source port, in
 /// synapse order without repeats. Intermediate drawings (a shape before its style) are not outputs.
 pub fn output_drawing_handles(host_snapshot: &FlowHostSnapshot, outputs: &semio_framework_pack_json::Value) -> Vec<String> {
+    output_drawings(host_snapshot, outputs).into_iter().map(|(handle, _)| handle.to_owned()).collect()
+}
+
+fn output_drawings<'a>(host_snapshot: &FlowHostSnapshot, outputs: &'a semio_framework_pack_json::Value) -> Vec<(&'a str, &'a semio_framework_pack_json::Value)> {
     use semio_framework_artifact_flow_flow::Widget;
     let is_output = |id: &str| host_snapshot.widgets.iter().any(|widget| matches!(widget, Widget::OutputPreview { id: output, .. } | Widget::OutputExport { id: output, .. } if output == id));
-    let mut handles = Vec::new();
+    let mut drawings = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
     for synapse in host_snapshot.synapses.iter().filter(|synapse| is_output(&synapse.to)) {
-        let Some(out) = outputs.get(&synapse.from).and_then(|node| node.get("out")) else { continue };
+        let Some(out) = outputs.get(&synapse.from).and_then(|node| node.get("out")) else { continue; };
         let delivered = if synapse.from_port.is_empty() { Some(out) } else { out.get(&synapse.from_port) };
         let mut found = Vec::new();
         if let Some(value) = delivered {
-            collect_drawing_handles_from_eval(value, &mut found);
+            collect_evaluated_drawings(value, &mut found);
         }
-        for handle in found {
-            if !handles.contains(&handle) {
-                handles.push(handle);
-            }
-        }
+        drawings.extend(found.into_iter().filter(|(handle, _)| seen.insert(*handle)));
     }
-    handles
+    drawings
 }
 
-/// 🖼️ [`output_drawing_handles`] as the scene layers the `drawing:out` port publishes.
+/// 🖼️ Projects the program outputs to the scene layers published by the drawing port.
 pub fn generation_output_layers(host_snapshot: &FlowHostSnapshot, eval_json: &str) -> String {
-    let layers: Vec<semio_framework_pack_json::Value> = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|outputs| output_drawing_handles(host_snapshot, &outputs).iter().flat_map(|handle| scene_layers_from_drawing_handle(handle, "generation2d-drawing-out")).collect()).unwrap_or_default();
+    let layers: Vec<semio_framework_pack_json::Value> = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject)
+        .map(|outputs| output_drawings(host_snapshot, &outputs).into_iter().flat_map(|(handle, drawing)| scene_layers_from_evaluated_drawing(handle, drawing, "generation2d-drawing-out")).collect())
+        .unwrap_or_default();
     semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::from(layers))
 }
 
 pub fn generation_preview_layers(eval_json: &str) -> String {
-    let prefix = "generation2d-generate-preview";
-    let mut layers = Vec::new();
-    if let Ok(outputs) = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject) {
-        let mut handles = Vec::new();
-        collect_drawing_handles_from_eval(&outputs, &mut handles);
-        handles.sort();
-        handles.dedup();
-        for handle in handles {
-            layers.extend(scene_layers_from_drawing_handle(&handle, prefix));
-        }
-    }
+    let layers = evaluated_drawing_layers(eval_json, "generation2d-generate-preview");
     semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::from(layers))
 }
 }

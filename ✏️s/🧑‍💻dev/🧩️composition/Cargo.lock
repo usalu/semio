@@ -2377,6 +2377,9 @@ dependencies = [
 name = "semio-framework-2d-text"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
  "semio-framework-value",
 ]
 
@@ -3734,6 +3737,7 @@ dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-derive",
  "semio-framework-value-native-decoding",
+ "semio-framework-value-native-decoding-retirement",
  "semio-framework-value-native-outcome",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-frame",
@@ -5441,6 +5445,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-value-call",
  "semio-framework-value-control-contract",
+ "semio-framework-value-native-decoding-retirement",
  "semio-framework-value-native-encoding",
  "semio-framework-value-native-number",
  "semio-framework-value-native-outcome",
@@ -5450,6 +5455,13 @@ dependencies = [
  "semio-framework-value-retirement-contract",
  "semio-framework-value-retirement-recipient",
  "semio-framework-value-shared-issuance",
+]
+
+[[package]]
+name = "semio-framework-value-native-decoding-retirement"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value-control-physical",
 ]
 
 [[package]]
@@ -6324,8 +6336,10 @@ dependencies = [
  "semio-framework-2d-compute",
  "semio-framework-pack",
  "semio-framework-pack-json",
+ "semio-framework-replication-history-index",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-framework-value-source-hold",
  "semio-os-kernel-neural-engine",
  "serde",
  "serde_json",
@@ -9110,6 +9124,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-async",
+ "semio-framework-manifest-plugin",
  "semio-framework-schema-registry",
  "semio-os-kernel",
  "semio-plugin-app-builder",
@@ -9371,6 +9386,7 @@ dependencies = [
  "semio-framework-value",
  "semio-plugin-actor-host",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
 ]
 
@@ -9683,6 +9699,8 @@ dependencies = [
  "semio-plugin-decl-registry",
  "semio-plugin-decl-surface",
  "semio-plugin-decl-tool-contract",
+ "semio-plugin-decl-tool-records",
+ "semio-plugin-decl-viewer-actions",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
  "semio-plugin-instance-children",
@@ -10316,6 +10334,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
  "semio-plugin-instance-children",
@@ -10328,8 +10347,10 @@ dependencies = [
  "semio-plugin-interaction",
  "semio-plugin-job",
  "semio-plugin-mounted-owner",
+ "semio-plugin-original-job-ownership",
  "semio-plugin-ownership",
  "semio-plugin-reactor-app",
+ "semio-plugin-reactor-tasks",
  "semio-plugin-retained-command",
  "semio-plugin-retained-command-operation",
  "semio-plugin-scrub-host",
@@ -12226,6 +12247,7 @@ dependencies = [
 name = "semio-s-artifact-procedural-2d-mode-generate"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-artifact-flow-flow",
  "semio-framework-artifact-playbook-playbook",
  "semio-framework-async",
  "semio-framework-diagnostic",
@@ -12279,6 +12301,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-s-artifact-procedural-2d-model",
  "semio-ui-locale",
@@ -12292,6 +12315,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-s-artifact-procedural-2d-model",
  "semio-ui-locale",
@@ -12305,6 +12329,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-s-artifact-procedural-2d-model",
  "semio-ui-locale",
@@ -12318,6 +12343,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-s-artifact-procedural-2d-model",
  "semio-ui-locale",
@@ -12336,6 +12362,7 @@ dependencies = [
  "semio-framework-schema-state",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
  "semio-os-command",
  "semio-os-flow",
  "semio-os-infinite",
@@ -12784,15 +12811,18 @@ name = "semio-s-artifact-procedural-3d-editor-panels"
 version = "0.1.0"
 dependencies = [
  "semio-framework-artifact-flow-flow",
+ "semio-framework-job",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-os-flow",
  "semio-plugin",
  "semio-s-artifact-procedural-3d-add-widget",
  "semio-s-artifact-procedural-3d-editor-config",
+ "semio-s-artifact-procedural-3d-export-document",
  "semio-s-artifact-procedural-3d-io",
  "semio-s-artifact-procedural-3d-io-text",
  "semio-s-artifact-procedural-3d-mode-edit",
+ "semio-s-artifact-procedural-3d-mode-generate",
  "semio-s-artifact-procedural-3d-model",
  "semio-s-artifact-procedural-3d-mut-widgets",
  "semio-s-artifact-procedural-3d-preview-eval",
@@ -13094,6 +13124,7 @@ dependencies = [
 name = "semio-s-artifact-procedural-3d-io"
 version = "0.1.0"
 dependencies = [
+ "semio-framework",
  "semio-framework-artifact-reference",
  "semio-framework-diagnostic",
  "semio-framework-pack",
@@ -13325,6 +13356,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-procedural-3d-model",
  "semio-s-artifact-stdio-gltf-model",
+ "semio-s-artifact-stdio-obj",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-mesh",
  "semio-s-artifact-stdio-semio-mesh-export",
@@ -13706,10 +13738,39 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-procedural-3d-mesh-bridge",
  "semio-s-artifact-procedural-3d-model",
+ "semio-s-artifact-procedural-3d-preview-geometry",
+ "semio-s-artifact-procedural-3d-response-wire",
+ "semio-s-artifact-procedural-retained-source",
  "semio-s-procedural-core-semantic-ui",
  "semio-ui-declaration",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-procedural-3d-preview-geometry"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-flow-flow",
+ "semio-framework-pack-json",
+ "semio-os-flow",
+ "semio-plugin",
+ "semio-s-artifact-procedural-3d-model",
+ "semio-ui-declaration",
+]
+
+[[package]]
+name = "semio-s-artifact-procedural-3d-response-wire"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dsl-record",
+ "semio-framework-job",
+ "semio-framework-replication-command-ingress",
+ "semio-framework-value",
+ "semio-plugin-command",
+ "semio-plugin-decl-app",
+ "semio-plugin-job",
 ]
 
 [[package]]
@@ -14085,6 +14146,7 @@ dependencies = [
 name = "semio-s-artifact-procedural-retained-source"
 version = "0.1.0"
 dependencies = [
+ "semio-framework",
  "semio-framework-artifact-flow-flow",
  "semio-framework-job",
  "semio-framework-pack-json",
@@ -20412,6 +20474,7 @@ dependencies = [
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-drawing",
  "semio-s-artifact-stdio-semio-drawing-png-export",
+ "semio-s-artifact-stdio-semio-drawing-svg-export",
  "semio-s-artifact-stdio-svg",
  "semio-s-artifact-stdio-xml",
 ]
@@ -20631,6 +20694,20 @@ dependencies = [
  "semio-ui-locale",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-semio-drawing-svg-export"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-reference",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-stdio-semio-base",
+ "semio-s-artifact-stdio-semio-drawing",
+ "semio-s-artifact-stdio-svg",
+ "semio-s-artifact-stdio-xml",
 ]
 
 [[package]]
@@ -24941,6 +25018,7 @@ dependencies = [
  "semio-os-kernel-neural-engine",
  "semio-os-store-test-support",
  "semio-plugin",
+ "semio-s-artifact-procedural-2d-editor",
  "semio-s-artifact-procedural-2d-io",
  "semio-s-artifact-procedural-2d-io-text",
  "semio-s-artifact-procedural-3d-add-widget",
@@ -25117,9 +25195,11 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-2d",
+ "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-value",
+ "semio-framework-value-native-owned",
  "semio-os-flow",
  "semio-os-kernel-neural-engine",
  "semio-plugin",

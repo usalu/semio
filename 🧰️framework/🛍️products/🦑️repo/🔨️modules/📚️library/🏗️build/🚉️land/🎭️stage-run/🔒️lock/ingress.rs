@@ -20,8 +20,12 @@ pub enum Operation<'a> {
 pub enum CargoKind { Metadata, Build, Check, Test }
 
 impl CargoKind {
-    /// 🛠️ Identifies scoped compiler commands that hold immutable source custody.
-    pub fn compiler(self) -> bool { self != Self::Metadata }
+    /// 🛠️ Identifies requests that compile the verified source overlay.
+    pub fn compiler(self) -> bool { !matches!(self, Self::Metadata) }
+
+    fn command(self) -> &'static str {
+        match self { Self::Metadata => "metadata", Self::Build => "build", Self::Check => "check", Self::Test => "test" }
+    }
 }
 
 impl Operation<'_> {
@@ -47,10 +51,10 @@ pub fn tail_lines() -> usize {
     SCHEMA["definitions"]["Cargo"]["const"]["tailLines"].as_u64().expect("Stage Cargo output tail") as usize
 }
 
-/// 📓 Keeps nested Cargo receipts in their own registered run.
+/// 🧽 Names the inherited run-record variables excluded from the compiler child.
 pub fn cargo_run_variables() -> impl Iterator<Item = &'static str> {
-    SCHEMA["definitions"]["Cargo"]["const"]["runVariables"].as_array().expect("Stage run variables")
-        .iter().map(|name| name.as_str().expect("Stage run variable"))
+    SCHEMA["definitions"]["Cargo"]["const"]["runVariables"].as_array().expect("Stage Cargo run variables")
+        .iter().map(|name| name.as_str().expect("Stage Cargo run variable"))
 }
 
 /// 📨 Keeps all words after the authored delimiter under the Cargo owner.
@@ -137,12 +141,7 @@ fn compiler(args: &[String]) -> Option<(CargoKind, &str)> {
     let mut words = args.iter().map(String::as_str);
     let command = words.next()?;
     if !rule["commands"].as_array()?.iter().any(|entry| entry == command) { return None; }
-    let kind = match command {
-        "build" => CargoKind::Build,
-        "check" => CargoKind::Check,
-        "test" => CargoKind::Test,
-        _ => return None,
-    };
+    let kind = match command { "build" => CargoKind::Build, "check" => CargoKind::Check, "test" => CargoKind::Test, _ => return None };
     let immutable = rule["immutableOffline"].as_array()?;
     let equivalent = rule["equivalent"].as_array()?;
     let mut flags = std::collections::BTreeSet::new();
@@ -161,20 +160,15 @@ fn compiler(args: &[String]) -> Option<(CargoKind, &str)> {
 }
 
 /// 🧷 Supplies the immutable offline compiler arguments for the verified physical overlay.
-pub fn compiler_arguments(command: CargoKind, manifest: &str) -> Vec<&str> {
+pub fn compiler_arguments(kind: CargoKind, manifest: &str) -> Vec<&str> {
     let rule = &SCHEMA["definitions"]["NativeCompiler"]["const"];
-    let verb = match command {
-        CargoKind::Build => "build",
-        CargoKind::Check => "check",
-        CargoKind::Test => "test",
-        CargoKind::Metadata => unreachable!(),
-    };
-    std::iter::once(verb)
+    std::iter::once(kind.command())
         .chain(rule["immutableOffline"].as_array().expect("Stage compiler custody").iter().map(|word| word.as_str().expect("Stage compiler flag")))
         .chain(["--manifest-path", manifest]).collect()
 }
 
-pub(super) fn compiler_source_extension() -> &'static str {
+/// 🦀️ Returns the schema-owned source extension admitted by the compiler overlay.
+pub fn compiler_source_extension() -> &'static str {
     SCHEMA["definitions"]["NativeCompiler"]["const"]["sourceExtension"].as_str().expect("Stage compiler source extension")
 }
 
@@ -196,5 +190,16 @@ mod tests {
             });
             assert_eq!(json!(observed), row["selection"], "{}", row["name"]);
         }
+    }
+
+    #[test]
+    fn compiler_arguments_keep_the_selected_operation_and_schema_custody() {
+        for (kind, command) in [(CargoKind::Build, "build"), (CargoKind::Check, "check"), (CargoKind::Test, "test")] {
+            assert!(kind.compiler());
+            assert_eq!(compiler_arguments(kind, "crates/a/Cargo.toml"), [command, "--frozen", "--manifest-path", "crates/a/Cargo.toml"]);
+        }
+        assert!(!CargoKind::Metadata.compiler());
+        assert_eq!(compiler_source_extension(), ".rs");
+        assert_eq!(cargo_run_variables().collect::<Vec<_>>(), ["SEMIO_RUN_ID", "SEMIO_RUN_DIRECTORY"]);
     }
 }

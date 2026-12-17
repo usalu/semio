@@ -10,6 +10,9 @@ import { CallToolResultSchema, CancelledNotificationSchema, InitializeRequestSch
 import { PassThrough } from "node:stream";
 import { serveWarmMcpGateway, WarmMcpGateway, type WarmMcpFrame, type WarmMcpServerPort, warmMcpReply } from "../🟦️.ts";
 import corpus from "./🔣️.json";
+import responseCustody from "./response-custody.json";
+import exitDiscovery from "./exit-discovery.json";
+import replayRequestIds from "./replay-request-ids.json";
 
 type Step = { closed?: boolean; exited?: number | null; signal?: string; at?: number; client?: WarmMcpFrame; server?: WarmMcpFrame; child?: number; staged?: number; changed?: boolean; usable?: boolean; elapsed?: number; failed?: number; reason?: string };
 type Transcript = { restarted?: boolean; abandoned?: string; toClient?: WarmMcpFrame; toServer?: WarmMcpFrame; child?: number; stopped?: number };
@@ -54,6 +57,35 @@ const run = (steps: readonly Step[]): { seen: Transcript[]; logs: string[] } => 
 };
 
 const replay = (steps: readonly Step[]): Transcript[] => run(steps).seen;
+
+for (const { role, events } of exitDiscovery) {
+  test(`discovery settles once when a ${role} child sees ${events.join(" before ")}`, () => {
+    const id = "unanswered-discovery";
+    const { request, initialized, backend } = corpus.resumedInitialize;
+    const ready: Step = { server: { jsonrpc: "2.0", id: backend.id, result: {} } };
+    const steps: Step[] = [
+      { client: request as WarmMcpFrame },
+      { client: initialized as WarmMcpFrame },
+      { usable: true },
+      ready,
+      { client: { jsonrpc: "2.0", method: "tools/list", id } },
+    ];
+    if (role === "retiring") steps.push({ staged: 0 }, { ...ready, child: 1 });
+    for (const event of events) steps.push(event === "exit" ? { exited: 3 } : { elapsed: 20_000 });
+    const replies = replay(steps).flatMap(entry => entry.toClient?.id === id ? [entry.toClient] : []);
+    const outcomes = replies.map(frame => {
+      if (frame.error === undefined) {
+        ListToolsResultSchema.parse(JSONRPCResponseSchema.parse(frame).result);
+        return "deadline";
+      }
+      expect(JSONRPCErrorSchema.parse(frame).error.code).toBe(-32603);
+      return "exit";
+    });
+    using db = new Database(":memory:");
+    const first = db.query("select value from json_each(?) order by key limit 1").get(JSON.stringify(events));
+    expect(outcomes.map(value => ({ value }))).toEqual([first]);
+  });
+}
 
 for (const row of corpus.replies) {
   test(`warm gateway reply: ${row.name}`, () => {
@@ -199,6 +231,75 @@ test("queued cancellation agrees with the reference SDK and SQLite", () => {
   } finally {
     db.close();
   }
+});
+
+test("the serving child may answer each outstanding request at most once", () => {
+  const {request, initialized} = corpus.resumedInitialize;
+  const steps: Step[] = [
+    {client: request as WarmMcpFrame},
+    {client: initialized as WarmMcpFrame},
+    {usable: true},
+    {server: {jsonrpc:"2.0",id:"semio-gateway-initialize",result:{}}},
+    ...responseCustody.requests.map(id => ({client:{jsonrpc:"2.0" as const,id,method:"ping"}})),
+  ];
+  const cancellation = {jsonrpc:"2.0" as const,method:"notifications/cancelled",params:{requestId:responseCustody.cancel}};
+  CancelledNotificationSchema.parse(cancellation);
+  steps.push({client:cancellation});
+  for (const id of responseCustody.responses) {
+    const reply = {jsonrpc:"2.0" as const,id,result:{}};
+    JSONRPCResponseSchema.parse(reply);
+    steps.push({server:reply});
+  }
+  using db = new Database(":memory:");
+  const expected = db.query(
+    "select r.value as id from json_each(?1) r join json_each(?2) q on q.value = r.value where r.value <> ?3 group by r.value order by min(r.key)"
+  ).all(JSON.stringify(responseCustody.responses),JSON.stringify(responseCustody.requests),responseCustody.cancel) as {id:string}[];
+  const delivered = replay(steps).flatMap(entry => entry.toClient && Object.hasOwn(entry.toClient,"result") && entry.toClient.id !== request.id ? [entry.toClient.id] : []);
+  expect(delivered).toEqual(expected.map(row => row.id));
+});
+
+test("client IDs matching internal handshake and replay IDs survive routing", () => {
+  const { request, initialized, backend } = corpus.resumedInitialize;
+  const ready: Step = { server: { jsonrpc: "2.0", id: backend.id, result: {} } };
+  const { active, cancelled, exited, retiring } = replayRequestIds;
+  const steps: Step[] = [
+    { client: request as WarmMcpFrame },
+    { client: initialized as WarmMcpFrame },
+    { usable: true },
+    ready,
+    { client: { jsonrpc: "2.0", id: "subscribe", method: "resources/subscribe", params: { uri: "semio://workspace" } } },
+    { server: { jsonrpc: "2.0", id: "subscribe", result: {} } },
+    { client: { jsonrpc: "2.0", id: retiring, method: "ping" } },
+    { staged: 0 },
+    { ...ready, child: 1 },
+    ...[active, cancelled, exited].map(id => ({ client: { jsonrpc: "2.0" as const, id, method: "ping" } })),
+    { client: CancelledNotificationSchema.parse({ jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: cancelled } }) },
+  ];
+  const transcript = replay(steps);
+  const retiringWire = transcript.find(row => row.child === undefined && row.toServer?.method === "ping")!.toServer!.id;
+  const sent = transcript.filter(row => row.child === 1).map(row => row.toServer);
+  const requestIds = sent.filter(frame => frame?.method === "ping").map(frame => frame!.id);
+  expect(requestIds).toHaveLength(3);
+  const [activeWire, cancelledWire] = requestIds;
+  const replayId = sent.find(frame => frame?.method === "resources/subscribe")!.id;
+  const cancel = sent.find(frame => frame?.method === "notifications/cancelled");
+  expect(cancel?.params).toEqual({ requestId: cancelledWire });
+  steps.push(
+    { server: { jsonrpc: "2.0", id: retiringWire, result: { origin: "retiring" } } },
+    { child: 1, server: { jsonrpc: "2.0", id: replayId, result: { origin: "replay" } } },
+    { child: 1, server: { jsonrpc: "2.0", id: cancelledWire, result: { origin: "cancelled" } } },
+    { child: 1, server: { jsonrpc: "2.0", id: activeWire, result: { origin: "native" } } },
+    { child: 1, exited: 3 },
+  );
+  const outputs = replay(steps).flatMap(row => {
+    const frame = row.toClient;
+    if (frame === undefined || ![active, cancelled, exited, retiring].some(id => id === frame.id)) return [];
+    if (frame.error !== undefined) return [{ id: JSONRPCErrorSchema.parse(frame).id, origin: "exit" }];
+    return [{ id: JSONRPCResponseSchema.parse(frame).id, origin: (frame.result as { origin: string }).origin }];
+  });
+  using db = new Database(":memory:");
+  const expected = db.query("select ?1 as id, 'retiring' as origin union all select ?2, 'native' union all select ?3, 'exit'").all(retiring, active, exited);
+  expect(outputs).toEqual(expected);
 });
 
 const peer = String.raw`const rl=require('node:readline').createInterface({input:process.stdin});rl.on('line',line=>{const m=JSON.parse(line);if(m.method==='initialize')process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{protocolVersion:m.params.protocolVersion,capabilities:{tools:{}},serverInfo:{name:'semio',version:'peer'}}})+'\n');else if(m.method==='tools/list')process.stdout.write('not json\n'+JSON.stringify({jsonrpc:'2.0',id:m.id,result:{tools:[{name:'peer-tool',inputSchema:{type:'object'}}]}})+'\n')});rl.on('close',()=>process.exit(0));`;

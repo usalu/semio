@@ -424,6 +424,22 @@
         "unitBytes": 1048576,
         "journalMaximumBytes": 1048576,
         "mountDirectory": "m",
+        "attachProgram": "/usr/sbin/diskutil",
+        "attachArguments": ["image", "attach", "--nobrowse", "--mountOptions", "owners"],
+        "attachMountPointFlag": "--mountPoint",
+        "attachFallbackProgram": "disk-image-utility",
+        "attachFallbackArguments": ["attach", "-nobrowse", "-owners", "on"],
+        "attachFallbackMountPointFlag": "-mountpoint",
+        "mountWithoutOwnersFlag": "noowners",
+        "mountProgram": "/sbin/mount",
+        "attachAttempts": 4,
+        "attachBackoffMilliseconds": [2000,5000,10000],
+        "attachBusyTexts": ["Resource busy","resource busy","is busy","already attached","Device busy"],
+        "attachRetryableCodes": ["attach-busy","attach-timeout"],
+        "informationMaximumBytes": 1048576,
+        "informationMaximumLines": 16384,
+        "informationAttempts": 6,
+        "informationBackoffMilliseconds": 100,
         "maximumDirectoryInventoryEntries": 5,
         "journalCheckpointBytes": 524288,
         "journalCheckpointFile": "storage-checkpoint.jsonl",
@@ -488,6 +504,63 @@
         }
       }
     },
+    "PublishedFundedStageReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "receiptSha256",
+        "receiptStamp",
+        "allocation",
+        "parentIdentity",
+        "policySha256",
+        "totalChargeBytes",
+        "backingIdentity",
+        "allocatedBytes"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "receiptSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "receiptStamp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "allocation": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "parentIdentity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "policySha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "totalChargeBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "backingIdentity": {
+          "type": "string",
+          "pattern": "^[0-9]+:[0-9]+$",
+          "maxLength": 80
+        },
+        "allocatedBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
     "ImageReceipt": {
       "type": "object",
       "additionalProperties": false,
@@ -539,6 +612,9 @@
         },
         "ancestry": {
           "$ref": "#/definitions/Ancestry"
+        },
+        "fundedStageReceipt": {
+          "$ref": "#/definitions/PublishedFundedStageReceipt"
         }
       }
     },
@@ -583,10 +659,14 @@
         "receiptSha256",
         "dev",
         "ino",
-        "size",
         "allocatedBytes"
       ],
+      "oneOf": [
+        {"type": "object", "properties": {"size": {}}, "required": ["size"]},
+        {"type": "object", "properties": {"format": {"const": "asif"}}, "required": ["format"]}
+      ],
       "properties": {
+        "format": {"const": "asif"},
         "receiptSha256": {
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"

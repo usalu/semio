@@ -13,7 +13,7 @@ export function createBrowserHostActivationTests(dependencies: import("../../../
     
     
     const { createBrowserHostActivation } = await import("../../../🌐️browser-bundle/🌐️host/🟦️.ts");
-    const program = ts.createProgram([join(source.directory, "🌐️host/🟦️.ts")], { noEmit: true, strict: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, lib: ["lib.es2023.d.ts", "lib.dom.d.ts"], types: [], skipLibCheck: true });
+    const program = ts.createProgram([join(source.directory, "🌐️host/🟦️.ts")], { noEmit: true, strict: true, allowImportingTsExtensions: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, lib: ["lib.es2023.d.ts", "lib.dom.d.ts"], types: [], skipLibCheck: true });
     const diagnostics = ts.getPreEmitDiagnostics(program);
     assert.equal(diagnostics.length, 0, ts.formatDiagnosticsWithColorAndContext(diagnostics, { getCanonicalFileName: path => path, getCurrentDirectory: () => source.directory, getNewLine: () => "\n" }));
     const frames: import("../../../🌐️browser-bundle/🌐️host/🟦️.ts").BrowserHostFrame[] = [];

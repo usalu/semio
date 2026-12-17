@@ -1,4 +1,5 @@
 //! 🛂️ Original decoder admission and retirement survive receiving refusal.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use crate::native_decoding::{NativeDecodeControl,NativeAllocationRequest,NativeForwardedDecodeControl,NativeForwardedDecodeContinuation,NativeDecodeRetirementRecipient};
 use crate::{ValueError,ValueRefusalKind};
 use semio_framework_test_fixtures::fixture_text;

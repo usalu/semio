@@ -1,6 +1,6 @@
 import type{RepositoryCommandContextV1}from"../../📥️context/🟦️.ts";
-import{checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import{requireIssuedResourceControlInvocationV1,type ScriptInvocation}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import type{ResourceLeaseControl}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import type{ScriptInvocation}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{loadBuildInvocationGraphV1}from"../../../🧭️invocation/🕸️graph/🟦️.ts";
 import{takePlannedGraphV1}from"../../../🧭️invocation/🛰️plan/🟦️.ts";
 import{profileMarkV1,profilePhaseV1}from"../../../⏱️profile/🟨️.mjs";
@@ -8,11 +8,9 @@ import{markBuildCapacityPhaseV1}from"../../../🌡️host-capacity/🚏️marks/
 import{repositoryTaskPlanOnlyV1}from"../../../🧭️selection/🟦️.ts";
 /** 🧹️ Maintains the task stores under the current issued invocation. */
 export async function maintainTaskStoresV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl):Promise<void>{
-    requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);
-    await profilePhaseV1("graph.collect",async()=>{const {launchGraphCollectorIfPressedV1}=await import("../../../🧹️cache-gc/🚀️launch/🟦️.ts");checkResourceLeaseControl(phaseControl);await launchGraphCollectorIfPressedV1(root);checkResourceLeaseControl(phaseControl);});
-    await profilePhaseV1("products.collect",async()=>{const {launchProductsCollectorIfPressedV1}=await import("../../../🧹️cache-gc/🚀️launch/🟦️.ts");checkResourceLeaseControl(phaseControl);await launchProductsCollectorIfPressedV1(root);checkResourceLeaseControl(phaseControl);});
-    await profilePhaseV1("budget.sweep",async()=>{const {launchBudgetSweepIfDueV1}=await import("../../../🧹️cache-gc/🚀️launch/🧹️auxiliary/🟦️.ts");checkResourceLeaseControl(phaseControl);await launchBudgetSweepIfDueV1(root);});
-    checkResourceLeaseControl(phaseControl);
+    await profilePhaseV1("graph.collect",()=>import("../../../🧹️cache-gc/🚀️launch/🟦️.ts").then(module=>module.launchGraphCollectorIfPressedV1(root)));
+    await profilePhaseV1("products.collect",async()=>{await(await import("../../../🧹️cache-gc/🚀️launch/🟦️.ts")).launchProductsCollectorIfPressedV1(root);});
+    await profilePhaseV1("budget.sweep",async()=>{await(await import("../../../🧹️cache-gc/🚀️launch/🧹️auxiliary/🟦️.ts")).launchBudgetSweepIfDueV1(root);});
 }
 /** 🕸️ Executes the selected backend against its authenticated graph and original control. */
 export async function runTaskGraphV1(root:string,args:readonly string[],parent:ScriptInvocation,phaseControl:ResourceLeaseControl,context:RepositoryCommandContextV1):Promise<void>{const{selected,resolved,invocation,previous}=context;const command=resolved.args[0];

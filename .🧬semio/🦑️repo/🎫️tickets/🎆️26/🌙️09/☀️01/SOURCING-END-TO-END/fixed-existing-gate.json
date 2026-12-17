@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "state": "absent",
+      "allowed": false
+    },
+    {
+      "state": "unpublished",
+      "allowed": false
+    },
+    {
+      "state": "inactive",
+      "allowed": true
+    },
+    {
+      "state": "mounted",
+      "allowed": true
+    }
+  ]
+}

@@ -46,15 +46,29 @@ async function expandBuildBootstrapCapabilitiesV1(root:string,args:readonly stri
 
 /** 📨️ Projects a declared neutral child beneath the same exact active issued phase. The child is its own root with its own declared request, so it never inherits the pinned graph of its parent: that graph admits only the parent's selection and the child plans (or reads from the sealed generation) exactly its own. */
 export async function projectOwnedBuildChildEnvironmentV1(root:string,args:readonly string[],parent:ScriptInvocation,phaseControl:ResourceLeaseControl,changes?:import("../../🧭️selection/👁️watch/🟦️.ts").BuildWatchChangesV1,baseEnvironment:NodeJS.ProcessEnv=process.env):Promise<NodeJS.ProcessEnv>{
+ return projectBuildChildEnvironmentV1(root,args,parent,phaseControl,changes,baseEnvironment);
+}
+
+async function projectBuildChildEnvironmentV1(root:string,args:readonly string[],parent:ScriptInvocation,phaseControl:ResourceLeaseControl,changes:import("../../🧭️selection/👁️watch/🟦️.ts").BuildWatchChangesV1|undefined,baseEnvironment:NodeJS.ProcessEnv,heldRoot?:string):Promise<NodeJS.ProcessEnv>{
  requireIssuedResourceControlInvocationV1(phaseControl,parent);checkResourceLeaseControl(phaseControl);
  const labels=changes===undefined?{}:(await import("../../🧭️selection/👁️watch/🟦️.ts")).buildWatchChangesEnvironmentV1(changes);checkResourceLeaseControl(phaseControl);
  const{readOwnedBuildInvocationV1}=await import("../🟦️.ts");checkResourceLeaseControl(phaseControl);
  const{parseBuildInvocationV1}=await import("../../🧭️invocation/🟦️.ts");checkResourceLeaseControl(phaseControl);
  const{PLAN_HANDOFF_V1}=await import("../../🧭️invocation/🛰️plan/🟦️.ts");checkResourceLeaseControl(phaseControl);
  const{readIssuedScriptProcessEnvelopeV1,scriptProcessEnvironment}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");checkResourceLeaseControl(phaseControl);
- const original=readIssuedScriptProcessEnvelopeV1(parent),{parentGraph:_parentGraph,...caller}=readOwnedBuildInvocationV1(root,parent,args),selected=parseBuildInvocationV1(args,{SEMIO_BUILD_TOOL:caller.tool}).args,request=["repo",...selected],declared={...caller,arguments:request,selection:request,launches:[request]},environment={...baseEnvironment,SEMIO_BUILD_TOOL:caller.tool,SEMIO_BUILD_MODE:caller.buildMode,CARGO_NET_OFFLINE:String(caller.native.network.offline),CARGO_TARGET_DIR:caller.native.artifactDirectory,SEMIO_SCRIPT_CAPABILITIES:JSON.stringify(declared)},capabilities=await expandBuildBootstrapCapabilitiesV1(root,selected,environment,declared);
+ const original=readIssuedScriptProcessEnvelopeV1(parent),{parentGraph:_parentGraph,...caller}=readOwnedBuildInvocationV1(root,parent,args),selected=parseBuildInvocationV1(args,{SEMIO_BUILD_TOOL:caller.tool}).args,request=["repo",...selected],declared={...caller,...heldRoot===undefined?{}:{workspaceRoot:heldRoot,originalRoot:root,codeRoot:heldRoot,sourceRoot:heldRoot},arguments:request,selection:request,launches:[request]},environment={...baseEnvironment,SEMIO_BUILD_TOOL:caller.tool,SEMIO_BUILD_MODE:caller.buildMode,CARGO_NET_OFFLINE:String(caller.native.network.offline),CARGO_TARGET_DIR:caller.native.artifactDirectory,SEMIO_SCRIPT_CAPABILITIES:JSON.stringify(declared)},capabilities=await expandBuildBootstrapCapabilitiesV1(heldRoot??root,selected,environment,declared);
  checkResourceLeaseControl(phaseControl);if(JSON.stringify((capabilities as any).native)!==JSON.stringify(caller.native))throw Error("Original neutral child native resources changed");
  return scriptProcessEnvironment({...original,capabilities},{...environment,...labels,SEMIO_BUILD_GRAPH_PATH:undefined,SEMIO_BUILD_GRAPH_DIGEST:undefined,SEMIO_BUILD_REUSE_GRAPH:undefined,[PLAN_HANDOFF_V1]:undefined,SEMIO_SCRIPT_CAPABILITIES:undefined,SEMIO_SCRIPT_POLICY:JSON.stringify(original.policy)});
+}
+
+/** 🧊️ Launches an issued descendant from the exact live captured exec workspace. */
+export async function runHeldExecBuildChildInvocationV1(args:readonly string[],parent:ScriptInvocation,phaseControl:ResourceLeaseControl):Promise<void>{
+ const {requireReceivedExecRuntimeV1}=await import("../../⌨️command/📥️entry/🤝️runtime-exec/🟦️.ts"),{readNativeCallerAuthorityV1}=await import("../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts"),{readOwnedBuildInvocationV1}=await import("../🟦️.ts"),scope=requireReceivedExecRuntimeV1(parent),authority=readNativeCallerAuthorityV1(parent.capabilities),root=authority.repositoryRoot;
+ const schema=(await import("../../⌨️command/📥️entry/🤝️runtime-exec/🔣️children.json",{with:{type:"json"}})).default;if(validateJsonSchemaSubset(schema,{version:1,kind:"build-child",nonce:"0".repeat(32),id:1,argv:args}).length)throw Error("Bounded held build child controls required");
+ const check=()=>{requireIssuedResourceControlInvocationV1(phaseControl,parent);checkResourceLeaseControl(phaseControl);if(requireReceivedExecRuntimeV1(parent)!==scope||authority.role!=="build-orchestration"||scope.origin!==root||scope.executionRoot!==authority.codeRoot)throw Error("Exact live held exec build authority required");readOwnedBuildInvocationV1(root,parent,args);};
+ check();const child=await projectBuildChildEnvironmentV1(root,args,parent,phaseControl,undefined,process.env,scope.executionRoot);check();
+ const progress=async()=>{check();await advanceScriptInvocation(parent,"build:neutral-child","running");check();};await progress();const [executable,arguments_,environment]=bootstrapRepoCommandV1(scope.executionRoot,args,child),milliseconds=compilerAdmissionBudgetV1(phaseControl);
+ await runOwnedCommand(executable,arguments_,scope.executionRoot,"build:neutral-child",scriptInvocationBudget(parent,milliseconds),{env:environment,signal:AbortSignal.any([phaseControl.signal,scope.signal]),onProgress:progress});check();
 }
 
 /** 🧷️ Launches a predeclared neutral descendant within its actual parent's finite phase and signal. */

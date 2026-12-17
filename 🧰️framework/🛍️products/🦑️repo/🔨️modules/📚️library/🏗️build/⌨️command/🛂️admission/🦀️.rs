@@ -193,4 +193,18 @@ mod tests {
         assert!(!super::compatibility::compatible("{\"a\":1}", b"{\"a\":1,\"b\":{\"c\":1,\"c\":2}}"));
         assert!(super::compatibility::compatible("{\"a\":[{\"c\":1},{\"c\":1}]}", b"{\"a\": [{\"c\": 1}, {\"c\": 1}]}"));
     }
+
+    #[test]
+    fn a_source_fenced_cargo_contract_refuses_the_older_contract() {
+        let current: Value = serde_json::from_str(semio_framework_repo_cargo_request::CONTRACT).unwrap();
+        let mut old = current.clone();
+        old["definitions"]["Policy"]["properties"]["options"]["properties"].as_object_mut().unwrap().remove("sourceRoot");
+        old["definitions"]["Policy"]["properties"]["options"]["required"].as_array_mut().unwrap().retain(|value| value != "sourceRoot");
+        old["definitions"]["Configuration"]["const"]["options"].as_object_mut().unwrap().remove("sourceRoot");
+        old["definitions"]["Request"]["properties"].as_object_mut().unwrap().remove("sourceRoot");
+        old["definitions"]["RequestExpectation"]["properties"].as_object_mut().unwrap().remove("sourceRoot");
+        let old = old.to_string();
+        let pin = semio_framework_hash::sha256_hex(semio_framework_repo_cargo_request::CONTRACT.as_bytes());
+        assert!(!contract_admitted(Some(&pin), &old, Some(semio_framework_repo_cargo_request::CONTRACT.as_bytes())));
+    }
 }

@@ -59,5 +59,13 @@ export function carryPathsBackV1(directory:string,root:string,paths:readonly str
  return restored;
 }
 
+/** 🧳️ Drops the stash of a retirement that did not retire the image: while the image file of the partition still exists the stash only duplicates what the image holds, so an unfinished carry is cleared instead of rewritten by every collection; a stash beside a retired image waits for the opener that births it again. Returns whether a stash was dropped. */
+export function carryClearWhileImageLivesV1(directory:string):boolean{
+ const stash=carryStashV1(directory);
+ if(!existsSync(stash)||!existsSync(join(directory,CACHE_IMAGE_CARRY_V1.imageFile)))return false;
+ rmSync(stash,{recursive:true,force:true});
+ return true;
+}
+
 /** 📜️ What the ledger says the image of a partition carries across its whole retirement (nothing for a derived partition). */
 export function carriedPathsOfV1(partition:string):readonly string[]{return cacheLedgerV1().areas.find(area=>area.id===partition&&area.kind==="partition")?.carry??[];}

@@ -1,0 +1,1 @@
+{"meshes":[{"solid":2,"id":"zeta"},{"solid":0,"id":"alpha"},{"solid":1,"id":"mu"}],"draws":[{"mesh":1,"solid":0,"ordinal":1,"key":"fem3d.surface.1"},{"mesh":2,"solid":1,"ordinal":2,"key":"fem3d.surface.2"},{"mesh":0,"solid":2,"ordinal":3,"key":"fem3d.surface.0"}]}

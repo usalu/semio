@@ -17,6 +17,10 @@
    "type": "string",
    "pattern": "^1\\.[A-Za-z0-9_-]{43}$"
   },
+  "FetchFailure": {
+   "description": "A failure attributed by the requesting sealed transport to its own exchange.",
+   "enum": ["server-key-unknown", "refused", "reply-refused"]
+  },
   "Plaintext": {
    "description": "Both directions: `u32 big-endian length of the head`, the head as UTF-8 JSON (`RequestHead` or `ReplyHead`), then the body bytes.",
    "type": "string"

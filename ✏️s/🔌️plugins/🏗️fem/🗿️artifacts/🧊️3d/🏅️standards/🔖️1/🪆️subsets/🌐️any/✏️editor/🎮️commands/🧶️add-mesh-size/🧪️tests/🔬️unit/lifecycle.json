@@ -1,0 +1,11 @@
+{
+  "first": "first",
+  "second": "second",
+  "afterCreate": [
+    "first",
+    "second"
+  ],
+  "afterUndoFirst": [
+    "second"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local fleet mesh command transcript",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "id", "peer", "atMs", "finishedAtMs", "durationMs", "command", "exitCode", "stdout", "stderr"],
+  "properties": {
+    "version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-f0-9]{32}$" },
+    "peer": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+    "atMs": { "type": "integer", "minimum": 1 },
+    "finishedAtMs": { "type": "integer", "minimum": 1 },
+    "durationMs": { "type": "integer", "minimum": 0 },
+    "command": { "type": "string" },
+    "exitCode": { "enum": [0, 1, 77] },
+    "stdout": { "type": "string" },
+    "stderr": { "type": "string" }
+  }
+}

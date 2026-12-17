@@ -2,9 +2,9 @@
 use semio_framework::{Fault,action_bus::{RetainedToolWireInput,ToolWirePage,TOOL_WIRE_PAGE_BYTES}};
 use semio_framework_job::{StepContext,OriginalConstructionAdmission,OriginalConstructionFailure,OriginalTurnFailure,OriginalSourceBinding,OriginalConstructionDemand,InteractiveJobCloseStep};
 use semio_framework_value::{DslValue,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll,OriginalRetirementPoll,ValueError,ValueRefusalKind,native_decoding::construction::NativeConstructionScope,retained_clone::RetainedCloneClose,retirement::RetireOwned};
-use std::{mem::{ManuallyDrop,size_of}};
-use super::{ArtifactOriginalCommandProducer,ArtifactOriginalCommandProducerFactory};
-use protocol::OpBinary;
+use std::mem::{ManuallyDrop,size_of};
+use super::original_action_command::{ArtifactOriginalCommandProducer,ArtifactOriginalCommandProducerFactory};
+use semio_os_kernel::OpBinary;
 fn actual<O>(result:&Result<(O,RetainedCloneProgress),ValueError>,reported:&mut Option<usize>){if let Ok((_,progress))=result{if progress.retained_capacity_bytes!=0&&reported.is_none(){*reported=Some(progress.retained_capacity_bytes)}}}
 /// 🚨️ A constructor's own refusal is the failure the caller sees; its complete causes stay in the resident admission until closure retires them.
 fn built<O>(cx:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,output:&mut Option<O>,demand:OriginalConstructionDemand,construct:impl FnOnce()->Result<(O,RetainedCloneProgress),ValueError>)->Result<bool,OriginalTurnFailure>{let mut refused=None;let settled=semio_framework_job::admit_original_construction_settled(cx,admission,output,demand,1,|_,reported|{let result=construct();actual(&result,reported);if let Err(error)=&result{refused=Some(error.clone())}RetainedWorkOutcome{result,work:1}});match refused{Some(error)=>Err(error.into()),None=>settled}}

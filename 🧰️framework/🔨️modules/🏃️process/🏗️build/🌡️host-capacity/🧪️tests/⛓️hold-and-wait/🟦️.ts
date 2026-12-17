@@ -87,10 +87,11 @@ test("a growth that accepts a lower memory budget starts reduced and nothing is 
  expect(events.find(row=>row[1]==="grow"&&row[2]==="job-2-hold")![3]).toBeLessThan(2200);
 });
 
-test("a request that does not fit above the floor beside other applications never starts below it: smaller ones run before, it is refused once unreachable for the unreachable time",()=>{
+test("a request that does not fit above the floor beside other applications starts alone below it once nothing of ours runs and the free memory holds it, while smaller ones run before",()=>{
  const events=find("unsatisfiable-request");
- expect(events.filter(row=>row[1]==="refuse").map(row=>[row[0],row[2]])).toEqual([[180,"command-big-1"]]);
- expect(events.filter(row=>row[1]==="admit").map(row=>row[2])).toEqual(["request-small-2","request-small-3"]);
+ expect(events.filter(row=>row[1]==="refuse")).toEqual([]);
+ expect(events.filter(row=>row[1]==="admit").map(row=>row[2])).toEqual(["request-small-2","request-small-3","command-big-1"]);
+ expect(events.find(row=>row[1]==="admit"&&row[2]==="command-big-1")![0]).toBe(120);
 });
 
 test("a large request is admitted past a saturating stream once it held the line (head of the line time), and starves without a head of the line",()=>{

@@ -1,0 +1,22 @@
+{
+  "base":{"invocation":{"command":{"address":{"owner":"os","commandId":"inspect"},"arguments":{}}}},
+  "cases":[
+    {"name":"omitted","present":false,"valid":true},
+    {"name":"valid-zero","present":true,"valid":true,"witness":{"version":1,"lifetime":{"activationGeneration":"1","instanceId":7,"guestLifetime":"2"},"incarnation":"0","generation":"0"}},
+    {"name":"valid-maximum","present":true,"valid":true,"witness":{"version":1,"lifetime":{"activationGeneration":"18446744073709551615","instanceId":4294967295,"guestLifetime":"18446744073709551615"},"incarnation":"18446744073709551615","generation":"18446744073709551615"}},
+    {"name":"missing-generation","present":true,"valid":false,"witness":{"version":1,"lifetime":{"activationGeneration":"1","instanceId":7,"guestLifetime":"2"},"incarnation":"0"}},
+    {"name":"generation-overflow","present":true,"valid":false,"witness":{"version":1,"lifetime":{"activationGeneration":"1","instanceId":7,"guestLifetime":"2"},"incarnation":"0","generation":"18446744073709551616"}},
+    {"name":"explicit-null","present":true,"valid":false,"witness":null},
+    {"name":"partial","present":true,"valid":false,"witness":{"version":1,"incarnation":"0"}},
+    {"name":"version","present":true,"valid":false,"witness":{"version":2,"lifetime":{"activationGeneration":"1","instanceId":7,"guestLifetime":"2"},"incarnation":"0","generation":"0"}},
+    {"name":"leading-zero","present":true,"valid":false,"witness":{"version":1,"lifetime":{"activationGeneration":"1","instanceId":7,"guestLifetime":"2"},"incarnation":"01","generation":"0"}},
+    {"name":"overflow","present":true,"valid":false,"witness":{"version":1,"lifetime":{"activationGeneration":"1","instanceId":7,"guestLifetime":"2"},"incarnation":"18446744073709551616","generation":"0"}},
+    {"name":"zero-lifetime","present":true,"valid":false,"witness":{"version":1,"lifetime":{"activationGeneration":"0","instanceId":7,"guestLifetime":"2"},"incarnation":"0","generation":"0"}},
+    {"name":"activation-overflow","present":true,"valid":false,"witness":{"version":1,"lifetime":{"activationGeneration":"18446744073709551616","instanceId":7,"guestLifetime":"2"},"incarnation":"0","generation":"0"}},
+    {"name":"guest-zero","present":true,"valid":false,"witness":{"version":1,"lifetime":{"activationGeneration":"1","instanceId":7,"guestLifetime":"0"},"incarnation":"0","generation":"0"}},
+    {"name":"lifetime-unknown-member","present":true,"valid":false,"witness":{"version":1,"lifetime":{"activationGeneration":"1","instanceId":7,"guestLifetime":"2","extra":true},"incarnation":"0","generation":"0"}},
+    {"name":"numeric-incarnation","present":true,"valid":false,"witness":{"version":1,"lifetime":{"activationGeneration":"1","instanceId":7,"guestLifetime":"2"},"incarnation":0,"generation":"0"}},
+    {"name":"instance-overflow","present":true,"valid":false,"witness":{"version":1,"lifetime":{"activationGeneration":"1","instanceId":4294967296,"guestLifetime":"2"},"incarnation":"0","generation":"0"}},
+    {"name":"unknown-member","present":true,"valid":false,"witness":{"version":1,"lifetime":{"activationGeneration":"1","instanceId":7,"guestLifetime":"2"},"incarnation":"0","extra":true,"generation":"0"}}
+  ]
+}

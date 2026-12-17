@@ -1,0 +1,7 @@
+# Mixed backend selection — 2026-12-17
+
+Normal platform opening and its scoped withStorage wrapper now use a unique physically observed regular-file backing to select the owning supported backend. In the absence of an anchor, the existing preferred selection still applies. An explicit backend or required capability incompatible with the anchor refuses; retirement reuse retains its preexisting owner-directed contract. Both known anchor names are observed even if a backend is unsupported on the host. A symbolic link, other non-file, unreadable observation, dual anchors or unsupported owner refuses. Selecting an owner does not grant custody: backend open continues its own receipt, lease and physical checks.
+
+The fixed directory backend rechecks owner selection while its writer is held before each retention rename, preventing a newly appeared foreign backing from being moved aside as a rebirth. The foreign-backend birth fixture now invokes the real selection function and expects refusal.
+
+Schema-owned neutral anchored cases cover fresh/default, mixed existing owners, explicit conflict, required-capability conflict, unsupported owner, ambiguous anchors and retirement reuse. The coordinator ran the focused Bun suite under the seeded 512 MiB capacity route: 1 test, 27 assertions, matching SQLite (run 20261217T115227501Z-1442-zwkw6a). The additional fixed birth test remains pending; no compiler or mount was started by this repair.

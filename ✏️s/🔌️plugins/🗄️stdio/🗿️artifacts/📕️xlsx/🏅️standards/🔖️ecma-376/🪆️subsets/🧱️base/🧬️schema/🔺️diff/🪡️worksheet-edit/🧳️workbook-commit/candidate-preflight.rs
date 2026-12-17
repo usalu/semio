@@ -1,6 +1,7 @@
 //! 🧵 Shared original candidate capture and receiving metadata.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::*;
-use semio_framework_value::{RetainedCloneStep,RetainedWorkPoll,native_decoding::{NativeDecodeControl,NativeRetirementDecodeControl}};
+use semio_framework_value::{RetainedCloneStep,RetainedWorkPoll,native_decoding::NativeDecodeControl};use semio_framework_value_native_decoding::NativeRetirementDecodeControl;
 use semio_s_artifact_stdio_xlsx_base_worksheet_edit::{candidate_frontier::WorksheetCapturePrefixStage,capture_receiver::{WorksheetCaptureMetadata,WorksheetCaptureReceiveStage},capture_metadata::{WorksheetMetadataCancelStage,WorksheetMetadataDrive,WorksheetMetadataDriveStage,WorksheetMetadataDriveStatus,WorksheetMetadataDriveStep,WorksheetMetadataPostStage,WorksheetMetadataRejectionDrive,WorksheetMetadataRejectionStage}};
 use semio_framework_replication_retained::retained as protocol;
 type RetainedReply<'a,T> = Reply<'a,T>;
@@ -208,7 +209,7 @@ fn advance_capture_rejection<D>(
         self.rejection.advance(self.metadata,receiver,destination,receiving,maximum,effect)
     }
 
-fn recover_capture_rejection(&mut self,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<RetainedCloneProgress,ValueError>{
+fn recover_capture_rejection(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<RetainedCloneProgress,ValueError>{
         let(demand,work)=self.view().capture_rejection_frontier()?;
         if self.rejection.control_selected(&self.metadata)?{
             return Ok(self.rejection.advance_control_retirement(self.metadata,self.owner.candidate.capture_receiver_mut(),control)?.progress);
@@ -393,7 +394,7 @@ pub fn advance_candidate_control<D>(&mut self,diff:RetainedCloneRef<'_,D>,body:u
         Ok(())
     }
 
-pub fn recover_candidate_close(&mut self,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<RetainedCloneProgress,ValueError>{
+pub fn recover_candidate_close(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<RetainedCloneProgress,ValueError>{
         use WorksheetMetadataCancelStage::{Control,Local};
         if self.view().capture_rejection_selected(){return self.recover_capture_rejection(control);}
         match self.metadata.cancel_recovery_stage()?{

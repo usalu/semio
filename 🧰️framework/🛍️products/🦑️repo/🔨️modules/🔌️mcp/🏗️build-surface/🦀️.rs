@@ -53,6 +53,17 @@ impl BuildTool {
     /// 📋️ Identifies the task plan selected by the authored dry-run binding.
     pub fn returns_plan(&self) -> bool { self.operation == "run" && self.bound.get("--dry-run").and_then(Value::as_bool) == Some(true) }
 
+    /// 📊️ Identifies the public remote-cache report selected by the bound JSON command.
+    pub(crate) fn returns_remote_cache_status(&self) -> bool {
+        self.remote.is_none() && self.operation == "remote-cache" && self.subcommand == "status"
+            && self.bound.get("--json").and_then(Value::as_bool) == Some(true)
+    }
+
+    /// 🧾️ Identifies the local cache status command that accepts an exact action selector.
+    pub(crate) fn supports_action_receipt(&self) -> bool {
+        self.remote.is_none() && self.operation == "cache" && self.subcommand == "status"
+    }
+
     fn add(&mut self, input: BuildInput, schema: Schema, required: bool) -> Result<(), Error> {
         let schema_object = &mut self.schema.input_schema;
         if schema_object.properties.insert(input.name.clone(), schema).is_some() {
@@ -247,6 +258,15 @@ fn derive(catalogue: &Catalogue, policy: &BuildPolicy, spec: &ToolSpec) -> Resul
         inputs: Vec::new(), bound: spec.bind.clone(), any_of: spec.any_of.iter().map(|group| group.iter().map(|flag| property(flag)).collect()).collect(),
         priority: spec.priority.clone(), native: operation.native_owned(), remote: None,
     };
+    if tool.returns_remote_cache_status() || tool.supports_action_receipt() {
+        let code: Value = serde_json::from_str(include_str!("../🧬️schema/build-result-code.json")).expect("authored MCP result code schema");
+        let mut property = Schema::string(code["description"].as_str().expect("result code description"));
+        property.enumeration = code["enum"].as_array().expect("closed result codes").iter()
+            .map(|code| code.as_str().expect("result code string"))
+            .filter(|code| *code != "output-identity-mismatch" || tool.supports_action_receipt())
+            .map(str::to_owned).collect();
+        tool.schema.output_schema.as_mut().expect("build output schema").properties.insert("resultCode".into(), property);
+    }
     for row in &spec.positional {
         if row.allow_empty && !row.argv { return Err(invalid(format!("tool {name} allows an empty word for non-argv input {}", row.name))); }
         let mut schema = Schema::string(&row.description.bilingual());

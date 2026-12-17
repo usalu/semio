@@ -1,8 +1,8 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { dependencyHealContractV1, dependencyHealPlanV1, inspectDependencyTreeV1 } from "../🟨️.mjs";
 
 const stamps = () => JSON.parse(readFileSync(new URL("../../../../🎛️commands/🗂️registry/🥾️provision/🧷️stamp/🔣️.json", import.meta.url), "utf8"));
@@ -62,6 +62,22 @@ export function runDependencyInstallV1(command, args, cwd, environment, write, s
   });
 }
 
+/** 🔎️ Reuses only the exact locked bootstrap whose package entrypoints resolve inside their own installed directories. */
+function bootstrapOfV1(base,plan,locked){
+ if(plan.length===0||!locked&&existsSync(join(base,...dependencyHealContractV1.lock.directory,dependencyHealContractV1.lock.name)))return undefined;
+ try{
+  const contract=dependencyHealContractV1,directory=join(base,...contract.bootstrap.directory,createHash("sha256").update(plan.join("\n")).digest("hex").slice(0,contract.bootstrap.digestLength)),resolver=createRequire(join(directory,contract.manifestFile));
+  const bootstrapRoot=realpathSync(directory),modulesRoot=realpathSync(join(directory,contract.linkDirectory)),within=(parent,child)=>{const path=relative(parent,child);return path!==""&&!path.startsWith("..")&&!isAbsolute(path);};
+  if(!within(realpathSync(base),bootstrapRoot)||!within(bootstrapRoot,modulesRoot))return undefined;
+  for(const spec of plan){const at=spec.lastIndexOf("@"),name=spec.slice(0,at),version=spec.slice(at+1),packageRoot=realpathSync(join(directory,contract.linkDirectory,name));if(!within(modulesRoot,packageRoot))return undefined;const manifest=JSON.parse(readFileSync(join(packageRoot,contract.manifestFile),"utf8"));if(manifest.name!==name||manifest.version!==version)return undefined;const entry=realpathSync(resolver.resolve(name,{paths:[directory]}));if(!within(packageRoot,entry))return undefined;}
+  if(!locked&&existsSync(join(base,...contract.lock.directory,contract.lock.name)))return undefined;
+  return directory;
+ }catch{return undefined;}
+}
+
+/** 🔎️ Reuses a complete bootstrap only while no repair owns its lock. */
+export const dependencyHealBootstrapV1=(base,plan)=>bootstrapOfV1(base,plan,false);
+
 /** 🩹️ Bootstraps the key packages of the sealed front door into a small directory of the control area (never into a storage partition, whose first reservation needs it empty), never creates or retargets any link of the replicated checkout (the front door resolves the key packages from that directory explicitly), voids both stamps and proves each package resolves from it. The normal `dependencies ensure` then installs everything else, runs lifecycle scripts and rebinds. Concurrent repairs wait for one another and cancellation ends the install. */
 export async function repairDependencyTreeV1(root, options = {}) {
   const contract = dependencyHealContractV1, environment = options.environment ?? process.env, write = options.write ?? ((text) => process.stderr.write(text + "\n")), now = options.now ?? Date.now, run = options.run ?? runDependencyInstallV1, base = resolve(root);
@@ -72,19 +88,18 @@ export async function repairDependencyTreeV1(root, options = {}) {
     release = await acquire(base, environment, write, signal, now);
     const seen = inspectDependencyTreeV1(base), plan = dependencyHealPlanV1(seen);
     if (plan.length === 0) return { status: "peer", packages: [] };
+    const ready=bootstrapOfV1(base,plan,true);if(ready!==undefined)return {status:"ready",packages:plan,directory:ready};
     write(dependencyHealTextV1(environment, "damaged", { reason: reasonOf(environment, seen) }));
     for (const row of seen.foreign) write(dependencyHealTextV1(environment, "foreign", { link: row.link, root: join(base, ...contract.linkRoot) }));
     if (options.run === undefined && process.versions.bun === undefined) throw failure(environment, "runtime", {}, "runtime");
     const { bootstrap } = contract, directory = join(base, ...bootstrap.directory, createHash("sha256").update(plan.join("\n")).digest("hex").slice(0, bootstrap.digestLength)), args = dependencyHealArgumentsV1(environment), started = now();
-    const names = plan.map((spec) => spec.slice(0, spec.lastIndexOf("@"))), resolves = (name) => existsSync(join(directory, contract.linkDirectory, name, contract.manifestFile));
-    if (!names.every(resolves)) {
+    if (!bootstrapOfV1(base,plan,true)) {
       mkdirSync(directory, { recursive: true });
       writeFileSync(join(directory, contract.manifestFile), JSON.stringify({ name: bootstrap.name, private: true, dependencies: Object.fromEntries(plan.map((spec) => [spec.slice(0, spec.lastIndexOf("@")), spec.slice(spec.lastIndexOf("@") + 1)])) }, null, 2) + "\n");
       write(dependencyHealTextV1(environment, "installing", { packages: plan.join(", "), command: ["bun", ...args].join(" "), seconds: contract.progressMilliseconds / 1000 }));
       try { await run(process.execPath, args, directory, environment, write, signal); } catch (error) { throw error.code === "cancelled" ? error : signal.aborted ? failure(environment, "cancelled", {}, "cancelled") : failure(environment, "failed", { reason: error.message }, "failed"); }
       signal.throwIfAborted();
-      const missing = names.find((name) => !resolves(name));
-      if (missing !== undefined) throw failure(environment, "incomplete", { reason: missing }, "incomplete");
+      if (!bootstrapOfV1(base,plan,true)) throw failure(environment, "incomplete", { reason: plan.join(", ") }, "incomplete");
     }
     const stamp = stamps();
     for (const file of [stamp.file, stamp.storeFile]) rmSync(join(base, ...file), { force: true });

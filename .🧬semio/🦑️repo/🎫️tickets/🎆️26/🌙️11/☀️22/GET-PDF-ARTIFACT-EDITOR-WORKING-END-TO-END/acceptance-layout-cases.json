@@ -1,0 +1,18 @@
+[
+  {
+    "name": "default",
+    "ticket": "/workspace/ticket",
+    "output": "/workspace/ticket/🗑️generated",
+    "run": "a-123",
+    "suite": "touch",
+    "expected": "/workspace/ticket/🗑️generated/a-123/touch"
+  },
+  {
+    "name": "relocated",
+    "ticket": "/short/ticket",
+    "output": "/original/ticket/🗑️generated",
+    "run": "a-xyz",
+    "suite": "journey",
+    "expected": "/original/ticket/🗑️generated/a-xyz/journey"
+  }
+]

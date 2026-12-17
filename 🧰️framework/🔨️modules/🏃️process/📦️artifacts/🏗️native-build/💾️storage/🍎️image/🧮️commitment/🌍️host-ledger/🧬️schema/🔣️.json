@@ -1,0 +1,128 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "containerUuid",
+    "events"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "containerUuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "events": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "id",
+              "target",
+              "bytes"
+            ],
+            "properties": {
+              "type": {
+                "const": "reserved"
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "target": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "id",
+              "backing"
+            ],
+            "properties": {
+              "type": {
+                "const": "bound"
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "backing": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "id",
+              "backing"
+            ],
+            "properties": {
+              "type": {
+                "const": "released"
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "backing": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "RoomRefusal": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "reason", "availableBytes", "floorBytes", "heldBytes", "requestedBytes", "shortfallBytes"],
+      "properties": {
+        "version": {"const": 1}, "reason": {"enum": ["insufficient-free-after-floor", "held-commitments"]},
+        "availableBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "floorBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "heldBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "requestedBytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "shortfallBytes": {"type": "string", "pattern": "^[1-9][0-9]*$"}
+      }
+    },
+    "Publication": {
+      "const": {
+        "resourcePrefix": "native-host-commitment:",
+        "snapshotSuffix": ".json",
+        "stageSuffix": ".next",
+        "maximumBytes": 2097152
+      }
+    }
+  }
+}

@@ -52,7 +52,7 @@ async function acquireCargoProfileLeaseV1(options:CargoProfileLeaseOptionsV1,mod
 }
 
 /** 🏎️ Admits one process tree per build directory and profile to compile at a time, behind the shared store and profile leases that maintenance excludes; trees on distinct build directories (the lanes) never wait for each other. */
-export async function acquireCargoBuildLeaseV1(options:CargoProfileLeaseOptionsV1&Readonly<{targetDirectory:string}>):Promise<ResourceLease>{
+export async function acquireCargoBuildLeaseV1(options:CargoProfileLeaseOptionsV1&Readonly<{targetDirectory:string;admit?:import("./🎯️target/🟦️.ts").CargoTargetAdmissionCallbackV1}>):Promise<ResourceLease>{
   options.signal.throwIfAborted();if(options.control)checkResourceLeaseControl(options.control);
   const delimiter=options.args.indexOf("--"),compilerArgs=delimiter<0?options.args:options.args.slice(0,delimiter);if(compilerArgs.some(arg=>arg==="--target-dir"||arg.startsWith("--target-dir=")))throw Error("Cargo target directory must come from its original leased owner");
   const mode=schema.definitions.Protocol.const.compilerAccess;if(mode!=="shared")throw Error("Cargo compilers require shared profile access");

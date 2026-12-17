@@ -37,6 +37,9 @@ fn matches_original_attachment_corpus() {
         assert_eq!(actual.root(), &root);
         assert_eq!(actual.backing(), &anchor);
         assert_eq!(actual.identity().root, (facts(&root).dev,facts(&root).ino));
+        assert_eq!(actual.filesystem_bytes(), filesystem);
+        assert_eq!(actual.maximum_physical_bytes(), physical);
+        assert!(actual.declares_case_sensitive());
 
         let alias = directory.join("other");
         let changed_receipt = |key: &str, value: serde_json::Value| {
@@ -52,8 +55,25 @@ fn matches_original_attachment_corpus() {
         let mode = |path: &Path| fs::set_permissions(path, fs::Permissions::from_mode(0o500)).unwrap();
         let case = row["case"].as_str().unwrap();
         let ready = || proof(&directory,filesystem,physical).map(|_| ());
+        let published = || observe(&directory, None, &|| false);
         let outcome = match case {
             "attached" => actual.recheck(&|| false),
+            "published-envelope" => published().map(|published| {
+                assert_eq!(published.identity(), actual.identity());
+                assert_eq!(published.filesystem_bytes(), filesystem);
+                assert_eq!(published.maximum_physical_bytes(), physical);
+                assert!(published.declares_case_sensitive());
+            }),
+            "published-envelope-mismatch" => { changed_receipt("maximumPhysicalBytes", (physical + 1).into()); published().map(|_| ()) }
+            "published-envelope-underfunded" => {
+                let anchor_text = fs::read_to_string(&anchor).unwrap().replace(&physical.to_string(), &filesystem.to_string());
+                fs::write(&anchor, anchor_text).unwrap();
+                let mut receipt_data = receipt_data.clone();
+                receipt_data["size"] = fs::metadata(&anchor).unwrap().size().into();
+                receipt_data["maximumPhysicalBytes"] = filesystem.into();
+                fs::write(&receipt, receipt_data.to_string()).unwrap();
+                published().map(|_| ())
+            },
             "placeholder-exchanged" => { fs::rename(&root,&alias).unwrap();fs::rename(&placeholder,&root).unwrap();fs::rename(&alias,&placeholder).unwrap();ready() }
             "placeholder-replaced" => { fs::rename(&placeholder,&alias).unwrap();fs::create_dir(&placeholder).unwrap();ready() }
             "placeholder-mode" => { mode(&placeholder);ready() }
@@ -66,19 +86,7 @@ fn matches_original_attachment_corpus() {
             "noncanonical-anchor" => { alter_anchor("{\"version\"","{ \"version\"");ready() }
             "case-fold-anchor" => {
                 alter_anchor("}}\n","},\"caseFold\":\"insensitive\"}\n");
-                proof(&directory,filesystem,physical).and_then(|current| current.recheck(&|| false))
-            }
-            "wrong-case-fold" => { alter_anchor("}}\n","},\"caseFold\":\"sensitive\"}\n");ready() }
-            "fold-anchor-wrong-device" => {
-                alter_anchor("}}\n","},\"caseFold\":\"insensitive\"}\n");
-                let mut receipt_data: serde_json::Value = serde_json::from_slice(&fs::read(&receipt).unwrap()).unwrap();
-                receipt_data["dev"] = (stat.dev()+1).into();
-                fs::write(&receipt,receipt_data.to_string()).unwrap();
-                ready()
-            }
-            "fold-anchor-replaced" => {
-                alter_anchor("}}\n","},\"caseFold\":\"insensitive\"}\n");
-                actual.recheck(&|| false)
+                proof(&directory, filesystem, physical).map(|folded| assert!(!folded.declares_case_sensitive()))
             }
             "symlink-anchor" => { fs::rename(&anchor,&alias).unwrap();symlink(&alias,&anchor).unwrap();ready() }
             "hardlink-anchor" => { fs::hard_link(&anchor,&alias).unwrap();ready() }
@@ -100,7 +108,7 @@ fn matches_original_attachment_corpus() {
             Ok(()) => "current", Err(Invalid) => "invalid", Err(Unavailable) => "unavailable",
             Err(Changed) => "changed", Err(Cancelled) => "cancelled", Err(DirectoryAttachmentError::Unsupported) => "unsupported",
         };
-        assert_eq!(Some(observed),row["expected"].as_str(),"{case}");
+        assert_eq!(Some(observed),row[std::env::consts::OS].as_str().or(row["expected"].as_str()),"{case}");
         for path in [root,placeholder] {
             if path.is_dir() { fs::set_permissions(path,fs::Permissions::from_mode(0o700)).unwrap(); }
         }

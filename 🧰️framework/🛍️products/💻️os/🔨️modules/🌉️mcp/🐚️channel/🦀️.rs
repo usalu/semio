@@ -556,6 +556,13 @@ impl ArtifactChannel for ShellArtifactChannel {
         self.exchange_scoped(instance, command, &ActivationScope::detached())
     }
 
+    async fn exchange_scoped(&mut self, instance: u32, commands: Vec<AppCommand>, scope: &ActivationScope) -> Result<Vec<AppFrame>, Fault> {
+        if commands.len() != 1 {
+            return Err(fault("channel.not-wired", format!("the shell route sends exactly one command per exchange, received {}", commands.len())));
+        }
+        ShellArtifactChannel::exchange_scoped(self, instance, commands.into_iter().next().expect("length checked above"), scope)
+    }
+
     /// 🐚️ The attached shell owns this session's guest and its document; the gateway has nothing of
     /// its own to bring up, so activation only honours the caller's cancel.
     fn activate(&mut self, _instance: u32, scope: &ActivationScope) -> Result<(), Fault> {

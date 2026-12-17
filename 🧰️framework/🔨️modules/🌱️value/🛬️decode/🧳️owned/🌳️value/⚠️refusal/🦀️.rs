@@ -1,4 +1,5 @@
 //! ⚠️ Receives the original refusal identity through its retained discriminator.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_value_retirement::{OriginalFailureStorage,refill_original_failure_storage};
 use crate::{ValueError,ValueRefusalKind,owned::{NativeReceive,NativeMappedReceiver,NativeReceiveMap,NativeRecordFields,NativeRecordSchema,NativeSchemaFields,NativeSchemaLeaf,tree::{NativeValueSource,variant::{NativeUnitVariants,NativeUnitEnumReceiver,NativeVariantSpec}}}};
 fn variants(index:usize)->Option<NativeRecordSchema>{

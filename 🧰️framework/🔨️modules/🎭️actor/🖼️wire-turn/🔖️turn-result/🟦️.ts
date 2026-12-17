@@ -236,10 +236,10 @@ export const TYPED_OPERATION_PAGE_HEADER_BYTES = 30;
 export const TYPED_OPERATION_TOKEN_BYTES = 25;
 /** 🧱️ `TYPED_OPERATION_RESULT_PAGE_BYTES` (`🔌️plugin/🦀️.rs`) — one page's fixed payload authority. */
 export const TYPED_OPERATION_RESULT_PAGE_BYTES = 4_096;
-/** 🛤️ Highest typed result page tag (HostCancel 18); tag 16 is reserved for the non-page ephemeral census. */
-export const TYPED_OPERATION_RESULT_LANE_MAX = 18;
+/** 🛤️ Highest typed result page tag in the shared actor page contract. */
+export const TYPED_OPERATION_RESULT_LANE_MAX = 16;
 /** 🧾️ Operation-scoped committed witness fragments and terminal. */
-export const TYPED_OPERATION_LANE_COMMIT_WITNESS = 17;
+export const TYPED_OPERATION_LANE_COMMIT_WITNESS = 16;
 /** 🛑️ Host-owned cancellation of one document effect, acknowledged only after its exact owner admits it. */
 export const TYPED_OPERATION_LANE_HOST_CANCEL = 18;
 /** ✏️ The lane a typed operation's document edit page rides (`{generationBefore, generationAfter}`). */
@@ -309,7 +309,7 @@ export function typedOperationResult(effect: WireVariant): TypedOperationPage | 
   const receiver = view.getUint32(0, true);
   const lane = body[25]!;
   const length = view.getUint32(26, true);
-  if (Number(value.target.val) !== receiver || (lane > TYPED_OPERATION_RESULT_LANE_MAX || lane === 16) || length > TYPED_OPERATION_RESULT_PAGE_BYTES || body.length !== TYPED_OPERATION_PAGE_HEADER_BYTES + length) {
+  if (Number(value.target.val) !== receiver || lane > TYPED_OPERATION_RESULT_LANE_MAX || length > TYPED_OPERATION_RESULT_PAGE_BYTES || body.length !== TYPED_OPERATION_PAGE_HEADER_BYTES + length) {
     throw new Error("typed-operation result violates its receiver, lane, or page authority");
   }
   const ack = new Uint8Array(TYPED_OPERATION_ACK_MAGIC.length + TYPED_OPERATION_TOKEN_BYTES);

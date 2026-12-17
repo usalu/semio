@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { withArtifactRelativeDirectoryV1, type ArtifactRelativeDirectoryV1 } from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
 import { compileJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import { machinePathV1 } from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟨️.mjs";
 import data from "./🔣️.json" with { type: "json" };
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { refuseRegistryV1 } from "../../📖️texts/🟦️.ts";
@@ -43,7 +44,7 @@ export function observeDependencyStampV1(root: string): DependencyStampPartsV1 |
     if (manifests.some((row) => row.sha256 === undefined)) return undefined;
     const patches = Object.values(parsed.patchedDependencies ?? {}).map((path) => ({ path, sha256: digestOf(join(base, path)) })), extras = contract.extraInputs.map((path) => ({ path, sha256: digestOf(join(base, path)) ?? "absent" }));
     if (patches.some((row) => row.sha256 === undefined)) return undefined;
-    const store = realpathSync(join(base, "node_modules")), generation = join(base, ...contract.generationDirectory);
+    const store = realpathSync(join(base, "node_modules")), generation = machinePathV1(base, ...contract.generationDirectory);
     return { lock, inputs: [...extras, ...(patches as { path: string; sha256: string }[])], manifests: manifests as { path: string; sha256: string }[], store: { path: store, identity: identity(store) }, generation: identity(generation), receipts: readdirSync(generation).filter((name) => name.endsWith(contract.receiptSuffix)) };
   } catch { return undefined; }
 }

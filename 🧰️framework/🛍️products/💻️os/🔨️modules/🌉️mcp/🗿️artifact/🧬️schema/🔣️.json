@@ -4,7 +4,7 @@
   "title": "Semio OS MCP Artifact Verbs",
   "$defs": {
     "ArtifactCreateJobStatusV1": {
-      "description": "How an artifact_create job ended. Every artifact_create is a job (jobId, job_get, job_cancel, notifications/cancelled) that reports the plugin session's activation phases while it runs.",
+      "description": "How an artifact_create job ended. Active request cancellation uses notifications/cancelled; a successful result includes a session-owned jobHandle.",
       "enum": [
         "SUCCEEDED",
         "CANCELLED"

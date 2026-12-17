@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-3d-brep-vector.workspace = true
 semio-framework-3d-brep-tolerance.workspace = true
 semio-framework-3d-brep-surface.workspace = true

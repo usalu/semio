@@ -28,3 +28,39 @@ fn original_command_checkpoint_cursor_preserves_every_arc1_byte_and_zero_copy_me
  }
 }
 
+
+#[test]
+fn checkpoint_bulk_and_scalar_grants_preserve_bytes_and_exact_receipts(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+ for row in law["cases"].as_array().unwrap(){
+  let work:Vec<u8>=row["work"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap() as u8).collect();
+  let values=std::array::from_fn(|i|row["values"][i].as_u64().unwrap());
+  let hex=row["expectedHex"].as_str().unwrap();
+  let expected:Vec<u8>=hex.as_bytes().chunks_exact(2).map(|pair|u8::from_str_radix(std::str::from_utf8(pair).unwrap(),16).unwrap()).collect();
+  for size in law["bulkGrants"].as_array().unwrap(){
+   let bytes=size.as_u64().unwrap() as usize;
+   let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:bytes,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1};
+   let mut target=[MaybeUninit::uninit();512];
+   let mut cursor=ArtifactCommandCheckpointCursor::new(row["workPhase"].as_bool().unwrap(),values);
+   let read=|source:&Vec<u8>,index:usize|source.get(index).copied();
+   let binding=cursor.advance_one(&work,&mut target,read,grant).unwrap();
+   assert_eq!(binding.progress(),RetainedCloneProgress{copied_items:1,..Default::default()});
+   let mut copied=0;
+   while copied<expected.len(){
+    let before=cursor.written();
+    let step=cursor.advance_one(&work,&mut target,read,grant).unwrap();
+    let count=bytes.min(expected.len()-copied);
+    assert_eq!(step.progress(),RetainedCloneProgress{copied_items:1,copied_bytes:count,..Default::default()});
+    copied+=count;
+    assert_eq!(cursor.written()-before,count);
+    assert_eq!(cursor.bytes(&target).unwrap(),&expected[..copied]);
+    assert!(!cursor.is_complete());
+   }
+   let complete=cursor.advance_one(&work,&mut target,read,grant).unwrap();
+   assert!(cursor.is_complete());
+   assert_eq!(complete.progress(),RetainedCloneProgress{copied_items:1,..Default::default()});
+   cursor.close_step(grant).unwrap();
+   assert!(cursor.terminal_is_empty());
+  }
+ }
+}

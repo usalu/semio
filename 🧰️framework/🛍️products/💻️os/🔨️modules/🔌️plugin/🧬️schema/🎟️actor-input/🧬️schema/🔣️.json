@@ -50,6 +50,9 @@
     },
     {
       "$ref": "#/$defs/replayEnvelopes"
+    },
+    {
+      "$ref": "#/$defs/queryOriginal"
     }
   ],
   "$defs": {
@@ -629,6 +632,38 @@
         },
         "succession": {
           "$ref": "#/$defs/succession"
+        }
+      }
+    },
+    "queryOriginal": {
+      "type": "object",
+      "required": [
+        "operation",
+        "artifactSchema",
+        "pair",
+        "linkId",
+        "documentId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "operation": {
+          "const": "query-original"
+        },
+        "artifactSchema": {
+          "type": "string"
+        },
+        "pair": {
+          "$ref": "#/$defs/pair"
+        },
+        "linkId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
         }
       }
     }

@@ -1,0 +1,7 @@
+[
+  {"queued":0,"added":1,"now":100,"deadline":0,"delay":50,"expected":150},
+  {"queued":1,"added":1,"now":120,"deadline":150,"delay":50,"expected":150},
+  {"queued":1,"added":1,"now":150,"deadline":150,"delay":50,"expected":150},
+  {"queued":1,"added":0,"now":160,"deadline":150,"delay":50,"expected":150},
+  {"queued":0,"added":1,"now":200,"deadline":150,"delay":50,"expected":250}
+]

@@ -1,0 +1,9 @@
+{
+  "deferredIds": [
+    1,
+    2
+  ],
+  "closeLateStops": 1,
+  "rejectionId": 7,
+  "supersededStops": 1
+}

@@ -1,0 +1,36 @@
+{
+  "fixed": "none",
+  "dimensions": {
+    "2d": {
+      "nodeId": "n1",
+      "spring": {
+        "tx": 321000,
+        "ty": 432000,
+        "rz": 12000
+      }
+    },
+    "3d": {
+      "nodeId": "n00_l1",
+      "spring": {
+        "tx": 321000,
+        "ty": 432000,
+        "tz": 543000,
+        "rx": 11000,
+        "ry": 11500,
+        "rz": 12000
+      }
+    }
+  },
+  "editedTx": 341000,
+  "faceDefault": {
+    "args": {
+      "solidId": "sol1",
+      "face": 0
+    },
+    "fixed": [
+      "Tx",
+      "Ty",
+      "Tz"
+    ]
+  }
+}

@@ -36,7 +36,7 @@ const policyOf:SchedulerPolicyV1={...SCHEDULER_POLICY_V1,pollMs:5,heartbeatTimeo
 test("a joiner replays the output of the leader live, and when the leader fails prints the failure cause, its tail and the log path",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"task-log-"));
  try{
-  const store=createFileSchedulerStoreV1(join(directory,"queue"),policyOf,{host:()=>({budgetMegabytes:100000})}),runs=join(directory,"run"),environment={HOME:directory,SEMIO_LANGUAGE:"en",SEMIO_RUN_DIRECTORY:runs} as NodeJS.ProcessEnv,joiner:string[]=[];
+  const store=createFileSchedulerStoreV1(join(directory,"queue"),policyOf,{host:()=>({budgetMegabytes:100000,availableMegabytes:Number.MAX_SAFE_INTEGER})}),runs=join(directory,"run"),environment={HOME:directory,SEMIO_LANGUAGE:"en",SEMIO_RUN_DIRECTORY:runs} as NodeJS.ProcessEnv,joiner:string[]=[];
   mkdirSync(runs,{recursive:true});writeFileSync(join(runs,"output.log"),"");
   const args=["run","core:generate","--language=en"],fingerprint="d".repeat(64);
   const leader=runScheduledInvocationV1({args,fingerprint,workspace:directory,environment:{...environment},write:()=>undefined,store,work:async()=>{
@@ -58,7 +58,7 @@ test("a joiner replays the output of the leader live, and when the leader fails 
 test("a scheduled follower with shared run output observes status without replaying its own log",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"task-log-feedback-"));
  try{
-  const store=createFileSchedulerStoreV1(join(directory,"queue"),policyOf,{host:()=>({budgetMegabytes:100000})});
+  const store=createFileSchedulerStoreV1(join(directory,"queue"),policyOf,{host:()=>({budgetMegabytes:100000,availableMegabytes:Number.MAX_SAFE_INTEGER})});
   const leaderRun=join(directory,"leader"),followerRun=join(directory,"follower");
   const marker="already on the shared output",args=["run","core:generate","--language=en"],fingerprint="d".repeat(64),joiner:string[]=[];
   mkdirSync(leaderRun);mkdirSync(followerRun);

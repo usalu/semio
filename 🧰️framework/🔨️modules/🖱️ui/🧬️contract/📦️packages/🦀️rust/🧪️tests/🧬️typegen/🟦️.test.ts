@@ -34,3 +34,11 @@ test("rendering joins the header and rows exactly", () => {
     expect(renderUiContractSchemaV1({ version: 1, header: row.header, types }), row.name).toBe(row.expected);
   }
 });
+
+test("InputProps projects the nullable idle presentation text", () => {
+  const table = JSON.parse(readFileSync(schemaTable, "utf8")) as UiContractSchemaTableV1;
+  const input = table.types.find(row => row.name === "InputProps")!;
+  expect(input.version).toBe(6);
+  expect(input.typescript).toContain("presentation?: string | null");
+  expect(renderUiContractTypegenV1()).toBe(readFileSync(mirror, "utf8"));
+});

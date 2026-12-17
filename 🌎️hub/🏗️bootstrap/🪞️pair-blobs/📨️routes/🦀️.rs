@@ -1,8 +1,8 @@
 //! 🛣️ The `pair_blobs` handlers that act over `HubState`.
 
 use std::sync::Arc;
-use semio_hub_ledgers::pair_blobs::{BlobRecord, CanonicalPairHttpControl, CanonicalPairHttpRequest, DocumentStatusResponse, canonical_pair_error_status, canonical_pair_request_admission, db_io_pages_into_http_body, verify_http_blob_upload};
-use axum::body::Bytes;
+use semio_hub_ledgers::pair_blobs::{BlobRecord, CanonicalPairHttpControl, CanonicalPairHttpRequest, DocumentStatusResponse, canonical_pair_error_status, canonical_pair_request_admission, db_io_pages_into_http_body, db_io_payload_source_into_http_body, receive_http_blob_upload};
+use axum::body::{Body, Bytes};
 use semio_hub_lag_rebootstrap::{CANONICAL_CHECKPOINT_PAIR_MEDIA_TYPE, CanonicalPairTerminal, REBOOTSTRAP_DEADLINE_MS, RebootstrapContext, RebootstrapProgress, RebootstrapProgressStage, RebootstrapTransferControl, append_canonical_pair_data, append_canonical_pair_header, append_canonical_pair_terminal, canonical_pair_etag};
 use directory::os_directory::access_policy::DirectoryAccessActionV1;
 use directory::os_directory::DocumentScope;
@@ -127,15 +127,20 @@ pub async fn get_document_status(Path((space_id, document_id)): Path<(String, St
 /// 🔏️ The path hash is client-supplied (content-addressed URL); a mismatch against the
 /// storage-computed hash means the client sent the wrong bytes for that address — a bad
 /// request, distinct from a document CAS conflict.
-pub async fn put_blob(Path((space_id, hash)): Path<(String, String)>, headers: HeaderMap, State(state): State<HubState>, body: Bytes) -> Result<Json<BlobRecord>, StatusCode> {
+pub async fn put_blob(Path((space_id, hash)): Path<(String, String)>, headers: HeaderMap, State(state): State<HubState>, body: Body) -> Result<Json<BlobRecord>, StatusCode> {
     if !authorized_for_blob(&state, &space_id, &hash, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobWrite).await {
         return Err(StatusCode::UNAUTHORIZED);
     }
     let addressed = parse_content_hash(&hash).filter(|address| address.to_string() == hash).ok_or(StatusCode::BAD_REQUEST)?;
-    verify_http_blob_upload(&addressed, &body).await.map_err(|error| db_error_status(&error))?;
+    let declared = headers.get(axum::http::header::CONTENT_LENGTH).map(|value| {
+        value.to_str().ok().and_then(|text| text.parse::<u64>().ok()).ok_or(StatusCode::BAD_REQUEST)
+    }).transpose()?;
+    let pages = receive_http_blob_upload(&addressed, declared, body).await.map_err(|error| db_error_status(&error))?;
+    if !authorized_for_blob(&state, &space_id, &hash, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobWrite).await {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
     let media_type = headers.get(axum::http::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or("application/octet-stream").to_string();
-    let size = body.len();
-    let pages = db::storage::db_io_copy_pages(body.as_ref()).map_err(|error| db_error_status(&error))?.await.map_err(|error| db_error_status(&error))?;
+    let size = pages.len();
     let computed = state.db.storage().await.payload().await.put(pages).await.map_err(|error| db_error_status(&error))?;
     let computed_hex = computed.to_string();
     if computed != addressed {
@@ -149,13 +154,17 @@ pub async fn get_blob(Path((space_id, hash)): Path<(String, String)>, headers: H
         return Err(StatusCode::UNAUTHORIZED);
     }
     let content_hash = parse_content_hash(&hash).ok_or(StatusCode::BAD_REQUEST)?;
-    match state.db.storage().await.payload().await.get(&content_hash).await {
-        Ok(pages) => {
-            let (len, body) = db_io_pages_into_http_body(&content_hash, pages).await.map_err(|error| db_error_status(&error))?;
-            Ok(([(axum::http::header::CONTENT_TYPE, "application/octet-stream".to_owned()), (axum::http::header::CONTENT_LENGTH, len.to_string())], body))
+    let storage = state.db.storage().await;
+    let payload = storage.payload().await;
+    let (length, body) = match payload.open_payload_source(&content_hash).await {
+        Ok(source) => db_io_payload_source_into_http_body(&content_hash, source).await,
+        Err(db::DbError::Unimplemented("payload-source")) => {
+            let pages = payload.get(&content_hash).await.map_err(|error| db_error_status(&error))?;
+            db_io_pages_into_http_body(&content_hash, pages).await
         }
-        Err(error) => Err(db_error_status(&error)),
-    }
+        Err(error) => Err(error),
+    }.map_err(|error| db_error_status(&error))?;
+    Ok(([(axum::http::header::CONTENT_TYPE, "application/octet-stream".to_owned()), (axum::http::header::CONTENT_LENGTH, length.to_string())], body))
 }
 
 pub async fn head_blob(Path((space_id, hash)): Path<(String, String)>, headers: HeaderMap, State(state): State<HubState>) -> StatusCode {

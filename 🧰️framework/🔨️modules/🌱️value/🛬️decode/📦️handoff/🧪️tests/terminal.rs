@@ -1,6 +1,6 @@
 //! 🧪️ The actual terminal handoff preserves its Source and recorded receipt through unwind.
 use semio_framework_value_native_decode_handoff::{NativeDecodeFrameHandoff,NativeDecodeFrameTerminalOutput,NativeTerminalFailureOutput};
-use semio_framework_value_native_decoding::{NativeDecodeControl,NativeDecodeFrame,NativeDecodeRetirementRecipient};
+use semio_framework_value_native_decoding::{NativeDecodeControl,NativeDecodeRetirementRecipient};use semio_framework_value_native_decoding::{NativeDecodeFrame};
 use semio_framework_value_control_contract::*;
 #[path="../../🏭️construction/🧪️tests/source-bank.rs"] mod source_bank;
 #[path="retirement.rs"] mod retirement_actor;

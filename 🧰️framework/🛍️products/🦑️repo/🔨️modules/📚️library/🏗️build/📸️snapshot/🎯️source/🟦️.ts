@@ -2,7 +2,7 @@ import {createHash} from "node:crypto";
 import {copyFileSync,lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync} from "node:fs";
 import {dirname,isAbsolute,join,posix} from "node:path";
 import projectSchema from "../../🧬️schema/📋️project/🔣️.json" with {type:"json"};
-import {generatedCargoComponentTargetV1,hasGeneratedCargoComponentLibraryV1,hasGeneratedCargoComponentV1,matchGeneratedTargetV1} from "./🧬️generated/🟨️.mjs";
+import {generatedCargoComponentTargetV1,generatedCargoComponentModelTargetV1,hasGeneratedCargoComponentLibraryV1,hasGeneratedCargoComponentV1,matchGeneratedTargetV1} from "./🧬️generated/🟨️.mjs";
 import {runtimeParseTomlV1} from "../../../../../../../🔨️modules/⚙️runtime/📄️parse/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {snapshotTextV1,type SnapshotTextKeyV1} from "../📖️texts/🟦️.ts";
@@ -56,12 +56,13 @@ type TargetV1=Readonly<{outputs?:readonly string[];metadata?:Readonly<{semio?:Re
 export const snapshotGeneratedTargetV1=(owner:string,target:string):TargetV1|undefined=>{const match=matchGeneratedTargetV1(owner,target);return match===undefined?undefined:{outputs:match.outputs};};
 
 function snapshotCargoComponentV1(owner:OwnerV1,target:string,root:string,read:(path:string)=>string|undefined):TargetV1|undefined{
- if(target!==generatedCargoComponentTargetV1.name||posix.basename(owner.manifest)!=="Cargo.toml")return undefined;
+ const selected=[generatedCargoComponentTargetV1,generatedCargoComponentModelTargetV1].find(row=>row.name===target);
+ if(selected===undefined||posix.basename(owner.manifest)!=="Cargo.toml")return undefined;
  const text=read(placeV1(root,owner.manifest));
  if(text===undefined)return undefined;
  try{
   const manifest=runtimeParseTomlV1(text) as {package?:{name?:unknown}};
-  return manifest.package?.name===owner.name&&hasGeneratedCargoComponentV1(manifest)&&hasGeneratedCargoComponentLibraryV1(manifest)?{outputs:[generatedCargoComponentTargetV1.output]}:undefined;
+  return manifest.package?.name===owner.name&&hasGeneratedCargoComponentV1(manifest)&&hasGeneratedCargoComponentLibraryV1(manifest)?{outputs:[selected.output]}:undefined;
  }catch{return undefined;}
 }
 

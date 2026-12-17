@@ -1,0 +1,37 @@
+[
+  {
+    "retainedAbsent": true,
+    "uuidCount": 0,
+    "pathCount": 0,
+    "expected": true,
+    "canonicalSafe": true
+  },
+  {
+    "retainedAbsent": true,
+    "uuidCount": 0,
+    "pathCount": 0,
+    "expected": false,
+    "canonicalSafe": false
+  },
+  {
+    "retainedAbsent": false,
+    "uuidCount": 0,
+    "pathCount": 0,
+    "expected": false,
+    "canonicalSafe": true
+  },
+  {
+    "retainedAbsent": true,
+    "uuidCount": 1,
+    "pathCount": 0,
+    "expected": false,
+    "canonicalSafe": true
+  },
+  {
+    "retainedAbsent": true,
+    "uuidCount": 0,
+    "pathCount": 1,
+    "expected": false,
+    "canonicalSafe": true
+  }
+]

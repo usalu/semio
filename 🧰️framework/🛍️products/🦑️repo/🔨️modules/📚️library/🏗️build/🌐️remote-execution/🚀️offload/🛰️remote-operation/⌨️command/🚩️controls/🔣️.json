@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "options": [
+    "--on",
+    "--platform",
+    "--capability",
+    "--headroom",
+    "--memory",
+    "--seconds",
+    "--language"
+  ],
+  "automaticTarget": "any"
+}

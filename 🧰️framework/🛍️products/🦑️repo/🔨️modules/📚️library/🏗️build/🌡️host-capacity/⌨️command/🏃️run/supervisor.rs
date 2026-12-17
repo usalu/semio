@@ -117,13 +117,13 @@ fn attempt(runtime:&dyn Runtime,input:&Invocation<'_>,root:&Path,cwd:&Path,execu
     LedgerTransaction::initialize(&directory).ok()?;
     *reason="scheduler";
     scheduler::environment_supported()?;
+    *reason="disk";
+    if !bound && !super::disk_admission::supports_child(root,&directory,cwd,child.as_os_str()){return None;}
     *reason="workspace";
     if let Err(code)=runtime.prepare_workspace(root,registry,input.options,env)?{return Some(code);}
     let mut command=Command::new(executable);
     runtime.configure_build_executable(&mut command,executable);
     if !bound {
-        *reason="disk";
-        if !super::disk_admission::supports_child(root,&directory,cwd,child.as_os_str()){return None;}
         *reason="program";
         if let Err(code)=runtime.configure_capacity_program(&mut command,root,registry,executable.parent()?,input.options,env)?{return Some(code);}
     }

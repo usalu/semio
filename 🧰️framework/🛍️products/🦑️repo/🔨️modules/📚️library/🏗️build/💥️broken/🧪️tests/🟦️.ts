@@ -251,6 +251,19 @@ test("the watch loop sweeps until cancelled and survives a failing sweep",scratc
  expect(h.notes.some(note=>note.includes("journal exploded"))).toBe(true);
 }));
 
+test("a sweep settles the gate again right before it publishes, so a check longer than the verdict never fails the publish",scratch(async directory=>{
+ const h=await harness(directory),settled:string[]=[];
+ await brokenSweepOnceV1({root:h.root,origin:"g1-m01",store:h.store},{...h.ports,settle:async store=>{settled.push(store);}});
+ expect(settled.length).toBeGreaterThanOrEqual(2);
+}));
+
+test("every sweep of the watch loop settles the fleet store gate before it touches the store, so a verdict that aged out while the loop slept never fails the round",scratch(async directory=>{
+ const h=await harness(directory),control=new AbortController(),settled:string[]=[];let rounds=0;
+ const ports:BrokenSweepPortsV1={...h.ports,signal:control.signal,settle:async store=>{settled.push(store);},journal:()=>{rounds++;if(rounds>=3)control.abort();return {events:[],cursor:{},fresh:[]};}};
+ await brokenWatchV1({root:h.root,origin:"g1-m01",store:h.store},ports);
+ expect(settled).toEqual([h.store,h.store,h.store]);
+}));
+
 test("the watch loop also watches this machine's saves for crate limits: a saved Rust path is checked beside the sweeps, warn-only, and never holds the sweep",scratch(async directory=>{
  const h=await harness(directory),control=new AbortController(),checked:string[][]=[];let rounds=0;
  const ports:BrokenSweepPortsV1={...h.ports,signal:control.signal,journal:()=>{rounds++;if(rounds>=2)control.abort();return {events:[],cursor:{},fresh:[]};},limits:{now:()=>100_000,sleep:async()=>{},journal:()=>({events:[{origin:"g1-m01",atMs:1,path:"c/src/lib.rs",operation:"put"}],cursor:{}}),run:async(_root:string,paths:readonly string[])=>{checked.push([...paths]);control.abort();throw Error("limits check failed");}}};

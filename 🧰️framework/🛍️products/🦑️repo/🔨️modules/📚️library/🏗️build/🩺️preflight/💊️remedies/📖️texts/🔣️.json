@@ -27,6 +27,12 @@
     }
   },
   "tools": {
+    "hdiutil": {
+      "darwin": {
+        "en": "macOS supplies hdiutil in /usr/bin. Restore the system executable to enable image-backed storage.",
+        "de": "macOS stellt hdiutil in /usr/bin bereit. Stelle die Systemdatei wieder her, um Image-Speicher zu verwenden."
+      }
+    },
     "cc": {
       "darwin": {
         "en": "No C compiler is on the PATH: install the command line developer tools with xcode-select --install.",

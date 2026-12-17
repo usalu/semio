@@ -140,3 +140,33 @@
         eprintln!("[CROSSINGS] one-item grant {one}, batched grant {many}");
         assert!(many * 2 <= one, "batching must at least halve the host crossings: one-item grant {one}, batched grant {many}");
     }
+    #[semio_framework_async_macros::async_test]
+    async fn projection_birth_yields_without_a_grant_and_retries_on_its_original_source() {
+        let fixture:serde_json::Value=serde_json::from_str(include_str!("projection-birth.json")).unwrap();
+        let operation=fixture["operation"].as_u64().unwrap();
+        let receipt=[fixture["receiptByte"].as_u64().unwrap() as u8;32];
+        let maximum=fixture["maximumBytes"].as_u64().unwrap() as usize;
+        let policy=artifact_app_laws::fixture_mounted_policy();
+        let mut identity=artifact_app_laws::fixture_identity();
+        let mut app=contract_app(policy,&mut identity).await;
+        let mounted_policy=app.1;
+        let mut scope=artifact_app_laws::OriginalFixtureScope::admit();
+        let cx=scope.cx();
+        let grant=cx.retained_grant();
+        let denied=semio_framework_value::RetainedCloneGrant{maximum_items:fixture["deniedItems"].as_u64().unwrap() as usize,..grant};
+        let instance=&mut *app;
+        let yielded=cx.with_retained_loan(denied,|same|instance.ingest.advance_projection_capture_birth(&instance.stores.store,operation,receipt,maximum,same)).expect("denied turn retains the original capture");
+        assert!(!yielded);
+        assert!(!instance.ingest.owns_projection_birth_source(cx));
+        artifact_app_laws::fixture_next_host_turn(cx).expect("renew the original Source turn");
+        assert!(!instance.ingest.advance_projection_capture_birth(&instance.stores.store,operation,receipt,maximum,cx).expect("funded retry admits the real birth"));
+        assert!(instance.ingest.owns_projection_birth_source(cx));
+        for _ in 0..fixture["maximumCloseTurns"].as_u64().unwrap(){
+            if instance.ingest.projection_receipts_close_terminal_is_empty(){break}
+            artifact_app_laws::fixture_next_host_turn(cx).expect("renew the paid close turn");
+            cx.with_original_retirement(|same|instance.ingest.close_projection_birth_step(same)).expect("return the original birth");
+        }
+        assert!(instance.ingest.projection_receipts_close_terminal_is_empty());
+        drain_and_close_fixture(instance,mounted_policy,cx);
+        drop(scope);
+    }

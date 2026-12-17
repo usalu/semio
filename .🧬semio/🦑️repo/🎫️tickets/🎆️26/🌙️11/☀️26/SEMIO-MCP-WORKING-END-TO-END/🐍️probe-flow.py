@@ -6,7 +6,8 @@ Calls may carry `"expect": "ok"` or an error code (e.g. `"PRECONDITION_FAILED"`)
 
 Usage: python3 🐍️probe-flow.py flow.jsonl [timeout_seconds]
 """
-import json, os, re, subprocess, sys, threading, time, queue
+import atexit, json, os, re, signal, subprocess, sys, threading, time, queue
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, *[".."] * 7))
@@ -63,6 +64,38 @@ def hub_bound(args):
     return [*args[:at], "--hub", hub[0], "--space", hub[1], "--credential-file", hub[2], *args[at + 2:]]
 
 
+def retire_child(proc):
+    """🧹 Close this probe's gateway and reap it."""
+    if proc.poll() is not None:
+        return
+    if proc.stdin is not None and not proc.stdin.closed:
+        proc.stdin.close()
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+
+
+def interrupted(_signal, _frame):
+    raise SystemExit(143)
+
+
+def request_progress(message, request_id):
+    """📈 Read only progress for the live probe request."""
+    params = message.get("params")
+    if message.get("method") != "notifications/progress" or not isinstance(params, dict):
+        return None
+    amount = params.get("progress")
+    if params.get("progressToken") != f"probe-{request_id}" or type(amount) not in (int, float):
+        return None
+    return {"requestId": request_id, "progress": amount, "total": params.get("total"), "message": params.get("message")}
+
+
 def main():
     calls = [json.loads(line) for line in open(sys.argv[1]) if line.strip() and not line.startswith("#")]
     timeout = float(sys.argv[2]) if len(sys.argv) > 2 else 600
@@ -74,8 +107,16 @@ def main():
         command = [os.environ["NATIVE_BINARY"], *hub_bound(["stdio", "--folder", os.environ.get("PROBE_FOLDER", pick("--folder")), "--scopes", pick("--scopes"), "--operation-policy", pick("--operation-policy"), "--host-driver-policy", policy])]
         env.update(json.load(open(os.environ["NATIVE_ENV"])))
     proc = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(os.environ.get("PROBE_STDERR") or os.path.join(HERE, "🗑️generated", "probe-stderr.txt"), "w"), text=True, bufsize=1)
+    atexit.register(retire_child, proc)
     lines = queue.Queue()
-    threading.Thread(target=lambda: [lines.put(line) for line in proc.stdout], daemon=True).start()
+    def receive_lines():
+        for line in proc.stdout:
+            lines.put(line)
+    threading.Thread(target=receive_lines, daemon=True).start()
+    progress_output = os.environ.get("PROBE_PROGRESS")
+    progress_log = open(progress_output, "w", encoding="utf-8", buffering=1) if progress_output else None
+    if progress_log:
+        atexit.register(progress_log.close)
 
     def send(obj):
         try:
@@ -83,6 +124,15 @@ def main():
             proc.stdin.flush()
         except BrokenPipeError:
             sys.exit(f"the gateway exited (status {proc.poll()}); see the stderr file")
+
+    def send_call(call, request_id):
+        if "method" in call:
+            send({"jsonrpc": "2.0", "id": request_id, "method": call["method"], "params": call["params"]})
+            return
+        params = {"name": call["name"], "arguments": call["arguments"]}
+        if progress_log:
+            params["_meta"] = {"progressToken": f"probe-{request_id}"}
+        send({"jsonrpc": "2.0", "id": request_id, "method": "tools/call", "params": params})
 
     def wait(id_, deadline):
         while time.monotonic() < deadline:
@@ -96,9 +146,12 @@ def main():
                 continue
             if msg.get("id") == id_:
                 return msg
+            if progress_log and (progress := request_progress(msg, id_)):
+                progress_log.write(json.dumps({**progress, "seconds": round(time.monotonic() - started_flow, 3)}) + "\n")
         return {"error": "timeout"}
 
-    deadline = time.monotonic() + timeout
+    started_flow = time.monotonic()
+    deadline = started_flow + timeout
     send({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "probe", "version": "0"}}})
     wait(0, deadline)
     send({"jsonrpc": "2.0", "method": "notifications/initialized"})
@@ -113,10 +166,7 @@ def main():
             skipped.append(i)
             print(json.dumps({"call": {"name": call.get("name") or call.get("method"), "arguments": call["arguments"]}, "skipped": "unresolved references", "missing": missing}, ensure_ascii=False), flush=True)
             continue
-        if "method" in call:
-            send({"jsonrpc": "2.0", "id": i, "method": call["method"], "params": call["params"]})
-        else:
-            send({"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": call["name"], "arguments": call["arguments"]}})
+        send_call(call, i)
         started = time.monotonic()
         reply = wait(i, deadline)
         attempts = 0
@@ -131,7 +181,7 @@ def main():
             attempts += 1
             time.sleep(call.get("interval", 20))
             i2 = 100000 + i * 1000 + attempts
-            send({"jsonrpc": "2.0", "id": i2, "method": call["method"], "params": call["params"]} if "method" in call else {"jsonrpc": "2.0", "id": i2, "method": "tools/call", "params": {"name": call["name"], "arguments": call["arguments"]}})
+            send_call(call, i2)
             reply = wait(i2, deadline)
         if "as" in call:
             saved[call["as"]] = reply_data(reply)
@@ -144,17 +194,22 @@ def main():
             else:
                 failed.append(f"#{i} {call.get('name') or call.get('method')}: expected {call['expect']}, got {verdict}")
         shown = {"name": call.get("name") or call.get("method"), "arguments": call["arguments"]}
-        print(json.dumps({"call": shown, "seconds": round(time.monotonic() - started, 2), "isError": reply.get("result", {}).get("isError"), "expect": call.get("expect"), "outcome": verdict, "reply": reply_data(reply) if "result" in reply else reply}, ensure_ascii=False)[:40000], flush=True)
-    proc.stdin.close()
-    try:
-        proc.wait(timeout=5)
-    except subprocess.TimeoutExpired:
-        proc.terminate()
-        proc.wait(timeout=5)
+        print(json.dumps({"call": shown, "seconds": round(time.monotonic() - started, 2), "isError": reply.get("result", {}).get("isError"), "expect": call.get("expect"), "outcome": verdict, "reply": reply_data(reply) if "result" in reply else reply}, ensure_ascii=False), flush=True)
     unexpected = len(failed) + len(skipped)
+    catalog_observation = os.environ.get("PROBE_CATALOG_OBSERVATION")
+    if catalog_observation and not unexpected:
+        send_call({"name": "context_resolve", "arguments": {"locale": "en"}}, "catalog-observation")
+        observed = wait("catalog-observation", deadline)
+        data = reply_data(observed)
+        catalog_hash = data.get("catalogHash") if isinstance(data, dict) else None
+        if outcome(observed) != "ok" or not isinstance(catalog_hash, str) or not re.fullmatch(r"[a-f0-9]{64}", catalog_hash):
+            sys.exit("Live gateway did not report a catalog digest")
+        Path(catalog_observation).write_text(json.dumps({"catalogHash": catalog_hash}) + "\n", encoding="utf-8")
+    retire_child(proc)
     print(json.dumps({"summary": {"calls": len(calls), "passed": passed, "failed": failed, "skipped": skipped, "verdict": "FAIL" if unexpected else "PASS"}}, ensure_ascii=False), flush=True)
     sys.exit(1 if unexpected else 0)
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, interrupted)
     main()

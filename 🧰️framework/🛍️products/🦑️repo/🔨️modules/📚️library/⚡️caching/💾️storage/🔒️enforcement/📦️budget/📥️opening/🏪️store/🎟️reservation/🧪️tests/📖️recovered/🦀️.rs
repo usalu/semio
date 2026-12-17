@@ -272,3 +272,30 @@ fn a_journal_that_grows_during_the_read_keeps_an_unrelated_snapshot_and_fails_cl
     let torn = identity.read_reservation_snapshot(&root, &backing, capacity, bytes, Charge::Graph, &|| false).unwrap();
     assert_eq!(torn.sequence(), 2);
 }
+
+
+#[test]
+fn products_journal_accepts_only_exact_completed_state_release() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📜️journal/🧪️tests/🔣️release.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let checkpoint = serde_json::json!({"type":"checkpoint","state":case["state"]});
+        let mut journal = Journal::default();
+        journal.apply(&decode(&checkpoint.to_string(), CONTRACT.maximum as usize, &|| false).unwrap(), 1000, &|| false).unwrap();
+        let event = decode(&case["event"].to_string(), CONTRACT.maximum as usize, &|| false).unwrap();
+        let accepted = journal.apply(&event, 1000, &|| false).is_ok();
+        assert_eq!(accepted, case["accepted"].as_bool().unwrap(), "{}", case["name"]);
+        if accepted {
+            assert_eq!(journal.sequence, 8);
+            assert_eq!(journal.used, 900);
+            assert!(journal.rows.get("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").is_none());
+            assert!(journal.rows.get("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb").is_some());
+            let bytes = 33_554_432;
+            let receipt = serde_json::json!({"version":1,"allocation":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","owner":"repository:products-store","bytes":bytes});
+            let mut product_checkpoint = checkpoint.clone();
+            product_checkpoint["state"]["allocations"][1]["bytes"] = bytes.into();
+            let stream = format!("{}\n{}\n", product_checkpoint, case["event"]);
+            assert_eq!(project_charge(receipt.to_string().as_bytes(), stream.as_bytes(), bytes + 100, bytes, Charge::Products, &|| false), Ok(("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb".into(), 8)));
+            assert!(journal.apply(&event, 1000, &|| false).is_err());
+        }
+    }
+}

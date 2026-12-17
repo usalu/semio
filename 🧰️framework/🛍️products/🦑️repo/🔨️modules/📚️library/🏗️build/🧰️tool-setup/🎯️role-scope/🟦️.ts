@@ -34,6 +34,12 @@ export function isToolsSetupAllV1(args:readonly string[]):boolean{
  return args[0]==="tools"&&args[1]==="setup"&&args[2]==="all"&&(args.length===3||args.length===4&&isToolRoleV1(args[3]!));
 }
 
+/** 🌱️ Selects the original commands authorized to prepare the dedicated Rust partition. */
+export function isRustPartitionSetupV1(args:readonly string[]):boolean{
+ const exact=schema.definitions.RustPartitionSetup.const;
+ return isToolsSetupAllV1(args)||args.length===exact.length&&exact.every((value,index)=>args[index]===value);
+}
+
 /** 🧭️ Reads the arguments of `repo tools setup all`: no more than an optional known role, otherwise a refusal in both languages. */
 export function parseToolsSetupAllV1(args:readonly string[]):Readonly<{role?:string}>{
  const rest=args.slice(3),roles=TOOL_ROLES_V1.join("|");

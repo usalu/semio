@@ -10,5 +10,17 @@
     2,
     3
   ],
-  "hashByte": 171
+  "hashByte": 171,
+  "directRetirement": { "beforeSettlement": [], "afterSettlement": ["failed"] },
+  "retirementCases": [
+    { "kind": "invalid", "code": "InvalidRequest", "settlement": "closed" },
+    { "kind": "corrupt", "code": "Corrupt", "settlement": "disconnect" }
+  ],
+  "readHandoffs": [
+    {"active":"canvas","event":"terminal","wireOpens":2,"receipt":"opened"},
+    {"active":"signed","event":"terminal","wireOpens":2,"receipt":"opened"},
+    {"active":"canvas","event":"cancel","wireOpens":1,"receipt":"closed"},
+    {"active":"canvas","event":"frontier","wireOpens":1,"receipt":"failed","code":"StaleFrontier"},
+    {"active":"canvas","event":"disconnect","wireOpens":1,"receipt":"failed","code":"Unavailable"}
+  ]
 }

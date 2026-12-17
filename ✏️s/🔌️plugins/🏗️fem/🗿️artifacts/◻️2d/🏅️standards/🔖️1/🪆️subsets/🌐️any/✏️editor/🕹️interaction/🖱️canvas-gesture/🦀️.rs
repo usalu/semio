@@ -39,6 +39,8 @@ type Fem2dMutation = semio_s_artifact_fem_2d_mutations::standards::v1::subsets::
 pub const FEM2D_UTILITY_SELECT_DIRECT: &str = "selectDirect";
 pub const FEM2D_UTILITY_SELECT_MARQUEE: &str = "selectMarquee";
 pub const FEM2D_UTILITY_SELECT_LASSO: &str = "selectLasso";
+pub const FEM2D_UTILITY_EDIT_BOUNDARY: &str = "editBoundary";
+pub const FEM2D_UTILITY_DRAW_REGION: &str = "drawRegion";
 pub const FEM2D_UTILITY_PAN: &str = "transformMove";
 pub const FEM2D_UTILITY_TRANSFORM: &str = "transform";
 
@@ -58,7 +60,16 @@ pub struct Fem2dCanvasGesture {
     pub layer_points: Vec<(f64, f64)>,
 }
 
+use semio_s_artifact_fem_2d_mesh_regions::standards::v1::subsets::any::schema::mutations::change_region::{Fem2dBoundaryPointEdit, Fem2dBoundaryVertexEdit};
+#[derive(Clone, semio_framework_value::RetireOwned)]
+enum BoundaryGesture { Point(Fem2dBoundaryPointEdit), Vertex(Fem2dBoundaryVertexEdit) }
+struct BoundaryOwner { instance: u32, active: bool, owner: semio_framework_value::retirement::controlled::ControlledRetirement<(String, String, String, BoundaryGesture, (f64, f64), [u8; 32])> }
+const BOUNDARY_OWNER_CAPACITY: usize = 32;
+struct PolygonOwner { instance: u32, active: bool, owner: semio_framework_value::retirement::controlled::ControlledRetirement<(String, String, Vec<[f64; 2]>)> }
+const POLYGON_OWNER_CAPACITY: usize = 32;
 thread_local! {
+    static BOUNDARY_DRAGS: RefCell<Vec<BoundaryOwner>> = const { RefCell::new(Vec::new()) };
+    static REGION_POLYGONS: RefCell<Vec<PolygonOwner>> = const { RefCell::new(Vec::new()) };
     static GESTURES: RefCell<HashMap<String, Fem2dCanvasGesture>> = RefCell::new(HashMap::new());
 }
 
@@ -159,12 +170,13 @@ fn fem2d_mark_overlay(mut layer: semio_framework_pack_json::Value) -> semio_fram
 
 /// 🖼️ Finishes a frame: the meta-utility layer first, then the structure layers; the layers already marked overlay, the
 /// gumball meta and the marquee ride the overlay lane.
-pub fn fem2d_finish_canvas_layers(layers: Vec<semio_framework_pack_json::Value>, window_instance_id: Option<&str>, active_utility: &str, gumball_meta: Option<semio_framework_pack_json::Value>) -> Fem2dCanvasLayers {
+pub fn fem2d_finish_canvas_layers(layers: Vec<semio_framework_pack_json::Value>, window_instance_id: Option<&str>, polygon_owner: Option<(u32, &str)>, active_utility: &str, gumball_meta: Option<semio_framework_pack_json::Value>) -> Fem2dCanvasLayers {
     let (mut overlay, mut base): (Vec<_>, Vec<_>) = layers.into_iter().partition(fem2d_layer_is_overlay);
     base.insert(0, fem2d_canvas_meta_utility_layer(active_utility));
     overlay.splice(0..0, gumball_meta.map(fem2d_mark_overlay));
     if let Some(window_id) = window_instance_id {
         overlay.extend(fem2d_marquee_overlay_layers(&gesture_for_window(window_id)).into_iter().map(fem2d_mark_overlay));
+        if let Some(owner) = polygon_owner { if active_utility == FEM2D_UTILITY_DRAW_REGION { overlay.extend(polygon_overlay_layers(owner, window_id).into_iter().map(fem2d_mark_overlay)); } }
     }
     let encode = |layers| semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Array(layers));
     Fem2dCanvasLayers { layers_json: encode(base), overlay_layers_json: encode(overlay) }
@@ -190,6 +202,302 @@ fn partial_window_refresh(body_key: &str) -> UiDirtyScope {
 //#endregion 🔖️GestureStore
 
 //#region 🔖️MarqueeGeometry
+/// 🪪️ A boundary mutation bound to the exact admitted document revision.
+#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+#[dsl(keyword = "commit-canvas-boundary")]
+pub struct CanvasBoundaryCommit {
+    pub document_id: String,
+    pub revision: String,
+    #[dsl(block)]
+    pub change: semio_s_artifact_fem_2d_mesh_regions::standards::v1::subsets::any::schema::mutations::change_region::ChangeRegion,
+}
+
+
+/// 🖼️ Projects the current region outline into the canvas overlay.
+
+pub fn polygon_overlay_layers(owner: (u32, &str), window_id: &str) -> Vec<semio_framework_pack_json::Value> {
+
+    REGION_POLYGONS.with(|store| {
+
+        let store = store.borrow();
+
+        let Some((_, _, points)) = store.iter().find(|entry| entry.instance == owner.0 && entry.active && entry.owner.original().is_some_and(|(document, window, _)| document == owner.1 && window == window_id)).and_then(|entry| entry.owner.original()) else { return Vec::new() };
+
+        let mut segments = Vec::new();
+
+        for (index, point) in points.iter().enumerate() {
+
+            let at = screen_2d(point[0], point[1]);
+
+            segments.push(semio_framework_pack_json::json!({ "kind": if index == 0 { "move" } else { "line" }, "to": [at.0, at.1] }));
+
+        }
+
+        if points.len() >= 3 { segments.push(semio_framework_pack_json::json!({ "kind": "close" })); }
+
+        let mut layers = vec![marquee_overlay_layer("overlay:region-draft", segments)];
+
+        for (index, point) in points.iter().enumerate() {
+
+            let at = screen_2d(point[0], point[1]);
+
+            layers.push(semio_framework_pack_json::json!({ "kind": "circle", "id": format!("overlay:region-point-{index}"), "x": at.0 - 4.0, "y": at.1 - 4.0, "width": 8.0, "height": 8.0, "color": "#38bdf8", "selected": true, "overlay": true }));
+
+        }
+
+        layers
+
+    })
+
+}
+
+
+
+/// ✏️ Adds a polygon point or opens the region form when its first point is clicked.
+
+pub fn polygon_pointer_down(owner: (u32, &str), camera: &Viewport2d, view: &ViewModel, body: &str, x: f64, y: f64, width: f64, height: f64) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {
+
+    let window = fem2d_addressed_window_id(view, "fem2d.draw-region")?;
+
+    if ![x, y, width, height].into_iter().all(f64::is_finite) || width <= 0.0 || height <= 0.0 || x < 0.0 || y < 0.0 || x > width || y > height { return Ok(no_refresh()); }
+
+    let model = super::fem2d_canvas_to_model(camera, x, y, width, height);
+
+    if !model.0.is_finite() || !model.1.is_finite() { return Ok(no_refresh()); }
+
+    let completed = REGION_POLYGONS.with(|store| {
+        let mut store = store.borrow_mut();
+        let index = match store.iter().position(|entry| entry.instance == owner.0 && entry.active && entry.owner.original().is_some_and(|(document, id, _)| document == owner.1 && id == &window)) {
+            Some(index) => index,
+            None => {
+                if store.len() >= POLYGON_OWNER_CAPACITY { return Err(Fault::from("fem2d.draw-region.capacity")); }
+                store.push(PolygonOwner { instance: owner.0, active: true, owner: semio_framework_value::retirement::controlled::ControlledRetirement::retain((owner.1.to_string(), window, Vec::new())) });
+                store.len() - 1
+            }
+        };
+        let entry = &mut store[index];
+        let (_, _, points) = entry.owner.original_mut().expect("active polygon retains its original");
+        if let Some(first) = points.first() {
+            let at = super::fem2d_layer_to_canvas(camera, screen_2d(first[0], first[1]), width, height);
+            if (at.0 - x).hypot(at.1 - y) <= 8.0 {
+                if points.len() < 3 { return Ok(None); }
+                let result = points.clone();
+                entry.active = false;
+                return Ok(Some(result));
+            }
+        }
+        if points.len() < FEM2D_RELEASE_PATH_MAX { points.push([model.0, model.1]); }
+        Ok(None)
+    })?;
+    let Some(points) = completed else { return Ok(Emit { ui_scope: partial_window_refresh(body), ..Default::default() }) };
+
+    let args = semio_framework_value::DslValue::Object(vec![("outline".into(), semio_framework_value::ToValue::to_value(&points))]);
+
+    Ok(Emit { effects: vec![semio_framework::kernel::Effect::OpenDialog { req: semio_plugin::RequestId(150), dialog_id: "drawRegionProperties".into(), args: Some(args) }], ui_scope: partial_window_refresh(body), ..Default::default() })
+
+}
+
+/// 🚫️ Removes only the addressed document and window draft.
+
+pub fn polygon_cancel(owner: (u32, &str), window_id: &str) {
+
+    REGION_POLYGONS.with(|store| { if let Some(entry) = store.borrow_mut().iter_mut().find(|entry| entry.instance == owner.0 && entry.active && entry.owner.original().is_some_and(|(document, window, _)| document == owner.1 && window == window_id)) { entry.active = false; } });
+
+}
+
+/// 🚫️ Cancels the addressed polygon and refreshes its window.
+
+pub fn polygon_cancel_from_view(owner: (u32, &str), view: &ViewModel, body: &str) -> Result<Emit<Fem2dMutation, NoConfigMutation>, Fault> {
+
+    let window = fem2d_addressed_window_id(view, "fem2d.draw-region")?;
+
+    polygon_cancel(owner, &window);
+
+    Ok(Emit { ui_scope: partial_window_refresh(body), ..Default::default() })
+
+}
+
+
+pub fn polygon_retirement_pending(instance: u32, closing: bool) -> bool { REGION_POLYGONS.with(|store| store.borrow().iter().any(|entry| entry.instance == instance && (closing || !entry.active))) }
+
+pub fn polygon_retirement_demands(instance: u32, closing: bool, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+
+    REGION_POLYGONS.with(|store| match store.borrow().iter().find(|entry| entry.instance == instance && (closing || !entry.active)) {
+
+        Some(entry) => entry.owner.selected_demand(body),
+
+        None => Ok(semio_framework_value::RetirementDemand::default()),
+
+    })
+
+}
+
+
+
+/// ♻️ Retires one polygon owner under the instance's original lifecycle grant.
+
+pub fn polygon_retirement_step(instance: u32, closing: bool, cx: &mut semio_framework_job::StepContext<'_>, grant: semio_framework_value::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> {
+
+    REGION_POLYGONS.with(|store| {
+
+        let mut store = store.borrow_mut();
+
+        let Some(index) = store.iter().position(|entry| entry.instance == instance && (closing || !entry.active)) else { return Ok(semio_plugin::PluginLifecycleStep::Complete(Default::default())) };
+
+        let owner = &mut store[index].owner;
+
+        let demand = owner.selected_demand(grant.maximum_copy_bytes)?;
+
+        let step = semio_plugin::app::original_lifecycle_effect_step(cx, grant, demand, |_, effect| {
+
+            let progress = semio_plugin::app::plugin_settle_poll(owner.step(effect.grant().maximum_copy_bytes, effect))?.progress();
+
+            Ok((semio_plugin::PluginLifecycleStep::Progress(progress), owner.terminal_is_empty()))
+
+        })?;
+
+        if store[index].owner.terminal_is_empty() { drop(store.remove(index)); }
+
+        Ok(step)
+
+    })
+
+}
+
+
+
+pub fn boundary_pointer_down(owner: (u32, &str), revision: [u8; 32], doc: &Fem2dSnapshot, camera: &Viewport2d, view: &ViewModel, selection: &[String], x: f64, y: f64, width: f64, height: f64) -> Result<(), Fault> {
+    boundary_pointer_down_mode(owner, revision, doc, camera, view, selection, x, y, width, height, false)
+}
+
+/// ✂️ Shift selects a vertex for removal or an edge for insertion; plain press starts a point drag.
+pub fn boundary_pointer_down_mode(owner: (u32, &str), revision: [u8; 32], doc: &Fem2dSnapshot, camera: &Viewport2d, view: &ViewModel, selection: &[String], x: f64, y: f64, width: f64, height: f64, topology: bool) -> Result<(), Fault> {
+    let window = fem2d_addressed_window_id(view, "fem2d.boundary")?;
+    let mut nearest = None;
+    let mut distance = 8.0_f64;
+    let mut ambiguous = false;
+    for target in selection {
+        if super::fem2d_entity_kind(doc, target) != Some("region") { continue; }
+        let Some(id) = super::fem2d_entity_raw_id(target) else { continue };
+        let Some(region) = doc.regions.iter().find(|region| region.id == id) else { continue };
+        for (ring, points) in std::iter::once(&region.outline).chain(region.holes.iter()).enumerate() {
+            for (vertex, point) in points.iter().enumerate() {
+                let at = super::fem2d_layer_to_canvas(camera, screen_2d(point[0], point[1]), width, height);
+                let d = (at.0 - x).hypot(at.1 - y);
+                if d < distance {
+                    distance = d;
+                    ambiguous = false;
+                    nearest = if topology {
+                        (points.len() > 3).then(|| (region.id.clone(), BoundaryGesture::Vertex(Fem2dBoundaryVertexEdit { ring, index: vertex, insert: false, point: *point, count: points.len(), previous: points[(vertex + points.len() - 1) % points.len()], next: points[(vertex + 1) % points.len()] })))
+                    } else {
+                        Fem2dBoundaryPointEdit::new(region, ring, vertex, *point).map(|edit| (region.id.clone(), BoundaryGesture::Point(edit)))
+                    };
+                } else if nearest.is_some() && (d - distance).abs() < 1e-9 {
+                    ambiguous = true;
+                }
+            }
+        }
+    }
+    if topology && distance == 8.0 {
+        for target in selection {
+            if super::fem2d_entity_kind(doc, target) != Some("region") { continue; }
+            let Some(id) = super::fem2d_entity_raw_id(target) else { continue };
+            let Some(region) = doc.regions.iter().find(|region| region.id == id) else { continue };
+            for (ring, points) in std::iter::once(&region.outline).chain(region.holes.iter()).enumerate() {
+                for (vertex, point) in points.iter().enumerate() {
+                    let next = points[(vertex + 1) % points.len()];
+                    let a = super::fem2d_layer_to_canvas(camera, screen_2d(point[0], point[1]), width, height);
+                    let b = super::fem2d_layer_to_canvas(camera, screen_2d(next[0], next[1]), width, height);
+                    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+                    let length = dx * dx + dy * dy;
+                    if length <= 1e-18 { continue; }
+                    let t = ((x - a.0) * dx + (y - a.1) * dy) / length;
+                    if !(0.0..1.0).contains(&t) || t == 0.0 { continue; }
+                    let d = (x - (a.0 + t * dx)).hypot(y - (a.1 + t * dy));
+                    if d < distance {
+                        distance = d;
+                        ambiguous = false;
+                        let inserted = [point[0] + t * (next[0] - point[0]), point[1] + t * (next[1] - point[1])];
+                        nearest = Some((region.id.clone(), BoundaryGesture::Vertex(Fem2dBoundaryVertexEdit { ring, index: vertex + 1, insert: true, point: inserted, count: points.len(), previous: *point, next })));
+                    } else if nearest.is_some() && (d - distance).abs() < 1e-9 { ambiguous = true; }
+                }
+            }
+        }
+    }
+    BOUNDARY_DRAGS.with(|store| {
+        let mut store = store.borrow_mut();
+        if let Some(entry) = store.iter_mut().find(|entry| entry.instance == owner.0 && entry.active && entry.owner.original().is_some_and(|(document, id, ..)| document == owner.1 && id == &window)) { entry.active = false; }
+        if !ambiguous {
+            if let Some((id, edit)) = nearest {
+                if store.len() >= BOUNDARY_OWNER_CAPACITY { return Err(Fault::from("fem2d.boundary.capacity")); }
+                store.push(BoundaryOwner { instance: owner.0, active: true, owner: semio_framework_value::retirement::controlled::ControlledRetirement::retain((owner.1.to_string(), window, id, edit, (x, y), revision)) });
+            }
+        }
+        Ok(())
+    })
+}
+
+/// 🖱️ Releases only the exact admitted boundary owner.
+pub fn boundary_pointer_up(owner: (u32, &str), camera: &Viewport2d, view: &ViewModel, x: f64, y: f64, width: f64, height: f64, cancelled: bool) -> Result<Option<Emit<Fem2dMutation, NoConfigMutation>>, Fault> {
+    let window = fem2d_addressed_window_id(view, "fem2d.boundary")?;
+    let captured = BOUNDARY_DRAGS.with(|store| {
+        let mut store = store.borrow_mut();
+        let entry = store.iter_mut().find(|entry| entry.instance == owner.0 && entry.active && entry.owner.original().is_some_and(|(document, id, ..)| document == owner.1 && id == &window))?;
+        let (_, _, id, edit, press, revision) = entry.owner.original().expect("active boundary retains its original");
+        let captured = (id.clone(), edit.clone(), *press, *revision);
+        entry.active = false;
+        Some(captured)
+    });
+    let Some((id, edit, press, revision)) = captured else { return Ok(None) };
+    if cancelled || fem2d_active_utility(view) != FEM2D_UTILITY_EDIT_BOUNDARY { return Ok(Some(no_refresh())); }
+    use semio_s_artifact_fem_2d_mesh_regions::standards::v1::subsets::any::schema::mutations::change_region::ChangeRegion;
+    let (boundary_point, boundary_vertex) = match edit {
+        BoundaryGesture::Point(mut edit) => {
+            if (x - press.0).hypot(y - press.1) <= FEM2D_MARQUEE_THRESHOLD_PX { return Ok(Some(no_refresh())); }
+            let point = super::fem2d_canvas_to_model(camera, x, y, width, height);
+            edit.to = [point.0, point.1];
+            if edit.to == edit.from || !edit.to.into_iter().all(f64::is_finite) { return Ok(Some(no_refresh())); }
+            (Some(edit), None)
+        },
+        BoundaryGesture::Vertex(edit) => {
+            if (x - press.0).hypot(y - press.1) > FEM2D_MARQUEE_THRESHOLD_PX { return Ok(Some(no_refresh())); }
+            (None, Some(edit))
+        },
+    };
+    let intent = CanvasBoundaryCommit { document_id: owner.1.to_string(), revision: revision.iter().map(|byte| format!("{byte:02x}")).collect(), change: ChangeRegion { id, patch: Default::default(), transform_boundary: false, boundary_point, boundary_vertex, opening_loop: None } };
+    Ok(Some(Emit { effects: vec![semio_framework::kernel::Effect::DispatchAction { req: semio_plugin::RequestId(151), action: "commitCanvasBoundary".into(), args: Some(semio_framework_value::ToValue::to_value(&intent)), delay_ms: 0 }], ..Default::default() }))
+}
+
+/// 🧹️ Whether this instance has boundary custody to retire.
+pub fn boundary_retirement_pending(instance: u32, closing: bool) -> bool {
+    BOUNDARY_DRAGS.with(|store| store.borrow().iter().any(|entry| entry.instance == instance && (closing || !entry.active)))
+}
+
+/// 📏️ Quotes the next boundary retirement step.
+pub fn boundary_retirement_demands(instance: u32, closing: bool, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+    BOUNDARY_DRAGS.with(|store| match store.borrow().iter().find(|entry| entry.instance == instance && (closing || !entry.active)) {
+        Some(entry) => entry.owner.selected_demand(body),
+        None => Ok(semio_framework_value::RetirementDemand::default()),
+    })
+}
+
+/// ♻️ Retires one captured boundary under the instance lifecycle grant.
+pub fn boundary_retirement_step(instance: u32, closing: bool, cx: &mut semio_framework_job::StepContext<'_>, grant: semio_framework_value::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> {
+    BOUNDARY_DRAGS.with(|store| {
+        let mut store = store.borrow_mut();
+        let Some(index) = store.iter().position(|entry| entry.instance == instance && (closing || !entry.active)) else { return Ok(semio_plugin::PluginLifecycleStep::Complete(Default::default())) };
+        let owner = &mut store[index].owner;
+        let demand = owner.selected_demand(grant.maximum_copy_bytes)?;
+        let step = semio_plugin::app::original_lifecycle_effect_step(cx, grant, demand, |_, effect| {
+            let progress = semio_plugin::app::plugin_settle_poll(owner.step(effect.grant().maximum_copy_bytes, effect))?.progress();
+            Ok((semio_plugin::PluginLifecycleStep::Progress(progress), owner.terminal_is_empty()))
+        })?;
+        if store[index].owner.terminal_is_empty() { drop(store.remove(index)); }
+        Ok(step)
+    })
+}
+
 fn selection_drag_enclosing(method: &str, start: (f64, f64), points: &[(f64, f64)]) -> bool {
     if method == "lasso" {
         for point in points.iter().skip(1) {
@@ -242,9 +550,9 @@ pub fn fem2d_marquee_hits(doc: &Fem2dSnapshot, camera: &Viewport2d, method: &str
         }
     }
     for support in &doc.supports {
-        let Some(node) = find_node_2d(&doc.nodes, &support.node_id) else { continue };
-        let probe = layer_at((node.x, node.y));
-        if entity_in_marquee(&polygon, enclosing, probe, None) {
+        let Some((start, end)) = super::fem2d_support_model_segment(doc, support) else { continue };
+        let (a, b) = (layer_at(start), layer_at(end));
+        if entity_in_marquee(&polygon, enclosing, a, (a != b).then_some((a, b))) {
             push((FEM2D_GRANULARITY_SUPPORT, super::fem2d_entity_target_id(FEM2D_GRANULARITY_SUPPORT, &support.id)?));
         }
     }
@@ -254,7 +562,7 @@ pub fn fem2d_marquee_hits(doc: &Fem2dSnapshot, camera: &Viewport2d, method: &str
             let start_px = super::fem2d_layer_to_canvas(camera, start_layer, width, height);
             let end_px = super::fem2d_layer_to_canvas(camera, end_layer, width, height);
             if entity_in_marquee(&polygon, enclosing, start_px, Some((start_px, end_px))) {
-                push((FEM2D_GRANULARITY_LOAD, super::fem2d_load_target_id(&case.id, semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::load_id(load))?));
+                push((FEM2D_GRANULARITY_LOAD, super::fem2d_load_target_id(semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::load_id(load))?));
             }
         }
     }

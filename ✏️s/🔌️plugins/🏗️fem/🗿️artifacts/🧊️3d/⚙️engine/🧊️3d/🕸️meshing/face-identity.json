@@ -1,0 +1,1 @@
+{"edges":[{"a":0,"b":1,"ordinal":0},{"a":2,"b":3,"ordinal":6}],"cases":[{"triangle":[0,1,2],"face":0},{"triangle":[8,10,9],"face":1},{"triangle":[0,1,5],"face":2},{"triangle":[6,7,11],"face":8},{"triangle":[0,2,6],"face":null},{"triangle":[0,1,12],"face":null}]}

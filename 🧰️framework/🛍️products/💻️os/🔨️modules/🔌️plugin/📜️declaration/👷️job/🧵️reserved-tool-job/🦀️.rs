@@ -100,6 +100,8 @@ pub enum ArtifactReservedToolInput {
 /// 🧊️ Immutable app state plus an owned reserved-route input. Implementations only construct a
 /// persistent job here; producer work belongs in that job's bounded `step` calls.
 pub struct ArtifactReservedToolJobRequest<A: ArtifactApp> {
+    /// 🌐️ Original picker authority bound to the mounted actor instance.
+    pub original_host: Option<semio_plugin_actor_host::RetainedOriginalHost>,
     pub source_binding: semio_framework::action_bus::OriginalToolSourceBinding,
     pub retained:RetainedCloneGrant,
     pub controller_id: String,

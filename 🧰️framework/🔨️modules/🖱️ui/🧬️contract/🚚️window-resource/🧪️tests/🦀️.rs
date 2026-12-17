@@ -43,6 +43,16 @@ fn chunked_utf8_pages_commit_only_after_extent_and_digest_verification() {
     let first = WindowResourcePage { resource, index: 1 };
     let second = WindowResourcePage { resource, index: 2 };
     let mut witness = WindowResourceWitness::new(resource);
+    assert_eq!(
+        first.text_range(text.len(), |offset| text.is_char_boundary(offset)),
+        Some(0..WINDOW_RESOURCE_PAGE_BYTES - 1)
+    );
+    assert_eq!(
+        second.text_range(text.len(), |offset| text.is_char_boundary(offset)),
+        Some(WINDOW_RESOURCE_PAGE_BYTES - 1..text.len())
+    );
+    assert_eq!(first.text_range(text.len(), |_| false), None);
+    assert_eq!(first.text_range(text.len() - 1, |offset| text.is_char_boundary(offset)), None);
     let mut short = witness.begin(first).unwrap();
     short.append("a").unwrap();
     assert_eq!(short.finish(&mut witness), Err(WindowResourceRefusal::Extent));

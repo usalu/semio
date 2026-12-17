@@ -8,10 +8,10 @@
 fn retained_route_dispositions_are_exact_and_exhaustive() {
     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape};
     use semio_plugin::ArtifactOwnedToolJobFactory;
-    assert_eq!(GENERATION2D_BOUNDED_TOOL_IDS.len(), 22);
+    assert_eq!(GENERATION2D_BOUNDED_TOOL_IDS.len(), 24);
     assert_eq!(GENERATION2D_CONTRIBUTIONS_TOOL_IDS.len(), 1);
-    assert_eq!(<Generation2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 23, "both factories' proofs, aggregated");
-    assert_eq!(Generation2dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 22);
+    assert_eq!(<Generation2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 25, "both factories' proofs, aggregated");
+    assert_eq!(Generation2dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 24);
     assert_eq!(Generation2dContributionsJobFactory::PUBLICATION_CONTRACTS.len(), 1);
     assert!(GENERATION2D_CONTRIBUTIONS_TOOL_IDS.iter().all(|tool_id| !GENERATION2D_BOUNDED_TOOL_IDS.contains(tool_id)), "a tool id may be owned by exactly one factory");
     assert!(GENERATION2D_CONTRIBUTIONS_RAW_BYTES > GENERATION2D_RETAINED_RAW_BYTES, "the contributions route exists precisely because the gesture quota cannot carry it");
@@ -52,7 +52,7 @@ fn contributions_route_declares_a_reachable_wire_ceiling() {
     assert_eq!(generation2d_contributions_contract().max_raw_wire_bytes, GENERATION2D_CONTRIBUTIONS_RAW_BYTES);
 }
 
-async fn drive_preview_operation(app: &mut semio_plugin::VcsArtifactApp<EditorApp<Generation2dPlayApp>>) -> Result<(u64, u64, u64), String> {
+async fn drive_preview_operation(app: &mut Generation2dApp) -> Result<(u64, u64, u64), String> {
     use semio_plugin::app::TypedOperationResultLane;
     let receipt = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|error| format!("{error:?}"))?;
     let count = |wanted: TypedOperationResultLane| receipt.lanes.iter().filter(|lane| **lane == wanted).count() as u64;
@@ -216,7 +216,7 @@ fn the_demo_run_job_traces_every_node_settles_and_stays_under_the_interactive_ce
     use semio_s_artifact_procedural_2d_testkit::retirement_driver::close_job;
     use semio_s_artifact_procedural_2d_testkit::retirement_driver::step_once;
     use semio_s_artifact_procedural_2d_testkit::retirement_driver::Stepped;
-    use semio_framework_job::{Generation, OperationId};
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
     use semio_framework_tool_run::{ToolRunId, ToolRunIdentity, ToolRunTick, ToolRunTraceOp};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/⏯️preview-eval-run.json")).expect("run fixture");
     let row = &fixture["demoRun"];
@@ -231,6 +231,9 @@ fn the_demo_run_job_traces_every_node_settles_and_stays_under_the_interactive_ce
     let history = context::empty_history_view();
     let config = Generation2dConfig::default();
     let tick = Generation2dCommand::FlowEvalTick(semio_s_artifact_procedural_2d_preview_eval::FlowEvalTick { window_id: window_id.into(), window_kind_id: kind.into() });
+    let hop_grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 28, maximum_release_bytes: 1 << 28, maximum_depth: 256 };
+    let mut hop_caller = OriginalJobFixtureCaller::admit(OperationId(2), Generation(0), hop_grant, || Some(1), u64::MAX, 1 << 30);
+    hop_caller.renew_each_turn(1024, u64::MAX);
     let cancel = semio_framework_job::root_cancel_token();
     let (mut sequence, mut worst_us, mut hops_performed) = (0_u64, 0_u64, 0_usize);
     let mut ticks: Vec<ToolRunTick> = Vec::new();
@@ -248,7 +251,10 @@ fn the_demo_run_job_traces_every_node_settles_and_stays_under_the_interactive_ce
             hops_performed += 1;
             let doc = ArtifactView::new(&*snapshot, &history);
             let cfg = ConfigView { snapshot: &config, window: None };
-            let (emit, transient) = handle.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| generation2d_flow_eval_hop(owner, &tick, &doc, &doc, &cfg, 0)).expect("the hop runs");
+            let result = hop_caller.bare_turn(hop_grant, |cx| {
+                handle.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| generation2d_flow_eval_hop(owner, &tick, &doc, &doc, &cfg, 0, cx)).map_err(Into::into)
+            }).expect("the hop runs");
+            let (emit, transient) = result.expect("the hop settles");
             assert!(emit.extension_invocations.is_empty() && transient.is_empty(), "an uncontributed document target parks nothing and publishes no transient");
         }
         assert!(ticks.len() < 10_000, "the run must settle");
@@ -337,7 +343,6 @@ fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
         "update-generation-values",
         "node-graph-viewport",
         "set-show-mode",
-        "active-example",
         "generate",
         "set-eval-outputs",
         "canvas-pointer-down",
@@ -347,7 +352,10 @@ fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
         "select-generation",
         "flow-eval-tick",
         "flow-eval-resolve",
+        "flow-draw-text-resolve",
         "set-contributions",
+        "active-example",
+        "flow-draw-text-scan",
     ];
     let commands = every_command();
     assert_eq!(commands.len(), expected_keywords.len(), "every_command() and expected_keywords must stay in the same declaration order");
@@ -372,7 +380,6 @@ pub(super) fn every_command() -> Vec<Generation2dCommand> {
         Generation2dCommand::UpdateGenerationValues(update_generation_values::UpdateGenerationValues { generation_id: Some("g1".into()), question_id: "q1".into(), field_index: Some(1), value: semio_framework_value::DslValue::float(5.0) }),
         Generation2dCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: semio_os_kernel::Viewport2d::default() }),
         Generation2dCommand::SetShowMode(set_show_mode::SetShowMode { value: "wire".into() }),
-        Generation2dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: semio_s_artifact_procedural_2d_examples::demo::ID.into() }),
         Generation2dCommand::Generate(enter_generate::Generate {}),
         Generation2dCommand::SetEvalOutputs(set_eval_outputs::SetEvalOutputs { outputs_json: "{}".into() }),
         Generation2dCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown {}),
@@ -381,8 +388,11 @@ pub(super) fn every_command() -> Vec<Generation2dCommand> {
         Generation2dCommand::CanvasWheel(canvas_wheel::CanvasWheel {}),
         Generation2dCommand::SelectGeneration(select_generation::SelectGeneration { id: Some("g1".into()) }),
         Generation2dCommand::FlowEvalTick(flow_eval_tick::FlowEvalTick { window_id: "preview-1".into(), window_kind_id: edit_preview::GENERATION2D_PLAY_WINDOW_PREVIEW.into() }),
-        Generation2dCommand::FlowEvalResolve(flow_eval_resolve::FlowEvalResolve { window_id: "preview-1".into(), window_kind_id: edit_preview::GENERATION2D_PLAY_WINDOW_PREVIEW.into(), node_hash: 7, output_json: "{}".into(), ..Default::default() }),
+        Generation2dCommand::FlowEvalResolve(flow_eval_resolve::FlowEvalResolve { window_id: "preview-1".into(), window_kind_id: edit_preview::GENERATION2D_PLAY_WINDOW_PREVIEW.into(), node_hash: 7, output: semio_framework_value::DslValue::Null, fault: None, extension_id: "draw".into(), ok: true, original_input: None, input_valid: true }),
+        Generation2dCommand::FlowDrawTextResolve(text_preview::FlowDrawTextResolve { output: semio_framework_value::DslValue::Null, request: semio_framework_value::DslValue::Null, fault: None }),
         Generation2dCommand::SetContributions(set_contributions::SetContributions { json: "[]".into(), page: 0, page_count: 1 }),
+        Generation2dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: semio_s_artifact_procedural_2d_examples::demo::ID.into() }),
+        Generation2dCommand::FlowDrawTextScan(text_preview::scan::FlowDrawTextScan { window_id: "preview-1".into(), window_kind_id: edit_preview::GENERATION2D_PLAY_WINDOW_PREVIEW.into() }),
     ]
 }
 #[semio_framework_async_macros::async_test]

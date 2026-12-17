@@ -1,0 +1,8 @@
+[
+ {"id":"mounted","parent":"mounted","child":true,"modes":["mounted"],"accepted":true},
+ {"id":"cancel","parent":"mounted","child":true,"modes":["mounted"],"accepted":true,"cancel":true},
+ {"id":"inactive","parent":"inactive","child":true,"modes":["mounted","maintenance"],"accepted":true},
+ {"id":"absent-parent","parent":"absent","child":true,"modes":["mounted","maintenance"],"accepted":false},
+ {"id":"foreign-parent","parent":"foreign","child":true,"modes":["mounted"],"accepted":false},
+ {"id":"absent-child","parent":"mounted","child":false,"modes":["mounted"],"accepted":false}
+]

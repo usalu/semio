@@ -1,0 +1,7 @@
+# Fleet local fallback
+
+The public fleet command again uses the schema's local fallback only when an `any` target receives `worker-checkout-unavailable`, the opt-out is not `off`, and the request is not a native-source signed request. Explicit workers and other faults remain refusals. The catalogue resolver supplies the child argv, and the public native repo launcher supplies a separately admitted child under the cancellation signal and owned process-tree capture. The child's inherited process envelope and snapshot pins are cleared, and test-file offload is disabled to prevent recursion.
+
+For retained Process the source digest is appended to the ordinary `dev process-matrix` command. Success requires the existing closed local terminal and eight-case conformance validator for that digest; its evidence is reported with `worker: local` and is not signed as a remote result. Cancellation is a fault. Child output is bounded at 64 KiB; overflow refuses rather than accepting incomplete evidence.
+
+The existing fallback fixture was observed failing before the change. Focused command fixtures cover the permitted fault, both languages, local wire result, opt-out, explicit worker refusal, exact Process digest, malformed/different evidence, no signature, cancellation, third-party JSON schema validation and SQLite's independent case count. No actual Hub, browser, compiler, or heavy local fallback was launched.

@@ -26,6 +26,7 @@ test-support = []
 durable-group-testing = []
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-os-spr = { path = "../../../../📡️spr/📦️packages/🦀️rust" }
 semio-os-store-command = { path = "../../../📬️command/📦️packages/🦀️rust" }
 semio-os-store-ledger = { path = "../../../📒️ledger/📦️packages/🦀️rust" }

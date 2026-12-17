@@ -147,7 +147,7 @@ dashboard_labels! {
     fleet_store_unavailable: "The shared fleet store cannot be read. Set SEMIO_FLEET_STORE_ROOT or provision this machine.", "Der gemeinsame Flottenspeicher ist nicht lesbar. SEMIO_FLEET_STORE_ROOT setzen oder diesen Rechner einrichten.";
     fleet_no_origins: "The store has no origin folders yet.", "Der Speicher enthält noch keine Herkunftsordner.";
     fleet_total: "Σ fleet", "Σ Flotte";
-    fleet_total_ready: "{ready}/{total} ready", "{ready}/{total} bereit";
+    fleet_total_ready: "{ready}/{total} setup-ready", "{ready}/{total} Setup bereit";
     fleet_scope_fleet: "(fleet)", "(Flotte)";
     fleet_facts: "Fleet facts: queue {running} running / {queued} queued · offloaded in {offloaded} · remote cache {entries} entries, {bytes}", "Flottenwerte: Warteschlange {running} laufend / {queued} wartend · eingelagert {offloaded} · Remote-Cache {entries} Einträge, {bytes}";
     fleet_status_title: "Fleet status · read {age} ago", "Flottenstatus · gelesen vor {age}";
@@ -165,8 +165,8 @@ dashboard_labels! {
     fleet_ready_waiting: "waiting", "wartet";
     fleet_beat_none: "-", "-";
     fleet_col_origin: "Origin", "Herkunft";
-    fleet_col_ready: "Readiness", "Bereitschaft";
-    fleet_col_beat: "Beat", "Takt";
+    fleet_col_ready: "Setup readiness", "Setup-Bereitschaft";
+    fleet_col_beat: "Record age", "Meldealter";
     fleet_col_cpu: "CPU", "CPU";
     fleet_col_memory: "Memory", "Speicher";
     fleet_col_disk: "Disk", "Platte";
@@ -181,12 +181,13 @@ dashboard_labels! {
     fleet_sort_memory: "memory", "Speicher";
     fleet_sort_disk: "disk", "Platte";
     fleet_sort_units: "units/min", "Einheiten/Min.";
-    fleet_sort_beat: "beat age", "Takt-Alter";
+    fleet_sort_beat: "setup record age", "Alter der Setup-Meldung";
     fleet_preset_full: "all", "alle";
     fleet_preset_host: "host", "Rechner";
     fleet_preset_build: "build", "Bauen";
     fleet_preset_compact: "compact", "kompakt";
     fleet_worker_health: "Worker {state} · attempt {attempts}", "Arbeitsstation {state} · Versuch {attempts}";
+    fleet_worker_health_saved: "Last observed worker {state} · attempt {attempts}", "Arbeitsstation zuletzt {state} · Versuch {attempts}";
     fleet_worker_retry: "retrying", "erneuter Versuch";
     fleet_worker_silent: "silent", "stumm";
     fleet_worker_offline: "offline", "offline";
@@ -325,6 +326,8 @@ dashboard_labels! {
     stop_waiting: "Stop will be sent when the daemon reconnects.", "Stopp wird nach der Wiederverbindung gesendet.";
     stop_sent: "Stop request sent.", "Stoppanforderung gesendet.";
     stop_expired: "The selected task instance has ended or changed.", "Die ausgewählte Aufgabeninstanz ist beendet oder hat sich geändert.";
+    task_action_expired: "The selected task instance has changed.", "Die ausgewählte Aufgabeninstanz hat sich geändert.";
+    task_action_queue_full: "Too many task actions are awaiting a response.", "Zu viele Aufgabenaktionen warten auf eine Antwort.";
     stop_queue_full: "Too many pending stop requests.", "Zu viele ausstehende Stoppanforderungen.";
     start_waiting: "Waiting for workspace daemon; {cancel} cancels", "Warten auf Arbeitsbereich; {cancel} bricht ab";
     pane_waiting: "[semio] waiting for workspace daemon", "[semio] warten auf Arbeitsbereich";

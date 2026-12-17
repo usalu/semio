@@ -39,7 +39,12 @@
       },
       "expected": {
         "kind": "short",
-        "availableBytes": 2147483648
+        "availableBytes": 2147483648,
+        "hostFreeBytes": 10737418240,
+        "reserveBytes": 8589934592,
+        "requiredBytes": 4294967296,
+        "desiredBytes": 17179869184,
+        "fittedBytes": 2147483648
       }
     },
     {
@@ -67,7 +72,12 @@
       },
       "expected": {
         "kind": "short",
-        "availableBytes": 0
+        "availableBytes": 0,
+        "hostFreeBytes": 1073741824,
+        "reserveBytes": 1073741824,
+        "requiredBytes": 4294967296,
+        "desiredBytes": 8589934592,
+        "fittedBytes": 0
       }
     },
     {
@@ -96,7 +106,12 @@
       },
       "expected": {
         "kind": "short",
-        "availableBytes": 18253611008
+        "availableBytes": 18253611008,
+        "hostFreeBytes": 26843545600,
+        "reserveBytes": 8589934592,
+        "requiredBytes": 21474836480,
+        "desiredBytes": 25769803776,
+        "fittedBytes": 18253611008
       }
     },
     {

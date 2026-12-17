@@ -25,6 +25,7 @@ path = "../../🦀️.rs"
 law = ["semio-framework-job/testkit", "semio-os-store-one-item-publication/testkit"]
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-os-spr = { path = "../../../../📡️spr/📦️packages/🦀️rust" }
 semio-os-store-canonical-json = { path = "../../../🧵️canonical-edit/📦️packages/🦀️rust" }
 semio-os-store-one-item-publication = { path = "../../../🎮️one-item/📬️publication/📦️packages/🦀️rust" }

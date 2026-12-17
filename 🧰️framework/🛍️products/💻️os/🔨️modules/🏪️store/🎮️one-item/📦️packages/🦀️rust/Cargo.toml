@@ -24,6 +24,7 @@ path = "../../🦀️.rs"
 testkit = ["dep:semio-framework-job-testing-caller", "dep:semio-framework-job-context", "dep:semio-framework-trace", "semio-framework-value/testkit"]
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-job-testing-caller = { path = "../../../../../../../🔨️modules/🧵️job/⏱️context/🧪️testing/🎟️caller/📦️packages/🦀️rust", optional = true }
 semio-framework-job-context = { path = "../../../../../../../🔨️modules/🧵️job/⏱️context/📦️packages/🦀️rust", optional = true }
 semio-framework-trace = { path = "../../../../../../../🔨️modules/⏱️trace/📦️packages/🦀️rust", optional = true }

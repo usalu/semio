@@ -1,0 +1,7 @@
+# Cache CAS Help Example
+
+`repo cache cas --help` now shows `repo cache cas status --json` in English and German. The shared catalogue gives CAS its own example, so the page stops inheriting examples for the cache ledger, task receipts, and sibling cache commands. The native CAS status parser and managed CAS status fixtures already support the shown command. Command selection, flags, result schemas and storage policy stayed untouched.
+
+The neutral help regression failed on the missing CAS example in `20261217T081144131Z-43206-hhiiyz`. The two localized CAS snapshots and both compact catalogue projections were regenerated in `20261217T081209204Z-43496-tpzfue`. The actual Rust help generator and independent Bun renderer matched all six CAS, cache and cache-status pages under 256 MB in `20261217T081228662Z-43771-jk5zot`. The same proof checked both compact projection documents against the authored catalogue.
+
+The scoped help test and three private CAS command fixtures passed with 324 assertions in `20261217T081307094Z-44552-40o5cc`. Including the remaining two CAS fixtures in `20261217T081246095Z-44125-33a73q` exposed numeric golden mismatches in `small-volume` and `equal-age`. Both cases reached JSON schema validation successfully. Their `budgetCapBytes` goldens differ from the current reports, and `equal-age` also differs in reserve bytes and reserve distance. No CAS fixture or implementation was changed. The live CAS and installed frontend were outside this verification.

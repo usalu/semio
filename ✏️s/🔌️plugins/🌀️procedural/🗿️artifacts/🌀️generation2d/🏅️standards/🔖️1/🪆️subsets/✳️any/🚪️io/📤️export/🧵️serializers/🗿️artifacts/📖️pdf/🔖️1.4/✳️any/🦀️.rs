@@ -23,7 +23,9 @@ pub fn serialize_bytes(snapshot: &Generation2dSnapshot) -> Result<Vec<u8>, semio
 fn compose_export_pdf(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
     Box::pin(async move {
         let snapshot = rebuild_native_snapshot(sources).await?;
-        let bytes = serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+        let bytes = serialize_bytes(&snapshot);
+        snapshot.retire_cold();
+        let bytes = bytes.map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
         Ok(ComposedArtifact { dialect: EXPORT_PDF_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
     })
 }

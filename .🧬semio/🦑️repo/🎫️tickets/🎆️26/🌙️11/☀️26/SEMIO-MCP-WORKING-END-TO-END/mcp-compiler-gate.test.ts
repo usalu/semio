@@ -1,0 +1,5 @@
+import {test,expect} from "bun:test";
+import {Database} from "bun:sqlite";
+import rows from "./mcp-compiler-gate.json" with {type:"json"};
+import {runMcpCompilerBirthV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/mcp-compiler-birth.ts";
+test("the warm observation skips birth and cold birth requires consent and live cancellation",async()=>{const db=new Database(":memory:");for(const row of rows){const events:string[]=[],controller=new AbortController();let failed=false;try{await runMcpCompilerBirthV1(controller.signal,()=>{events.push("present");return row.present;},async()=>{events.push("gate");if(row.refused)throw Error("consent");if(row.cancel)controller.abort(Error("cancel"));},async()=>{events.push("birth");});}catch{failed=true;}expect(events,row.id).toEqual(row.events);const oracle=db.query("select ?1=0 and ?2=0 and ?3=0 as born").get(+row.present,+row.refused,+row.cancel) as {born:number};expect(events.includes("birth"),row.id).toBe(Boolean(oracle.born));expect(failed,row.id).toBe(row.refused||row.cancel);}db.close();});

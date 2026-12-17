@@ -47,9 +47,11 @@ pub mod store_gate {
 
 pub const REGISTRY_PATH: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json";
 
+pub mod build_options;
+
 /// 🧭️ Whether a build-level option takes a value.
 pub fn build_value_option(flag: &str) -> bool {
-    matches!(flag, "--language" | "--workers" | "--graph-policy" | "--tool")
+    build_options::BuildValueOption::named(flag).is_some()
 }
 
 /// 🧭️ The index of the first word of an argument list that is not a build-level option.

@@ -2,6 +2,9 @@
 
 use super::*;
 
+#[path = "📝️text-preview/🦀️.rs"]
+pub(crate) mod text_preview;
+
 pub fn close_flow_session(session: &mut FlowEvalSession) {
     session.begin_close();
     while !session.terminal_is_empty() {
@@ -38,14 +41,16 @@ pub struct Generation2dInstanceOperationOwner {
     pub(super) operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner,
     pub(super) eval_session: Option<FlowEvalSession>,
     pub(super) generation_session: Option<FlowEvalSession>,
-    run_link: PreviewEvalRunLink,
+    pub(super) run_link: PreviewEvalRunLink,
+    pub(super) export_proof: export_input::ExportEvaluationProof,
+    pub(super) text_replies: text_preview::TextPreviewReads,
     pub(super) closing: bool,
 }
 
 impl Generation2dInstanceOperationOwner {
     pub(super) fn new() -> Self {
         let(registry,generation)=semio_os_flow::registry::bootstrap_flow_operator_registry_source();
-        Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(FlowEvalSession::new()), generation_session: Some(FlowEvalSession::new()), run_link: PreviewEvalRunLink::default(), closing: false }
+        Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(FlowEvalSession::new()), generation_session: Some(FlowEvalSession::new()), run_link: PreviewEvalRunLink::default(), export_proof: Default::default(), text_replies: Default::default(), closing: false }
     }
 
     pub(super) fn with_session<R>(&mut self, body: impl FnOnce(&mut FlowEvalSession) -> R) -> Result<R, Fault> {
@@ -78,10 +83,38 @@ impl Generation2dInstanceOperationOwner {
     }
 }
 
+impl Generation2dInstanceOperationOwner {
+    /// 🪟️ Borrows the accepted body only for this render's exact live preview mount and document.
+    pub(super) fn rendered_text<'a>(&'a self, doc: &ArtifactView<'_, Generation2dSnapshot>, view: &semio_plugin::ViewModel, kind: &str, handle: &str) -> Option<&'a semio_framework_value::DslValue> {
+        if self.closing { return None; }
+        let window_id = view.window_id.as_deref()?;
+        if !view.window_instances.iter().any(|window| window.id == window_id && window.window_kind_id == kind) { return None; }
+        let operation = doc.operation().ok()?;
+        let current = text_preview::TextPreviewRevision {
+            store: operation.generation, revision: operation.canonical_base_revision, provisional: doc.provisional_generation(),
+        };
+        self.text_replies.body(current, window_id, kind, handle)
+    }
+}
+
 impl PreviewEvalRunOwner for Generation2dInstanceOperationOwner {
     fn preview_eval_parts(&mut self) -> Option<(PreviewEvalSessions<'_>, &mut PreviewEvalRunLink)> {
         self.parts().ok()
     }
+
+    fn preview_eval_proof_bytes() -> usize { std::mem::size_of::<export_input::ExportEvaluationProof>() + std::mem::size_of::<bool>() }
+
+    fn preview_eval_started(&mut self) { self.export_proof.invalidate(); self.text_replies.invalidate(); }
+
+    fn preview_eval_awaiting(&self, identity: semio_framework_tool_run::ToolRunIdentity) -> bool {
+        self.export_proof.awaiting(identity.base_revision, (identity.id.run, identity.generation))
+    }
+
+    fn preview_eval_settled(&mut self, identity: semio_framework_tool_run::ToolRunIdentity, successful: bool) {
+        self.export_proof.complete_run(identity.base_revision, (identity.id.run, identity.generation), 0, !successful);
+    }
+
+
 }
 
 impl semio_plugin::ArtifactInstanceOperationOwner for Generation2dInstanceOperationOwner {
@@ -90,8 +123,10 @@ impl semio_plugin::ArtifactInstanceOperationOwner for Generation2dInstanceOperat
     }
 
     fn retirement_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if !self.closing && self.text_replies.invalidated() { return self.text_replies.close_demand(body); }
         if !self.closing{return self.operator_catalogue.step_demands(body)}
         if !self.operator_catalogue.terminal_is_empty(){return self.operator_catalogue.close_demands(body)}
+        if !self.text_replies.terminal_is_empty() { return self.text_replies.close_demand(body); }
         let Some(session) = [self.eval_session.as_ref(), self.generation_session.as_ref()].into_iter().flatten().next() else { return Ok(Default::default()) };
         if session.terminal_is_empty() {
             return Ok(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() });
@@ -105,8 +140,15 @@ impl semio_plugin::ArtifactInstanceOperationOwner for Generation2dInstanceOperat
     fn maintenance_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> {
         use semio_plugin::PluginLifecycleStep;
         use semio_framework_value::{retained_clone::RetainedCloneProgress, RetirementDemand};
-        if !self.closing{return retained_catalogue_lifecycle::step(&mut self.operator_catalogue,false,cx,grant)}
-        if !self.operator_catalogue.terminal_is_empty(){return retained_catalogue_lifecycle::step(&mut self.operator_catalogue,true,cx,grant)}
+        if !self.closing && !self.text_replies.invalidated() { return retained_catalogue_lifecycle::step(&mut self.operator_catalogue,false,cx,grant); }
+        if self.closing && !self.operator_catalogue.terminal_is_empty() { return retained_catalogue_lifecycle::step(&mut self.operator_catalogue,true,cx,grant); }
+        if !self.text_replies.terminal_is_empty() {
+            return Ok(match self.text_replies.close_step(cx)? {
+                semio_framework_job::InteractiveJobCloseStep::Blocked => PluginLifecycleStep::Blocked { reason: "Generation2d Text replies await their close grant" },
+                step => PluginLifecycleStep::Progress(step.progress()),
+            });
+        }
+
         if grant.maximum_items == 0 || grant.maximum_depth == 0 {
             return Ok(PluginLifecycleStep::Progress(Default::default()));
         }
@@ -154,15 +196,14 @@ impl semio_plugin::ArtifactInstanceOperationOwner for Generation2dInstanceOperat
     }
 
     fn terminal_is_empty(&self) -> bool {
-        self.closing && self.eval_session.is_none() && self.generation_session.is_none() && self.operator_catalogue.terminal_is_empty()
+        self.closing && self.eval_session.is_none() && self.generation_session.is_none() && self.operator_catalogue.terminal_is_empty() && self.text_replies.terminal_is_empty()
     }
 }
 
 //#region 🔖️ArtifactIo
 /// 🔌️ This app's typed media I/O surface (`AppDefinition.io`) — mirrors `create_generation2d_app`'s
-/// `.artifact_kind(...)` document schema/media type verbatim, plus two workflow ports: `params:in`
-/// (generic Data×Value parametric input) and `drawing:out` (TwoD×Vector, tagged with draw's already-
-/// registered `2d.drawing` kind id).
+/// `.artifact_kind(...)` document schema and media type. Workflow ports accept parameters
+/// and publish the structured drawing or its SVG file.
 pub async fn generation2d_io() -> semio_plugin::AppIo {
     semio_plugin::AppIo::from_artifact(
         "generation.2d",
@@ -189,6 +230,7 @@ pub async fn generation2d_io() -> semio_plugin::AppIo {
             required: false,
             multiplicity: semio_framework::PortMultiplicity::Many,
         },
+        super::svg_file::port(),
     ])
     .await
 }

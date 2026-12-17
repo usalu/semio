@@ -1,0 +1,18 @@
+[
+  {
+    "kind": "node",
+    "value": "n20_g"
+  },
+  {
+    "kind": "element",
+    "value": "e1"
+  },
+  {
+    "kind": "solid",
+    "value": "sol1"
+  },
+  {
+    "kind": "point",
+    "value": "[1,2,3]"
+  }
+]

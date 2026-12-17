@@ -62,6 +62,7 @@ pub(super) enum ArtifactRetainedCommandPhase {
     Preflight,
     Work,
     Publish,
+    AfterPublish,
     Complete,
     Fault,
 }
@@ -656,7 +657,11 @@ impl<A:ArtifactApp> ArtifactRetainedCommandJob<A>{
                         self.emit = rejected.emit.ok(); self.ephemeral = Some(rejected.ephemeral); self.reducer_fault(rejected.fault); return Ok(None);
                     }
                 }
-                self.phase = ArtifactRetainedCommandPhase::Complete;
+                self.phase = if self.work.as_ref().is_some_and(|work| work.needs_after_publish()) { ArtifactRetainedCommandPhase::AfterPublish } else { ArtifactRetainedCommandPhase::Complete };
+            }
+            ArtifactRetainedCommandPhase::AfterPublish => {
+                let work = self.work.as_mut().ok_or_else(Self::unadmitted_input)?;
+                if work.after_publish(cx)? { self.phase = ArtifactRetainedCommandPhase::Complete; }
             }
             ArtifactRetainedCommandPhase::Complete => return JobOutcomeBorrow::admit_complete(cx, None, None).map_err(Into::into),
             ArtifactRetainedCommandPhase::Fault => {

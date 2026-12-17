@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"name":"original","bound":false,"accepted":true},{"name":"bound","bound":true,"accepted":true},{"name":"other-link-changed","bound":true,"accepted":false},{"name":"source-changed","bound":true,"accepted":false},{"name":"unrecorded-directory","bound":true,"accepted":false},{"name":"dependency-file","bound":false,"accepted":false}]}

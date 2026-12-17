@@ -197,6 +197,9 @@ impl<'tree> SceneSlot<'tree> {
 /// through `events::EventRouter` today, which knows nothing about host-owned sub-surfaces) — that's
 /// later, separate work, not this trait's job to anticipate.
 pub trait SceneHost {
+    /// 🌱️ Advances funded preparation before this slot emits any draw items. Returns `None` if it needs no preparation.
+    fn prepare_slot_step(&mut self, _slot: &SceneSlot<'_>, _cursor: &mut ScenePaintCursor, _turn: &mut semio_framework_job::StepContext<'_>) -> Option<ScenePaintStep> { None }
+
     /// 🖌️ Pushes this slot's own draw calls into `draw` — the retained window's own `DrawList`, in
     /// that window's local `(0,0)`-origin coordinate space, the same space `slot.rect` is expressed
     /// in (the caller composites/offsets the whole `DrawList` afterward, same as every other
@@ -204,6 +207,12 @@ pub trait SceneHost {
     /// `Ui::frame`, reborrowed fresh per slot so a host that draws text/icons shares the one real,
     /// GPU-uploaded glyph/icon texture instead of needing (or clobbering) its own.
     fn paint_slot_step(&mut self, slot: &SceneSlot<'_>, cursor: &mut ScenePaintCursor, draw: &mut DrawList, atlas: &mut FontAtlas, icons: Option<&IconAtlas>) -> ScenePaintStep;
+
+    /// 🎟️ Lends the original frame authority to a scene that paints a prepared resource.
+    fn paint_slot_step_funded(&mut self, slot: &SceneSlot<'_>, cursor: &mut ScenePaintCursor, draw: &mut DrawList, atlas: &mut FontAtlas, icons: Option<&IconAtlas>, _turn: &mut semio_framework_job::StepContext<'_>) -> ScenePaintStep {
+        self.paint_slot_step(slot, cursor, draw, atlas, icons)
+    }
+
 
     #[cfg(test)]
     fn paint_slot(&mut self, slot: &SceneSlot<'_>, draw: &mut DrawList, atlas: &mut FontAtlas, icons: Option<&IconAtlas>) {

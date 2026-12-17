@@ -26,6 +26,11 @@
       "retained": false
     },
     {
+      "name": "Foreign Backend Backing Is Retained In Place",
+      "fault": "foreign-backing",
+      "retained": false
+    },
+    {
       "name": "Existing Quarantine Is Never Replaced",
       "fault": "collision",
       "retained": false

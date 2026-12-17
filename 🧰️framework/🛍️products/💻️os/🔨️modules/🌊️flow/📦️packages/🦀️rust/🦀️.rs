@@ -90,13 +90,17 @@ pub use semio_os_flow_host_read::{
 pub use semio_os_flow_host_session::{
     ExtensionEvaluateFault, flow_backed_node_graph_extras, flow_eval_inline_continuation_fits, FLOW_EVAL_INLINE_CONTINUATION_RESERVE_US, flow_eval_publication_for, flow_eval_publication_ledger,
     flow_eval_step_ledger, flow_eval_tick_budget, FLOW_EVAL_TICK_ELAPSED_CEILING_US, FLOW_EVAL_TICK_STEP_BUDGET, flow_host_with_session, flow_host_with_session_cold, FlowBackedNodeGraphExtras,
-    FlowEvalPublication, FlowEvalPublicationLedger, FlowEvalSession, FlowEvalSessionState, FlowEvalWindowKey, FlowEvalWindowKeyWork, FlowEvalWindowKeyAdvance, FlowEvalStepLedger, FlowEvaluationWork, FlowEvaluationCompletion, FlowEvaluationPipeline, FlowEvaluationPrepared, FlowWorkPublication, invocation_publication, original_window_latch, FlowEvaluationReplyAddress,
-    FlowEvaluationReplyIntakeSource, FlowEvaluationReplyReceiver, FlowInvocationIdentity, FlowInvocationOrigin, FlowInvocationOriginLease, FlowPreviewCompletedAddress,
-    FlowPreviewCompletedIntakeSource, FlowPreviewCompletedReceiver, FlowPreviewLedgerFold, FlowPreviewMesh, FlowSnapshotIntakeFailure, io, merge_unanswered_eval_entries,
-    NodeEvalStatus, preview_tessellate_node_hash, PreviewChainStatus, PreviewEvalOutcome, PreviewEvalPhase, PreviewEvalProgress,
-    PreviewEvalStatus, PreviewTessellateOutcome, PreviewTessellatePhase, PreviewTessellateProgress, PreviewTessellateStatus, record_flow_eval_step,
+    FlowEvalPublication, FlowEvalPublicationLedger, FlowEvalSession, FlowEvalSessionState, FlowEvalWindowKey, FlowEvalWindowKeyWork, FlowEvalWindowKeyAdvance, FlowEvalStepLedger, FlowEvaluationWork, FlowEvaluationCompletion, FlowEvaluationPipeline, FlowEvaluationPrepared, FlowWorkPublication, original_window_latch, FlowPreviewMesh, FlowSnapshotIntakeFailure, io, merge_unanswered_eval_entries,
+    NodeEvalStatus, preview_tessellate_node_hash, record_flow_eval_step,
     reset_flow_eval_publication_ledger, reset_flow_eval_step_ledger, retire_invocation_reply_cold, unserved_flow_operator_kinds, on_demand_node_kind_requests, ON_DEMAND_REQUEST_TOPIC, initial_flow_status_json,
 };
+
+pub use semio_os_flow_host_preview_status::{PreviewChainStatus, PreviewEvalOutcome, PreviewEvalPhase, PreviewEvalProgress, PreviewEvalStatus, PreviewTessellateOutcome, PreviewTessellatePhase, PreviewTessellateProgress, PreviewTessellateStatus};
+
+pub use semio_os_flow_host_invocation as invocation_publication;
+pub use semio_os_flow_host_invocation::{FlowInvocationIdentity, FlowInvocationOrigin, FlowInvocationOriginLease};
+
+pub use semio_os_flow_host_receiving::{FlowEvaluationReplyAddress, FlowEvaluationReplyIntakeSource, FlowEvaluationReplyReceiver, FlowPreviewCompletedAddress, FlowPreviewCompletedIntakeSource, FlowPreviewCompletedReceiver, FlowPreviewLedgerFold};
 
 pub use semio_os_flow_host::{FlowPendingDispatchWork,FlowPendingDispatchStep,FlowOriginLookupWork,FlowOriginLookupOutcome,FlowAuthoringWork,FlowAuthoringRequest,FlowAuthoringOutcome,FlowAuthoringSerials,FlowTextCopyWork,FlowSynapseFieldsWork};
 

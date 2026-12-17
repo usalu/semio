@@ -33,7 +33,7 @@ test("requests that carry the time they first queued are admitted in the order t
  const began=Date.now(),jobs=vectors.arrivals.map(async row=>{
   await sleep(row.arriveMs);
   const id=newHostCapacityIdV1(),since=row.sinceAgoMs===undefined?{}:{queuedSinceMs:Date.now()-row.sinceAgoMs};ids.set(id,row.id);
-  return withHostCapacityV1(options(directory,{request:request(id,since),pid:process.ppid}),async()=>{order.push(row.id);await sleep(10);});
+  return withHostCapacityV1(options(directory,{request:request(id,since)}),async()=>{order.push(row.id);await sleep(10);});
  });
  await until(()=>queued(directory).length===vectors.arrivals.length);
  const names=queued(directory).map(name=>({at:Number(name.slice(0,15)),id:ids.get(name.slice(16,-5))!}));
@@ -56,7 +56,7 @@ test("a request whose claimed time lies in the future queues when it arrives",as
  const directory=fresh();let release:()=>void=()=>undefined;
  const holder=withHostCapacityV1(options(directory,{request:request("holder-"+newHostCapacityIdV1())}),()=>new Promise<void>(accept=>{release=accept;}));
  await until(()=>readdirSync(join(directory,"grants")).length>0);
- const before=Date.now(),waiter=withHostCapacityV1(options(directory,{request:request(newHostCapacityIdV1(),{queuedSinceMs:before+600000}),pid:process.ppid}),async()=>undefined);
+ const before=Date.now(),waiter=withHostCapacityV1(options(directory,{request:request(newHostCapacityIdV1(),{queuedSinceMs:before+600000})}),async()=>undefined);
  await until(()=>queued(directory).length===1);
  const at=Number(queued(directory)[0]!.slice(0,15));
  expect(at).toBeGreaterThanOrEqual(before);expect(at).toBeLessThan(before+60000);

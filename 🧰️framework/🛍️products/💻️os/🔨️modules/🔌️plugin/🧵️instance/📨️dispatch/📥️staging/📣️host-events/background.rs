@@ -15,7 +15,7 @@ impl<'ctx,A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static,X:InstanceE
   if let Some(operation)=source.operation.filter(|_|source.receipt.is_none()){let revision=self.stores.store.content_revision_now();if operation.generation.0!=self.stores.store.generation_now()||operation.base_revision.0!=u64::from_be_bytes(revision[..8].try_into().expect("fixed revision prefix")){close_original_typed_source(source,&mut self.tools.typed_operation_reservations,&mut self.host_events.host_event_operations,cx)?;return Ok(())}}
   match self.prepare_host_event_typed_command(source,event,cx).await?{None=>return Ok(()),Some(false)=>{self.host_events.routes.complete_current(cx)?;return Ok(())},Some(true)=>{}}
   if source.metadata.is_none()&&source.receipt.is_none(){source.capture_metadata(&mut self.host_events.routes.metadata,cx)?;return Ok(())}
-  if let Some(outcome)=self.dispatch_typed_command_inner(source,&mut None,&mut None,identity,cx).await?{*self.host_events.routes.outcome=Some(outcome);self.host_events.routes.complete_current(cx)?;}
+  if let Some(outcome)=self.dispatch_typed_command_inner(source,&mut None,&mut None,false,identity,cx).await?{*self.host_events.routes.outcome=Some(outcome);self.host_events.routes.complete_current(cx)?;}
   Ok(())
  }
 }

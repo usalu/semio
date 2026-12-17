@@ -1,0 +1,48 @@
+[
+  {
+    "id": "exact",
+    "schema": "s.wfc.bitmap",
+    "dialect": [
+      "s.wfc.bitmap",
+      "1",
+      "*"
+    ],
+    "accepted": true
+  },
+  {
+    "id": "foreign-schema",
+    "schema": "s.wfc.wfc2d",
+    "dialect": [
+      "s.wfc.bitmap",
+      "1",
+      "*"
+    ],
+    "accepted": false
+  },
+  {
+    "id": "foreign-standard",
+    "schema": "s.wfc.bitmap",
+    "dialect": [
+      "s.wfc.bitmap",
+      "2",
+      "*"
+    ],
+    "accepted": false
+  },
+  {
+    "id": "foreign-kind",
+    "schema": "s.wfc.bitmap",
+    "dialect": [
+      "s.wfc.wfc2d",
+      "1",
+      "*"
+    ],
+    "accepted": false
+  },
+  {
+    "id": "missing",
+    "schema": "s.wfc.bitmap",
+    "dialect": null,
+    "accepted": false
+  }
+]

@@ -292,6 +292,26 @@ fn presenter_retirement_contract(glue: &str, prepared: &str, gpu: &str, draw: &s
 }
 
 #[test]
+fn raster_receipt_retirement_follows_the_committed_candidate() {
+    let source = LIBRARY_SOURCE();
+    let start = source.find("pub(super) fn step(&mut self, gpu: &mut GpuContext").unwrap();
+    let end = source[start..].find("pub(super) fn terminal_is_empty(&self)").unwrap() + start;
+    let retirement = &source[start..end];
+    let commit = retirement.find("gpu.commit_presented_rasters_step(witness)").unwrap();
+    let scan = retirement.find("if self.receipt_scan").unwrap();
+    let keep = retirement.find("packet.raster_keep_step(&mut self.receipt_keep)").unwrap();
+    let acknowledge = retirement.find("pixels.commit_upload_attempt()").unwrap();
+    let retry = retirement.find("pixels.retry_upload_attempt()").unwrap();
+    assert!(commit < scan && scan < keep && keep < acknowledge && acknowledge < retry);
+    assert!(retirement.contains("gate.last_valid()"));
+    assert!(source.contains("Key(kept) if kept == key"));
+    assert!(retirement.contains("cx.consume_retained(RetainedCloneProgress { copied_items: 1"));
+    assert!(retirement.contains("cx.retirement_should_yield()"));
+    assert!(source.contains("self.gate.acknowledge_presented(witness)"));
+    assert!(source.contains("retirement.raster = RasterCandidateRetirement::Abort(witness)"));
+}
+
+#[test]
 fn presenter_ack_retirement_source_mutations_are_denied() {
     assert!(presenter_retirement_contract(LIBRARY_SOURCE(), PREPARED_SOURCE(), GPU_SOURCE(), DRAW_SOURCE(), OS_HOST_SOURCE(), WINT_APP_SOURCE(), DRAW_LAWS_SOURCE()));
     for (source, from, to, once) in PRESENTER_RETIREMENT_MUTATIONS {

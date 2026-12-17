@@ -164,6 +164,42 @@
       ]
     },
     {
+      "name": "a pattern matches the accessible name and combines with a contained name",
+      "html": "<div role='treeitem' data-v='a' id='panel:x\u241fn:amount'>Inset <span>Evaluated</span></div><div role='treeitem' data-v='b'>inset Evaluated</div><div role='treeitem' data-v='c'>amount Input</div><div role='treeitem' data-v='d'>Inset Ausgewertet</div>",
+      "queries": [
+        {
+          "role": "treeitem",
+          "pattern": "^(?:Inset|amount)\\b",
+          "ids": [
+            "a",
+            "c",
+            "d"
+          ]
+        },
+        {
+          "role": "treeitem",
+          "name": "Evaluated",
+          "exact": false,
+          "pattern": "^(?:Inset|amount)\\b",
+          "ids": [
+            "a"
+          ]
+        },
+        {
+          "role": "treeitem",
+          "pattern": "^Inset Evaluated$",
+          "ids": [
+            "a"
+          ]
+        },
+        {
+          "role": "treeitem",
+          "pattern": "^nothing$",
+          "ids": []
+        }
+      ]
+    },
+    {
       "name": "options, tabs, headings, regions",
       "html": "<div role='listbox' aria-label='Examples'><div role='option' data-v='a' aria-selected='true'>Browser Form</div><div role='option' data-v='b'>Empty</div></div><div role='tablist'><div role='tab' data-v='c'>Design</div></div><h2 data-v='d'>Antworten</h2><section aria-label='Checks' data-v='e'></section><section data-v='f'></section>",
       "queries": [

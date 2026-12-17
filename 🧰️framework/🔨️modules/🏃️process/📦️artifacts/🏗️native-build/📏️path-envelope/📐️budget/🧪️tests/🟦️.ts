@@ -35,6 +35,6 @@ test("the worst path per root, target and profile equals an independent pathlib 
 });
 test("codegen temporaries leave the unit directory and no longer grow with the package name",()=>{
  const directory=laneDirectoryV1(canonicalRootsV1()[0]!),unit=(name:string)=>({packageName:name,name:name.replaceAll("-","_"),platform:null,profileName:"prototype",kind:"library",operation:"build"}),temporary=(name:string)=>cargoCompilerIntermediatePathsV1(directory,[unit(name)],"posix").filter(path=>path.startsWith(join(directory,policy.temporaryDirectory)+"/")),short=temporary("a".repeat(80)),long=temporary("a".repeat(85));
- expect(short.length).toBe(2);expect(Math.max(...short.map(path=>path.length))).toBe(directory.length+1+policy.temporaryDirectory.length+1+policy.temporaryFileCharacters);
+ expect(short.length).toBe(2);expect(Math.max(...short.map(path=>path.length))).toBe(directory.length+1+policy.temporaryDirectory.length+1+policy.temporaryAttemptCharacters+1+policy.temporaryFileCharacters);
  expect(long.map(path=>path.length)).toEqual(short.map(path=>path.length));
 });

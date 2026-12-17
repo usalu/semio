@@ -1,6 +1,7 @@
 //! 🚚️ Paid, window-owned accumulation of verified scene resource pages.
 
-use semio_framework_value::retirement::controlled::ControlledRetirement;
+
+use semio_framework_value::{SharedUtf8, retirement::controlled::ControlledRetirement};
 use semio_framework_value_retained_work::work::RetainedWorkLedger;
 use semio_ui_world_resources::{WorldManifestCursor, WorldResourceScanFault, WorldResourceText, WorldResourceTextCursor};
 use semio_ui_retained_tree::tree::{UiDocumentTree, UiTree};
@@ -404,8 +405,10 @@ impl WindowSceneResourceParts<'_> {
     pub fn handoff_lane(&mut self, surface: ui_contract::UiNodeId, lane: semio_ui_scene::SceneResourceLane, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         if cx.should_yield() { return Ok(false); }
         let fuel = (ui_contract::UI_DOCUMENT_NODES as u64).saturating_mul(4).saturating_add(32);
+        let raster = lane == semio_ui_scene::SceneResourceLane::Canvas2d(semio_ui_scene::Canvas2dSceneLane::RasterSources);
+        let shared_fuel = if raster { SharedUtf8::admission_work_demand() } else { 0 };
         let copied = 3 * std::mem::size_of::<String>() + std::mem::size_of::<VerifiedWorldLane>(); let grant = cx.retained_grant();
-        if cx.fuel_remaining() < fuel || grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copied { return Ok(false); }
+        if cx.fuel_remaining() < fuel + shared_fuel || grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < copied { return Ok(false); }
         let Some(document) = self.tree.document() else { return Ok(false) };
         let Some(record) = document.record(surface) else { return Ok(false) };
         let Some(node_id) = self.tree.document_node(surface) else { return Ok(false) };
@@ -413,16 +416,35 @@ impl WindowSceneResourceParts<'_> {
         if slot.applied || slot.window_generation != self.window_generation || slot.surface != surface || slot.surface_key.as_str() != record.key.as_str() || slot.lane != lane { return Ok(false); }
         let Some(node) = self.tree.node_mut(node_id) else { return Ok(false) };
         let semio_ui_declaration::ui::UiNode::ComponentScene(scene) = &mut node.spec.0 else { return Ok(false) };
+        let shared = SharedUtf8::admission_demand();
+        if raster && (grant.maximum_capacity_bytes < shared.capacity_bytes || grant.maximum_copy_bytes - copied < shared.copy_bytes) {
+            return Ok(false);
+        }
         let Some(source) = slot.owner.take_original() else { return Ok(false) };
         let mut transfer = Some(source);
-        let accepted = match lane {
-            semio_ui_scene::SceneResourceLane::World3d(lane) => semio_ui_retained_tree::reconcile::handoff_verified_world3d_lane_digest(scene, lane, slot.bytes, slot.hash, &mut transfer, grant),
-            semio_ui_scene::SceneResourceLane::Canvas2d(lane) => semio_ui_retained_tree::reconcile::handoff_verified_canvas2d_lane_digest(scene, lane, slot.bytes, slot.hash, &mut transfer, grant),
+        let (result, work) = if raster {
+            let mut displaced = None;
+            let turn = semio_ui_retained_tree::reconcile::handoff_verified_canvas2d_raster_digest(
+                scene, slot.bytes, slot.hash, &mut transfer, &mut displaced, grant,
+            );
+            if let Some(displaced) = displaced {
+                slot.retired_raster = ControlledRetirement::retain(displaced);
+            }
+            (turn.result, turn.work)
+        } else {
+            (Ok(match lane {
+                semio_ui_scene::SceneResourceLane::World3d(lane) => semio_ui_retained_tree::reconcile::handoff_verified_world3d_lane_digest(scene, lane, slot.bytes, slot.hash, &mut transfer, grant),
+                semio_ui_scene::SceneResourceLane::Canvas2d(lane) => semio_ui_retained_tree::reconcile::handoff_verified_canvas2d_lane_digest(scene, lane, slot.bytes, slot.hash, &mut transfer, grant),
+            }), 0)
         };
         if let Some(displaced) = transfer.take() { slot.owner = ControlledRetirement::retain(displaced); }
-        cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })?;
-        cx.consume_fuel(fuel);
-        if accepted.is_none() { return Err(semio_framework_value::ValueError::invariant("scene resource handoff identity changed").into()); }
+        let work = u64::try_from(work).ok().filter(|work| *work <= shared_fuel).ok_or_else(|| semio_framework_value::ValueError::invariant("raster handoff work exceeded its quote"))?;
+        cx.consume_fuel(fuel + work);
+        let mut progress = result.as_ref().ok().and_then(|progress| *progress).unwrap_or_default();
+        progress.copied_items = 1;
+        progress.copied_bytes = if raster { copied + progress.copied_bytes } else { copied };
+        cx.consume_retained(progress)?;
+        if result?.is_none() { return Err(semio_framework_value::ValueError::invariant("scene resource handoff identity changed").into()); }
         slot.applied = true;
         self.tree.mark_dirty(node_id, semio_ui_retained_tree::tree::NodeFlags::DIRTY_PAINT);
         Ok(true)
@@ -519,6 +541,7 @@ pub struct VerifiedWorldLane {
     pub hash: u64,
     pub applied: bool,
     pub owner: ControlledRetirement<String>,
+    retired_raster: ControlledRetirement<SharedUtf8>,
 }
 
 impl Default for VerifiedWorldLanes {
@@ -527,7 +550,12 @@ impl Default for VerifiedWorldLanes {
 
 impl VerifiedWorldLanes {
     pub fn is_empty(&self) -> bool { self.slots.iter().all(Option::is_none) }
-    pub fn retained_capacity(&self) -> usize { self.slots.iter().flatten().fold(0usize, |total, slot| total.saturating_add(slot.owner.original().map_or(0, String::capacity))) }
+    pub fn retained_capacity(&self) -> usize {
+        self.slots.iter().flatten().fold(0usize, |total, slot| {
+            total.saturating_add(slot.owner.original().map_or(0, String::capacity))
+                .saturating_add(slot.retired_raster.original().map_or(0, SharedUtf8::original_allocation_bytes))
+        })
+    }
     pub fn matches_owner(&self, generation: u64, surface: ui_contract::UiNodeId, key: &str) -> bool { self.slots.iter().flatten().all(|slot| slot.window_generation == generation && slot.surface == surface && slot.surface_key.as_str() == key) }
     pub fn matches_kind(&self, kind: semio_ui_scene::SceneResourceKind) -> bool { self.slots.iter().flatten().all(|slot| slot.lane.kind() == kind) }
     fn index(lane: semio_ui_scene::SceneResourceLane) -> Option<usize> { match lane { semio_ui_scene::SceneResourceLane::World3d(lane) => semio_ui_scene::World3dSceneLane::ALL.iter().position(|candidate| *candidate == lane), semio_ui_scene::SceneResourceLane::Canvas2d(lane) => semio_ui_scene::Canvas2dSceneLane::ALL.iter().position(|candidate| *candidate == lane).map(|index| index + semio_ui_scene::World3dSceneLane::ALL.len()) } }
@@ -541,7 +569,7 @@ impl VerifiedWorldLanes {
         if generation == 0 || self.slots[index].is_some() || !self.matches_owner(generation, surface, key) || !self.matches_kind(lane.kind()) || grant.maximum_items == 0 || grant.maximum_copy_bytes < copied || grant.maximum_depth == 0 { return None; }
         let surface_key = ui_contract::UiText::try_from_str(key)?;
         let (source, _) = reader.take(grant)?;
-        self.slots[index] = Some(VerifiedWorldLane { window_generation: generation, surface, surface_key, lane, bytes: reader.lane_bytes, hash: reader.expected_hash, applied: false, owner: ControlledRetirement::retain(source) });
+        self.slots[index] = Some(VerifiedWorldLane { window_generation: generation, surface, surface_key, lane, bytes: reader.lane_bytes, hash: reader.expected_hash, applied: false, owner: ControlledRetirement::retain(source), retired_raster: ControlledRetirement::empty() });
         Some(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })
     }
 
@@ -560,7 +588,15 @@ impl VerifiedWorldLanes {
     }
 
     fn close_slot(slot: &mut Option<VerifiedWorldLane>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
-        let owner = &mut slot.as_mut().unwrap().owner;
+        let original = slot.as_mut().unwrap();
+        let owner = &mut original.owner;
+        if !owner.terminal_is_empty() {
+            let body = cx.retained_grant().maximum_copy_bytes;
+            let demand = owner.selected_demand(body)?;
+            semio_framework_job::close_original_effect_step(cx, demand, |effect| owner.step(body, effect))?;
+            return Ok(false);
+        }
+        let owner = &mut original.retired_raster;
         if !owner.terminal_is_empty() {
             let body = cx.retained_grant().maximum_copy_bytes;
             let demand = owner.selected_demand(body)?;

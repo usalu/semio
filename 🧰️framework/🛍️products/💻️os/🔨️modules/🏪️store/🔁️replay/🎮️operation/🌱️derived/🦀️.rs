@@ -1,4 +1,5 @@
 //! 🌱️ Original Store semantic previews retain one installed operation producer across granted turns.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::*;
 use semio_os_spr as protocol;
 use semio_framework_value::{ArtifactOwnedValueRetirementFactory,ErasedSnapshotRetirement,ValueError,retained_clone::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep}};
@@ -59,7 +60,7 @@ impl<P,M:Sync> ArtifactDerivedOperation<P,M> {
     /// 📏️ Quotes the original receiving recovery before opening another Work action.
     pub fn pending_receiving_demand(&self)->Option<RetirementDemand>{self.task.as_ref().and_then(|task|task.pending_receiving_demand()).or_else(||self.task_close.as_ref().and_then(|task|task.pending_receiving_demand()))}
     /// 🔁️ Resumes the actual semantic producer on its original native decoder.
-    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
+    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
         let turn=if let Some(task)=self.task.as_mut().filter(|task|task.pending_receiving_recovery()){task.recover_receiving(body,control)}else if let Some(task)=self.task_close.as_mut().filter(|task|task.pending_receiving_recovery()){task.recover_receiving(body,control)}else{return semio_framework_value::RetainedWorkOutcome{result:Err(refusal("derived operation has no pending receiving recovery").into()),work:0}};
         self.last_work=u64::try_from(turn.work).unwrap_or(u64::MAX);if let Ok(progress)=turn.result.as_ref(){self.record(*progress)}turn
     }

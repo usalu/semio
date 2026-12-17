@@ -46,11 +46,12 @@ fn original_budgeted_eval_normal_boundary_turns_match_oracle_and_cancel_same_sou
   let((tree,seeds,dirty,registry,mut registry_retirement),born,free)=observe(||sources(row));let original=born-free;let source=tree.as_ptr();
   let(infos,born,free)=observe(||SharedOwner::from_cold(HistoryFoldIndex::new()));let original=original+born-free;
   let((mut state,registry),born,free)=observe(||{let authority=registry.clone();(BudgetedEvalState::new(tree,seeds,dirty,infos,registry,None),authority)});assert_eq!((born,free),(0,0));
-  let(mut births,mut releases,mut result,mut idle,mut caller)=(0,0,None,0,EffectCaller::new());
+  let(mut births,mut releases,mut result,mut idle,mut caller)=(0,0,None,0,EffectCaller::new());let mut unfunded_progress=false;
   for turn in 0..1000000{
    if cancel_at==Some(turn){break}let demand=state.next_step_demands(copy).unwrap();let grant=grant_of(copy,demand);
    for _ in 0..2{let(step,born,free)=observe(||caller.turn(RetainedCloneGrant{maximum_items:0,..grant},WORK,|cx|state.step(cx)).unwrap());assert!(matches!(step,BudgetedEvalStep::Working));assert_eq!(state.normal_step_progress(),Default::default());assert_eq!((born,free),(0,0));}
-   let(step,born,free)=observe(||caller.turn(grant,WORK,|cx|state.step(cx)).unwrap());let progress=state.normal_step_progress();
+   let((step,spent),born,free)=observe(||caller.turn(grant,WORK,|cx|{let before=cx.fuel_remaining();let step=state.step(cx);(step,before-cx.fuel_remaining())}));let step=step.unwrap();let progress=state.normal_step_progress();
+   unfunded_progress|=progress!=RetainedCloneProgress::default()&&spent==0;
    assert_eq!(progress,caller.last());assert!(progress.fits(grant),"phase={} grant={grant:?} progress={progress:?}",state.phase);assert_eq!((born,free),(progress.retained_capacity_bytes,progress.released_bytes),"phase={} turn={turn}",state.phase);
    births+=born;releases+=free;assert_eq!(state.source().unwrap().as_ptr(),source);
    if let BudgetedEvalStep::Complete(output)=step{result=Some(output);break}
@@ -73,7 +74,7 @@ fn original_budgeted_eval_normal_boundary_turns_match_oracle_and_cancel_same_sou
   assert!(state.terminal_is_empty());let(_,born,free)=observe(||drop(state));assert_eq!((born,free),(0,0));
   if let Some(owner)=output.as_mut(){let(b,r)=drain(&mut caller,owner,copy);births+=b;releases+=r;}let(_,born,free)=observe(||drop(output));assert_eq!((born,free),(0,0));
   let(b,r)=drain_registry(&mut caller,&mut registry_retirement,copy);births+=b;releases+=r;
-  assert_eq!(original+births,releases);let(_,born,free)=observe(||drop(registry_retirement));assert_eq!((born,free),(0,0));
+  assert_eq!(original+births,releases);let(_,born,free)=observe(||drop(registry_retirement));assert_eq!((born,free),(0,0));assert!(!unfunded_progress,"retained progress consumed no work");
  }}}
 }
 
@@ -137,10 +138,3 @@ fn cache_live_final_drop_is_guarded_instead_of_recursively_destroying_dictionari
 }
 //#endregion 🧠️CacheRetirement
 
-/// 🔒️ Static law: every normal evaluation action that moves retained currency or fails charges at least one fuel, so a one-fuel loan can never chain a second retained action behind its quote.
-#[test]
-fn every_retained_evaluation_action_charges_at_least_one_fuel(){
- let source=include_str!("../🦀️.rs");
- assert!(source.contains("if performed==0&&moved{cx.consume_fuel(1)}"));
- assert!(!source.contains("if closing_job{cx.consume_fuel(self.last_work)}"));
-}

@@ -3,7 +3,7 @@
 use super::*;
 use semio_framework_job::OriginalTurnFailure;
 
-const DRAW_MEASUREMENT_UNITS_PER_TURN: usize = 32;
+const MEASUREMENT_UNITS_PER_TURN: usize = 32;
 
 //#region ⚙️PreparationJob
 impl PreparedRenderJob {
@@ -344,10 +344,10 @@ impl PreparedRenderJob {
         })
     }
 
-    fn measure_draw_section<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
+    fn measure_bounded_section<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
         let section = std::mem::discriminant(&self.section);
         let slice_end = cx.now_us().map(|now| now.saturating_add(semio_framework_job::INTERACTIVE_STEP_CEILING_US / 2));
-        for _ in 0..DRAW_MEASUREMENT_UNITS_PER_TURN {
+        for _ in 0..MEASUREMENT_UNITS_PER_TURN {
             let Some(usage) = self.measure_next() else { return self.complete(cx) };
             cx.consume_fuel(1);
             if let Err(fault) = self.account_measurement(usage) {
@@ -417,8 +417,8 @@ impl PreparedRenderJob {
             }
             return JobOutcomeBorrow::admit_yield(cx).map_err(semio_framework_job::OriginalTurnFailure::from);
         }
-        if matches!(self.section, PreparationSection::Draw | PreparationSection::Overlay) {
-            return self.measure_draw_section(cx);
+        if matches!(self.section, PreparationSection::Draw | PreparationSection::Overlay | PreparationSection::Validate | PreparationSection::Snap | PreparationSection::Order | PreparationSection::Batch | PreparationSection::Hash) {
+            return self.measure_bounded_section(cx);
         }
         let borders = matches!(self.section, PreparationSection::Borders | PreparationSection::OverlayBorders);
         if borders {

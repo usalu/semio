@@ -1,4 +1,34 @@
-{"origins":[{"origin":"user","notice":true},{"origin":"tutorial","notice":true},{"origin":"replay","notice":true},{"origin":"gesture","notice":false},{"origin":"guest","notice":false},{"origin":"tick","notice":false},{"origin":"agent","notice":false}],
+{
+  "origins": [
+    {
+      "origin": "user",
+      "notice": true
+    },
+    {
+      "origin": "tutorial",
+      "notice": true
+    },
+    {
+      "origin": "replay",
+      "notice": true
+    },
+    {
+      "origin": "gesture",
+      "notice": false
+    },
+    {
+      "origin": "guest",
+      "notice": false
+    },
+    {
+      "origin": "tick",
+      "notice": false
+    },
+    {
+      "origin": "agent",
+      "notice": false
+    }
+  ],
   "unconfirmed": [
     {
       "operation": "448",
@@ -18,5 +48,30 @@
         "retryable": false
       }
     }
-  ]
+  ],
+  "lateCancel": [
+    {
+      "id": "published",
+      "published": true,
+      "current": true,
+      "expect": "committed"
+    },
+    {
+      "id": "still-loading",
+      "published": false,
+      "current": true,
+      "expect": "cancelled"
+    },
+    {
+      "id": "retired-owner",
+      "published": true,
+      "current": false,
+      "expect": null
+    }
+  ],
+  "signedGuest": {
+    "reason": "action-guest-refused: sample.frame.invalid: invalid frame",
+    "detail": "sample.frame.invalid: invalid frame",
+    "transport": "browser-actor-action: queue full"
+  }
 }

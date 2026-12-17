@@ -40,6 +40,7 @@ pub use outbox::*;
 
 #[path = "🤝️handle/🦀️.rs"]
 mod handle;
+use handle::bridge_wall_now_ms;
 pub use handle::*;
 
 #[path = "💬️agent-conversation/🦀️.rs"]

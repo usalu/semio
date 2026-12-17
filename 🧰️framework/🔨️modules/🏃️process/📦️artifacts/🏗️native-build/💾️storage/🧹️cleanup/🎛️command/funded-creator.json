@@ -1,0 +1,22 @@
+[
+  {
+    "case": "funded creator captures staged backing",
+    "fault": "none",
+    "outcome": "captured"
+  },
+  {
+    "case": "stage failure stays unresolved",
+    "fault": "stage",
+    "outcome": "refused"
+  },
+  {
+    "case": "missing staged proof refused",
+    "fault": "missing",
+    "outcome": "refused"
+  },
+  {
+    "case": "wrong staged receipt refused",
+    "fault": "receipt",
+    "outcome": "refused"
+  }
+]

@@ -40,6 +40,18 @@ test("a recorded snapshot is leased again only while its lane still holds exactl
  expect(await snapshotReuseTakeV1(base,retain("last"),"root",limits)).toMatchObject({kind:"refused",reason:"moved"});
 }));
 
+test("cancelled verification releases the retained lane for the next exact retry",scratch(async directory=>{
+ const base=join(directory,"base"),root=live(directory),lane="source-1";
+ const first=await capture(directory,root,lane);
+ snapshotReuseWriteV1(base,key,{version:1,task,roots:[],digest:first.digest,lane});
+ const cancellation=AbortSignal.abort(new Error(fixture.reuse.cancelledVerification));
+ await expect(snapshotReuseTakeV1(base,retain(first.digest),"root",limits,cancellation)).rejects.toThrow(fixture.reuse.cancelledVerification);
+ expect(existsSync(join(base,lane+limits.storage.lockSuffix))).toBe(false);
+ const retry=await snapshotReuseTakeV1(base,retain(first.digest),"root",limits);
+ try{expect(retry).toMatchObject({kind:"reused",receipt:{digest:first.digest}});}
+ finally{if(retry.kind==="reused")retry.release();}
+}));
+
 test("a run records its snapshot, a typed pin reuses it without capturing and refuses what it cannot, an automatic pin recaptures instead",scratch(async directory=>{
  const root=live(directory),entry=join(root,"door.mjs"),notices:string[]=[],base=join(directory,"base");
  write(root,"door.mjs","process.exit(0);");

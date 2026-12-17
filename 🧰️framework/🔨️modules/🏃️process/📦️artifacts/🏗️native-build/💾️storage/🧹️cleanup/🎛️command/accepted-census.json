@@ -1,0 +1,22 @@
+[
+  {
+    "case": "accepted cleanup after ordinary closure",
+    "fault": "none",
+    "outcome": "accepted"
+  },
+  {
+    "case": "changed selected descriptor retained",
+    "fault": "changed",
+    "outcome": "retained"
+  },
+  {
+    "case": "foreign selected descriptor retained",
+    "fault": "foreign",
+    "outcome": "retained"
+  },
+  {
+    "case": "selected descriptor changed after census",
+    "fault": "changed-after",
+    "outcome": "retained"
+  }
+]

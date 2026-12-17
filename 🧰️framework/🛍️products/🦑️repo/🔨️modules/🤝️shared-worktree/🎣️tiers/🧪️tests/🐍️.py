@@ -228,7 +228,7 @@ for case in FIXTURE["releaseVerdicts"]:
     ring=case["ring"];head=case["head"]
     limit=len(ring) if head is None or head not in ring else ring.index(head)
     older=lambda c:c in ring and ring.index(c)<limit
-    hold=head is not None and not (case["base"]==head and case["sha256"]!=head and not older(case["sha256"]))
+    hold=head is not None and not ((case["base"]==head or (case["chain"] and case["base"] is not None)) and case["sha256"]!=head and not older(case["sha256"]))
     check(("hold" if hold else "release")==case["verdict"],"release: "+case["name"])
 for case in FIXTURE["rebaselineVerdicts"]:
     if not case["active"]:
@@ -324,20 +324,20 @@ def held_fast_forward(base,head_at_hold):
 for case in FIXTURE["heldPuts"]:
     check(held_put(case["heldHlc"],case["heldSha256"],case["head"])==case["verdict"],"held put verdict: "+case["name"])
     check(held_fast_forward(case["base"],case["headAtHold"])==case["fastForward"],"held fast-forward: "+case["name"])
-def probation_put(retirement,now,hlc,head,sha,base,base_held):
+def probation_put(retirement,now,hlc,head,sha,base,base_held,guarded=False):
     until=None if retirement is None else retirement["probationUntilMs"]
-    if retirement is None or retirement["retired"] or until is None or now>=until or hlc<=retirement["hlc"] or head is None or head==sha or head==base or base_held: return (True,"ok")
+    if retirement is None or retirement["retired"] or until is None or now>=until or hlc<=retirement["hlc"] or head is None or head==sha or head==base or base_held or guarded and base is not None: return (True,"ok")
     return (False,"probation")
 for case in FIXTURE["probationPuts"]:
-    check(probation_put(case["retirement"],case["nowMs"],case["hlc"],case["head"],case["sha256"],case["base"],case["baseHeld"])==(case["admit"],case["reason"]),"probation put: "+case["name"])
+    check(probation_put(case["retirement"],case["nowMs"],case["hlc"],case["head"],case["sha256"],case["base"],case["baseHeld"],case.get("guarded",False))==(case["admit"],case["reason"]),"probation put: "+case["name"])
 
 DEFINITIONS=json.load(open(os.path.join(HERE,"..","🧬️schema","🔣️.json"),encoding="utf8"))["definitions"]
 POLICY=DEFINITIONS["RetirementPolicy"]["const"]
 FLOOR=DEFINITIONS["PublishFloorPolicy"]["const"]["minimumPublishCode"]
 def retirement_watch(record,attestation,head,now):
     if not record["retired"]: return ("keep","not-retired")
-    if not record["autoLift"]: return ("keep","no-auto-lift")
-    if now-record["wallMs"]<POLICY["minimumRetiredMilliseconds"]: return ("keep","cooldown")
+    if not record["autoLift"] and not record.get("breach",False): return ("keep","no-auto-lift")
+    if now-record["wallMs"]<POLICY["minimumRetiredMilliseconds" if record["autoLift"] else "struckMinimumRetiredMilliseconds"]: return ("keep","cooldown")
     if attestation is None: return ("keep","no-attestation")
     if now-attestation["wallMs"]>POLICY["attestationBeatMilliseconds"]*POLICY["attestationFreshBeats"]: return ("keep","attest-age")
     if attestation["publishCode"] is None or attestation["publishCode"]<FLOOR: return ("keep","publish-code")

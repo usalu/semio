@@ -10,6 +10,8 @@
         "volumeUsedKey": "CapacityInUse",
         "mountPointKey": "MountPoint",
         "filesystemTypeKey": "FilesystemType",
+        "filesystemNameKey": "FilesystemName",
+        "darwinCaseSensitiveFilesystemName": "Case-sensitive APFS",
         "darwinFilesystemType": "apfs"
       }
     }

@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","additionalProperties":false,"required":["name","pressureBytes","dedupe"],"properties":{"name":{"type":"string"},"pressureBytes":{"type":"integer","minimum":0},"dedupe":{"type":"boolean"}}}}

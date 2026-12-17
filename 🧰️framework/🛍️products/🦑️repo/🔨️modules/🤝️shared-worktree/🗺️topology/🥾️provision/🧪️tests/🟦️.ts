@@ -21,7 +21,7 @@ const until=async(condition:()=>boolean,milliseconds=8000):Promise<void>=>{const
 const moduleRoot=resolve(import.meta.dirname,"../../.."),provisionDirectory=resolve(import.meta.dirname,".."),named=(directory:string,suffix:string):string=>join(directory,readdirSync(directory).find(name=>name.endsWith(suffix))!);
 const shellText=readFileSync(named(provisionDirectory,".sh"),"utf8"),powershellText=readFileSync(named(provisionDirectory,".ps1"),"utf8");
 const MOD="m/🤝️shared-worktree";
-const executables=["🗺️topology/📜️script.ts","🗺️topology/🥾️provision/🐚️.sh","🔁️replica/📜️script.ts","🔁️replica/🥾️entry/🐚️.sh"],bitOf=(path:string):boolean=>(statSync(path).mode&0o111)!==0;
+const executables=["🗺️topology/📜️script.ts","🗺️topology/🥾️provision/🐚️.sh","🗺️topology/🐕️watchdog/🐚️.sh","🔁️replica/📜️script.ts","🔁️replica/🥾️entry/🐚️.sh"],bitOf=(path:string):boolean=>(statSync(path).mode&0o111)!==0;
 
 function build(root:string,variant:string,scripts:string="one"):string{
  const base=join(root,...MOD.split("/"));
@@ -30,6 +30,8 @@ function build(root:string,variant:string,scripts:string="one"):string{
  put(base,"🗺️topology/📜️script.ts",`import {variant} from "./🟦️.ts";\nconsole.log(variant);\n`);
  put(base,"🗺️topology/🥾️provision/🐚️.sh",`#!/usr/bin/env bash\n# ${scripts}\n`);
  put(base,"🗺️topology/🥾️provision/🔵️.ps1",`# ${scripts}\n`);
+ put(base,"🗺️topology/🐕️watchdog/🐚️.sh",`#!/bin/sh\n# ${scripts}\n`);
+ put(base,"🗺️topology/🐕️watchdog/🔵️.ps1",`# ${scripts}\n`);
  put(base,"🔁️replica/🟦️.ts",`export const replica="${variant}";\n`);
  put(base,"🔁️replica/📜️script.ts",`import {replica} from "./🟦️.ts";\nconsole.log(replica);\n`);
  put(base,"🔁️replica/🥾️entry/🟨️.mjs",`console.log("boot ${scripts}");\n`);
@@ -144,7 +146,7 @@ test("the kit is exactly the sealed topology files with fresh checksums, verifie
  for(const file of expected)expect(readFileSync(join(kit,...file.path.split("/")))).toEqual(readFileSync(join(snapshot,"files",...file.source.split("/"))));
  if(process.platform!=="win32"){
   for(const file of expected)expect(bitOf(join(kit,...file.path.split("/"))),file.path).toBe(file.executable);
-  expect(expected.filter(file=>file.executable).map(file=>file.path).sort()).toEqual(["topology/📜️script.ts","topology/🥾️provision/🐚️.sh"]);
+  expect(expected.filter(file=>file.executable).map(file=>file.path).sort()).toEqual(["topology/🐕️watchdog/🐚️.sh","topology/📜️script.ts","topology/🥾️provision/🐚️.sh"]);
   const script=join(kit,"topology","📜️script.ts");
   chmodSync(script,0o644);
   expect(await verifyKitV1(kit,snapshot)).toContain("execute bit differs at topology/📜️script.ts");

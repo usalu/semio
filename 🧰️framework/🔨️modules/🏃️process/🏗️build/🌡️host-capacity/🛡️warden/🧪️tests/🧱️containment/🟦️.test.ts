@@ -9,6 +9,7 @@ import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {decideHostWardenV1,foreignWardenHoldersV1,grantedWardenSubjectsV1,HOST_WARDEN_POLICY_V1,type HostWardenHostV1,type HostWardenPolicyV1,type HostWardenRowV1,type HostWardenSubjectV1} from "../../🟦️.ts";
 import {foreignHostMegabytesV1,readHostWardenGrantsV1,readHostWardenStateV1,runHostWardenLoopV1,spawnHostWardenSuccessorV1,type HostWardenPortsV1} from "../../🔁️loop/🟦️.ts";
+import {createWardenOfferV1,type WardenOwnerV1} from "../../🤝️handover/🟦️.ts";
 import fixture from "../🧫️fixtures/🔣️.json";
 import handoverCases from "./🧫️handover/🔣️.json";
 
@@ -119,39 +120,43 @@ test("MOUNTED: the guard does not end for idleness while a grant is live or a fo
  expect(none.reason).toBe("idle");
 });
 
-test("MOUNTED: a warden whose sources changed starts its successor before it ends, and a successor waits for the lock instead of giving up",async()=>{
- const base=mkdtempSync(join(tmpdir(),"warden-handover-")),directory=join(base,"warden");
- mkdirSync(directory,{recursive:true});
- let successors=0,digest="old";
- const ports=portsOf(directory,()=>rows([row(60,1,50,"/usr/bin/runner")]),()=>calm,[],[]);
- writeFileSync(join(base,"grants.keep"),"");mkdirSync(join(base,"grants"),{recursive:true});writeFileSync(join(base,"grants","a.json"),JSON.stringify({id:"a",pid:60,reservedMegabytes:100}));
- const old=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:1},tables,code:"old",sources:()=>{digest="new";return digest;},successor:async()=>{successors++;expect(readFileSync(join(directory,"lock.json"),"utf8"),"the lock is still held when the successor starts").toContain(String(process.pid));return{alive:()=>true};}});
- expect(old.reason).toBe("code");expect(successors).toBe(1);
- writeFileSync(join(directory,"lock.json"),JSON.stringify({pid:process.pid,start:""}));
- const waiting=runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy,tables,maxTicks:2,code:"new",handover:process.pid});
- await Bun.sleep(150);
- await import("node:fs").then(fs=>fs.rmSync(join(directory,"lock.json")));
- expect((await waiting).reason,"the successor took the lock once it was released").toBe("limit");
+const handoverCode="0123456789abcdef",otherHandoverCode="fedcba9876543210";
+const fakeOffer=(owner:WardenOwnerV1,code:string,deadline:number,options:Readonly<{ready?:boolean;alive?:()=>boolean;cancel?:()=>void}>={})=>{
+ const offer=createWardenOfferV1({pid:20,live:options.alive??(()=>true),send:(_message,done)=>done(null),disconnect:options.cancel??(()=>{})},owner,code,deadline);
+ if(options.ready!==false)offer.receive({kind:"warden-ready-v1",pid:20,parent:owner.pid,start:owner.start,code});return offer;
+};
+
+test("MOUNTED: a warden retains its lock until its exact successor is ready",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"warden-handover-")),directory=join(base,"warden");mkdirSync(directory,{recursive:true});let successors=0;
+ const ports=portsOf(directory,()=>rows([row(60,1,50,"/usr/bin/runner")]),()=>calm,[],[]);mkdirSync(join(base,"grants"),{recursive:true});writeFileSync(join(base,"grants","a.json"),JSON.stringify({id:"a",pid:60,reservedMegabytes:100}));
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:1},tables,code:"0000000000000000",sources:()=>handoverCode,successor:(owner,wanted,deadline)=>{successors++;expect(JSON.parse(readFileSync(join(directory,"lock.json"),"utf8"))).toEqual(owner);return fakeOffer(owner,wanted,deadline);}});
+ expect(result.reason).toBe("code");expect(successors).toBe(1);
 });
 
 test("a failed candidate leaves the holder sampling with its lock",async()=>{
  const base=mkdtempSync(join(tmpdir(),"warden-invalid-successor-")),directory=join(base,"warden");mkdirSync(directory,{recursive:true});let samples=0;
  const ports=portsOf(directory,()=>rows([row(60,1,50,"/usr/bin/runner")]),()=>{samples++;return calm;},[],[]);
- const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:1,idleMilliseconds:60000},tables,code:"old",sources:()=>"invalid",maxTicks:8,successor:async()=>undefined});
- expect(result.reason).toBe("limit");expect(samples).toBeGreaterThan(1);
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:1,idleMilliseconds:60000},tables,code:"0000000000000000",sources:()=>handoverCode,maxTicks:8,successor:()=>undefined});
+ expect(result.reason).toBe("limit");expect(samples).toBeGreaterThan(1);expect(JSON.parse(readFileSync(join(directory,"handover-status.json"),"utf8"))).toMatchObject({version:1,pid:process.pid,code:"0000000000000000",candidateCode:handoverCode,outcome:"unready"});
+});
+
+test("a ready candidate records release without claiming successor ownership",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"warden-ready-status-")),directory=join(base,"warden");mkdirSync(directory,{recursive:true});
+ const ports=portsOf(directory,()=>rows([]),()=>calm,[],[]),result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:1,idleMilliseconds:60000},tables,code:"0000000000000000",sources:()=>handoverCode,maxTicks:8,successor:async()=>({alive:()=>true})});
+ expect(result.reason).toBe("code");expect(JSON.parse(readFileSync(join(directory,"handover-status.json"),"utf8"))).toMatchObject({pid:process.pid,candidateCode:handoverCode,outcome:"released"});
 });
 
 test("a candidate lost during cleanup never releases the holder",async()=>{
- const base=mkdtempSync(join(tmpdir(),"warden-cleanup-loss-")),directory=join(base,"warden");mkdirSync(directory,{recursive:true});let alive=true,samples=0;
- const ports=portsOf(directory,()=>rows([]),()=>{samples++;return calm;},[],[]),watermark={tick:()=>{},busy:()=>false,stop:async()=>{alive=false;}};
- const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:0,idleMilliseconds:60000},tables,code:"old",sources:()=>"next",maxTicks:3,watermark,successor:async()=>({alive:()=>alive})});
- expect(result.reason).toBe("limit");expect(samples).toBe(3);
+ const base=mkdtempSync(join(tmpdir(),"warden-cleanup-loss-")),directory=join(base,"warden");mkdirSync(directory,{recursive:true});let alive=true,samples=0,after=0;
+ const ports=portsOf(directory,()=>rows([]),()=>{samples++;return calm;},[],[]),watermark={tick:()=>{if(!alive)after++;},busy:()=>false,stop:async(options?:{detach?:boolean})=>{if(options?.detach)alive=false;}};
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:0,idleMilliseconds:60000},tables,code:"0000000000000000",sources:()=>handoverCode,maxTicks:4,watermark,successor:(owner,wanted,deadline)=>fakeOffer(owner,wanted,deadline,{alive:()=>alive})});
+ expect(result.reason).toBe("limit");expect(samples).toBe(4);expect(after).toBeGreaterThan(0);
 });
 
 test("a slow candidate never blocks sampling and is cancelled on shutdown",async()=>{
  const base=mkdtempSync(join(tmpdir(),"warden-slow-successor-")),directory=join(base,"warden");mkdirSync(directory,{recursive:true});let samples=0,cancelled=false;
  const ports=portsOf(directory,()=>rows([]),()=>{samples++;return calm;},[],[]);
- const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:0,idleMilliseconds:60000},tables,code:"old",sources:()=>"next",maxTicks:4,successor:async(_code,signal)=>new Promise(resolve=>signal.addEventListener("abort",()=>{cancelled=true;resolve(undefined);},{once:true}))});
+ const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:0,idleMilliseconds:60000},tables,code:"0000000000000000",sources:()=>handoverCode,maxTicks:4,successor:(owner,wanted,deadline)=>fakeOffer(owner,wanted,deadline,{ready:false,cancel:()=>{cancelled=true;}})});
  expect(result.reason).toBe("limit");expect(samples).toBe(4);expect(cancelled).toBe(true);
 });
 
@@ -160,22 +165,17 @@ test("handover decisions match the language-neutral corpus and independent oracl
  for(const [index,row] of handoverCases.cases.entries()){
   const base=mkdtempSync(join(tmpdir(),"warden-handover-case-")),directory=join(base,"warden");mkdirSync(directory,{recursive:true});let reads=0;
   const ports=portsOf(directory,()=>rows([]),()=>calm,[],[]);
-  const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:0,idleMilliseconds:60000},tables,code:"old",maxTicks:2,sources:()=>row.same?"next":(++reads===1?"next":"later"),successor:async()=>row.ready?{alive:()=>row.alive}:undefined});
+  const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy:{...policy,codeCheckMilliseconds:0,idleMilliseconds:60000},tables,code:"0000000000000000",maxTicks:4,sources:()=>row.same?handoverCode:(++reads===1?handoverCode:otherHandoverCode),successor:(owner,wanted,deadline)=>fakeOffer(owner,wanted,deadline,{ready:row.ready,alive:()=>row.alive})});
   expect(expected[index],row.name).toBe(row.reason);expect(result.reason,row.name).toBe(row.reason);
  }
 });
 
-test("the private candidate pipe accepts only its own live process and expected digest",async()=>{
- const base=mkdtempSync(join(tmpdir(),"warden-pipe-")),main=fileURLToPath(new URL("./🧪️candidate.mjs",import.meta.url)),abort=new AbortController();
- const candidate=await spawnHostWardenSuccessorV1({directory:base,main,code:"next",signal:abort.signal,timeoutMilliseconds:1000});
- expect(candidate?.alive()).toBe(true);abort.abort();
- const mismatch=await spawnHostWardenSuccessorV1({directory:base,main,code:"other",signal:new AbortController().signal,timeoutMilliseconds:1000});
- expect(mismatch).toBeUndefined();
- const missing=await spawnHostWardenSuccessorV1({directory:base,main:join(base,"missing.ts"),code:"next",signal:new AbortController().signal,timeoutMilliseconds:1000});
- expect(missing).toBeUndefined();
- const silent=fileURLToPath(new URL("./🧪️silent.mjs",import.meta.url)),began=Date.now();
- const timedOut=await spawnHostWardenSuccessorV1({directory:base,main:silent,code:"next",signal:new AbortController().signal,timeoutMilliseconds:50});
- expect(timedOut).toBeUndefined();expect(Date.now()-began).toBeLessThan(2000);
+test("the private IPC accepts only its own live child and expected digest",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"warden-ipc-")),directory=join(base,"warden"),main=fileURLToPath(new URL("../../🤝️handover/🧪️tests/child.ts",import.meta.url));mkdirSync(directory,{recursive:true});
+ const owner={pid:process.pid,start:"fixture-start"};writeFileSync(join(directory,"lock.json"),JSON.stringify(owner));const deadline=Date.now()+1500;
+ const offer=spawnHostWardenSuccessorV1({directory:base,main,owner,code:handoverCode,deadline});expect(offer).toBeDefined();
+ while(Date.now()<deadline&&!offer!.eligible(owner,handoverCode,Date.now()))await Bun.sleep(10);
+ expect(offer!.eligible(owner,handoverCode,Date.now())).toBe(true);expect(offer!.eligible(owner,otherHandoverCode,Date.now())).toBe(false);offer!.cancel();
 });
 
 test("the footprint tool failing as a whole because one process ended is asked again process by process",async()=>{

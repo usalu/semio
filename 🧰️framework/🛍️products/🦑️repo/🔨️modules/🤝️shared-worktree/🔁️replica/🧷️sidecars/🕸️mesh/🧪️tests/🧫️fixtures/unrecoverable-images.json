@@ -1,0 +1,16 @@
+{
+  "quietMinutes": 15,
+  "rows": [
+    { "id": "backing-without-receipt", "name": "o", "files": { "fixed.dmg": "x", "m/": null }, "ageMinutes": 60, "removed": true },
+    { "id": "directory-backing-without-receipt", "name": "n", "files": { "fixed.dir": "x", "m/x": "x" }, "ageMinutes": 60, "removed": true },
+    { "id": "receipt-without-size-with-format", "name": "r", "files": { "fixed.dmg": "x", "image.json": "{\"version\":1,\"format\":\"UDIF\"}" }, "ageMinutes": 60, "removed": true },
+    { "id": "receipt-with-zero-size", "name": "q", "files": { "fixed.dir": "x", "image.json": "{\"version\":1,\"size\":0}" }, "ageMinutes": 60, "removed": true },
+    { "id": "receipt-not-json", "name": "k", "files": { "fixed.dmg": "x", "image.json": "{" }, "ageMinutes": 60, "removed": true },
+    { "id": "backing-without-receipt-with-fresh-usage", "name": "u", "files": { "fixed.dmg": "x" }, "ageMinutes": 60, "touched": "usage", "removed": true },
+    { "id": "valid-receipt", "name": "g", "files": { "fixed.dir": "x", "image.json": "{\"version\":1,\"size\":199,\"dev\":1,\"ino\":2}" }, "ageMinutes": 60, "removed": false },
+    { "id": "backing-without-receipt-in-flight", "name": "s", "files": { "fixed.dmg": "x" }, "ageMinutes": 1, "removed": false },
+    { "id": "no-backing-no-receipt", "name": "t", "files": { "usage/usage.json": "x" }, "ageMinutes": 60, "removed": false },
+    { "id": "repository-owned-image", "name": "p", "files": { "fixed.dmg": "x" }, "ageMinutes": 60, "removed": false },
+    { "id": "retained-birth", "name": "birth-ab", "files": { "fixed.dmg": "x" }, "ageMinutes": 60, "removed": false }
+  ]
+}

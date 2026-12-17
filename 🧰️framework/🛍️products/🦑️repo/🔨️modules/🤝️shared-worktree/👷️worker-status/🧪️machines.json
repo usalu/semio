@@ -1,0 +1,58 @@
+{
+  "nowMs": 1797515400000,
+  "store": {
+    "origins": [
+      ["g1-server", "macos", "semio-g1-server.fritz.box"],
+      ["g1-m02", "macos", "ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan.fritz.box"],
+      ["g1-m05", "windows", "DESKTOP-6NSLEUO"],
+      ["g1-m09", null, null]
+    ]
+  },
+  "power": {
+    "outlets": [
+      { "device": "shellyplugmg3-083af2d66674", "channel": 0, "label": "ueli-mac-studio-m1-max-32gb-512gb-01", "host": "192.168.178.191", "on": true, "watts": 38.2, "atMs": 1797515395000, "observer": "g1-server", "origin": "g1-server" },
+      { "device": "shellyplugmg3-083af2d66420", "channel": 0, "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01", "host": "192.168.178.167", "on": true, "watts": 161.3, "atMs": 1797515396000, "observer": "g1-m15", "origin": "g1-m05" },
+      { "device": "shellypstripg4-d885acf15258", "channel": 3, "label": null, "host": "192.168.178.145", "on": false, "watts": 0, "atMs": 1797515396000, "observer": "g1-server", "origin": null }
+    ],
+    "machines": {
+      "g1-server": { "device": "shellyplugmg3-083af2d66674", "channel": 0, "label": "ueli-mac-studio-m1-max-32gb-512gb-01", "on": true, "watts": 38.2, "atMs": 1797515395000, "source": "binding" },
+      "g1-m05": { "device": "shellyplugmg3-083af2d66420", "channel": 0, "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01", "on": true, "watts": 161.3, "atMs": 1797515396000, "source": "binding" }
+    }
+  },
+  "resources": {
+    "partial": false,
+    "machines": {
+      "g1-server": { "atMs": 1797515398000, "fresh": true, "cpu": { "busy": 0.23, "load": 4.1, "cores": 10 }, "memory": { "totalBytes": 34359738368, "availableBytes": 12884901888, "usedBytes": 21474836480, "pressure": "normal" }, "disk": { "freeBytes": 300000000000, "totalBytes": 994662584320 } },
+      "g1-m02": { "atMs": 1797515000000, "fresh": false, "cpu": { "busy": null, "load": 1.5, "cores": 10 }, "memory": { "totalBytes": 17179869184, "availableBytes": 4294967296, "usedBytes": 12884901888, "pressure": 1 }, "disk": { "freeBytes": null, "totalBytes": null } }
+    }
+  },
+  "storage": {
+    "machines": {
+      "g1-m02": { "atMs": 1797515300000, "storage": { "totalBytes": 120000000000, "cacheBytes": 98000000000 }, "disk": { "freeBytes": 40000000000, "totalBytes": 245107195904 } }
+    }
+  },
+  "expected": {
+    "version": 1,
+    "observedAtMs": 1797515400000,
+    "observer": "g1-server",
+    "partial": false,
+    "machines": [
+      { "origin": "g1-m02", "platform": "macos", "host": "ueli-workstation-mac-mini-m4-16gb-256gb-01-wlan", "fresh": false, "power": null,
+        "cpu": { "busy": null, "load": 1.5, "cores": 10, "atMs": 1797515000000 }, "memory": { "totalBytes": 17179869184, "usedBytes": 12884901888, "pressure": 1, "atMs": 1797515000000 },
+        "disk": { "freeBytes": 40000000000, "totalBytes": 245107195904, "atMs": 1797515300000 }, "storage": { "totalBytes": 120000000000, "cacheBytes": 98000000000, "atMs": 1797515300000 } },
+      { "origin": "g1-m05", "platform": "windows", "host": "DESKTOP-6NSLEUO", "fresh": false,
+        "power": { "device": "shellyplugmg3-083af2d66420", "channel": 0, "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01", "on": true, "watts": 161.3, "atMs": 1797515396000, "source": "binding" },
+        "cpu": null, "memory": null, "disk": null, "storage": null },
+      { "origin": "g1-m09", "platform": null, "host": null, "fresh": false, "power": null, "cpu": null, "memory": null, "disk": null, "storage": null },
+      { "origin": "g1-server", "platform": "macos", "host": "semio-g1-server", "fresh": true,
+        "power": { "device": "shellyplugmg3-083af2d66674", "channel": 0, "label": "ueli-mac-studio-m1-max-32gb-512gb-01", "on": true, "watts": 38.2, "atMs": 1797515395000, "source": "binding" },
+        "cpu": { "busy": 0.23, "load": 4.1, "cores": 10, "atMs": 1797515398000 }, "memory": { "totalBytes": 34359738368, "usedBytes": 21474836480, "pressure": "normal", "atMs": 1797515398000 },
+        "disk": { "freeBytes": 300000000000, "totalBytes": 994662584320, "atMs": 1797515398000 }, "storage": null }
+    ],
+    "outlets": [
+      { "device": "shellyplugmg3-083af2d66674", "channel": 0, "label": "ueli-mac-studio-m1-max-32gb-512gb-01", "on": true, "watts": 38.2, "atMs": 1797515395000, "origin": "g1-server" },
+      { "device": "shellyplugmg3-083af2d66420", "channel": 0, "label": "ueli-windows-ryzen-7-5800x-64gb-1tb-01", "on": true, "watts": 161.3, "atMs": 1797515396000, "origin": "g1-m05" },
+      { "device": "shellypstripg4-d885acf15258", "channel": 3, "label": null, "on": false, "watts": 0, "atMs": 1797515396000, "origin": null }
+    ]
+  }
+}

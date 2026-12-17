@@ -1,0 +1,21 @@
+# Bounded native mesh enrollment recovery
+
+The recovery path now retains at most the 24 snapshot paths named by the authored selection policy as it walks the snapshot directory. It previously collected and sorted the full directory. The bounded heap preserves newest-first traversal and the original enumeration order on equal modification times. The final choice still uses the sealed creation timestamp and digest tie-breaker after checking required paths and content hashes.
+
+The scanner now streams candidate documents into the selector. It handles one candidate at a time and retains only the best digest and timestamp between comparisons. It previously retained the candidate documents for the entire snapshot window. The sealed manifest and file readers check size on the open handle and enforce the byte cap on the read itself. A source growing after the size check can consume at most one byte past the 16 MiB manifest or 4 MiB file limit, after which that read is rejected.
+
+The exact native mesh suite passed seven macOS tests through a 256 MB Repo request in run `20261217T054011148Z-18852-9g6hl5`, including stub enrollment and rejection of a modified snapshot. SQLite independently reproduced all ten new window and bounded-read fixture rows and the five existing retry rows. The scoped diff check passed. The test executable was removed after the check.
+
+This bounds retained entries and input bytes. Discovering the newest snapshots still entails one metadata walk, and the proof does not establish a fleet-wide startup latency or memory ceiling. An independently maintained snapshot index would remove the full walk from recovery while retaining this bounded reader for verification and fallback. The active native release still needs deployment and measurement. [Native startup routing proof](native-local-query-mesh-startup.md)
+
+## Concurrent recovery ownership
+
+The due path now takes the existing cross-platform physical lock for the account before scanning snapshots or launching enrollment. A contender returns immediately. The new owner rereads the stamp under the lock, so a caller that observed an old stamp before a predecessor completed backs off. Healthy and recent checks do not open the lock file. The lock is held through the detached launch and stamp write. A positive PID from a valid stamp remains the input to the existing stale-process check.
+
+The exact native regression held the enrollment file lock and reproduced a launch attempt in run `20261217T054422090Z-22215-67xu6v`. After the correction, the same test verified refusal without a stamp or launch during contention, then enrollment, cooldown, and a tampered snapshot refusal after release. All seven tests passed in the 256 MB request `20261217T054533732Z-23207-yvyb1m` along with the SQLite fixture checks. Python's independent `fcntl` test agreed on held and released ownership in `20261217T054607664Z-23609-lhg19o`.
+
+The owner also publishes an atomic attempt stamp before scanning or spawning. When recording the child succeeds, it replaces that stamp without exposing partial JSON. The earlier cooldown survives a launcher process exit or a failed second write. An obstructed stamp refuses to launch at all. The blocked-stamp regression reproduced the prior launch in `20261217T054654699Z-24201-ixmob3`. All eight Rust tests passed after the repair in `20261217T054749149Z-24885-rfks25`, and Python's independent rename probe agreed on blocked and publishable stamps. Power-loss durability, behavior across mixed native generations, and cross-platform installed execution remain unmeasured.
+
+The final 256 MB check waited 14 seconds when Repo found only 82 MB of reservable headroom after existing commitments. The work started after headroom recovered. This exercised the admission gate under concurrent load without forcing additional memory commitments.
+
+The final source revision passed the same eight Rust tests, seventeen SQLite cases, and the independent rename probe in `20261217T054921768Z-26013-f9hrmg`. The first rerun passed the Rust and SQLite checks before a cleanup step tried to remove a fixture directory already removed by the earlier successful run. The corrected rerun completed and removed its generated executable, library, and wrapper.

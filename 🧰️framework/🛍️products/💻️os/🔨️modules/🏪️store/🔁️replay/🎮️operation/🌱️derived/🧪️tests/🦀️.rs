@@ -1,4 +1,5 @@
 //! 🧪️ Independent original currencies reach the actual derived semantic task before paid cancellation.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::*;
 use semio_framework_value::ErasedSnapshotRetirement;
 use crate::{ArtifactReplayPreparation, ArtifactReplayPreparationStep};

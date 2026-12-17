@@ -1,0 +1,140 @@
+[
+  {
+    "id": "fresh-default",
+    "selection": {
+      "platform": "darwin"
+    },
+    "anchors": [],
+    "reuse": false,
+    "expect": "mounted-image"
+  },
+  {
+    "id": "existing-directory",
+    "selection": {
+      "platform": "darwin"
+    },
+    "anchors": [
+      "directory-partition"
+    ],
+    "reuse": false,
+    "expect": "directory-partition"
+  },
+  {
+    "id": "existing-image",
+    "selection": {
+      "platform": "darwin",
+      "prefer": [
+        "unprivileged"
+      ]
+    },
+    "anchors": [
+      "mounted-image"
+    ],
+    "reuse": false,
+    "expect": "mounted-image"
+  },
+  {
+    "id": "explicit-conflict",
+    "selection": {
+      "platform": "darwin",
+      "backend": "mounted-image"
+    },
+    "anchors": [
+      "directory-partition"
+    ],
+    "reuse": false,
+    "expect": null
+  },
+  {
+    "id": "required-conflict",
+    "selection": {
+      "platform": "darwin",
+      "require": [
+        "kernel-quota"
+      ]
+    },
+    "anchors": [
+      "directory-partition"
+    ],
+    "reuse": false,
+    "expect": null
+  },
+  {
+    "id": "explicit-compatible",
+    "selection": {
+      "platform": "darwin",
+      "backend": "directory-partition",
+      "require": [
+        "unprivileged"
+      ]
+    },
+    "anchors": [
+      "directory-partition"
+    ],
+    "reuse": false,
+    "expect": "directory-partition"
+  },
+  {
+    "id": "dual",
+    "selection": {
+      "platform": "darwin"
+    },
+    "anchors": [
+      "mounted-image",
+      "directory-partition"
+    ],
+    "reuse": false,
+    "expect": "mounted-image"
+  },
+  {
+    "id": "dual-explicit-directory",
+    "selection": {
+      "platform": "darwin",
+      "backend": "directory-partition"
+    },
+    "anchors": [
+      "mounted-image",
+      "directory-partition"
+    ],
+    "reuse": false,
+    "expect": "directory-partition"
+  },
+  {
+    "id": "dual-unprivileged",
+    "selection": {
+      "platform": "darwin",
+      "require": [
+        "unprivileged"
+      ]
+    },
+    "anchors": [
+      "mounted-image",
+      "directory-partition"
+    ],
+    "reuse": false,
+    "expect": "directory-partition"
+  },
+  {
+    "id": "unsupported",
+    "selection": {
+      "platform": "linux"
+    },
+    "anchors": [
+      "mounted-image"
+    ],
+    "reuse": false,
+    "expect": null
+  },
+  {
+    "id": "retirement-reuse",
+    "selection": {
+      "platform": "darwin",
+      "backend": "mounted-image"
+    },
+    "anchors": [
+      "directory-partition"
+    ],
+    "reuse": true,
+    "expect": "directory-partition"
+  }
+]

@@ -503,5 +503,6 @@
   "isolationSystems": [],
   "pierBases": [],
   "criticalRegions": [],
-  "cases": []
+  "cases": [],
+  "tankShellAssessments": []
 }

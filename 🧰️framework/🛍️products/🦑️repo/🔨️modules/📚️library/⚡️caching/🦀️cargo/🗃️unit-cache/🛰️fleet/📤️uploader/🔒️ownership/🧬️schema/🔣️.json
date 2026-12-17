@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:rust-unit-uploader-ownership/v1",
+  "title": "Rust unit uploader ownership",
+  "$defs": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "claimPrefix": "unit-spool-",
+        "hashCharacters": 32,
+        "unitArea": "unit-cache",
+        "controlArea": "control",
+        "partition": "rust"
+      }
+    }
+  }
+}

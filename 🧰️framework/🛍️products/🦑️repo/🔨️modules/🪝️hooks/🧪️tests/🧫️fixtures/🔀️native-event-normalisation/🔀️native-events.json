@@ -189,6 +189,87 @@
       "payload": { "agent_id": "kir-3" },
       "expectedEvent": "agent.tool.build.ended",
       "expectedParent": ""
+    },
+    {
+      "id": "claude-post-tool-use-failure-of-a-shell-tool-is-a-failed-tool",
+      "client": "claude-code",
+      "nativeEvent": "PostToolUseFailure",
+      "toolName": "Bash",
+      "payload": {"hook_event_name": "PostToolUseFailure", "session_id": "cla-9", "tool_name": "Bash", "tool_input": {"command": "repo test @semio/x"}, "error": "Exit code 1", "is_interrupt": false},
+      "expectedEvent": "agent.tool.failed",
+      "expectedParent": ""
+    },
+    {
+      "id": "claude-post-tool-use-failure-of-a-read-is-a-failed-tool",
+      "client": "claude-code",
+      "nativeEvent": "PostToolUseFailure",
+      "toolName": "Read",
+      "payload": {"hook_event_name": "PostToolUseFailure", "session_id": "cla-10", "tool_name": "Read", "tool_input": {"file_path": "/repo/a.rs"}, "error": "File does not exist."},
+      "expectedEvent": "agent.tool.failed",
+      "expectedParent": ""
+    },
+    {
+      "id": "claude-post-tool-use-with-a-non-zero-exit-code-is-a-failed-tool",
+      "client": "claude-code",
+      "nativeEvent": "PostToolUse",
+      "toolName": "Bash",
+      "payload": {"hook_event_name": "PostToolUse", "session_id": "cla-11", "tool_name": "Bash", "tool_input": {"command": "ls missing"}, "tool_response": {"stdout": "", "stderr": "ls: missing: No such file", "exit_code": 1, "interrupted": false}},
+      "expectedEvent": "agent.tool.failed",
+      "expectedParent": ""
+    },
+    {
+      "id": "claude-post-tool-use-with-is-error-is-a-failed-tool",
+      "client": "claude-code",
+      "nativeEvent": "PostToolUse",
+      "toolName": "mcp__repo__test",
+      "payload": {"hook_event_name": "PostToolUse", "session_id": "cla-12", "tool_name": "mcp__repo__test", "tool_response": {"is_error": true}},
+      "expectedEvent": "agent.tool.failed",
+      "expectedParent": ""
+    },
+    {
+      "id": "claude-post-tool-use-of-an-interrupted-call-is-a-failed-tool",
+      "client": "claude-code",
+      "nativeEvent": "PostToolUse",
+      "toolName": "Bash",
+      "payload": {"hook_event_name": "PostToolUse", "session_id": "cla-13", "tool_name": "Bash", "tool_input": {"command": "sleep 100"}, "tool_response": {"interrupted": true}},
+      "expectedEvent": "agent.tool.failed",
+      "expectedParent": ""
+    },
+    {
+      "id": "claude-post-tool-use-with-a-zero-exit-code-stays-a-successful-end",
+      "client": "claude-code",
+      "nativeEvent": "PostToolUse",
+      "toolName": "Bash",
+      "payload": {"hook_event_name": "PostToolUse", "session_id": "cla-14", "tool_name": "Bash", "tool_input": {"command": "ls"}, "tool_response": {"stdout": "a", "stderr": "", "exit_code": 0, "interrupted": false}},
+      "expectedEvent": "agent.tool.terminal.ended",
+      "expectedParent": ""
+    },
+    {
+      "id": "kiro-post-tool-use-with-is-error-is-a-failed-tool",
+      "client": "kiro-cli",
+      "nativeEvent": "postToolUse",
+      "toolName": "fs_write",
+      "payload": {"agent_id": "kir-4", "tool_name": "fs_write", "tool_response": {"is_error": true}},
+      "expectedEvent": "agent.tool.failed",
+      "expectedParent": ""
+    },
+    {
+      "id": "cursor-after-shell-execution-with-a-non-zero-exit-code-is-a-failed-tool",
+      "client": "cursor-chat",
+      "nativeEvent": "afterShellExecution",
+      "toolName": "",
+      "payload": {"conversation_id": "cur-9", "command": "make", "exit_code": 2},
+      "expectedEvent": "agent.tool.failed",
+      "expectedParent": ""
+    },
+    {
+      "id": "cursor-post-tool-use-failure-is-a-failed-tool",
+      "client": "cursor-chat",
+      "nativeEvent": "postToolUseFailure",
+      "toolName": "Edit",
+      "payload": {"conversation_id": "cur-10", "tool_name": "Edit", "error_message": "edit refused"},
+      "expectedEvent": "agent.tool.failed",
+      "expectedParent": ""
     }
   ],
   "refusals": [

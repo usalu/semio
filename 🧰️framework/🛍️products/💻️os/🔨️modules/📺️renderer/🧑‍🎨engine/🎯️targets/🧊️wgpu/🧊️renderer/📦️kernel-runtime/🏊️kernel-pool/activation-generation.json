@@ -1,0 +1,8 @@
+{
+  "instanceId": 1,
+  "cases": [
+    {"name":"fresh issuer across pools","last":"0","expected":["1","2"]},
+    {"name":"last generation does not wrap","last":"18446744073709551614","expected":["18446744073709551615",null]},
+    {"name":"exhausted issuer remains exhausted","last":"18446744073709551615","expected":[null,null]}
+  ]
+}

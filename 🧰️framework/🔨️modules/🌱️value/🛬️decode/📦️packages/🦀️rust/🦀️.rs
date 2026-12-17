@@ -8,6 +8,7 @@ pub use semio_framework_value_native_encoding::{native_encoding,NativeEncodeCont
 #[path="../../🦀️.rs"]
 pub mod native_decoding;
 pub use native_decoding::*;
+pub use native_decoding::construction;
 #[cfg(test)]
 use semio_framework_value_testing_allocator as allocation_testing;
 #[cfg(test)]

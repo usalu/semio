@@ -1,0 +1,7 @@
+# Held Hub Continuation Preflight
+
+In held ddb, the retained dev owner emits its retained-session JSON, containing source digest, run ID, origin and data root, before the exact `[dev-local-hub] ready ...; admin capability in ...` line. The retained child forwards stdout. The current continuation recognizes that ready marker and the capability-path line, so no static ordering deadlock was identified. The Hub is spawned directly from its verified binary path in a detached process group; detachment alone does not remove its parent-chain ancestry. The continuation additionally requires a single listener on 8789 and an executable named `os-hub`, which remain runtime observations.
+
+The current `hub-continuation.py` does not inspect the retained-session record, expected source digest, run ID or `/readyz` identity. It checks owner/log/listener custody and catalog generation, but this leaves the exact retained-cut and broker identity unbound by that continuation. An older ticket report describes stronger checks; they are not present in the inspected current file. This is a proof gap, not evidence that the actual retained child would fail.
+
+The continuation reads the whole owner log and refuses it above 32 MiB while waiting. An earlier ordinary owner log measured about 9.4 MB, so a verbose long compile could reach the limit before readiness. No live owner, authentication, browser or build was started by this inspection.

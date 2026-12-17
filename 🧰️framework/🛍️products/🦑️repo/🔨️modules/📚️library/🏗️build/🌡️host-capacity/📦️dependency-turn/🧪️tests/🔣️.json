@@ -1,0 +1,12 @@
+{
+  "command": [
+    "dependencies",
+    "ensure"
+  ],
+  "unrelated": [
+    "dependencies",
+    "status"
+  ],
+  "aliasBlocked": true,
+  "afterRelease": true
+}

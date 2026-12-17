@@ -1,0 +1,20 @@
+[
+  {
+    "image": "/w/.cache/b/r/fixed.dmg",
+    "mount": "/w/.cache/b/birth-003aa935ea79f9b25d1befa6/m",
+    "live": "/w/.cache/b/birth-003aa935ea79f9b25d1befa6/fixed.dmg",
+    "detaches": 0
+  },
+  {
+    "image": "/w/.cache/b/r/fixed.dmg",
+    "mount": "/w/.cache/b/birth-003aa935ea79f9b25d1befa6/m",
+    "live": "",
+    "detaches": 1
+  },
+  {
+    "image": "/w/.cache/b/r/fixed.dmg",
+    "mount": "/elsewhere/birth-003aa935ea79f9b25d1befa6/m",
+    "live": "/elsewhere/birth-003aa935ea79f9b25d1befa6/fixed.dmg",
+    "detaches": 1
+  }
+]

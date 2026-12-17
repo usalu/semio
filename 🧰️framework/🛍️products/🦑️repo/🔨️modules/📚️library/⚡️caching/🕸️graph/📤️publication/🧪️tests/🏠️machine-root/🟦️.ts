@@ -1,5 +1,10 @@
 import{expect,test}from"bun:test";
 import{resolve}from"node:path";
+import{readFileSync}from"node:fs";
+import{createHash}from"node:crypto";
+import{Database}from"bun:sqlite";
+import Ajv from"ajv";
+import fixture from"./🔣️.json" with{type:"json"};
 import{graphPublicationRootsV1,graphPublicationWithWorkspaceRootV1}from"../../🟦️.ts";
 
 const publication=(environment:Record<string,string|undefined>)=>({directory:"/d",toolingIdentity:"0".repeat(64),files:[],environment,generationHolds:()=>true}) as never;
@@ -12,10 +17,19 @@ test("a snapshot publication caller splits source and machine roots, a live call
  expect(graphPublicationRootsV1({workspaceRoot:live,originalRoot:live})).toEqual({source:live,machine:live});
 });
 
-/** 🏠️ Contract: the workspace a bare forwarded publication is named after is the machine root, the one its funded namespace and native directory are compared against. */
-test("a bare forwarded publication from a snapshot lane is named after the live machine root",()=>{
- const snapshot=resolve("/tmp/semio-snapshot-lane/source-1"),live=resolve("/tmp/semio-live-root"),roots=graphPublicationRootsV1({workspaceRoot:snapshot,originalRoot:live});
- const filled=graphPublicationWithWorkspaceRootV1(publication({SEMIO_NX_GRAPH_STORAGE:"/s"}),roots.machine) as unknown as{environment:Record<string,string>};
- expect(filled.environment.NX_WORKSPACE_ROOT_PATH).toBe(live);
- const named=publication({NX_WORKSPACE_ROOT_PATH:live});expect(graphPublicationWithWorkspaceRootV1(named,roots.machine)).toBe(named);
+/** 🏠️ The watched source names the funded namespace; only physical storage uses the machine root. */
+test("a forwarded snapshot publication selects the issued source namespace",()=>{
+ expect(new Ajv().compile(fixture.schema)(fixture.cases)).toBe(true);
+ const sourceText=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),db=new Database(":memory:");
+ try{
+  const oracle=db.query("select case when ? = ? then 1 else 0 end as same");
+  for(const row of fixture.cases){
+   const roots=graphPublicationRootsV1({workspaceRoot:row.source,originalRoot:row.machine}),filled=graphPublicationWithWorkspaceRootV1(publication({SEMIO_NX_GRAPH_STORAGE:"/s"}),roots.source) as unknown as{environment:Record<string,string>};
+   const key=(root:string)=>createHash("sha256").update(JSON.stringify([root.replaceAll("\\","/"),"b".repeat(64),"c".repeat(64)])).digest("hex").slice(0,20);
+   expect(filled.environment.NX_WORKSPACE_ROOT_PATH).toBe(row.source);
+   expect(key(filled.environment.NX_WORKSPACE_ROOT_PATH)).toBe(key(row.source));
+   expect(Number(key(roots.source)===key(roots.machine))).toBe((oracle.get(row.source,row.machine) as{same:number}).same);
+  }
+  expect(sourceText).toContain("value=graphPublicationWithWorkspaceRootV1(value,source)");
+ }finally{db.close();}
 });

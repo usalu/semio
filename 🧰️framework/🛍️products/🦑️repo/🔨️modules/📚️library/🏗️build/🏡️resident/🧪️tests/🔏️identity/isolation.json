@@ -1,0 +1,5 @@
+[
+  {"id":"other-platform","platform":"linux","mode":"auto","state":"unsupported"},
+  {"id":"disabled","platform":"darwin","mode":"off","state":"unsupported"},
+  {"id":"incomplete-policy","platform":"darwin","mode":"auto","state":"failed"}
+]

@@ -611,6 +611,25 @@ def granted(case):
         if row is None or ("startMs" in grant and abs(case["nowMs"] - row["elapsedSeconds"] * 1000 - grant["startMs"]) > 5000):
             continue
         booked[grant["pid"]] = booked.get(grant["pid"], 0) + grant["reservedMegabytes"]
+    valid = [g for g in case["grants"] if g["pid"] in by_pid and ("startMs" not in g or abs(case["nowMs"] - by_pid[g["pid"]]["elapsedSeconds"] * 1000 - g["startMs"]) <= 5000)]
+    by_id = {g["id"]: g for g in valid}
+    linked, growth_pids = set(), set()
+    for growth in valid:
+        parent = by_id.get(growth.get("parentId"))
+        if parent is None or parent["pid"] == growth["pid"]:
+            continue
+        seen, at = set(), by_pid[growth["pid"]]["parent"]
+        while at in by_pid and at not in seen and at != parent["pid"]:
+            seen.add(at)
+            at = by_pid[at]["parent"]
+        if at != parent["pid"]:
+            continue
+        growth_pids.add(growth["pid"])
+        key = (growth["pid"], parent["id"])
+        if key not in linked:
+            linked.add(key)
+            booked[growth["pid"]] += parent["reservedMegabytes"]
+        booked[parent["pid"]] += growth["reservedMegabytes"]
     booked = {pid: megabytes for pid, megabytes in booked.items() if megabytes > 0}
     children = {}
     for row in case["rows"]:
@@ -627,28 +646,8 @@ def granted(case):
             seen.add(at)
             if at in by_pid:
                 total += by_pid[at]["memoryKilobytes"]
-                stack.extend(c for c in children.get(at, []) if c not in booked and c not in owning)
+                stack.extend(c for c in children.get(at, []) if c not in owning and (c not in booked or c in growth_pids))
         return total // 1024
-
-    def above(pid):
-        seen, at = set(), by_pid[pid]["parent"] if pid in by_pid else None
-        while at is not None and at not in seen:
-            seen.add(at)
-            if at in booked:
-                return at
-            at = by_pid[at]["parent"] if at in by_pid else None
-        return None
-
-    own = dict(booked)
-    drawn = {}
-    for pid, megabytes in own.items():
-        parent = above(pid)
-        if parent is not None:
-            drawn[parent] = drawn.get(parent, 0) + megabytes
-    for pid, megabytes in own.items():
-        parent = above(pid)
-        if parent is not None:
-            booked[pid] = megabytes + max(0, own[parent] - tree(parent) - (drawn.get(parent, 0) - megabytes))
 
     def sheltering(pid):
         seen, at = set(), by_pid[pid]["parent"] if pid in by_pid else None

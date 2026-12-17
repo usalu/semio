@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import corpus from "./🔣️.json";
@@ -32,7 +32,7 @@ const journey = async (steps: readonly Record<string, unknown>[]): Promise<{ ser
     const probe: McpPublicationProbeV1 = { ...real, watch: (_binary, changed) => { trigger = changed; } };
     const reader = async (_manifest: string, _name: string, _root: string, _mode: string, _invocation: unknown, _phase: unknown, consume: (artifact: { path: string }) => Promise<unknown>) => {
       if (!existsSync(binary)) throw Error("Published MCP executable required");
-      return consume({ path: binary });
+      const bytes=readFileSync(binary),facts=statSync(binary);return consume({ path: binary,receipt:{version:1,name:binaryName,digest:new Bun.CryptoHasher("sha256").update(bytes).digest("hex"),bytes:bytes.length,permissions:facts.mode&0o777} } as any);
     };
     const components = async (_root: string, _invocation: unknown, _phase: unknown, environment: NodeJS.ProcessEnv, consume: (env: NodeJS.ProcessEnv) => Promise<unknown>) => consume(environment);
     const gateway = async (options: { stage: (progress: (line: string) => void, signal: AbortSignal, serving: () => void) => Promise<number>; command: () => string; onStop: () => void }) => {
@@ -48,11 +48,12 @@ const journey = async (steps: readonly Record<string, unknown>[]): Promise<{ ser
         else if (typeof step.publishIncomplete === "string") write(publication, step.publishIncomplete, [binaryName, sourcesName, "missing.json"]);
         else if (step.observe) { trigger(); await settle(); }
         else if (step.crash) restarted.push(readFileSync(options.command(), "utf8"));
+        else if (step.wait) await settle();
       }
       options.onStop();
       return 0;
     };
-    const actual = extractPortedFunctionSyncV1({ module: mcpModule, name: "servePublishedMcpStdioV1", source, ports: { MCP_BINARY_NAME: binaryName, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS", mcpStagingTargetV1: (target: string, mode: string) => target + ":" + mode, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" }, withMcpComponentEnvironmentV1: components } });
+    const actual = extractPortedFunctionSyncV1({ module: mcpModule, name: "servePublishedMcpStdioV1", source, ports: { awaitMcpServiceCapacityV1:async()=>{}, MCP_BINARY_NAME: binaryName, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS", mcpStagingTargetV1: (target: string, mode: string) => target + ":" + mode, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" }, withMcpComponentEnvironmentV1: components } });
     expect(await actual("repo", [], {}, {}, {}, undefined, async () => 0, undefined, probe)).toBe(0);
     return { served, restarted, log, oracle };
   } finally { rmSync(directory, { recursive: true, force: true }); }

@@ -126,6 +126,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
         state.eventSeq += 1;
         const lease = shardClient.captureInstanceLifecycle(actorId, instanceId);
         const activation = lease.activation;
+        jobs.registerHostCancellation(instanceId, actorId);
         const live = () => { if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) return false; try { activation.assertActive(); return true; } catch { return false; } };
         const timers = createMountedActorTimerOwner(actorId, hostContinuations, live, id => jobs.deliverTimer(instanceId, actorId, activation, id), error => turnOutcomes.push({ instanceId, error }));
         const unregisterOpeningLoss = registerOpeningLoss(actorId, () => disposeActorTimers(instanceId, actorId));
@@ -155,7 +156,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
         uiOwnerByInstance.set(instanceId, owner);
         uiSurfaceByInstance.set(instanceId, new Map());
         uiIntakesByInstance.set(instanceId, new Set());
-        rememberInstanceForRecovery({ pluginId, instanceId, actorId, release: () => { disposeActorTimers(instanceId, actorId); releaseInstanceMaps(instanceId, actorId); } });
+        rememberInstanceForRecovery({ pluginId, instanceId, actorId, release: () => { disposeActorTimers(instanceId, actorId); jobs.retireHostDocumentEffects(instanceId); releaseInstanceMaps(instanceId, actorId); } });
         unregisterOpeningLoss();
         requireOpening();
         await withTypedOperationCall(actorId, `open#${instanceId}`, async (call) => {
@@ -187,6 +188,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
       if (!actorId) return Promise.resolve();
       closingInstances.add(instanceId);
       disposeActorTimers(instanceId, actorId);
+      jobs.retireHostDocumentEffects(instanceId);
       const opening = openingInstances.get(instanceId);
       const retirement = documentBindings.get(instanceId)?.port.retire();
       const retiring = Promise.resolve().then(async () => {
@@ -600,6 +602,6 @@ export async function loadPluginModule(pluginId: string, moduleUrl: string, sign
   const { invoke } = inbound;
   const bindDocumentPort = createDocumentPortBinder(scope, instances, ui, jobs);
 
-  return { ...richHandle, importAppMedia: importMedia, openOriginalMediaIngress: turns.openOriginalMediaIngress, refreshUi, captureExtensionCompletion, invoke, bindDocumentPort, subscribeSpawnedJobProgress: jobs.subscribeSpawnedJobProgress, subscribeUnsolicitedHostEffects: scope.unsolicitedHostEffects.subscribe,acquireOwnedUiSurface:ui.acquireOwnedUiSurface };
+  return { ...richHandle, importAppMedia: importMedia, openOriginalMediaIngress: turns.openOriginalMediaIngress, acknowledgeHostDocumentOutcome: turns.acknowledgeHostDocumentOutcome, hostDocumentCancellationSignal: jobs.hostDocumentCancellationSignal, refreshUi, captureExtensionCompletion, invoke, bindDocumentPort, subscribeSpawnedJobProgress: jobs.subscribeSpawnedJobProgress, subscribeUnsolicitedHostEffects: scope.unsolicitedHostEffects.subscribe,acquireOwnedUiSurface:ui.acquireOwnedUiSurface };
 }
 //#endregion 🔖️plugin-runtime

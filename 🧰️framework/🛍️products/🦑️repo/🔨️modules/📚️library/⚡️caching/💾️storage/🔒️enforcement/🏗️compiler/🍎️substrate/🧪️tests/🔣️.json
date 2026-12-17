@@ -43,5 +43,17 @@
     "id": "coherent but foreign declared lease namespace",
     "fault": "declared-lease",
     "accepted": false
+  },
+  {
+    "id": "original case-sensitive mounted Rust backing",
+    "backend": "mounted-image",
+    "fault": "none",
+    "accepted": true
+  },
+  {
+    "id": "mounted image with another backing path",
+    "backend": "mounted-image",
+    "fault": "anchor",
+    "accepted": false
   }
 ]

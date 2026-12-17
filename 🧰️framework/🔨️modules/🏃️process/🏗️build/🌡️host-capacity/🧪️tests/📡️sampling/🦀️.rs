@@ -1,4 +1,19 @@
-use super::{sample, Value, SCHEMA};
+use super::{sample, reduce, Counters, Facts, Value, MIB, SCHEMA};
+
+#[test]
+fn compressor_credit_matches_the_shared_platform_fixture() {
+    let fixture: Value = serde_json::from_str(include_str!("compressor.json")).unwrap();
+    let mut policy = (*SCHEMA)["definitions"]["SamplingPolicy"]["const"].clone();
+    policy["memory"]["compressedReclaimBasisPoints"] = 5000.into();
+    for row in fixture["cases"].as_array().unwrap() {
+        let platform = match row["platform"].as_str().unwrap() { "darwin" => "darwin", "linux" => "linux", "win32" => "win32", _ => panic!("unknown platform") };
+        let available = row["available"].as_u64().unwrap() * MIB;
+        let counters = Counters { available: Some(available), compressed: Some(row["compressed"].as_u64().unwrap() * MIB), pressure: Some("normal"), ..Default::default() };
+        let facts = Facts { physical: 16384 * MIB, cores: 4, load: None, counters, platform };
+        let sample = reduce(&policy, facts, available, &Value::Null, None, None, 1);
+        assert_eq!(sample["availableMegabytes"], row["expected"], "{platform}");
+    }
+}
 
 #[test]
 fn physical_sample_preserves_the_next_swap_baseline_and_stops_on_cancel() {

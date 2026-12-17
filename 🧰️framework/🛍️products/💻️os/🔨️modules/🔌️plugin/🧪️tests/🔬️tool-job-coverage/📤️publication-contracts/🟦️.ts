@@ -127,6 +127,12 @@ export function stalePublicationChecks() {
   for (const change of [{ root: "actor" }, { committed: true }, { faultCode: "guest.trap" }, { nextGeneration: 0 }]) {
     if (cases.some(row => validateStale({ ...row, ...change }))) throw new Error("Stale publication schema accepted a hostile result");
   }
+  const validateEdit = new Ajv({ strict: true }).addSchema(retainedCommandSchema).getSchema(`${retainedCommandSchema.$id}#/$defs/DocumentEditEphemeralCase`)!;
+  const edits = staleFixtures.documentEditEphemeralCases;
+  if (edits.length !== 2 || new Set(edits.map(row => row.lane)).size !== 2 || !edits.every(row => validateEdit(row))) throw new Error("An intervening document edit must reject both ephemeral lanes");
+  for (const change of [{ lane: "artifact" }, { committed: true }, { faultCode: "guest.trap" }]) {
+    if (edits.some(row => validateEdit({ ...row, ...change }))) throw new Error("Document edit publication schema accepted a hostile result");
+  }
   const freshPublicationTurn = `
 fn typed_operation_document_is_fresh(operation: &Operation, canonical_revision: Revision, live_revision: Revision, live_generation: u64) -> bool {
   canonical_revision == live_revision && matches!(validate_commit(operation, live_revision, Generation(live_generation)), CommitValidation::Accepted)

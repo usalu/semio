@@ -20,6 +20,26 @@ export function nativeImageKickMechanismV1(platform:string):MechanismV1|null{ret
 export function nativeImageKickDueV1(rule:NativeImageReclaimRuleV1,facts:Readonly<{allocatedBytes:number;usedBytes:number;hostFreeBytes:number;sinceLastKickMilliseconds:number}>,minimumIntervalMilliseconds:number=protocol.minimumIntervalMilliseconds):boolean{
  return facts.sinceLastKickMilliseconds>=minimumIntervalMilliseconds&&nativeImageReclaimDueV1(rule,facts.allocatedBytes,facts.usedBytes,facts.hostFreeBytes);
 }
+/** 🔌️ Whether the device of a mounted image forwards the trim of its volume to the backing file: `diskutil info` of the mount point reports `SolidState` true only for a device attached through `diskutil image attach`; the device of the legacy `hdiutil attach` stack reports no such key and never returns a freed block, in place or by detach. Pure and language-agnostic. */
+export function nativeImageUnmapCapableV1(solidState:unknown):boolean{return solidState===true;}
+/** 🚫️ A mounted image whose device cannot unmap: kicking it only wastes a canary, so the kick stops before it creates anything. `code` is `image-legacy-attach`; the texts are bilingual. */
+export class NativeImageLegacyAttachErrorV1 extends Error{
+ readonly code="image-legacy-attach" as const;readonly image:string;readonly en:string;readonly de:string;
+ constructor(image:string){
+  const en=nativeImageKickLegacyTextV1("en",{image}),de=nativeImageKickLegacyTextV1("de",{image});
+  super(en+" | "+de);this.name="NativeImageLegacyAttachErrorV1";this.image=image;this.en=en;this.de=de;
+ }
+}
+/** 💬️ The bilingual line of an image attached through the legacy stack. */
+export function nativeImageKickLegacyTextV1(language:"en"|"de",values:Readonly<{image:string}>):string{return protocol.messages.legacy[language].replace(/\{(\w+)\}/gu,(_,key:string)=>values[key as keyof typeof values]??"");}
+/** 🧭️ What one image gets when its freed blocks are given back: `kick` (in place, through the sibling volume), `reattach` (its device cannot unmap: only the exclusive cycle that attaches it again through `diskutil image attach` helps), `not-due` (it holds no material slack or was kicked a moment ago), `backed-off` (its last kick returned nothing), `held` (an exclusive cycle has its lease) or `unmeasured`. */
+export type NativeImageGiveBackVerdictV1=typeof protocol.giveBack.verdicts[number];
+/** 📋️ The facts of one image the give-back plan reads. */
+export type NativeImageGiveBackFactsV1=Readonly<{allocatedBytes:number;usedBytes:number;hostFreeBytes:number;sinceLastKickMilliseconds:number;unmapCapable:boolean;backedOff:boolean;held:boolean;measured:boolean}>;
+/** 🧮️ Decides, image by image, how freed blocks go back to the host: unmeasured, then the bloat rule (the same floor, ratio and tight-host relief as every reclaim), then a held lease, then a device that cannot unmap (`reattach`, never `kick`: a canary written into it would stay on the host), then the minimum interval since the last kick, then the back-off of an ineffective one. Pure; the Python oracle of the tests agrees. */
+export function nativeImageGiveBackPlanV1(rule:NativeImageReclaimRuleV1,rows:readonly NativeImageGiveBackFactsV1[],minimumIntervalMilliseconds:number=protocol.minimumIntervalMilliseconds):readonly NativeImageGiveBackVerdictV1[]{
+ return rows.map(row=>!row.measured?"unmeasured":!nativeImageReclaimDueV1(rule,row.allocatedBytes,row.usedBytes,row.hostFreeBytes)?"not-due":row.held?"held":!row.unmapCapable?"reattach":row.sinceLastKickMilliseconds<minimumIntervalMilliseconds?"not-due":row.backedOff?"backed-off":"kick");
+}
 /** 🔌️ Supplies the effects of one kick; `ensure` prepares what the platform needs (macOS: the sibling volume of the container, created online once), `kick` makes the filesystem flush its trim, `allocatedBytes` reads the host blocks of the backing and `dispose` undoes every effect of the cycle, also after a failure. */
 export type NativeImageKickPortV1=Readonly<{ensure():Promise<void>;kick():Promise<void>;allocatedBytes():number;dispose():Promise<void>;canary?():Readonly<{bytes:number;allocatedAfterWrite:number}>|undefined}>;
 /** 🚦️ Supplies cancellation, progress and the settle sleep to the kick. */
@@ -85,7 +105,8 @@ const unmount=async(runner:CommandRunnerV1,force:boolean)=>{const request={mount
  };
  return Object.freeze({
   async ensure(){
-   const container=nativeImageInformationV1(await run(mechanism.program,fill(mechanism.infoArguments,{mountPoint:given.mountPoint})))[mechanism.containerKey];
+   const information=nativeImageInformationV1(await run(mechanism.program,fill(mechanism.infoArguments,{mountPoint:given.mountPoint}))),container=information[mechanism.containerKey];
+   if(!nativeImageUnmapCapableV1(information[mechanism.unmapKey]))throw new NativeImageLegacyAttachErrorV1(given.image);
    if(typeof container!=="string"||!/^disk\d+$/u.test(container))throw refuseNativeBuildV1("invalid","storage.apfs-container-of-required",{mountPoint:String(given.mountPoint)});
    const rows=nativeImageInformationV1(await run(nativeImageProgramV1(mechanism.ownerProgram),[...mechanism.ownerArguments]))[mechanism.imagesKey],image=(Array.isArray(rows)?rows as Record<string,unknown>[]:[]).find(row=>row[mechanism.imagePathKey]===given.image),entities=image?.[mechanism.entitiesKey];
    if(!Array.isArray(entities)||!(entities as Record<string,unknown>[]).some(entity=>entity[mechanism.entryKey]==="/dev/"+container))throw refuseNativeBuildV1("invalid","storage.apfs-container-does-not-belong-to-the",{container:String(container),image:String(given.image)});
@@ -110,6 +131,11 @@ const unmount=async(runner:CommandRunnerV1,force:boolean)=>{const request={mount
    finally{if(scratch!==undefined&&!mounted){try{rmdirSync(scratch);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}scratch=undefined;}}
   }
  });
+}
+/** 🔎️ Whether the device that holds a mounted image can unmap (`diskutil info` of its mount point, `SolidState` true); a platform without a kick, a failing tool or an unreadable answer is not capable. */
+export async function nativeImageMountUnmapCapableV1(platform:string,mountPoint:string,run:CommandRunnerV1):Promise<boolean>{
+ const mechanism=nativeImageKickMechanismV1(platform) as typeof protocol.mechanisms.darwin|null;if(mechanism===null)return false;
+ try{return nativeImageUnmapCapableV1(nativeImageInformationV1(await run(mechanism.program,fill(mechanism.infoArguments,{mountPoint})))[mechanism.unmapKey]);}catch{return false;}
 }
 /** 🧭️ Chooses the port of an operating system for one mounted image: the kick of macOS, null on every platform without a mounted image (the caller falls back to the exclusive drain-window cycle). */
 export function createNativeImageKickPortV1(platform:string,options:Readonly<{image:string;mountPoint:string;run:CommandRunnerV1;cleanupRun?:CommandRunnerV1;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageKickPortV1|null{

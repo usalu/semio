@@ -72,6 +72,12 @@ static CONTRACT: LazyLock<Contract> = LazyLock::new(|| {
 /// 🧭️ Returns the authored mounted storage mapping lease namespace.
 pub fn mapping_resource_prefix() -> &'static str { &CONTRACT.mapping_resource }
 
+/// 🪢️ Bounds the descendants in the original mounted mapping roster.
+#[cfg(any(test, target_os = "macos"))]
+pub(crate) fn maximum_mapping_descendants() -> usize {
+    storage_definitions()["MappingProtocol"]["const"]["maximumDescendants"].as_u64().unwrap() as usize
+}
+
 /// 🔎️ The closed set of checks of a graph store read or seal that can find the store unavailable; every name has an en and de message in the generation schema, which a test keeps in step.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum UnavailableCheck { BootLedgerAbsent, BootNotCommitted, CompilerPartitionReceipt, DirectoryAttachment, HostBoot, Identity, ImageReceiptShape, ImageSweepStampAbsent, ImageSweepStampStale, JournalAbsent, LeaseNamespaceDirectory, LeaseTransaction, RecordAbsent, RecordShape, ReportDirectory, ServingCopyAbsent, ServingCopyIo, SnapshotFile, SnapshotsDirectory }

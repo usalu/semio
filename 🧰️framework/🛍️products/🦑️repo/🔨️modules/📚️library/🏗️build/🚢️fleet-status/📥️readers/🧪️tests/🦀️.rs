@@ -88,7 +88,13 @@ fn a_cancelled_reader_is_neither_good_nor_failed() {
     let facts = corpus.at("cases").list()[0].at("facts").clone();
     let stop = Arc::new(AtomicBool::new(false));
     let (mut model, _) = started(&facts, stop.clone());
+    let stable = Json::obj().with("behind", Json::from(1_u64));
+    model.apply(Event::Done("backlog", &Ok(stable)), false);
+    let replacement = Json::obj().with("behind", Json::from(2_u64));
     stop.store(true, Ordering::Relaxed);
-    model.apply(Event::Done("backlog", &Err("cancelled".to_owned())), stop.load(Ordering::Relaxed));
+    model.apply(Event::Partial("backlog", &replacement), true);
+    model.apply(Event::Done("backlog", &Ok(replacement)), true);
+    model.apply(Event::Cancelled("backlog"), true);
+    assert_eq!(model.facts().at("behind").num(), 1.0);
     assert!(model.view().failed.is_empty());
 }

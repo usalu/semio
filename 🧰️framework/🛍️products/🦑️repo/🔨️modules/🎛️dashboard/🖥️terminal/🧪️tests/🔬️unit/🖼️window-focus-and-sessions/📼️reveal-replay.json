@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "new pane",
+      "pane": false,
+      "link": "online",
+      "replay": "none",
+      "subscribe": true
+    },
+    {
+      "name": "existing pane before replay",
+      "pane": true,
+      "link": "online",
+      "replay": "none",
+      "subscribe": true
+    },
+    {
+      "name": "existing pane during replay",
+      "pane": true,
+      "link": "online",
+      "replay": "started",
+      "subscribe": false
+    },
+    {
+      "name": "existing pane after replay",
+      "pane": true,
+      "link": "online",
+      "replay": "completed",
+      "subscribe": false
+    },
+    {
+      "name": "after disconnect",
+      "pane": true,
+      "link": "reconnected",
+      "replay": "completed",
+      "subscribe": true
+    },
+    {
+      "name": "offline",
+      "pane": true,
+      "link": "offline",
+      "replay": "none",
+      "subscribe": false
+    },
+    {
+      "name": "reopen hidden pane",
+      "pane": true,
+      "hide": true,
+      "link": "online",
+      "replay": "completed",
+      "subscribe": true
+    }
+  ]
+}

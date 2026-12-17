@@ -9,6 +9,10 @@ Feature: A native IDE hook payload becomes one neutral hook event and one set of
   all of it into one neutral event slug plus one set of facts — session, transcript, tool, command,
   working directory, parent, model, effort — and refuses anything it does not recognise.
 
+  A failed tool call is one neutral event too: `PostToolUseFailure` and every post-tool event whose
+  payload shows a non-zero exit code, `is_error` or an interruption normalise to `agent.tool.failed`,
+  while a successful post-tool event keeps its own ended event.
+
   Nothing outside this repository produces or consumes that mapping, so there is no reference to
   compare against; the recorded decision is `repo-hooks-native-normalisation`. What stands in for an
   oracle is the fixture itself: `shared://🔀️native-event-normalisation/🔀️native-events.json` pins the expected neutral event

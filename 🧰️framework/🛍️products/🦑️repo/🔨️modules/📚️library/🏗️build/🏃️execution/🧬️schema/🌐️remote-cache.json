@@ -645,12 +645,12 @@
       }
     },
     "ServerFault": {
-      "description": "Why the signed status request got no usable document, in place of a silent null: unreachable (no answer in time), denied (401 or 403: the signature or the role is refused), unsupported (404 or 405), failed (another HTTP status), malformed (not JSON or not a server status document). The message is in both languages.",
+      "description": "Why the signed status request got no usable document. A sealed HTTP 503 can report a missing server key before transmission or an envelope refused by the endpoint. The message is in both languages.",
       "type": "object",
       "additionalProperties": false,
       "required": ["reason", "status", "message"],
       "properties": {
-        "reason": { "enum": ["unreachable", "denied", "unsupported", "failed", "malformed"] },
+        "reason": { "enum": ["unreachable", "denied", "unsupported", "failed", "malformed", "server-key-unknown", "sealed-refused"] },
         "status": { "type": ["integer", "null"] },
         "message": { "type": "string", "minLength": 1, "maxLength": 1200 }
       }

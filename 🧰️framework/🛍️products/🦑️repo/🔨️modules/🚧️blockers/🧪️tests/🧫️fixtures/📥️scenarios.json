@@ -1,0 +1,1393 @@
+{
+ "schema": "semio.repo.blockers.scenarios/1",
+ "$comment": "🧫️ Inputs of the blockers cases. Steps are applied in order, each as the origin it names; `at` is the event time. The expected outcomes are computed by 🔮️oracles/🐍️.py; regenerate them there, never edit by hand.",
+ "fingerprints": [
+  {
+   "category": "build",
+   "area": "Cargo Target-Store",
+   "summary": "Cargo CHECK fails, because target store lock held!"
+  },
+  {
+   "category": "build",
+   "area": "cargo target store",
+   "summary": "The target store lock is held, so cargo check fails"
+  },
+  {
+   "category": "test",
+   "area": "",
+   "summary": "Flaky: the events store test fails on äpfel and 12 cases"
+  },
+  {
+   "category": "other",
+   "area": "  ",
+   "summary": "It is a to be or not to be"
+  }
+ ],
+ "similarity": [
+  [
+   "Cargo check fails because the target store lock is held",
+   "The target store lock is held, so cargo check fails"
+  ],
+  [
+   "Disk full on build host",
+   "Replica lag after large checkout"
+  ],
+  [
+   "alpha beta gamma delta",
+   "alpha beta epsilon zeta"
+  ],
+  [
+   "alpha beta gamma",
+   "alpha beta delta"
+  ],
+  [
+   "",
+   ""
+  ]
+ ],
+ "scenarios": [
+  {
+   "id": "dedupe",
+   "now": 1800021600000,
+   "steps": [
+    {
+     "origin": "g1-m01",
+     "op": "report",
+     "at": 1800000000000,
+     "agent": "w1",
+     "summary": "Cargo check fails because the target store lock is held",
+     "category": "build",
+     "severity": "blocking",
+     "suggestion": {
+      "summary": "Queue builds per lane",
+      "kind": "refactor",
+      "scope": "fleet"
+     },
+     "area": "cargo target store",
+     "evidence": [
+      "lock.log",
+      " "
+     ],
+     "ticket": "26/12/17/X",
+     "client": "claude-code",
+     "llm": "sonnet"
+    },
+    {
+     "origin": "g1-m02",
+     "op": "report",
+     "at": 1800003600000,
+     "agent": "w2",
+     "summary": "The target store lock is held, so cargo check fails",
+     "category": "build",
+     "severity": "blocking",
+     "suggestion": {
+      "summary": "Queue builds per lane",
+      "kind": "refactor",
+      "scope": "fleet"
+     },
+     "area": "cargo target store"
+    },
+    {
+     "origin": "g1-m03",
+     "op": "report",
+     "at": 1800007200000,
+     "agent": "w3",
+     "summary": "Cargo CHECK fails, because target store lock held!",
+     "category": "build",
+     "severity": "degrading",
+     "suggestion": {
+      "summary": "Wait for the lock",
+      "kind": "process",
+      "scope": "local"
+     },
+     "area": "Cargo Target-Store",
+     "detail": "second sighting"
+    },
+    {
+     "origin": "g1-m04",
+     "op": "confirm",
+     "at": 1799992800000,
+     "agent": "w4",
+     "blocker": "g1-m01-1",
+     "note": "clock behind the reporter"
+    },
+    {
+     "origin": "g1-m01",
+     "op": "confirm",
+     "at": 1800010800000,
+     "agent": "w1",
+     "blocker": "g1-m02-1",
+     "note": "seen again"
+    },
+    {
+     "origin": "g1-m01",
+     "op": "confirm",
+     "at": 1800010800000,
+     "agent": "w1",
+     "blocker": "nope-1"
+    },
+    {
+     "origin": "g1-m01",
+     "op": "report",
+     "at": 1800010800000,
+     "agent": "w1",
+     "summary": "   ",
+     "category": "build",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "x",
+      "kind": "fix",
+      "scope": "local"
+     }
+    },
+    {
+     "origin": "g1-m01",
+     "op": "report",
+     "at": 1800014400000,
+     "agent": "w1",
+     "summary": "Cargo check fails because the target store lock is held",
+     "category": "test",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "Split the lock",
+      "kind": "feature",
+      "scope": "local"
+     },
+     "area": "cargo target store"
+    },
+    {
+     "origin": "g1-m02",
+     "op": "resolve",
+     "at": 1800014400000,
+     "agent": "w1",
+     "blocker": "g1-m02-1",
+     "resolution": "Queue landed"
+    },
+    {
+     "origin": "g1-m02",
+     "op": "report",
+     "at": 1800018000000,
+     "agent": "w2",
+     "summary": "The target store lock is held, so cargo check fails",
+     "category": "build",
+     "severity": "blocking",
+     "suggestion": {
+      "summary": "Queue builds per lane",
+      "kind": "refactor",
+      "scope": "fleet"
+     },
+     "area": "cargo target store"
+    },
+    {
+     "origin": "g1-m01",
+     "op": "report",
+     "at": 1800018060000,
+     "agent": "w1",
+     "summary": "Lockfile refresh hangs when the registry mirror is slow",
+     "category": "network",
+     "severity": "degrading",
+     "suggestion": {
+      "summary": "Add timeouts",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "area": "registry mirror"
+    },
+    {
+     "origin": "g1-m02",
+     "op": "report",
+     "at": 1800018120000,
+     "agent": "w2",
+     "summary": "Slow registry mirror makes the lockfile refresh hang",
+     "category": "network",
+     "severity": "degrading",
+     "suggestion": {
+      "summary": "Add timeouts",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "area": "registry mirror"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800018180000,
+     "agent": "coordinator",
+     "blocker": "g1-m02-4",
+     "decision": "duplicate",
+     "duplicateOf": "g1-m01-4"
+    },
+    {
+     "origin": "g1-m03",
+     "op": "report",
+     "at": 1800018240000,
+     "agent": "w3",
+     "summary": "Slow registry mirror makes the lockfile refresh hang",
+     "category": "network",
+     "severity": "degrading",
+     "suggestion": {
+      "summary": "Add timeouts",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "area": "registry mirror"
+    },
+    {
+     "origin": "g1-m04",
+     "op": "confirm",
+     "at": 1800018300000,
+     "agent": "w4",
+     "blocker": "g1-m02-4",
+     "note": "through the duplicate"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800018360000,
+     "agent": "coordinator",
+     "blocker": "g1-m01-4",
+     "decision": "duplicate",
+     "duplicateOf": "g1-m02-4"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800018420000,
+     "agent": "coordinator",
+     "blocker": "g1-m02-4",
+     "decision": "duplicate"
+    },
+    {
+     "origin": "g1-m01",
+     "op": "resolve",
+     "at": 1800018480000,
+     "agent": "w1",
+     "blocker": "g1-m01-4",
+     "resolution": "Timeouts landed"
+    },
+    {
+     "origin": "g1-m03",
+     "op": "report",
+     "at": 1800018540000,
+     "agent": "w3",
+     "summary": "Slow registry mirror makes the lockfile refresh hang",
+     "category": "network",
+     "severity": "degrading",
+     "suggestion": {
+      "summary": "Add timeouts",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "area": "registry mirror"
+    },
+    {
+     "origin": "g1-m04",
+     "op": "confirm",
+     "at": 1800018600000,
+     "agent": "w4",
+     "blocker": "g1-m02-4"
+    }
+   ],
+   "queries": [
+    {},
+    {
+     "status": [
+      "open"
+     ]
+    },
+    {
+     "category": "test"
+    },
+    {
+     "origin": "g1-m03"
+    },
+    {
+     "limit": 2
+    },
+    {
+     "status": [
+      "duplicate",
+      "resolved"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ranking",
+   "now": 1800043200000,
+   "steps": [
+    {
+     "origin": "g1-a",
+     "op": "report",
+     "at": 1800000000000,
+     "agent": "w1",
+     "summary": "Disk full on build host",
+     "category": "capacity",
+     "severity": "blocking",
+     "suggestion": {
+      "summary": "Garbage collect caches nightly",
+      "kind": "configuration",
+      "scope": "local"
+     }
+    },
+    {
+     "origin": "g1-a",
+     "op": "report",
+     "at": 1800003600000,
+     "agent": "w1",
+     "summary": "Replica lag after large checkout",
+     "category": "replica",
+     "severity": "degrading",
+     "suggestion": {
+      "summary": "Throttle the replica daemon",
+      "kind": "refactor",
+      "scope": "fleet"
+     },
+     "area": "replica daemon"
+    },
+    {
+     "origin": "g1-b",
+     "op": "report",
+     "at": 1800007200000,
+     "agent": "w1",
+     "summary": "Confusing error message in repo cli",
+     "category": "tooling",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "Reword the message",
+      "kind": "documentation",
+      "scope": "local"
+     }
+    },
+    {
+     "origin": "g1-b",
+     "op": "report",
+     "at": 1799640000000,
+     "agent": "w1",
+     "summary": "Flaky integration test of events store",
+     "category": "flaky",
+     "severity": "blocking",
+     "suggestion": {
+      "summary": "Pin the clock",
+      "kind": "fix",
+      "scope": "fleet"
+     },
+     "area": "events store"
+    },
+    {
+     "origin": "g1-c",
+     "op": "confirm",
+     "at": 1800010800000,
+     "agent": "w1",
+     "blocker": "g1-a-2"
+    },
+    {
+     "origin": "g1-c",
+     "op": "confirm",
+     "at": 1800014400000,
+     "agent": "w9",
+     "blocker": "g1-a-2"
+    },
+    {
+     "origin": "g1-c",
+     "op": "confirm",
+     "at": 1800018000000,
+     "agent": "w1",
+     "blocker": "g1-b-1"
+    },
+    {
+     "origin": "g1-a",
+     "op": "triage",
+     "at": 1800021600000,
+     "agent": "coordinator",
+     "blocker": "g1-b-1",
+     "decision": "accepted",
+     "priority": "p1",
+     "ticket": "26/12/17/REWORD"
+    },
+    {
+     "origin": "g1-a",
+     "op": "triage",
+     "at": 1800025200000,
+     "agent": "coordinator",
+     "blocker": "g1-a-2",
+     "decision": "accepted",
+     "priority": "p0"
+    },
+    {
+     "origin": "g1-a",
+     "op": "triage",
+     "at": 1800028800000,
+     "agent": "coordinator",
+     "blocker": "g1-b-2",
+     "decision": "deferred",
+     "note": "later"
+    },
+    {
+     "origin": "g1-a",
+     "op": "triage",
+     "at": 1800032400000,
+     "agent": "coordinator",
+     "blocker": "g1-a-1",
+     "decision": "duplicate",
+     "duplicateOf": "g1-b-2"
+    },
+    {
+     "origin": "g1-a",
+     "op": "triage",
+     "at": 1800032400000,
+     "agent": "coordinator",
+     "blocker": "g1-a-1",
+     "decision": "accepted"
+    },
+    {
+     "origin": "g1-a",
+     "op": "triage",
+     "at": 1800032400000,
+     "agent": "coordinator",
+     "blocker": "g1-b-2",
+     "decision": "duplicate",
+     "duplicateOf": "g1-b-2"
+    },
+    {
+     "origin": "g1-a",
+     "op": "report",
+     "at": 1800039600000,
+     "agent": "w1",
+     "summary": "Untriaged secret leak in logs",
+     "category": "permission",
+     "severity": "blocking",
+     "suggestion": {
+      "summary": "Redact tokens",
+      "kind": "fix",
+      "scope": "fleet"
+     }
+    },
+    {
+     "origin": "g1-d",
+     "op": "report",
+     "at": 1798228800000,
+     "agent": "w1",
+     "summary": "Stale lockfile warning on checkout",
+     "category": "dependency",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "Silence the warning",
+      "kind": "documentation",
+      "scope": "local"
+     }
+    }
+   ],
+   "queries": [
+    {},
+    {
+     "status": [
+      "accepted",
+      "deferred"
+     ]
+    },
+    {
+     "limit": 3
+    },
+    {
+     "category": "replica"
+    },
+    {
+     "category": "dependency"
+    }
+   ]
+  },
+  {
+   "id": "lifecycle",
+   "now": 1800036000000,
+   "steps": [
+    {
+     "origin": "g1-m01",
+     "op": "report",
+     "at": 1800000000000,
+     "agent": "w1",
+     "summary": "Dashboard freezes when the replica is offline",
+     "category": "network",
+     "severity": "degrading",
+     "suggestion": {
+      "summary": "Show a stale banner",
+      "kind": "feature",
+      "scope": "fleet"
+     }
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800003600000,
+     "agent": "coordinator",
+     "blocker": "g1-m01-1",
+     "decision": "rejected",
+     "note": "not now"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800007200000,
+     "agent": "coordinator",
+     "blocker": "g1-m01-1",
+     "decision": "accepted",
+     "priority": "p2",
+     "ticket": "26/12/17/BANNER"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800010800000,
+     "agent": "coordinator",
+     "blocker": "g1-m01-1",
+     "decision": "deferred"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800010800000,
+     "agent": "coordinator",
+     "blocker": "nope-9",
+     "decision": "deferred"
+    },
+    {
+     "origin": "g1-m02",
+     "op": "confirm",
+     "at": 1800014400000,
+     "agent": "w2",
+     "blocker": "g1-m01-1"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800014400000,
+     "agent": "coordinator",
+     "blocker": "g1-m01-1",
+     "decision": "accepted"
+    },
+    {
+     "origin": "g1-m01",
+     "op": "report",
+     "at": 1800018000000,
+     "agent": "w1",
+     "summary": "Dashboard freezes during replica offline periods and hangs",
+     "category": "network",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "Show a stale banner",
+      "kind": "feature",
+      "scope": "local"
+     }
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800018000000,
+     "agent": "coordinator",
+     "blocker": "g1-m01-2",
+     "decision": "duplicate"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800018000000,
+     "agent": "coordinator",
+     "blocker": "g1-m01-2",
+     "decision": "accepted",
+     "priority": "p3",
+     "duplicateOf": "g1-m01-1"
+    },
+    {
+     "origin": "g1-m01",
+     "op": "resolve",
+     "at": 1800021600000,
+     "agent": "w1",
+     "blocker": "g1-m01-1",
+     "resolution": " "
+    },
+    {
+     "origin": "g1-m01",
+     "op": "resolve",
+     "at": 1800021600000,
+     "agent": "w1",
+     "blocker": "g1-m01-1",
+     "resolution": "Banner shipped",
+     "ticket": "26/12/17/BANNER"
+    },
+    {
+     "origin": "g1-m01",
+     "op": "resolve",
+     "at": 1800025200000,
+     "agent": "w1",
+     "blocker": "g1-m01-1",
+     "resolution": "again"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800025200000,
+     "agent": "coordinator",
+     "blocker": "g1-m01-1",
+     "decision": "rejected"
+    },
+    {
+     "origin": "g1-m02",
+     "op": "confirm",
+     "at": 1800025200000,
+     "agent": "w2",
+     "blocker": "g1-m01-1"
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800028800000,
+     "agent": "coordinator",
+     "blocker": "g1-m01-2",
+     "decision": "duplicate",
+     "duplicateOf": "g1-m01-1"
+    }
+   ],
+   "queries": [
+    {},
+    {
+     "status": [
+      "resolved"
+     ]
+    },
+    {
+     "status": [
+      "duplicate",
+      "rejected"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "replay",
+   "now": 1800036000000,
+   "steps": [
+    {
+     "origin": "g1-m01",
+     "op": "report",
+     "at": 1800000000000,
+     "agent": "w1",
+     "summary": "Registry mirror times out during fetch",
+     "category": "network",
+     "severity": "blocking",
+     "suggestion": {
+      "summary": "Add a fallback mirror",
+      "kind": "feature",
+      "scope": "fleet"
+     }
+    },
+    {
+     "origin": "g1-m01",
+     "op": "append",
+     "kind": "blocker.report",
+     "data": {
+      "at": 1800003600000,
+      "origin": "g1-m01",
+      "agent": "hand",
+      "blocker": "g1-m01-2",
+      "summary": "Raw report",
+      "category": "network",
+      "severity": "degrading",
+      "suggestion": {
+       "summary": "Fix it",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bogus": 1
+     }
+    },
+    {
+     "origin": "g1-m01",
+     "op": "append",
+     "kind": "blocker.confirm",
+     "data": {
+      "at": 1800003600000,
+      "origin": "g1-m01",
+      "agent": "hand",
+      "blocker": "G1 bad"
+     }
+    },
+    {
+     "origin": "g1-m01",
+     "op": "append",
+     "kind": "blocker.confirm",
+     "data": {
+      "at": 1800003600000,
+      "origin": "g1-m01",
+      "blocker": "g1-m01-1"
+     }
+    },
+    {
+     "origin": "g1-m02",
+     "op": "append",
+     "kind": "blocker.triage",
+     "data": {
+      "at": 1800003600000,
+      "origin": "g1-m02",
+      "agent": "hand",
+      "blocker": "g1-m01-1",
+      "decision": "accepted"
+     }
+    },
+    {
+     "origin": "g1-m02",
+     "op": "append",
+     "kind": "blocker.triage",
+     "data": {
+      "at": 1800003600000,
+      "origin": "g1-m02",
+      "agent": "hand",
+      "blocker": "g1-m01-1",
+      "decision": "duplicate"
+     }
+    },
+    {
+     "origin": "g1-m02",
+     "op": "append",
+     "kind": "blocker.triage",
+     "data": {
+      "at": 1800003600000,
+      "origin": "g1-m02",
+      "agent": "hand",
+      "blocker": "g1-m01-1",
+      "decision": "rejected",
+      "duplicateOf": "g1-m01-1"
+     }
+    },
+    {
+     "origin": "g1-m02",
+     "op": "append",
+     "kind": "blocker.bogus",
+     "data": {}
+    },
+    {
+     "origin": "g1-m02",
+     "op": "append",
+     "kind": "blocker.confirm",
+     "data": {
+      "at": 1800003600000,
+      "origin": "g1-zz",
+      "agent": "hand",
+      "blocker": "g1-m01-1"
+     }
+    },
+    {
+     "origin": "g1-m02",
+     "op": "append",
+     "kind": "blocker.confirm",
+     "data": {
+      "at": 1800003600000,
+      "origin": "g1-m02",
+      "agent": "w2",
+      "blocker": "g1-m01-1",
+      "note": "seen here too"
+     }
+    },
+    {
+     "origin": "g1-m01",
+     "op": "report",
+     "at": 1800007200000,
+     "agent": "w1",
+     "summary": "Slow DNS lookup in the cluster",
+     "category": "network",
+     "severity": "degrading",
+     "suggestion": {
+      "summary": "Cache lookups",
+      "kind": "fix",
+      "scope": "local"
+     }
+    },
+    {
+     "origin": "g1-co",
+     "op": "append",
+     "kind": "blocker.triage",
+     "data": {
+      "at": 1800010800000,
+      "origin": "g1-co",
+      "agent": "hand",
+      "blocker": "g1-m01-5",
+      "decision": "duplicate",
+      "duplicateOf": "g1-m01-5"
+     }
+    },
+    {
+     "origin": "g1-co",
+     "op": "append",
+     "kind": "blocker.triage",
+     "data": {
+      "at": 1800010860000,
+      "origin": "g1-co",
+      "agent": "hand",
+      "blocker": "g1-m01-5",
+      "decision": "duplicate",
+      "duplicateOf": "g1-nope-9"
+     }
+    },
+    {
+     "origin": "g1-co",
+     "op": "triage",
+     "at": 1800010920000,
+     "agent": "coordinator",
+     "blocker": "g1-m01-5",
+     "decision": "duplicate",
+     "duplicateOf": "g1-m01-1"
+    },
+    {
+     "origin": "g1-co",
+     "op": "append",
+     "kind": "blocker.triage",
+     "data": {
+      "at": 1800014400000,
+      "origin": "g1-co",
+      "agent": "hand",
+      "blocker": "g1-m01-1",
+      "decision": "duplicate",
+      "duplicateOf": "g1-m01-5"
+     }
+    },
+    {
+     "origin": "g1-co",
+     "op": "append",
+     "kind": "blocker.report",
+     "data": {
+      "at": 1800014400000,
+      "origin": "g1-co",
+      "agent": "hand",
+      "blocker": "g1-co-99",
+      "summary": "Raw report",
+      "category": "network",
+      "severity": "degrading",
+      "suggestion": {
+       "summary": "Fix it",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     }
+    },
+    {
+     "origin": "g1-co",
+     "op": "append",
+     "kind": "blocker.resolve",
+     "data": {
+      "at": 1800014400000,
+      "origin": "g1-co",
+      "agent": "hand",
+      "blocker": "g1-m01-77",
+      "resolution": "gone"
+     }
+    },
+    {
+     "origin": "g1-m01",
+     "op": "append",
+     "kind": "blocker.report",
+     "data": {
+      "at": 1800018000000,
+      "origin": "g1-m01",
+      "agent": "hand",
+      "blocker": "g1-m01-6",
+      "summary": "Hand appended report",
+      "category": "network",
+      "severity": "degrading",
+      "suggestion": {
+       "summary": "Fix it",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     }
+    },
+    {
+     "origin": "g1-m02",
+     "op": "report",
+     "at": 1800021600000,
+     "agent": "w2",
+     "summary": "Registry mirror times out during fetch",
+     "category": "network",
+     "severity": "degrading",
+     "suggestion": {
+      "summary": "Add a fallback mirror",
+      "kind": "fix",
+      "scope": "local"
+     }
+    },
+    {
+     "origin": "g1-m03",
+     "op": "confirm",
+     "at": 1800025200000,
+     "agent": "w3",
+     "blocker": "g1-m01-5"
+    }
+   ],
+   "queries": [
+    {},
+    {
+     "status": [
+      "duplicate"
+     ]
+    },
+    {
+     "origin": "g1-m02"
+    }
+   ]
+  }
+ ],
+ "schemaCases": [
+  {
+   "def": "ReportPayload",
+   "valid": true,
+   "value": {
+    "at": 1,
+    "origin": "g1-a",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "summary": "s",
+    "category": "build",
+    "severity": "blocking",
+    "suggestion": {
+     "summary": "x",
+     "kind": "fix",
+     "scope": "local"
+    },
+    "evidence": [],
+    "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "def": "ReportPayload",
+   "valid": false,
+   "value": {
+    "at": 1,
+    "origin": "g1-a",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "summary": "s",
+    "category": "bogus",
+    "severity": "blocking",
+    "suggestion": {
+     "summary": "x",
+     "kind": "fix",
+     "scope": "local"
+    },
+    "evidence": [],
+    "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "def": "ReportPayload",
+   "valid": false,
+   "value": {
+    "at": 1,
+    "origin": "g1-a",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "summary": "s",
+    "category": "build",
+    "severity": "blocking",
+    "evidence": [],
+    "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "def": "ConfirmPayload",
+   "valid": true,
+   "value": {
+    "at": 2,
+    "origin": "g1-b",
+    "agent": "w",
+    "blocker": "g1-a-1"
+   }
+  },
+  {
+   "def": "ConfirmPayload",
+   "valid": false,
+   "value": {
+    "at": "2",
+    "origin": "g1-b",
+    "agent": "w",
+    "blocker": "g1-a-1"
+   }
+  },
+  {
+   "def": "TriagePayload",
+   "valid": true,
+   "value": {
+    "at": 3,
+    "origin": "g1-c",
+    "agent": "c",
+    "blocker": "g1-a-1",
+    "decision": "accepted",
+    "priority": "p0"
+   }
+  },
+  {
+   "def": "TriagePayload",
+   "valid": false,
+   "value": {
+    "at": 3,
+    "origin": "g1-c",
+    "agent": "c",
+    "blocker": "g1-a-1",
+    "decision": "accepted",
+    "priority": "p9"
+   }
+  },
+  {
+   "def": "ResolvePayload",
+   "valid": true,
+   "value": {
+    "at": 4,
+    "origin": "g1-a",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "resolution": "done"
+   }
+  },
+  {
+   "def": "ResolvePayload",
+   "valid": false,
+   "value": {
+    "at": 4,
+    "origin": "g1-a",
+    "agent": "w",
+    "blocker": "g1-a-1"
+   }
+  },
+  {
+   "def": "ReportPayload",
+   "valid": false,
+   "value": {
+    "at": 1,
+    "origin": "g1-a",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "summary": "s",
+    "category": "build",
+    "severity": "blocking",
+    "suggestion": {
+     "summary": "x",
+     "kind": "fix",
+     "scope": "local"
+    },
+    "evidence": [],
+    "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000",
+    "unexpected": true
+   }
+  },
+  {
+   "def": "ReportPayload",
+   "valid": false,
+   "value": {
+    "at": 1,
+    "origin": "g1-a",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "summary": "s",
+    "category": "build",
+    "severity": "blocking",
+    "suggestion": {
+     "summary": "x",
+     "kind": "fix",
+     "scope": "local",
+     "extra": 1
+    },
+    "evidence": [],
+    "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "def": "ReportPayload",
+   "valid": false,
+   "value": {
+    "at": 1,
+    "origin": "g1-a",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "summary": "s",
+    "detail": null,
+    "category": "build",
+    "severity": "blocking",
+    "suggestion": {
+     "summary": "x",
+     "kind": "fix",
+     "scope": "local"
+    },
+    "evidence": [],
+    "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "def": "ReportPayload",
+   "valid": false,
+   "value": {
+    "at": 1,
+    "origin": "g1-a",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "summary": "s",
+    "category": "build",
+    "severity": "blocking",
+    "suggestion": {
+     "summary": "x",
+     "kind": "fix",
+     "scope": "local"
+    },
+    "evidence": [],
+    "fingerprint": "xyz"
+   }
+  },
+  {
+   "def": "ReportPayload",
+   "valid": false,
+   "value": {
+    "at": -1,
+    "origin": "g1-a",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "summary": "s",
+    "category": "build",
+    "severity": "blocking",
+    "suggestion": {
+     "summary": "x",
+     "kind": "fix",
+     "scope": "local"
+    },
+    "evidence": [],
+    "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "def": "ReportPayload",
+   "valid": false,
+   "value": {
+    "at": 1,
+    "origin": "G1-A",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "summary": "s",
+    "category": "build",
+    "severity": "blocking",
+    "suggestion": {
+     "summary": "x",
+     "kind": "fix",
+     "scope": "local"
+    },
+    "evidence": [],
+    "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  {
+   "def": "ConfirmPayload",
+   "valid": false,
+   "value": {
+    "at": 2,
+    "origin": "g1-b",
+    "agent": "w",
+    "blocker": "G1-A-1"
+   }
+  },
+  {
+   "def": "ConfirmPayload",
+   "valid": false,
+   "value": {
+    "at": 2,
+    "origin": "g1-b",
+    "agent": "w",
+    "blocker": "g1-a-0"
+   }
+  },
+  {
+   "def": "ConfirmPayload",
+   "valid": false,
+   "value": {
+    "at": 2,
+    "origin": "g1-b",
+    "agent": "w",
+    "blocker": "g1-a"
+   }
+  },
+  {
+   "def": "ConfirmPayload",
+   "valid": false,
+   "value": {
+    "at": 2,
+    "origin": "g1-b",
+    "agent": "",
+    "blocker": "g1-a-1"
+   }
+  },
+  {
+   "def": "ConfirmPayload",
+   "valid": false,
+   "value": {
+    "at": 2,
+    "origin": "g1-b",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "client": ""
+   }
+  },
+  {
+   "def": "ConfirmPayload",
+   "valid": false,
+   "value": {
+    "at": 2,
+    "origin": "g1-b",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "surprise": "x"
+   }
+  },
+  {
+   "def": "ConfirmPayload",
+   "valid": true,
+   "value": {
+    "at": 2,
+    "origin": "g1-b",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "client": "claude-code",
+    "llm": "sonnet",
+    "note": "again",
+    "ticket": "26/12/17/X"
+   }
+  },
+  {
+   "def": "TriagePayload",
+   "valid": false,
+   "value": {
+    "at": 3,
+    "origin": "g1-c",
+    "agent": "c",
+    "blocker": "g1-a-1",
+    "decision": "accepted"
+   }
+  },
+  {
+   "def": "TriagePayload",
+   "valid": false,
+   "value": {
+    "at": 3,
+    "origin": "g1-c",
+    "agent": "c",
+    "blocker": "g1-a-1",
+    "decision": "duplicate"
+   }
+  },
+  {
+   "def": "TriagePayload",
+   "valid": true,
+   "value": {
+    "at": 3,
+    "origin": "g1-c",
+    "agent": "c",
+    "blocker": "g1-a-1",
+    "decision": "duplicate",
+    "duplicateOf": "g1-b-2"
+   }
+  },
+  {
+   "def": "TriagePayload",
+   "valid": false,
+   "value": {
+    "at": 3,
+    "origin": "g1-c",
+    "agent": "c",
+    "blocker": "g1-a-1",
+    "decision": "duplicate",
+    "duplicateOf": "nope"
+   }
+  },
+  {
+   "def": "TriagePayload",
+   "valid": false,
+   "value": {
+    "at": 3,
+    "origin": "g1-c",
+    "agent": "c",
+    "blocker": "g1-a-1",
+    "decision": "rejected",
+    "duplicateOf": "g1-b-2"
+   }
+  },
+  {
+   "def": "TriagePayload",
+   "valid": false,
+   "value": {
+    "at": 3,
+    "origin": "g1-c",
+    "agent": "c",
+    "blocker": "g1-a-1",
+    "decision": "accepted",
+    "priority": "p1",
+    "duplicateOf": "g1-b-2"
+   }
+  },
+  {
+   "def": "TriagePayload",
+   "valid": true,
+   "value": {
+    "at": 3,
+    "origin": "g1-c",
+    "agent": "c",
+    "blocker": "g1-a-1",
+    "decision": "deferred",
+    "note": "later"
+   }
+  },
+  {
+   "def": "TriagePayload",
+   "valid": false,
+   "value": {
+    "at": 3,
+    "origin": "g1-c",
+    "agent": "c",
+    "blocker": "g1-a-1",
+    "decision": "deferred",
+    "surprise": true
+   }
+  },
+  {
+   "def": "ResolvePayload",
+   "valid": false,
+   "value": {
+    "at": 4,
+    "origin": "g1-a",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "resolution": ""
+   }
+  },
+  {
+   "def": "ResolvePayload",
+   "valid": false,
+   "value": {
+    "at": 4,
+    "origin": "g1-a",
+    "agent": "w",
+    "blocker": "g1-a-01",
+    "resolution": "done"
+   }
+  },
+  {
+   "def": "ResolvePayload",
+   "valid": false,
+   "value": {
+    "at": 4,
+    "origin": "g1-a",
+    "agent": "w",
+    "blocker": "g1-a-1",
+    "resolution": "done",
+    "unknown": 1
+   }
+  }
+ ]
+}

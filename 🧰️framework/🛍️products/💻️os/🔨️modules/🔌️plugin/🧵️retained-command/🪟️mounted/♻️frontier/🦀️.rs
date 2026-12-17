@@ -114,6 +114,7 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
    if drained_emission(original) { return Ok(RetirementDemand { copy_bytes: size_of_val(&self.publication), depth: 1, ..Default::default() }); }
    return A::completion_retirement_demand(original);
   }
+  if let Some(completion)=self.completion.as_ref().or_else(||self.completion_retirement.as_ref().and_then(|owner|owner.original())){if let Some(demand)=completion.claimed_download_close_demand(body)?{return Ok(demand)}}
   if let Some(owner)=self.completion_retirement.as_ref(){return Ok(owner.next_demand(body)?);}
   if self.completion.is_some(){return Ok(RetirementDemand{depth:1,..Default::default()});}
   if let Some(owner)=self.output_retirement.as_ref(){return Ok(owner.next_demand(body)?);}
@@ -183,6 +184,12 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
   if self.publication.is_some(){
    let step=semio_plugin_ownership::bounded_ownership::original_lifecycle_effect_step(cx,grant,demand,|_,effect|{let turn=A::admit_completion_retirement(&mut self.publication,effect);let progress=match turn.result?{Some((owner,progress))=>{self.publication_retirement=Some(owner);progress},None=>Default::default()};Ok((PluginLifecycleStep::Progress(progress),false))}).map_err(job::OriginalTurnFailure::from)?;
    return Ok(RetainedCloneStep::Progress(match step{PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress)=>progress,_=>Default::default()}));
+  }
+  if let Some(completion)=self.completion.as_ref().or_else(||self.completion_retirement.as_ref().and_then(|owner|owner.original())){
+   if completion.claimed_download_close_demand(grant.maximum_copy_bytes)?.is_some(){
+    let before=cx.retained_progress();completion.close_claimed_download_original(cx)?;
+    return Ok(RetainedCloneStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?));
+   }
   }
   if let Some(owner) = self.completion_retirement.as_mut() {
    let body = grant.maximum_copy_bytes;

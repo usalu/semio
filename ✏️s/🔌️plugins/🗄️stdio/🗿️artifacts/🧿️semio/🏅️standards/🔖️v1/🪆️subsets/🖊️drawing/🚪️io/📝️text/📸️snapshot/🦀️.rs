@@ -91,13 +91,13 @@ pub fn dec_path_segment(s: &str) -> Result<PathSegment, String> {
     }
 }
 
-/// 🌳️ `P[segments,style]` (Path) / `T[value,at,style]` (Text) / `G[transform,children]` (Group,
+/// 🌳️ `P[segments,style]` (Path) / `T[value,at,style,metadata]` (Text) / `G[transform,children]` (Group,
 /// `children` genuinely RECURSIVE) / `I[at,width,height,mime,bytes]` (Image, `bytes` hex-encoded).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn enc_node(n: &DrawNode) -> String {
     match n {
         DrawNode::Path { segments, style } => format!("P[{},{}]", enc_list(segments, enc_path_segment), encode_option(style, |s| enc_str(s))),
-        DrawNode::Text { value, at, style } => format!("T[{},{},{}]", enc_str(value), enc_point2(at), encode_option(style, |s| enc_str(s))),
+        DrawNode::Text { value, at, style, metadata } => format!("T[{},{},{},{}]", enc_str(value), enc_point2(at), encode_option(style, |s| enc_str(s)), encode_option(metadata, |m| enc_str(&semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(m)))))),
         DrawNode::Group { transform, children } => format!("G[{},{}]", enc_transform(transform), enc_list(children, enc_node)),
         DrawNode::Image { at, width, height, mime, bytes } => format!("I[{},{},{},{},{}]", enc_point2(at), NativeF64(*width), NativeF64(*height), enc_str(mime), hex_encode(bytes)),
     }
@@ -115,8 +115,9 @@ pub fn dec_node(s: &str) -> Result<DrawNode, String> {
         }
         "T" => {
             let parts = split_top_level(inner, ',');
-            let [value, at, style] = parts.as_slice() else { return Err(format!("text node: expected 3 fields, got {}", parts.len())) };
-            Ok(DrawNode::Text { value: dec_str(value)?, at: dec_point2(at)?, style: decode_option(style, dec_str)? })
+            let [value, at, style, metadata] = parts.as_slice() else { return Err(format!("text node: expected 4 fields, got {}", parts.len())) };
+            let metadata = decode_option(metadata, |encoded| { if encoded.len() > 131_072 { return Err("text metadata requires retained decoding".into()); } let json = dec_str(encoded)?; let parsed = semio_framework_pack_json::parse(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())?; <DrawingSourceTextMetadata as semio_framework_value::FromValue>::from_value(semio_framework_pack_json::to_dsl_value(&parsed)).map_err(|error| error.to_string()) })?;
+            Ok(DrawNode::Text { value: dec_str(value)?, at: dec_point2(at)?, style: decode_option(style, dec_str)?, metadata })
         }
         "G" => {
             let parts = split_top_level(inner, ',');

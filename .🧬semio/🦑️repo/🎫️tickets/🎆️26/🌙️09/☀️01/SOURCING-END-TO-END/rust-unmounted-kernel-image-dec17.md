@@ -1,0 +1,7 @@
+# Unmounted Rust Image Observation
+
+Read-only `hdiutil info -plist` still associated the missing canonical `fixed.dmg` path with whole disk `/dev/disk14`, physical slice `/dev/disk14s1`, APFS container `/dev/disk15` and APFS volume `/dev/disk15s1`; none reported a mount point (run `20261217T081102811Z-38762-hbwuzr`). `diskutil info -plist` identified a case-sensitive APFS volume UUID `363DD4E5-D78F-43AE-B515-D313F8D2C4F9`, with its container backed by `disk14s1`; the whole image reports 20,400,087,040 bytes (run `20261217T081124606Z-39091-k83cp7`). These kernel records establish attachment and volume identity, not accessible or intact Cargo artifacts.
+
+An unprivileged `lsof -nP +L1` returned no visible row for previously recorded backing inode 393100233 or its old path (run `20261217T081133644Z-39209-stbxjx`); a direct device-node query also returned no visible holders. This does not prove that the kernel or another privilege domain has no reference to the backing. The supported mounted-republication observer requires the actual envelope, single-link backing and original receipt, mounted path, matching boot session, ancestry and fresh kernel association. Those prerequisites are missing; no supported read-only artifact retrieval from the unmounted device was established.
+
+No device was mounted, detached, read as raw blocks, modified or opened with elevated authority. A later recovery must independently establish original backing and receipt custody and artifact identity before treating any recovered bytes as the warm lane.

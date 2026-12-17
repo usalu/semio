@@ -1,0 +1,5 @@
+[
+  {"callback":"open","reader":"live","accepted":true},
+  {"callback":"closed","reader":"live","accepted":false},
+  {"callback":"open","reader":"closed","accepted":false}
+]

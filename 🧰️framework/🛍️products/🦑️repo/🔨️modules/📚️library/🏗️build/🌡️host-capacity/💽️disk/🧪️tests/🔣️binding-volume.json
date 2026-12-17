@@ -1,0 +1,7 @@
+[
+  {"volumes":[],"binding":null},
+  {"volumes":[{"name":"host","free":10,"minimum":15},{"name":"meter","free":4,"minimum":1}],"binding":"host"},
+  {"volumes":[{"name":"host","free":20,"minimum":15},{"name":"meter","free":3,"minimum":5}],"binding":"meter"},
+  {"volumes":[{"name":"host","free":10,"minimum":15},{"name":"meter","free":3,"minimum":5}],"binding":"host"},
+  {"volumes":[{"name":"host","free":20,"minimum":15},{"name":"meter","free":5,"minimum":5}],"binding":"meter"}
+]

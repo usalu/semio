@@ -2,7 +2,7 @@ import {Database} from "bun:sqlite";
 import {expect,test} from "bun:test";
 import {rebaseGlobalRowsV1,registerGlobalFactV1,observationRowsHoldV1} from "../../🟨️.mjs";
 
-const old="/Users/x/.lv/o/s/repo-6",now="/Users/x/.lv/o/s/repo-7";
+const old="/Users/x/.l/s/repo-6",now="/Users/x/.l/s/repo-7";
 const rows=[
   {kind:"global",path:JSON.stringify(["owner-registry",old,["row","a"]]),fact:JSON.stringify({root:old+"/a",n:1})},
   {kind:"global",path:JSON.stringify(["closure-graph",old,{roots:["{workspaceRoot}/x.ts"]}]),fact:JSON.stringify({answer:"ok"})},

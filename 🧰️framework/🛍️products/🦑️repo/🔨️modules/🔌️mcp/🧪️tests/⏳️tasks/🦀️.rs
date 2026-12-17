@@ -109,6 +109,62 @@ fn running_tasks_are_bounded_cancellable_and_owned_by_their_session() {
 }
 
 #[test]
+fn task_worker_admission_is_shared_and_releases_after_actual_exit() {
+    use std::sync::mpsc::channel;
+
+    let vectors = vectors();
+    let fixture = &vectors["workerAdmission"];
+    let (started, running) = channel();
+    let (release, permit) = channel();
+    let permit = Mutex::new(permit);
+    let limits = Limits {
+        max_handlers: fixture["limits"]["maxHandlers"].as_u64().unwrap() as usize,
+        max_tasks: fixture["limits"]["maxTasks"].as_u64().unwrap() as usize,
+        ..Limits::default()
+    };
+    let mut server = repository_server(RecordingRepository::new(), Profile::Generic, limits).unwrap();
+    server.register_tool(Tool {
+        name: "work".into(), task_support: "optional".into(), input_schema: Schema::object(Vec::new(), &[]), ..Default::default()
+    }, Box::new(move |_, params, _| {
+        if params.arguments["hold"] == true {
+            started.send(()).unwrap();
+            permit.lock().unwrap().recv_timeout(Duration::from_secs(3)).unwrap();
+        }
+        Ok(CallToolResult { content: vec![Content::text("answer")], ..Default::default() })
+    })).unwrap();
+    let server = Arc::new(server);
+    let (first, _) = ready(Arc::clone(&server), "first-worker", None);
+    let (second, _) = ready(server, "second-worker", None);
+    let create = |session: &Session, id, hold| request(session, id, "tools/call", json!({"name":"work","task":{},"arguments":{"hold":hold}}));
+
+    let initial = create(&first, 1, true);
+    let id = &initial["result"]["task"]["taskId"];
+    running.recv_timeout(Duration::from_secs(2)).unwrap();
+    let overflow = create(&second, 1, false);
+    let ping = request(&second, 2, "ping", json!({}));
+    let cancelled = request(&first, 2, "tasks/cancel", json!({"taskId":id}));
+    let during_cleanup = create(&second, 3, false);
+    release.send(()).unwrap();
+    first.close().unwrap();
+    let recovered = create(&second, 4, false);
+    let result = request(&second, 5, "tasks/result", json!({"taskId":recovered["result"]["task"]["taskId"]}));
+    let listed = request(&second, 6, "tasks/list", json!({}));
+    second.close().unwrap();
+
+    assert_eq!(json!(id.is_string()), fixture["firstAccepted"]);
+    assert_eq!(json!(overflow["result"]["task"]["taskId"].is_string()), fixture["overflowAccepted"]);
+    assert_eq!(ping["result"], json!({}));
+    assert_eq!(cancelled["result"]["status"], vectors["outcomes"]["cancel"]);
+    assert_eq!(json!(during_cleanup["error"]["code"] == vectors["errors"]["busy"]), fixture["cancelledWorkerOccupiesSlot"]);
+    assert_eq!(overflow["error"]["code"], vectors["errors"]["busy"]);
+    assert_eq!(overflow["error"]["message"], fixture["busyMessage"]);
+    assert_eq!(during_cleanup["error"], overflow["error"]);
+    assert_eq!(json!(recovered["result"]["task"]["taskId"].is_string()), fixture["afterExitAccepted"]);
+    assert_eq!(result["result"]["content"][0]["text"], "answer");
+    assert_eq!(listed["result"]["tasks"].as_array().unwrap().len(), 1);
+}
+
+#[test]
 fn task_cancellation_can_reach_stdio_while_its_only_worker_waits_for_the_result() {
     use std::io::{self, Cursor, Read, Write};
     use std::sync::mpsc::{channel, Receiver, Sender};

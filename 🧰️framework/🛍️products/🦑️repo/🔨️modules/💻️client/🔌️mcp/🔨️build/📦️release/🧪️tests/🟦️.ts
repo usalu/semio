@@ -390,3 +390,7 @@ test("the release settles exactly the compiler workspace lock and falls back whe
   }
  }finally{await rm(stage,{recursive:true,force:true});}
 });
+
+test("release compiler selects both declared binary targets in one capture",async()=>{
+ const source=await readFile(new URL("../🟦️.ts",import.meta.url),"utf8");expect(source).toContain('withRepositoryCargoArtifactPlanV1(sourceManifest,["--bins"]');expect(source).toContain('deliverables:[name,dispatcherName]');
+});

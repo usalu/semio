@@ -3164,20 +3164,25 @@ function auditHeld(replica:ReplicaV1,row:Readonly<Record<string,unknown>>):void{
  }catch{}
 }
 
-/** 🔓️ Splits the events of an origin the publish gate holds into what stays held and what is released (`heldReleaseVerdictV1`): a put that is not a stale tree (unique content, content first seen after the head, an unknown or absent base) is released and applied like any other put, the stale puts and every delete, link and Git object stay held and are audited in `.cache/f/held-stale.jsonl` (reason `publish-held`); the genuine work of a level-0 worker is not lost. */
+/** 🔓️ Splits the events of an origin the publish gate holds into what stays held and what is released (`heldReleaseVerdictV1`): a put that is not a stale tree (written on the head or on an own line of the origin that contains the head, with content that is neither the head nor older) is released and applied like any other put, the stale puts and every delete, link and Git object stay held and are audited in `.cache/f/held-stale.jsonl` (reason `publish-held`); the genuine work of a level-0 worker is not lost. */
 /** 🔓️ The held-origin rule of a fold of the whole store (a rebuild of a corrupt or missing state, a join): see `HeldFoldV1`. */
 export function heldFoldV1(replica:ReplicaV1):HeldFoldV1{
  return {isHeld:async origin=>origin!==replica.settings.originId&&!(await publishGateOf(replica,origin)).verdict.admit,release:(origin,events)=>partitionHeldV1(replica,origin,events).release};
 }
 
+const HELD_LINE_DEPTH_V1=16,HELD_LINES_V1=100_000,heldLines=new WeakMap<ReplicaV1,Map<string,string[]>>();
+
 function partitionHeldV1(replica:ReplicaV1,origin:string,events:readonly FleetEventV1[]):Readonly<{release:FleetEventV1[];held:number}>{
- const release:FleetEventV1[]=[];
+ const release:FleetEventV1[]=[],lines=heldLines.get(replica)??new Map<string,string[]>();
+ heldLines.set(replica,lines);
  let held=0;
  for(const event of events){
   const plain=event.operation==="put"&&event.sha256!==undefined&&!sealed(event.path)&&!event.path.startsWith(".git/");
   const id=plain?replica.book.find(event.path):undefined,head=id!==undefined&&replica.manifest.live(id)&&replica.manifest.operationAt(id)==="put"?replica.manifest.shaAt(id):null;
   const ring=plain&&head!==null?ringOf(replica,event.path,head).ring:[];
-  if(plain&&heldReleaseVerdictV1(ring,head,event.sha256!,event.base??null)==="release"){release.push(event);continue;}
+  const key=`${origin}\0${event.path}`,own=lines.get(key),chain=head!==null&&event.base!==undefined&&event.base!==null&&own!==undefined&&own.includes(event.base)&&own.includes(head);
+  if(event.sha256!==undefined){if(lines.size>=HELD_LINES_V1)lines.clear();const line=[...own??[],event.sha256];lines.set(key,line.length>HELD_LINE_DEPTH_V1?line.slice(-HELD_LINE_DEPTH_V1):line);}
+  if(plain&&heldReleaseVerdictV1(ring,head,event.sha256!,event.base??null,chain)==="release"){release.push(event);continue;}
   held++;
   if(!event.path.startsWith(".git/"))auditHeld(replica,{origin,hlc:event.hlc,path:event.path,operation:event.operation,sha256:event.sha256??null,base:event.base??null,head,reason:"publish-held"});
  }
@@ -3600,6 +3605,24 @@ async function publishGateOf(replica:ReplicaV1,origin:string):Promise<Readonly<{
  return found;
 }
 
+/** 🔑️ Whether a path is content-addressed store of the tool (`.git/`, `.cache/f/`): the same path holds the same object whatever bytes it is compressed to, so a differing put there is no stale base and the probation never judges it. */
+const contentAddressedV1=(path:string):boolean=>path.startsWith(".git/")||path.startsWith(".cache/f/");
+
+/** 🛡️ Whether `origin` attests a publish level at or above the floor: its publisher refuses a stale put before it publishes, so a put of it on a base that is not the head lost a concurrent race and is no stale tree.
+ * @see ../🎣️tiers/🧬️schema/🔣️.json `ProbationPutCase` `PublishFloorPolicy` */
+async function publisherGuardedV1(replica:ReplicaV1,origin:string):Promise<boolean>{
+ const {verdict,level}=await publishGateOf(replica,origin);
+ return verdict.admit&&level!==null&&level>=PUBLISH_FLOOR_POLICY_V1.minimumPublishCode;
+}
+
+/** 🛂️ The probation verdict on one event of `origin`; the publish level of the origin is read only for a put that would be refused otherwise. */
+async function probationAdmitsV1(replica:ReplicaV1,origin:string,record:ProbationObservationV1,now:number,event:FleetEventV1,head:string|null):Promise<{admit:boolean}>{
+ if(contentAddressedV1(event.path))return {admit:true};
+ const sha256=event.operation==="put"?event.sha256!:null,held=baseIsHeldV1(replica,event.path,event.base);
+ const first=probationPutVerdictV1(record,now,event.hlc,head,sha256,event.base,held);
+ return first.admit||event.base==null?first:probationPutVerdictV1(record,now,event.hlc,head,sha256,event.base,held,await publisherGuardedV1(replica,origin));
+}
+
 const pendingBreaches=new WeakMap<ReplicaV1,{origin:string;path:string;hlc:string;sha256:string|null;base:string|null}[]>();
 
 /** 🚨️ Writes the probation breaches this replica noted (`refuseRetiredPuts`) once it may (`BreachAuthorityCase`): not while it is retired or incomplete, and only when it is caught up with every origin head; a fresh joiner judges a put against the part of the fleet it folded so far (g1-m20 retired g1-m14 on 14 Dec 17:44 with a head it did not have yet). Each pending breach is judged again against the head the replica has by then and written only when the put is still neither the head nor its fast-forward. Twin of `Replica::confirm_breaches`.
@@ -3615,7 +3638,7 @@ async function confirmBreachesV1(replica:ReplicaV1,signal?:AbortSignal):Promise<
   const read=await readRetirementV1(replica.settings.storeRoot,breach.origin).catch(()=>undefined);
   if(read===undefined||read.retired||read.probation===undefined)continue;
   const entry=replica.manifest.get(breach.path),head=entry?.operation==="put"?entry.sha256??null:null;
-  if(probationPutVerdictV1({hlc:read.hlc,retired:false,probationUntilMs:read.probation.untilMs},now,breach.hlc,head,breach.sha256,breach.base,baseIsHeldV1(replica,breach.path,breach.base)).admit)continue;
+  if(contentAddressedV1(breach.path)||probationPutVerdictV1({hlc:read.hlc,retired:false,probationUntilMs:read.probation.untilMs},now,breach.hlc,head,breach.sha256,breach.base,baseIsHeldV1(replica,breach.path,breach.base),await publisherGuardedV1(replica,breach.origin)).admit)continue;
   if(await retireAfterProbationBreachV1(replica.settings.storeRoot,replica.settings.originId,breach.origin,{path:breach.path,hlc:breach.hlc},now).catch(()=>false))originRetirements.get(replica)?.delete(breach.origin);
  }
 }
@@ -3641,7 +3664,7 @@ async function refuseRetiredPuts(replica:ReplicaV1,origin:string,events:readonly
  const seen=new Set<string>(),heads=new Map<string,string|null>(),headAt=new Map<FleetEventV1,string|null>();
  for(const event of events){
   const entry=replica.manifest.get(event.path),head=heads.has(event.path)?heads.get(event.path)!:entry?.operation==="put"?entry.sha256??null:null;
-  const refused=(event.operation==="put"||probation&&event.operation==="delete")&&!(probation?probationPutVerdictV1(record,now,event.hlc,head,event.operation==="put"?event.sha256!:null,event.base,baseIsHeldV1(replica,event.path,event.base)):retiredPutVerdictV1(record,event.hlc,seen.has(event.path)||entry!==undefined)).admit;
+  const refused=(event.operation==="put"||probation&&event.operation==="delete")&&!(probation?await probationAdmitsV1(replica,origin,record,now,event,head):retiredPutVerdictV1(record,event.hlc,seen.has(event.path)||entry!==undefined)).admit;
   if(!refused){seen.add(event.path);heads.set(event.path,event.operation==="put"?event.sha256??null:null);}
   if(refused)headAt.set(event,head);
   (refused?dropped:kept).push(event);

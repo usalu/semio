@@ -128,6 +128,45 @@ mod subject {
         Ok(Outcome::projection(Json::Object(projected)))
     }
 
+    /// 🚨️ A failed tool call carries the blocker nudge, except for trivial failures.
+    pub fn a_failed_tool_call_nudges_the_agent_to_report_a_blocker(ctx: &Context) -> Result<Outcome, String> {
+        let vectors = vectors(ctx)?;
+        let clients: Vec<String> = rows(&vectors, "failureClients").iter().map(|client| client.as_str().unwrap_or_default().to_string()).collect();
+        let mut projected = Vec::new();
+        for vector in rows(&vectors, "failures") {
+            let expected = matches!(vector.get("expectedNudge"), Some(Value::Bool(true)));
+            let mut per_client = Vec::new();
+            for client in &clients {
+                let mut context = context_of(&vector, client)?;
+                context.extra.insert("language".to_string(), text(&vector, "language"));
+                let event = context.hook_event().ok_or("the fixture names an unknown event")?;
+                let result = dispatch_hook(&context, &InertEnvironment, &InertTestFileResolver);
+                let native = resolve_native_event_name(client, event, &context.parent_info, context.input.as_ref());
+                let output = render_hook_output(client, event, &context.parent_info, &native, &result, false);
+                let delivered = match parse_json(&output.stdout) {
+                    Ok(record) => record.get("hookSpecificOutput").map(|specific| specific.str("additionalContext")).unwrap_or_default(),
+                    Err(_) => output.stdout.trim().to_string(),
+                };
+                per_client.push((
+                    client.clone(),
+                    Json::Object(vec![
+                        ("exit".to_string(), Json::Number(f64::from(output.exit_code))),
+                        ("stderrIsEmpty".to_string(), Json::Bool(output.stderr.is_empty())),
+                        ("nudgeMatchesSpecification".to_string(), Json::Bool(!delivered.is_empty() == expected)),
+                        ("namesTheTool".to_string(), Json::Bool(delivered.contains(&text(&vector, "toolName")) || !expected)),
+                        ("mentionsBlockerReport".to_string(), Json::Bool(delivered.contains("blocker_report"))),
+                        ("mentionsBlockerConfirm".to_string(), Json::Bool(delivered.contains("blocker_confirm"))),
+                        ("mentionsFallbackEntry".to_string(), Json::Bool(delivered.contains("🚧️blockers/📦️packages/🟦️typescript/📜️script.ts"))),
+                        ("inEnglish".to_string(), Json::Bool(delivered.contains("Tool call failed"))),
+                        ("inGerman".to_string(), Json::Bool(delivered.contains("Werkzeugaufruf fehlgeschlagen"))),
+                    ]),
+                ));
+            }
+            projected.push((text(&vector, "id"), Json::Object(per_client)));
+        }
+        Ok(Outcome::projection(Json::Object(projected)))
+    }
+
     /// 🔖️ Every micro-commit subcommand is delegated through the same argv.
     pub fn micro_commit_is_delegated_through_one_argv(ctx: &Context) -> Result<Outcome, String> {
         let vectors = vectors(ctx)?;
@@ -163,6 +202,7 @@ pub fn adapter() -> Adapter {
         .subject("a-refusal-is-unmistakable-in-both-shapes", subject::a_refusal_is_unmistakable_in_both_shapes)
         .subject("json-mode-always-prints-the-bare-record-to-stdout", subject::json_mode_always_prints_the_bare_record_to_stdout)
         .subject("the-record-carries-the-event-specific-members", subject::the_record_carries_the_event_specific_members)
+        .subject("a-failed-tool-call-nudges-the-agent-to-report-a-blocker", subject::a_failed_tool_call_nudges_the_agent_to_report_a_blocker)
         .subject("micro-commit-is-delegated-through-one-argv", subject::micro_commit_is_delegated_through_one_argv);
     registered
 }

@@ -84,7 +84,7 @@
       },
       "inputs": ["{projectRoot}/**/*", "{workspaceRoot}/✏️s/🔌️plugins/📕️norm/**/🗿️artifacts/**/*", "!{workspaceRoot}/✏️s/🔌️plugins/📕️norm/**/target/**/*", "!{workspaceRoot}/✏️s/🔌️plugins/📕️norm/**/node_modules/**/*"],
       "outputs": [
-        "{workspaceRoot}/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v1/🔣️.json"
+        "{workspaceRoot}/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v2/🔣️.json"
       ],
       "cache": true
     },

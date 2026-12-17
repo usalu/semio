@@ -150,7 +150,7 @@ fn native_field_clone_retains_original_store_issuer_and_receipts(){
  for law in corpus.as_array().unwrap(){
   let values:Vec<String>=serde_json::from_value(law["field"].clone()).unwrap();let expected=values.clone();let root=Arc::new((values,73));let pointer=Arc::as_ptr(&root);
   let registry=SnapshotReadRegistryHandle::new();let generation=law["generation"].as_u64().unwrap();let revision=[law["revisionByte"].as_u64().unwrap()as u8;32];assert!(registry.publish_authority(generation,revision));
-  let lease=registry.try_issue(Arc::clone(&root)).unwrap_or_else(|_|panic!("genuine Store issuer must issue original field read"));let read=SnapshotRead::new(root,lease);let identity=read.lease_identity();
+  let lease=registry.try_issue(Arc::clone(&root)).unwrap_or_else(|_|panic!("genuine Store issuer must issue original field read"));let read=SnapshotRead::new_captured(root,lease,generation,revision);let identity=read.lease_identity();
   let mut work=SnapshotReadFieldClone::new(read,witness(),revision,generation);let mut output=None;
 
   if law["cancelAfter"].is_null(){

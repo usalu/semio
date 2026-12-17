@@ -2,7 +2,8 @@
 
 use semio_framework_test_fixtures::fixture_text;
 use std::sync::Arc;
-use crate::artifact::{base64_encode, register_artifact_tools};
+use crate::artifact::{base64_encode, register_artifact_tools as register_owned_artifact_tools};
+use semio_os_mcp_foundation::handles::{HandleTable, SessionHandle};
 use semio_os_mcp_catalog::catalog::{CapabilityAudience, CapabilityDefinition, CapabilityKind, CapabilityOwner, CapabilityPresentation, CapabilityRef, CapabilitySource, Catalog, CatalogSource, ToolExposure, compile};
 use semio_os_mcp_port::policy::AgentPrincipal;
 use semio_os_mcp_probe_document::probe_document::PROBE_SCHEMA;
@@ -12,6 +13,10 @@ use semio_os_mcp_workspace::headless_workspace_state::HeadlessWorkspace;
 
 /// 🧪️ Reads a committed fixture from the package directory at run time instead of embedding it in the test binary.
 
+
+fn register_artifact_tools(registry: &mut InMemoryToolRegistry, workspace: Option<Arc<HeadlessWorkspace>>, principal: AgentPrincipal) {
+    register_owned_artifact_tools(registry, workspace, principal, Arc::new(HandleTable::new()), SessionHandle::new("test-session"));
+}
 
 const ARTIFACT_TOOL_NAMES: [&str; 5] = ["artifact_open", "artifact_create", "artifact_validate", "artifact_snapshot", "artifact_export"];
 
@@ -158,7 +163,7 @@ fn artifact_create_then_open_round_trips_without_any_plugin() {
     assert!(!created.is_error, "{created:?}");
     let created_structured = created.structured_content.expect("structured content");
     assert_eq!(created_structured["artifactId"], "doc-1");
-    assert!(!created_structured["revision"]["headEditId"].as_str().unwrap_or_default().is_empty(), "a real applied edit has a non-empty head edit id: {created_structured}");
+    assert_eq!(created_structured["contentStamp"]["kind"], "snapshot-content/v1");
 
     let duplicate = registry.call("artifact_create", serde_json::json!({ "artifactId": "doc-1", "kind": "os.agent.probe/v1" })).unwrap();
     assert!(duplicate.is_error, "creating the same id twice must not silently no-op");
@@ -197,14 +202,19 @@ fn artifact_snapshot_returns_real_bytes_for_the_current_revision_and_rejects_a_s
     let workspace = HeadlessWorkspace::open_folder(dir.path().to_path_buf(), "agent:test".to_string(), Vec::new(), single_plugin_catalog("test-plugin"), serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/host-driver-policy.json")).expect("explicit host test policy"), serde_json::from_str(include_str!("../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).expect("opens");
     ::semio_framework_async::poll::resolve_ready(workspace.ensure_probe_artifact("doc-3", serde_json::json!({ "n": 7 }).into())).expect("seed");
     let mut registry = InMemoryToolRegistry::new();
-    register_artifact_tools(&mut registry, Some(Arc::new(workspace)), full_principal());
+    let workspace = Arc::new(workspace);
+    register_artifact_tools(&mut registry, Some(Arc::clone(&workspace)), full_principal());
 
     let current = registry.call("artifact_snapshot", serde_json::json!({ "artifactId": "doc-3" })).unwrap();
     assert!(!current.is_error, "{current:?}");
     let structured = current.structured_content.expect("structured content");
     assert!(structured["packBytes"].as_u64().unwrap_or(0) > 0, "a real committed edit snapshots non-empty bytes: {structured}");
 
-    let stale = registry.call("artifact_snapshot", serde_json::json!({ "artifactId": "doc-3", "revision": { "artifactId": "doc-3", "headEditId": "not-a-real-edit-id", "cursor": "999" } })).unwrap();
+    let stamp = structured["contentStamp"].clone();
+    let matching = registry.call("artifact_snapshot", serde_json::json!({ "artifactId": "doc-3", "contentStamp": stamp.clone() })).unwrap();
+    assert!(!matching.is_error, "{matching:?}");
+    ::semio_framework_async::poll::resolve_ready(workspace.apply_probe_mutation("doc-3", serde_json::json!({ "n": 8 }).into())).expect("real later edit");
+    let stale = registry.call("artifact_snapshot", serde_json::json!({ "artifactId": "doc-3", "contentStamp": stamp })).unwrap();
     assert!(stale.is_error, "a mismatched revision must not silently answer with the current snapshot");
     assert_eq!(stale.structured_content.unwrap()["code"], "PRECONDITION_FAILED");
 }
@@ -310,7 +320,7 @@ fn artifact_create_commits_initial_as_the_first_journal_edit() {
     let id = law["artifactId"].as_str().unwrap();
     let created = registry.call("artifact_create", serde_json::json!({ "artifactId": id, "kind": law["kind"], "initial": law["initial"] })).unwrap();
     assert!(!created.is_error, "{created:?}");
-    assert_eq!(created.structured_content.unwrap()["revision"]["cursor"], law["revisionCursor"]);
+    assert_eq!(created.structured_content.unwrap()["contentStamp"]["kind"], "snapshot-content/v1");
     let snapshot = registry.call("artifact_snapshot", serde_json::json!({ "artifactId": id })).unwrap();
     assert!(!snapshot.is_error, "{snapshot:?}");
     let content = &snapshot.structured_content.unwrap()["untrusted"]["content"];
@@ -363,9 +373,9 @@ fn artifact_snapshot_refuses_a_partial_or_foreign_revision_stamp_at_once() {
     ::semio_framework_async::poll::resolve_ready(workspace.ensure_probe_artifact("doc-6", serde_json::json!({}).into())).expect("seed");
     let mut registry = InMemoryToolRegistry::new();
     register_artifact_tools(&mut registry, Some(Arc::new(workspace)), full_principal());
-    for revision in [serde_json::json!({ "cursor": "999" }), serde_json::json!({ "artifactId": "other", "headEditId": "e", "cursor": "1" })] {
+    for stamp in [serde_json::json!({ "cursor": "999" }), serde_json::json!({ "kind": "snapshot-content/v1", "artifactId": "other", "contentSha256": "0".repeat(64) })] {
         let started = std::time::Instant::now();
-        let structured = registry.call("artifact_snapshot", serde_json::json!({ "artifactId": "doc-6", "revision": revision })).unwrap().structured_content.expect("structured content");
+        let structured = registry.call("artifact_snapshot", serde_json::json!({ "artifactId": "doc-6", "contentStamp": stamp })).unwrap().structured_content.expect("structured content");
         assert_eq!(structured["code"], "INPUT_INVALID", "{structured}");
         assert!(started.elapsed() < std::time::Duration::from_secs(2));
     }

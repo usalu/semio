@@ -1,0 +1,5 @@
+# Raster Cargo Blocker
+
+The repository structural check reports missing Cargo paths for `semio-ui-wgpu-raster-index` in the UI surfaces and renderer scene-state manifests and `semio-renderer-wgpu-raster-decode` in the renderer scene-state normal and dev dependencies. Neither package exists elsewhere in the live framework tree. The raster-source implementation additionally declares the absent `🧱️roster/🦀️.rs`, while pending-raster references absent `🪪️surface.rs` and `🪪️row.rs`. A framework-wide Rust source search found no implementations of `PendingRasterDecode`, `MountedRasterRoster`, `RasterDecodeMime`, `OwnedMountedRasterRow`, or `RasterSurfaceAdmission`. A replica restore dry run found no recorded raster manifest to recover.
+
+These edges name genuine APIs used by active code, not simply wrong paths. No manifests or source were changed: recreating their implementation or receiving the missing peer changes is needed before the Cargo metadata closure can resolve. The independent Stdio XML missing path is tracked separately.

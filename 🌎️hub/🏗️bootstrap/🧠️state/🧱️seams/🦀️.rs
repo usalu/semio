@@ -173,6 +173,10 @@ pub struct TestDocumentOpenCatalog {
 
 #[cfg(any(test, feature = "testkit"))]
 impl DocumentOpenCatalogAuthorityV1 for TestDocumentOpenCatalog {
+    fn child_creation_selection_for_signed_slot(&self, _: &DocumentDescriptor, _: &str, _: &str, _: &str, _: &str) -> Option<semio_hub_runtime::startup::VerifiedChildCreationSelectionV1> {
+        None
+    }
+
     fn generation_id(&self) -> &str {
         &self.generation_id
     }

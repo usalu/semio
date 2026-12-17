@@ -718,6 +718,30 @@
     }
   },
   {
+    "name": "lock generation uses bounded resolver admission",
+    "tool": "cargo",
+    "arguments": ["generate-lockfile", "--manifest-path", "fixture/Cargo.toml", "--offline"],
+    "light": false,
+    "capture": false,
+    "admission": {"operation": "tool-query", "kind": "script"}
+  },
+  {
+    "name": "update uses bounded resolver admission",
+    "tool": "cargo",
+    "arguments": ["+nightly", "--config", "net.offline=true", "update"],
+    "light": false,
+    "capture": false,
+    "admission": {"operation": "tool-query", "kind": "script"}
+  },
+  {
+    "name": "compiler package named update stays compiler admission",
+    "tool": "cargo",
+    "arguments": ["test", "-p", "update"],
+    "light": false,
+    "capture": false,
+    "admission": null
+  },
+  {
     "name": "rustup run  rustc -V",
     "tool": "rustup",
     "arguments": [

@@ -25,6 +25,7 @@ path = "../../🦀️.rs"
 testkit = []
 
 [dependencies]
+semio-ui-wgpu-raster-index = { path = "../../🚚️resource/📄️raster-sources/📦️packages/🦀️rust" }
 semio-framework-async = { path = "../../../../../../../⏳️async/📦️packages/🦀️rust" }
 semio-framework-async-slots = { path = "../../../../../../../⏳️async/🧱️boxed-slots/📦️packages/🦀️rust" }
 semio-framework-job = { path = "../../../../../../../🧵️job/📦️packages/🦀️rust" }
@@ -49,3 +50,4 @@ semio-ui-wgpu-paint = { path = "../../../../🖌️paint/📦️packages/🦀️
 semio-framework-value = { path = "../../../../../../../🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-retained-work = { path = "../../../../../../../🌱️value/📋️list/🔗️persistent/🎟️work/📦️packages/🦀️rust" }
 ui_contract = { path = "../../../../../../🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }
+

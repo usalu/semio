@@ -1214,6 +1214,10 @@
       "en": "the admin signing key of the group server is missing",
       "de": "der Admin-Signaturschlüssel des Gruppenservers fehlt"
     },
+    "remote-execution.the-products-image-could-not-be-attached": {
+      "en": "the products image {image} could not be attached: {reason}",
+      "de": "das Products-Image {image} ließ sich nicht anhängen: {reason}"
+    },
     "remote-execution.the-cache-sidecar-runs-on-the-group": {
       "en": "the cache sidecar runs on the group server only",
       "de": "der Cache-Sidecar läuft nur auf dem Gruppenserver"
@@ -1773,6 +1777,14 @@
     "resident.consent-blocked-step": {
       "en": "System Settings, Privacy & Security, Files & Folders (or Full Disk Access): switch on {folder} Folder for {binary}.",
       "de": "Systemeinstellungen, Datenschutz & Sicherheit, Dateien & Ordner (oder Voller Festplattenzugriff): schalte den Ordner {folder} für {binary} ein."
+    },
+    "resident.consent-blocked-step-host": {
+      "en": "The one step, once per machine: open System Settings, Privacy & Security, Full Disk Access, add `{app}` with the plus button and switch it on. The grant holds for every rebuild and update of the fleet services.",
+      "de": "Der eine Schritt, einmal pro Maschine: Öffne Systemeinstellungen, Datenschutz & Sicherheit, Voller Festplattenzugriff, füge `{app}` mit dem Plus hinzu und schalte es ein. Die Freigabe gilt für jeden Neubau und jedes Update der Fleet-Dienste."
+    },
+    "resident.consent-blocked-signature": {
+      "en": "`{binary}` is signed only with its code hash, so the consent is lost at every rebuild: give it the stable identity of this machine with `repo {script} sign`.",
+      "de": "`{binary}` ist nur mit seinem Code-Hash signiert, daher geht die Zustimmung bei jedem Neubau verloren: gib dem Programm die stabile Identität dieser Maschine mit `repo {script} sign`."
     },
     "resident.consent-blocked-part-start": {
       "en": "start",

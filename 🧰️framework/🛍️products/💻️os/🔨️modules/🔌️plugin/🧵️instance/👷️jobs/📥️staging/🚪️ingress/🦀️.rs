@@ -114,7 +114,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
 
 
     pub fn qualified_tool_proof(&self, stores: &InstanceStores<A>, verb: &str) -> Result<QualifiedToolView<'_>, Fault> {
-        use semio_plugin_decl_app::tool_contract::{NATURAL_SOURCE_TOOL_CONTRACT, NATURAL_SOURCE_TOOL_ID, NATURAL_SOURCE_TOOL_SCHEMA};
+        use semio_plugin_decl_tool_records::{NATURAL_SOURCE_TOOL_CONTRACT,NATURAL_SOURCE_TOOL_ID,NATURAL_SOURCE_TOOL_SCHEMA};
         if verb == NATURAL_SOURCE_TOOL_ID {
             return self.framework_registration(verb)
                 .filter(|row| row.key.tool_id == NATURAL_SOURCE_TOOL_ID && row.schema_id == NATURAL_SOURCE_TOOL_SCHEMA

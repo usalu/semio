@@ -1,0 +1,8 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "type":"object","additionalProperties":false,"required":["expected","cases"],
+  "properties":{
+    "expected":{"type":"object","additionalProperties":false,"required":["lifetime","incarnation"],"properties":{"lifetime":{"type":"object"},"incarnation":{"type":"string","pattern":"^(0|[1-9][0-9]*)$"}}},
+    "cases":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["name","activation","instance","guest","incarnation","admit"],"properties":{"name":{"type":"string","minLength":1},"activation":{"type":"string","pattern":"^[1-9][0-9]*$"},"instance":{"type":"integer","minimum":0},"guest":{"type":"string","pattern":"^[1-9][0-9]*$"},"incarnation":{"type":"string","pattern":"^(0|[1-9][0-9]*)$"},"admit":{"type":"boolean"}}}}
+  }
+}

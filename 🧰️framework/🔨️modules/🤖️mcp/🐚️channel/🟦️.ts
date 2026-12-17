@@ -183,6 +183,7 @@ export function decodeShellAppCommand(bytes: Uint8Array): ShellAppCommandV1 {
     case "readLocalInteraction":
       return { kind: "readLocalInteraction" };
     case "pureCommand": {
+      if (Object.hasOwn(record, "expectedDocumentWitness") || Object.hasOwn(record, "expected_document_witness")) throw new Error("Document witness admission is not wired for this shell channel");
       const hasOwner = Object.hasOwn(record, "ownerPluginId") || Object.hasOwn(record, "ownerWindowId");
       const ownerPluginId = hasOwner ? requireString(record, "ownerPluginId") : undefined;
       const ownerWindowId = hasOwner ? requireString(record, "ownerWindowId") : undefined;

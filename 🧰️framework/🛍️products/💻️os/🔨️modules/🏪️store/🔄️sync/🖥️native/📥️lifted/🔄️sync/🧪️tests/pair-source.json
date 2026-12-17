@@ -1,0 +1,1 @@
+{"schema":"note.v1","document":"target","pack":"pack-one","spr":"spr-one","other":"other","replacementPack":"pack-two","replacementSpr":"spr-two","pageBytes":3,"peekRetrySame":true,"duplicateCommitRefused":true,"foreignCommitRefused":true,"journalLimit":0,"journalLimitRefused":true,"readLimit":24,"readBeforeRefusal":24}

@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-repo-blockers = { path = "../../../../../🚧️blockers/📦️packages/🦀️rust" }
 semio-framework-repo-cli-command-framework = { path = "../../../🎮️command-framework/📦️packages/🦀️rust" }
 semio-framework-repo-cli-verbs = { path = "../../../🚦️verbs/📦️packages/🦀️rust" }
 semio-framework-repo-cli-replica-verbs = { path = "../../../🚦️verbs/🔁️replica-verbs/📦️packages/🦀️rust" }

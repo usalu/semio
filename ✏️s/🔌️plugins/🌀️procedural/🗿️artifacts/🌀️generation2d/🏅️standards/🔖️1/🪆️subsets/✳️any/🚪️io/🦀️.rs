@@ -120,7 +120,9 @@ pub mod io_registry {
     fn compose_export_svg(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
         Box::pin(async move {
             let snapshot = rebuild_native_snapshot(sources).await?;
-            let bytes = crate::export::serializers::artifacts::svg::v1_1::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+            let bytes = crate::export::serializers::artifacts::svg::v1_1::any::serialize_bytes(&snapshot);
+            snapshot.retire_cold();
+            let bytes = bytes.map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
             Ok(ComposedArtifact { dialect: EXPORT_SVG_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
         })
     }
@@ -128,7 +130,9 @@ pub mod io_registry {
     fn compose_export_png(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
         Box::pin(async move {
             let snapshot = rebuild_native_snapshot(sources).await?;
-            let bytes = crate::export::serializers::artifacts::png::v1_2::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+            let bytes = crate::export::serializers::artifacts::png::v1_2::any::serialize_bytes(&snapshot);
+            snapshot.retire_cold();
+            let bytes = bytes.map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
             Ok(ComposedArtifact { dialect: EXPORT_PNG_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
         })
     }
@@ -136,7 +140,9 @@ pub mod io_registry {
     fn compose_export_json(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
         Box::pin(async move {
             let snapshot = rebuild_native_snapshot(sources).await?;
-            let bytes = crate::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+            let bytes = crate::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&snapshot);
+            snapshot.retire_cold();
+            let bytes = bytes.map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
             Ok(ComposedArtifact { dialect: EXPORT_JSON_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
         })
     }
@@ -148,7 +154,9 @@ pub mod io_registry {
     fn compose_export_dxf(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
         Box::pin(async move {
             let snapshot = rebuild_native_snapshot(sources).await?;
-            let bytes = crate::export::serializers::artifacts::dxf::v_r12::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+            let bytes = crate::export::serializers::artifacts::dxf::v_r12::any::serialize_bytes(&snapshot);
+            snapshot.retire_cold();
+            let bytes = bytes.map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
             Ok(ComposedArtifact { dialect: EXPORT_DXF_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
         })
     }
@@ -181,7 +189,7 @@ pub fn semio_drawing_from_scenes(scenes_json: &[String]) -> Result<semio_s_artif
     use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
     use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
     use semio_s_artifact_stdio_semio_drawing::schema::geometry::{flatten_segments, transformed_segments};
-    use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot};
+    use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, DrawStyle, DrawingNamedFamily, DrawingSourceTextMetadata, DrawingSourceTextSize, DrawingTextAffine, DrawingTextFamily, PathSegment, SemioDrawingSnapshot};
     let p = |x: f64, y: f64| SemioPoint2 { x, y };
     let point = |value: &semio_framework_pack_json::Value| -> Option<SemioPoint2> {
         let pair = value.as_array()?;
@@ -251,10 +259,14 @@ pub fn semio_drawing_from_scenes(scenes_json: &[String]) -> Result<semio_s_artif
                     })
                     .unwrap_or_default(),
                 "text" => {
-                    let (x, y) = (number(node, "x").unwrap_or(0.0), number(node, "y").unwrap_or(0.0));
-                    let at = p(matrix[0] * x + matrix[2] * y + matrix[4], matrix[1] * x + matrix[3] * y + matrix[5]);
-                    styles.push(DrawStyle { name: name.clone(), fill: fill.or(Some(SemioRgba { r: 0.0, g: 0.0, b: 0.0, a: opacity as f32 })), stroke: None, stroke_width: None, opacity: None });
-                    children.push(DrawNode::Text { value: node.get("content").and_then(|c| c.as_str()).unwrap_or_default().to_string(), at, style: Some(name) });
+                    let x = number(node, "x").ok_or("text x is missing")?;
+                    let y = number(node, "y").ok_or("text y is missing")?;
+                    let size = number(node, "size").filter(|size| *size > 0.0).ok_or("text size is invalid")?;
+                    let family = node.get("family").and_then(|value| value.as_str()).and_then(DrawingTextFamily::parse).ok_or("text family is unsupported")?;
+                    let content = node.get("content").and_then(|value| value.as_str()).ok_or("text content is missing")?;
+                    let metadata = DrawingSourceTextMetadata { family: Some(DrawingNamedFamily::new(family.as_str().into()).map_err(|error| error.to_string())?), size: Some(DrawingSourceTextSize::unitless(size).map_err(|error| error.to_string())?), transform: Some(DrawingTextAffine { a: matrix[0], b: matrix[1], c: matrix[2], d: matrix[3], e: matrix[4], f: matrix[5] }) };
+                    styles.push(DrawStyle { name: name.clone(), fill: fill.or(Some(SemioRgba { r: 0.0, g: 0.0, b: 0.0, a: opacity as f32 })), stroke, stroke_width, opacity: None });
+                    children.push(DrawNode::Text { value: content.to_string(), at: p(x, y), style: Some(name), metadata: Some(metadata) });
                     continue;
                 }
                 _ => continue,
@@ -266,22 +278,25 @@ pub fn semio_drawing_from_scenes(scenes_json: &[String]) -> Result<semio_s_artif
             children.push(DrawNode::Path { segments: transformed_segments(&segments, &matrix), style: Some(name) });
         }
     }
-    let points: Vec<[f64; 2]> = children
-        .iter()
-        .flat_map(|node| match node {
-            DrawNode::Path { segments, .. } => flatten_segments(segments, 1.0).into_iter().flat_map(|(points, _)| points).collect(),
-            DrawNode::Text { at, .. } => vec![[at.x, at.y]],
-            _ => Vec::new(),
-        })
-        .collect();
-    if points.is_empty() {
-        return Err("the document evaluates to no drawing".into());
+    let mut extent = semio_s_artifact_procedural_2d_io_text::drawing_frame::DrawingExtent::default();
+    for node in &children {
+        match node {
+            DrawNode::Path { segments, .. } => {
+                for (points, _) in flatten_segments(segments, 1.0) {
+                    for point in points { extent.include(point)?; }
+                }
+            }
+            DrawNode::Text { at, metadata, .. } => {
+                let point = metadata.as_ref().and_then(|metadata| metadata.transform).map_or([at.x, at.y], |m| [m.a * at.x + m.c * at.y + m.e, m.b * at.x + m.d * at.y + m.f]);
+                extent.include(point)?;
+            }
+            _ => {}
+        }
     }
-    let (min, max) = points.iter().fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), q| ([lo[0].min(q[0]), lo[1].min(q[1])], [hi[0].max(q[0]), hi[1].max(q[1])]));
-    let pad = 16.0;
-    let shift = SemioTransform { translation: SemioPoint3 { x: pad - min[0], y: pad - min[1], z: 0.0 }, ..SemioTransform::identity() };
+    let frame = extent.frame()?;
+    let shift = SemioTransform { translation: SemioPoint3 { x: frame.translation[0], y: frame.translation[1], z: 0.0 }, ..SemioTransform::identity() };
     Ok(SemioDrawingSnapshot {
-        canvas: DrawCanvas { width: (max[0] - min[0] + 2.0 * pad).max(1.0), height: (max[1] - min[1] + 2.0 * pad).max(1.0), background: None },
+        canvas: DrawCanvas { width: frame.canvas[0], height: frame.canvas[1], background: None },
         styles,
         layers: vec![DrawLayer { id: "generation".into(), name: "generation".into(), visible: true, root: DrawNode::Group { transform: shift, children } }],
         ..SemioDrawingSnapshot::default()
@@ -292,8 +307,13 @@ pub fn semio_drawing_from_scenes(scenes_json: &[String]) -> Result<semio_s_artif
 /// every drawing it delivers into an output widget (`output_drawing_handles`) flattened by the flow
 /// drawing kernel — the picture the editor's `drawing:out` port publishes.
 pub fn generation2d_drawing(snapshot: &semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot) -> Result<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot, String> {
-    let eval_json = semio_s_artifact_procedural_2d_model::with_host(&snapshot.host_snapshot, |host| host.evaluate().unwrap_or_default()).map_err(|error| error.into_message())?;
+    let eval_json = semio_s_artifact_procedural_2d_model::with_host(&snapshot.host_snapshot, |host| host.evaluate_with_seeds(|_| {}))
+        .map_err(|error| error.into_message())?
+        .map_err(|error| error.to_string())?;
     let outputs = semio_framework_pack_json::parse(&eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())?;
+    if let Some(message) = outputs.get("error").and_then(|error| error.as_str()) {
+        return Err(message.into());
+    }
     let handles = semio_s_artifact_procedural_2d_io_text::snapshot::output_drawing_handles(&snapshot.host_snapshot, &outputs);
     semio_drawing_from_scenes(&handles.iter().map(|handle| semio_os_flow::render_scene_json(handle)).collect::<Vec<_>>())
 }
@@ -315,10 +335,22 @@ pub mod derived_construction {
     use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
     use semio_plugin::ArtifactBuilder;
 
-    #[derive(Clone, Debug, Default)]
+    #[derive(Clone, Debug)]
     pub struct Generation2dBuilderConstruction {
-        snapshot: Generation2dSnapshot,
+        snapshot: Option<Generation2dSnapshot>,
         diagnostics: Vec<semio_framework_diagnostic::Diagnostic>,
+    }
+
+    impl Default for Generation2dBuilderConstruction {
+        fn default() -> Self {
+            Self { snapshot: Some(Generation2dSnapshot::default()), diagnostics: Vec::new() }
+        }
+    }
+
+    impl Drop for Generation2dBuilderConstruction {
+        fn drop(&mut self) {
+            if let Some(snapshot) = self.snapshot.take() { snapshot.retire_cold(); }
+        }
     }
 
     impl ArtifactBuilder for Generation2dBuilderConstruction {
@@ -326,10 +358,10 @@ pub mod derived_construction {
         type Mutation = Generation2dMutation;
         type Diff = Generation2dDiff;
         fn empty() -> Self {
-            Self { snapshot: Generation2dSnapshot::default(), diagnostics: Vec::new() }
+            Self::default()
         }
         fn from_snapshot(snapshot: Self::Snapshot) -> Self {
-            Self { snapshot, diagnostics: Vec::new() }
+            Self { snapshot: Some(snapshot), diagnostics: Vec::new() }
         }
         fn from_text(text: &str) -> Result<Self, semio_framework_diagnostic::TextError> {
             Ok(Self::from_snapshot(<Generation2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text)?))
@@ -338,26 +370,31 @@ pub mod derived_construction {
             Ok(Self::from_snapshot(<Generation2dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes)?))
         }
         fn mutate(mut self, mutation: Self::Mutation) -> (Self, protocol::MutationOutcome<Self::Diff>) {
-            let outcome = <Self::Mutation as protocol::ColdMutation<Self::Snapshot>>::diff(&mutation, &self.snapshot);
-            match protocol::apply_diff_cold(outcome.diff(), &self.snapshot) {
-                Ok(snapshot) => self.snapshot = snapshot,
+            let base = self.snapshot.as_ref().expect("builder owns its snapshot");
+            let outcome = <Self::Mutation as protocol::ColdMutation<Self::Snapshot>>::diff(&mutation, base);
+            mutation.retire_cold();
+            match protocol::apply_diff_cold(outcome.diff(), base) {
+                Ok(snapshot) => self.snapshot.replace(snapshot).expect("builder owns its snapshot").retire_cold(),
                 Err(error) => self.diagnostics.push(semio_framework_diagnostic::Diagnostic::error("build.apply", semio_framework_diagnostic::TextSpan::at(1, 1), error.to_string())),
             }
             (self, outcome)
         }
         fn absorb(mut self, diff: Self::Diff) -> protocol::MutationApplyResult<Self> {
-            let snapshot = protocol::apply_diff_cold(&diff, &self.snapshot)?;
-            self.snapshot = snapshot;
+            let result = protocol::apply_diff_cold(&diff, self.snapshot.as_ref().expect("builder owns its snapshot"));
+            diff.retire_cold();
+            let snapshot = result?;
+            self.snapshot.replace(snapshot).expect("builder owns its snapshot").retire_cold();
             Ok(self)
         }
-        fn build(self) -> Result<Self::Snapshot, Vec<semio_framework_diagnostic::Diagnostic>> {
+        fn build(mut self) -> Result<Self::Snapshot, Vec<semio_framework_diagnostic::Diagnostic>> {
             if self.diagnostics.is_empty() {
-                Ok(self.snapshot)
+                Ok(self.snapshot.take().expect("builder owns its snapshot"))
             } else {
-                Err(self.diagnostics)
+                Err(std::mem::take(&mut self.diagnostics))
             }
         }
     }
+
 }
 pub use derived_construction::*;
 
@@ -387,14 +424,14 @@ pub mod derived_analysis {
             for source in sources {
                 match source {
                     AnalyzeSource::Text(text) => match <Generation2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text) {
-                        Ok(snapshot) => parts.snapshot = Some(snapshot),
+                        Ok(snapshot) => { if let Some(previous) = parts.snapshot.replace(snapshot) { previous.retire_cold(); } },
                         Err(err) => {
                             confidence = semio_plugin::io::Confidence::Low;
                             diagnostics.push(semio_framework_diagnostic::Diagnostic::error("analyze.text", semio_framework_diagnostic::TextSpan::at(1, 1), err.to_string()));
                         }
                     },
                     AnalyzeSource::Binary(bytes) => match <Generation2dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes) {
-                        Ok(snapshot) => parts.snapshot = Some(snapshot),
+                        Ok(snapshot) => { if let Some(previous) = parts.snapshot.replace(snapshot) { previous.retire_cold(); } },
                         Err(err) => {
                             confidence = semio_plugin::io::Confidence::Low;
                             diagnostics.push(semio_framework_diagnostic::Diagnostic::error("analyze.binary", semio_framework_diagnostic::TextSpan::at(1, 1), err.to_string()));

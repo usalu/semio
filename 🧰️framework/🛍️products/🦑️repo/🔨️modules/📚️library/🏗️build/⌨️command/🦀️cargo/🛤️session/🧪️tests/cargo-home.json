@@ -1,4 +1,5 @@
 [
-  {"name": "a repository root", "root": "/work/semio", "expected": "/work/semio/.cache/b/r/m/cargo/home"},
-  {"name": "a nested checkout", "root": "/home/dev/a/b", "expected": "/home/dev/a/b/.cache/b/r/m/cargo/home"}
+  {"name": "a repository store", "store": "/work/semio/.cache/b/r/m", "expected": "/work/semio/.cache/b/r/m/cargo/home"},
+  {"name": "a nested checkout store", "store": "/home/dev/a/b/.cache/b/r/m", "expected": "/home/dev/a/b/.cache/b/r/m/cargo/home"},
+  {"name": "a dedicated compiler store", "store": "/machine/state/rust-substrate/compiler-volume/r/m", "expected": "/machine/state/rust-substrate/compiler-volume/r/m/cargo/home"}
 ]

@@ -1,4 +1,6 @@
 {
+  "editTaskTitle": "Image edit",
+  "editCancelled": "Edit cancelled",
   "width": 64,
   "height": 64,
   "viewportWidth": 800,
@@ -84,12 +86,113 @@
     ]
   },
   "selectionIntents": [
-    {"label":"Rectangle selection","method":"rectangle","mode":"replace","start":[20,20],"end":[30,30],"path":[[2,2],[12,12]]},
-    {"label":"Ellipse selection","method":"ellipse","mode":"add","start":[20,20],"end":[30,30],"path":[[2,2],[12,12]]},
-    {"label":"Lasso selection","method":"lasso","mode":"subtract","start":[20,20],"middle":[30,20],"end":[30,30],"path":[[2,2],[12,2],[12,12]]},
-    {"label":"Rectangle selection","method":"rectangle","mode":"intersect","start":[30,30],"end":[20,20],"path":[[12,12],[2,2]]}
+    {
+      "label": "Rectangle selection",
+      "method": "rectangle",
+      "mode": "replace",
+      "start": [
+        20,
+        20
+      ],
+      "end": [
+        30,
+        30
+      ],
+      "path": [
+        [
+          2,
+          2
+        ],
+        [
+          12,
+          12
+        ]
+      ]
+    },
+    {
+      "label": "Ellipse selection",
+      "method": "ellipse",
+      "mode": "add",
+      "start": [
+        20,
+        20
+      ],
+      "end": [
+        30,
+        30
+      ],
+      "path": [
+        [
+          2,
+          2
+        ],
+        [
+          12,
+          12
+        ]
+      ]
+    },
+    {
+      "label": "Lasso selection",
+      "method": "lasso",
+      "mode": "subtract",
+      "start": [
+        20,
+        20
+      ],
+      "middle": [
+        30,
+        20
+      ],
+      "end": [
+        30,
+        30
+      ],
+      "path": [
+        [
+          2,
+          2
+        ],
+        [
+          12,
+          2
+        ],
+        [
+          12,
+          12
+        ]
+      ]
+    },
+    {
+      "label": "Rectangle selection",
+      "method": "rectangle",
+      "mode": "intersect",
+      "start": [
+        30,
+        30
+      ],
+      "end": [
+        20,
+        20
+      ],
+      "path": [
+        [
+          12,
+          12
+        ],
+        [
+          2,
+          2
+        ]
+      ]
+    }
   ],
-  "selectionCancellation": ["pointercancel","Escape","Pan canvas","Switch utility"],
+  "selectionCancellation": [
+    "pointercancel",
+    "Escape",
+    "Pan canvas",
+    "Switch utility"
+  ],
   "affineMaskTargets": [
     {
       "name": "linked shear",
@@ -146,6 +249,74 @@
         3,
         2
       ]
+    }
+  ],
+  "maskTools": [
+    {
+      "utility": "paintBucket",
+      "command": "fillRegion",
+      "args": {
+        "layerId": "p",
+        "x": 1,
+        "y": 1
+      }
+    },
+    {
+      "utility": "selectWand",
+      "command": "selectPixels",
+      "args": {
+        "layerId": "p",
+        "target": "mask",
+        "expectedImageKey": null,
+        "width": 2,
+        "height": 2,
+        "method": "wand",
+        "mode": "replace",
+        "path": "[[1,1]]"
+      }
+    }
+  ],
+  "maskSampleCases": [
+    {
+      "name": "white alpha",
+      "rgba": [
+        255,
+        255,
+        255,
+        64
+      ],
+      "coverage": 64
+    },
+    {
+      "name": "opaque grey",
+      "rgba": [
+        64,
+        64,
+        64,
+        255
+      ],
+      "coverage": 64
+    },
+    {
+      "name": "default white",
+      "rgba": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "coverage": 255,
+      "blank": true
+    },
+    {
+      "name": "colored translucent",
+      "rgba": [
+        200,
+        50,
+        100,
+        128
+      ],
+      "coverage": 43
     }
   ]
 }

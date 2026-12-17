@@ -1,0 +1,7 @@
+# Stdio test-named production crates
+
+Despite their names and test-directory paths, these are regular `[dependencies]` and carry actual public production implementations. The txt artifact package depends on `semio-s-artifact-stdio-txt-tests`; its facade reexports `TxtApps`, definition, assembly, codecs, IO, editor and viewer from that crate. The XML artifact package depends on both `semio-s-artifact-stdio-xml-tests` and `-tests-2`; its facade reexports editor/viewer from `-tests-2`. The valid XML schema package also depends on the base `xml-tests` crate and its mirror reexports binary IO; base XML IO reexports binary and mutation implementations from that same crate. Their manifests call them library-role packages with ordinary library targets.
+
+Changing these entries to dev-dependencies or removing them would break actual production exports. The clean long-term boundary is to place production declarations, codecs, mutations, editors and viewers in correctly owned, descriptively named library packages, then keep test-only fixtures and laws as dev dependencies in test packages. Assess each dependency after separating code; names alone cannot measure avoidable compile time. Any workspace locks and direct facades need coordinated update.
+
+At inspection text39 had progressed from the binary registry through XML base schema, inference, mutations, XML tests and valid schema, into JSON IO compilation. The log had not shown a final completion at that point. No compile was launched for this audit.

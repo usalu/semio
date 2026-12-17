@@ -8,6 +8,8 @@
     { "request": "/assets/%2e%2e/secret", "file": null },
     { "request": "/assets/%2fsecret", "file": null },
     { "request": "/assets/%5csecret", "file": null },
+    { "request": "/assets/D%3Asecret", "file": null },
+    { "request": "/assets/..%20/secret", "file": null },
     { "request": "/assets/%00secret", "file": null },
     { "request": "/assets/%zz", "file": null }
   ],
@@ -28,6 +30,7 @@
   ],
   "origins": [
     { "request": "https://modules.assets.semio-tech.com/bridge.js?q=1", "expected": "http://127.0.0.1:1234/bridge.js?q=1" },
+    { "request": "https://modules.assets.semio-tech.com//outside.invalid/bridge.js?q=1", "expected": "http://127.0.0.1:1234//outside.invalid/bridge.js?q=1" },
     { "request": "https://other.example/bridge.js", "expected": null },
     { "request": "https://modules.assets.semio-tech.com.evil.example/bridge.js", "expected": null }
   ]

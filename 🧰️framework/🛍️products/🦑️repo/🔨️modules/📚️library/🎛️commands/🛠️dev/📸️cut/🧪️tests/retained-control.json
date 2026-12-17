@@ -1,1 +1,1 @@
-{"version":1,"expectedAncestors":["store","retained"]}
+{"version":1,"cases":[{"id":"borrowed","requireClosure":false,"cancel":false},{"id":"closure","requireClosure":true,"cancel":false},{"id":"cancelled","requireClosure":false,"cancel":true}]}

@@ -1,4 +1,5 @@
 //! 🌱️ A Window pair retains its native receiver while its final allocation is initialized.
+use semio_framework_value_native_decoding::NativeDecodeCloseControl;
 use super::*;
 use semio_os_store_codec_registry::native_snapshot::{OriginalArtifactPairBirth,OriginalArtifactHistoryReadLimits};
 use semio_framework_value::{RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll};

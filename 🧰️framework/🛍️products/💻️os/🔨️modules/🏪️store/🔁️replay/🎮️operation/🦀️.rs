@@ -1,5 +1,6 @@
 //! 🎮️ Domain-owned cooperative semantic preparation for one history operation.
 
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_os_spr::{InputReplacement, MutationApplyError, MutationMessage};
 use semio_os_store_one_item::ArtifactStoreOneItemGrant;
 use semio_framework_value::ErasedSnapshotRetirement;
@@ -107,7 +108,7 @@ pub trait ArtifactReplayPreparation<P, M>: Send {
     /// 📏️ Quotes the retained receiving frame without replacing its Work or Source.
     fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{None}
     /// 🔁️ Resumes the original producer through its native retirement decoder.
-    fn recover_receiving(&mut self,_body:usize,_:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"replay preparation has no pending native receiving recovery").into()),work:0}}
+    fn recover_receiving(&mut self,_body:usize,_:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"replay preparation has no pending native receiving recovery").into()),work:0}}
     fn take_prepared(&mut self) -> Option<ArtifactReplayPrepared<P, M>>;
     fn cancel(&mut self);
     fn begin_close(&mut self);
@@ -185,7 +186,7 @@ impl<P, M> ArtifactReplayPreparationTask<P, M> {
     /// 📏️ Quotes the original receiving recovery.
     pub fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{self.cursor.pending_receiving_demand()}
     /// 🔁️ Resumes the original receiving frame on its original decoder.
-    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
+    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
         if let Err(error)=self.validate_retirement_control(control){return semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0};}
         self.cursor.recover_receiving(body,control)
     }
@@ -241,7 +242,7 @@ impl<P, M> ArtifactReplayPreparationRetirement<P, M> {
     /// 📏️ Quotes the original receiving frame.
     pub fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{self.cursor.as_ref().and_then(|cursor|cursor.pending_receiving_demand())}
     /// 🔁️ Resumes the retained producer on its original native decoder and recipient.
-    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
+    pub fn recover_receiving(&mut self,body:usize,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>{
         let identity=(semio_framework_value::OriginalRetirementControl::ledger_identity(control),semio_framework_value::OriginalRetirementControl::retirement_recipient_identity(control));
         if self.original_control.is_some_and(|original|original!=identity){return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"semantic retirement requires its original decoder and recipient").into()),work:0};}
         match self.cursor.as_mut(){Some(cursor)=>cursor.recover_receiving(body,control),None=>semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"replay receiving owner is absent").into()),work:0}}

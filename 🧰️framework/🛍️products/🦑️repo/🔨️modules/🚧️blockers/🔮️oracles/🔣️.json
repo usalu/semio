@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../../../🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🔮️ Test-only references of the 🚧️blockers owner. The oracle script 🐍️.py computes 🧪️tests/🧫️fixtures/🔬️expected.json with an independent Python model and judges every payload, record and row with `jsonschema`; `--write` regenerates, no argument verifies.",
+  "oracles": [
+    {
+      "id": "jsonschema-repo-blockers",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "jsonschema",
+      "version": "4.26.0",
+      "source": {
+        "repository": "https://github.com/python-jsonschema/jsonschema",
+        "license": "MIT"
+      },
+      "engine": {
+        "family": "jsonschema",
+        "implementation": "jsonschema Draft202012Validator",
+        "version": "4.26.0"
+      },
+      "capabilities": [
+        "repo.blockers.dedupe",
+        "repo.blockers.ranking",
+        "repo.blockers.lifecycle",
+        "repo.blockers.replay",
+        "repo.blockers.schema"
+      ],
+      "comparisonProfiles": [
+        "ordered-json-v1"
+      ],
+      "license": "MIT",
+      "testOnly": true,
+      "productionReachable": false,
+      "networkDuringExecution": false,
+      "platforms": [
+        "darwin-arm64",
+        "darwin-x64",
+        "linux-x64",
+        "linux-arm64",
+        "win32-x64"
+      ],
+      "homepage": "https://python-jsonschema.readthedocs.io",
+      "rationale": "The blocker payloads, the record and the projection row are declared in 🧬️schema/🔣️.json as JSON Schema 2020-12. The Rust serde tables can agree with themselves while misreading that schema, so a conforming draft 2020-12 implementation judges every event and row; the fingerprint, the fold and the ranking are restated in Python with hashlib and plain arithmetic, so a shared misreading of the design cannot hide in one code base."
+    }
+  ],
+  "noOracleDecisions": [],
+  "probes": [],
+  "comparisonProfiles": [],
+  "comparisonPipelines": [],
+  "toleranceProfiles": [],
+  "mutationCatalogs": [],
+  "mutationManifests": [],
+  "testEvidence": []
+}

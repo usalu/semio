@@ -15,7 +15,7 @@ const compute=(row:(typeof fixture.cases)[number])=>{const devices=row.devices a
 test("every fixture case places the checkout snapshots beside the lanes on the right volume and equals an independent pathlib computation (oracle: Python)",()=>{
  const python=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fileURLToPath(new URL("./🧫️fixtures/🔣️.json",import.meta.url))],{encoding:"utf8"});
  expect(python.status,python.stderr).toBe(0);
- expect(fixture.cases.map(compute)).toEqual(JSON.parse(python.stdout).cases);
+ expect(fixture.cases.map(compute)).toEqual(JSON.parse(python.stdout));
 });
 
 test("the parent is the parent of the scratch overlays of repo land, so both sit on one volume (oracle: the land function)",()=>{

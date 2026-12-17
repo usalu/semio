@@ -38,4 +38,7 @@ mod viewer_surface {
 mod retained_commands {
     #[path = "🦀️.rs"]
     mod publication_tests;
+
+    #[path = "../📸️evaluation-read/🧪️tests/🦀️.rs"]
+    mod evaluation_read_tests;
 }

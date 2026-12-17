@@ -21,6 +21,7 @@ function harness(currentOwner = true) {
   const plugin = {
     handleCommand: async (_instance: number, invocation: string) => { if (throwStale > 0) { throwStale -= 1; throw stale; } if (throwNotice) throw new SemioFaultError({ origin: "app", code: "sample.frame.invalid", severity: "error", message: "invalid frame", scope: {}, retryable: false }); return ({ output: { operationId: JSON.parse(invocation).arguments.operation, generation: "1" }, historyPatch: undefined, requestedEffects: [], uiScope: undefined }); },
     handleAction: async () => { throw new Error("commands only"); },
+    subscribeOperationTerminals: () => () => {},
   };
   const dispatch = (operation: string, origin: InputOriginV1 = "user", passiveLoadCancellation?: (fault: string) => boolean) => {
     const action = { controllerId: "c", action: "setFilterModule", commandAddress: { owner: { app: { pluginId: "sourcing", appId: "editor" } }, commandId: "setFilterModule" }, args: { operation } } as const;
@@ -35,7 +36,7 @@ function harness(currentOwner = true) {
       refreshHistorySnapshot: () => {},
       applyHostEffects: async () => {},
       observeLocalInteraction: () => {},
-      awaitOperationSettle: (_instance: number, id: bigint | undefined) => new Promise<never>(resolve => { const queue = pending.get(String(id)) ?? []; queue.push(resolve as Settler); pending.set(String(id), queue); }),
+      awaitOperationSettle: (_handle: unknown, _instance: number, id: bigint | undefined) => new Promise<never>(resolve => { const queue = pending.get(String(id)) ?? []; queue.push(resolve as Settler); pending.set(String(id), queue); }),
       uiTerminologyRef: { current: undefined },
       uiLocale: "en",
       dropForSealedInstance: () => false,
@@ -159,7 +160,7 @@ for (const row of noticeFixture.origins) test(`declared fault respects ${row.ori
   const { dispatch, ledger, notices, failNotice } = harness();
   failNotice();
   const outcome = await dispatch("notice", row.origin as InputOriginV1);
-  expect(outcome).toMatchObject({ kind: "refused", reason: "dispatch-failed", detail: "sample.frame.invalid" });
+  expect(outcome).toMatchObject({ kind: "refused", reason: "dispatch-failed", detail: "sample.frame.invalid: invalid frame" });
   expect(ledger.outcome(1)?.kind).toBe("refused");
   expect(notices.length).toBe(Number(row.notice));
 });
@@ -176,7 +177,7 @@ for (const row of noticeFixture.origins) test(`direct guest fault respects ${row
     applied: () => ({ kind: "applied", inputSeq: 1 }), refuse: (reason: string, detail: string) => ({ kind: "refused", inputSeq: 1, reason, detail }),
     refusalReasonForError: () => ({ reason: "dispatch-failed", detail: fault.message }), core: { showTransientNotice: (text: string) => notices.push(text) }, propagateFailure: false,
   } as never);
-  expect(outcome).toMatchObject({ kind: "refused", reason: "dispatch-failed", detail: "sample.frame.invalid" });
+  expect(outcome).toMatchObject({ kind: "refused", reason: "dispatch-failed", detail: "sample.frame.invalid: invalid frame" });
   expect(notices.length).toBe(Number(row.notice));
 });
 

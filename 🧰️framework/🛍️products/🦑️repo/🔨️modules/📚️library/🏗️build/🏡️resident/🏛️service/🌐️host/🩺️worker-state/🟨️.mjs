@@ -37,7 +37,7 @@ export function probeSliceWorkerV1(report,table=()=>{if(process.platform==="win3
 export function workerStateV1({reservation,facts,clock,nowMs,hangMilliseconds}){
  const next=facts?.alive===true&&facts.cpuMs!==undefined?(clock===undefined||facts.cpuMs>clock.cpuMs?{cpuMs:facts.cpuMs,changedAtMs:nowMs,samples:(clock?.samples??0)+1}:{...clock,samples:clock.samples+1}):clock;
  const base={clock:next,...facts?.pid===undefined?{}:{pid:facts.pid},...facts?.phase===undefined?{}:{phase:facts.phase},...next===undefined?{}:{cpuMs:next.cpuMs}};
- if(reservation!==undefined&&reservation.granted===undefined&&reservation.wait!==undefined)return{state:"waiting",...base};
+ if(reservation!==undefined&&reservation.granted===undefined)return{state:"waiting",...base};
  if(facts?.alive===false)return{state:"dead",...base};
  if(facts?.alive===true&&next!==undefined&&next.samples>=2){
   const still=nowMs-next.changedAtMs;

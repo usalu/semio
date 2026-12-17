@@ -70,3 +70,23 @@ fn many_publishers_and_readers_never_tear_or_crash(){
  });
  let sink=Arc::try_unwrap(sink).ok().unwrap();close(sink,seed_caller);
 }
+
+#[test]
+fn snapshot_handoff_and_replacement_are_work_until_retired() {
+    let (sink, mut caller) = fixture(0);
+    assert_eq!(sink.with_current(|value| value.revision), Some(1));
+    assert!(sink.original_event_terminal_is_empty());
+
+    let mut incoming = Some(snapshot(0));
+    assert!(turn(&mut caller, |cx| sink.retain_original_publication(&mut incoming, cx)));
+    assert!(incoming.is_none());
+    assert!(!sink.original_event_terminal_is_empty());
+    assert!(!turn(&mut caller, |cx| sink.publish_on_original_caller(cx)));
+    assert_eq!(sink.with_current(|value| value.revision), Some(1));
+    assert!(!sink.original_event_terminal_is_empty());
+
+    complete_publication(&sink, &mut caller);
+    assert_eq!(sink.with_current(|value| value.revision), Some(2));
+    assert!(sink.original_event_terminal_is_empty());
+    close(sink, caller);
+}

@@ -3,7 +3,7 @@ import {createHash} from "node:crypto";
 import {mkdirSync, mkdtempSync, renameSync, rmSync, utimesSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {sealedDriftSessionV1, sealedListingDigestV1, sealedManagerStampedFilesV1, sealedTreeDriftV1, type SealedDriftSessionV1, type SealedTreeV1} from "../../🟦️.ts";
+import {sealedDriftSessionV1, sealedListingDigestV1, sealedManagerStampedFilesV1, sealedTreeDriftV1, type SealedTreeV1} from "../../🟦️.ts";
 import {testPolicyV1} from "../🧫️fixtures/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
@@ -25,9 +25,6 @@ test("observation reuse validates fresh physical identities against each receipt
   directories:[], listings:[[fixture.listing, sealedListingDigestV1([["unit.ts","f"]])]], absent:sealedManagerStampedFilesV1(testPolicyV1,{})
  };
  const alternate: SealedTreeV1 = {...tree, files:[[fixture.file, hash(fixture.edited), "obsolete"]]};
- const memo = sealedDriftSessionV1();
- let reads = 0;
- const session: SealedDriftSessionV1 = (path, stamp, read) => memo(path, stamp, () => { reads++; return read(); });
  for (const step of fixture.cases) {
   switch (step.operation) {
    case "touch": utimesSync(file, new Date(1), new Date(1)); break;
@@ -37,11 +34,12 @@ test("observation reuse validates fresh physical identities against each receipt
    case "remove": rmSync(extra); break;
    case "replace": writeFileSync(extra, fixture.edited); renameSync(extra, file); break;
   }
+  const session = sealedDriftSessionV1();
   expect(sealedTreeDriftV1(workspace, tree, testPolicyV1, {}, session).changed).toEqual(step.changed);
   expect(sealedTreeDriftV1(workspace, tree, testPolicyV1, {}).changed).toEqual(step.changed);
-  const completed = reads;
+  const completed = [session.stats.size, session.hashes.size, session.listings.size];
   expect(sealedTreeDriftV1(workspace, tree, testPolicyV1, {}, session).changed).toEqual(step.changed);
-  expect(reads).toBe(completed);
+  expect([session.stats.size, session.hashes.size, session.listings.size]).toEqual(completed);
   if (step.operation === "edit" || step.operation === "replace") {
    expect(sealedTreeDriftV1(workspace, alternate, testPolicyV1, {}, session).fresh).toBe(true);
   }

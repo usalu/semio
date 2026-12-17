@@ -1,4 +1,5 @@
 //! 🧪 The registered STEP-to-UTF-8 route retains the original native pair.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::*;
 use semio_s_artifact_stdio_ifc4x3_step::{parse_ifc4x3_step, IFC4X3_DIALECT, TXT_DIALECT};
 use semio_framework_value::{NativeEncodeControl, RetainedCloneGrant};

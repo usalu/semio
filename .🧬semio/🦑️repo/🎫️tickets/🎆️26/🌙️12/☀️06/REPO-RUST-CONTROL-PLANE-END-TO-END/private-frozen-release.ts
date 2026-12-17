@@ -7,10 +7,11 @@ const [mode,languageArg,...positionals]=process.argv.slice(2);
 const [jobsFlag,jobsValue]=positionals[0]==="--jobs"?positionals.splice(0,2):[];
 const [cutFlag,cutRoot,cutDigest,...extra]=positionals;
 if(mode===undefined||mode==="--help"){
- console.log("Usage: repo tools exec --light bun -- <ticket>/private-frozen-release.ts --plan|--prepare|--hold|--check|--run --language=en|de [--jobs N] [--resume-cut ROOT SHA256]");
+ console.log("Usage: repo tools exec --light bun -- <ticket>/private-frozen-release.ts --plan|--preflight|--prepare|--hold|--check|--run --language=en|de [--jobs N] [--resume-cut ROOT SHA256]");
  process.exit(0);
 }
-if(!["--plan","--prepare","--hold","--check","--run"].includes(mode)|| (["--hold","--check"].includes(mode)&&cutFlag===undefined)||!["--language=en","--language=de"].includes(languageArg??"")||extra.length
+if(!["--plan","--preflight","--prepare","--hold","--check","--run"].includes(mode)|| (["--hold","--check"].includes(mode)&&cutFlag===undefined)||!["--language=en","--language=de"].includes(languageArg??"")||extra.length
+ || (mode==="--preflight"&&(jobsFlag!==undefined||cutFlag!==undefined))
  || (jobsFlag!==undefined&&(jobsFlag!=="--jobs"||!/^([1-9][0-9]*)$/u.test(jobsValue??"")||!Number.isSafeInteger(Number(jobsValue))))
  || (cutFlag!==undefined&&(mode==="--prepare"||cutFlag!=="--resume-cut"||!cutRoot||!/^[a-f0-9]{64}$/u.test(cutDigest??""))))
  throw Error("Choose a mode, one language, and an optional job limit and retained cut digest");
@@ -60,7 +61,7 @@ try{
   process.env.CARGO_BUILD_JOBS=jobsValue;
  }
  const [{createBuildBootstrapCapabilitiesV1},{createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope},
-  {runNativeRepoRecoveryV1},{buildFrozenRepoReleaseV1,checkFrozenRepoReleaseV1,prepareFrozenRepoReleaseCutV1,repoReleasePlacementV1},{nativeRepoExecutableEvidenceV1,verifyNativeReleaseReceiptV1}]=await Promise.all([
+  {runNativeRepoRecoveryV1},{buildFrozenRepoReleaseV1,checkFrozenRepoReleaseV1,prepareFrozenRepoReleaseCutV1,repoReleasePlacementV1,withReleaseLeaseNamespaceV1},{nativeRepoExecutableEvidenceV1,verifyNativeReleaseReceiptV1}]=await Promise.all([
   import(moduleAt(library,"🏗️build/📥️caller/📤️child/🟦️.ts")),import(moduleAt(routing)),
   import(moduleAt(library,"🏗️build/🚀️bootstrap/⌨️cli/🟦️.ts")),import(moduleAt(owner,"🔨️build/📦️release/🟦️.ts")),
   import(moduleAt(owner,"📥️installation/✅️verification/🟨️.mjs")),
@@ -92,6 +93,12 @@ try{
     return;
    }
    const input={workspace:context.repoRoot,invocation:context.invocation,control:context.control,destination};
+   if(mode==="--preflight"){
+    const {preflightRepositoryCompilerBackingV1}=await import(moduleAt(library,"⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts"));
+    await withReleaseLeaseNamespaceV1(input.workspace,input.invocation,input.control,()=>preflightRepositoryCompilerBackingV1(input.workspace,input.invocation,input.control));
+    console.log(JSON.stringify({kind:"semio-private-frozen-release-preflight",backing:"verified",captureStarted:false}));
+    return;
+   }
    if(mode==="--prepare"){
     await stay(await prepareFrozenRepoReleaseCutV1(input));
     return;

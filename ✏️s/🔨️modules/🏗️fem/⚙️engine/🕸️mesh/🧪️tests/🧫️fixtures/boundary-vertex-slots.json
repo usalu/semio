@@ -1,0 +1,329 @@
+{
+  "rings": {
+    "square": [
+      [
+        0,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        4,
+        4
+      ],
+      [
+        0,
+        4
+      ]
+    ],
+    "first": [
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        4,
+        4
+      ],
+      [
+        0,
+        4
+      ]
+    ],
+    "middle": [
+      [
+        0,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        4,
+        4
+      ],
+      [
+        0,
+        4
+      ]
+    ],
+    "end": [
+      [
+        0,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        4,
+        4
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        0,
+        2
+      ]
+    ],
+    "triangle": [
+      [
+        0,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        0,
+        4
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "id": "insert-first",
+      "ring": "square",
+      "index": 0,
+      "count": 4,
+      "removed": null,
+      "previous": [
+        0,
+        4
+      ],
+      "next": [
+        0,
+        0
+      ],
+      "inserted": [
+        0,
+        2
+      ],
+      "result": "first"
+    },
+    {
+      "id": "insert-middle",
+      "ring": "square",
+      "index": 1,
+      "count": 4,
+      "removed": null,
+      "previous": [
+        0,
+        0
+      ],
+      "next": [
+        4,
+        0
+      ],
+      "inserted": [
+        2,
+        0
+      ],
+      "result": "middle"
+    },
+    {
+      "id": "insert-last",
+      "ring": "square",
+      "index": 4,
+      "count": 4,
+      "removed": null,
+      "previous": [
+        0,
+        4
+      ],
+      "next": [
+        0,
+        0
+      ],
+      "inserted": [
+        0,
+        2
+      ],
+      "result": "end"
+    },
+    {
+      "id": "remove-first",
+      "ring": "first",
+      "index": 0,
+      "count": 5,
+      "removed": [
+        0,
+        2
+      ],
+      "previous": [
+        0,
+        4
+      ],
+      "next": [
+        0,
+        0
+      ],
+      "result": "square"
+    },
+    {
+      "id": "remove-middle",
+      "ring": "middle",
+      "index": 1,
+      "count": 5,
+      "removed": [
+        2,
+        0
+      ],
+      "previous": [
+        0,
+        0
+      ],
+      "next": [
+        4,
+        0
+      ],
+      "result": "square"
+    },
+    {
+      "id": "remove-last",
+      "ring": "end",
+      "index": 4,
+      "count": 5,
+      "removed": [
+        0,
+        2
+      ],
+      "previous": [
+        0,
+        4
+      ],
+      "next": [
+        0,
+        0
+      ],
+      "result": "square"
+    },
+    {
+      "id": "reject-wrong-count",
+      "ring": "square",
+      "index": 1,
+      "count": 5,
+      "removed": null,
+      "previous": [
+        0,
+        0
+      ],
+      "next": [
+        4,
+        0
+      ],
+      "result": null
+    },
+    {
+      "id": "reject-stale-neighbor",
+      "ring": "middle",
+      "index": 1,
+      "count": 5,
+      "removed": [
+        2,
+        0
+      ],
+      "previous": [
+        0,
+        1
+      ],
+      "next": [
+        4,
+        0
+      ],
+      "result": null
+    },
+    {
+      "id": "reject-stale-point",
+      "ring": "middle",
+      "index": 1,
+      "count": 5,
+      "removed": [
+        2,
+        1
+      ],
+      "previous": [
+        0,
+        0
+      ],
+      "next": [
+        4,
+        0
+      ],
+      "result": null
+    },
+    {
+      "id": "reject-past-end",
+      "ring": "square",
+      "index": 5,
+      "count": 4,
+      "removed": null,
+      "previous": [
+        0,
+        4
+      ],
+      "next": [
+        0,
+        0
+      ],
+      "result": null
+    },
+    {
+      "id": "reject-removal-past-end",
+      "ring": "square",
+      "index": 4,
+      "count": 4,
+      "removed": [
+        0,
+        2
+      ],
+      "previous": [
+        0,
+        4
+      ],
+      "next": [
+        0,
+        0
+      ],
+      "result": null
+    },
+    {
+      "id": "reject-short-ring",
+      "ring": "triangle",
+      "index": 0,
+      "count": 3,
+      "removed": [
+        0,
+        0
+      ],
+      "previous": [
+        0,
+        4
+      ],
+      "next": [
+        4,
+        0
+      ],
+      "result": null
+    }
+  ]
+}

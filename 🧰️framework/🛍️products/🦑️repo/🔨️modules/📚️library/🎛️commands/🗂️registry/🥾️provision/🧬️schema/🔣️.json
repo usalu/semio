@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "directory",
+    "resource",
+    "timeoutMilliseconds"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "directory": {
+      "const": [
+        ".cache",
+        "b",
+        "c"
+      ]
+    },
+    "resource": {
+      "const": "root-dependency-provision"
+    },
+    "timeoutMilliseconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3600000
+    }
+  }
+}

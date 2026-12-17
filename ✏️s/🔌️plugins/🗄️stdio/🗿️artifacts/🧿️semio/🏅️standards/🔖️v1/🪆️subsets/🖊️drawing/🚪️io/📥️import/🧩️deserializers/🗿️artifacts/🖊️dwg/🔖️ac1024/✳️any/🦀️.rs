@@ -43,7 +43,7 @@ fn dwg_segment_to_path(segment: &semio_s_artifact_stdio_dwg_geometry::standards:
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn draw_node_from_entity(geometry: &DwgGeometry) -> Option<DrawNode> {
     if let DwgGeometry::Text { at, content, .. } = geometry {
-        return Some(DrawNode::Text { value: content.clone(), at: SemioPoint2 { x: at[0], y: at[1] }, style: None });
+        return Some(DrawNode::Text { metadata: None, value: content.clone(), at: SemioPoint2 { x: at[0], y: at[1] }, style: None });
     }
     dwg_geometry_to_path_segments(geometry).map(|segments| DrawNode::Path { segments: segments.iter().map(dwg_segment_to_path).collect(), style: None })
 }

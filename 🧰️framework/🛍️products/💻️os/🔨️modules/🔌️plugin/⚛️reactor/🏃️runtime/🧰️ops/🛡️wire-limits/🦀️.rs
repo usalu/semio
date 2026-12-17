@@ -21,6 +21,159 @@ pub fn find_instance<'a, PA: PluginApp>(list: &'a RuntimeInstanceRegistry<std::s
 pub fn runtime_instance_cell<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32) -> Result<std::sync::Arc<RuntimeAppCell<PA>>, Fault> {
     runtime.instances.try_borrow().map_err(|_| plugin_internal_fault("runtime instance authority is busy"))?.get(instance_id).cloned().ok_or_else(|| plugin_internal_fault(format!("unknown instance: {instance_id}")))
 }
+
+/// 🪪️ An unpublished guest-local observation; it must be paired with the host session before use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GuestDocumentWitness {
+    pub lifetime: semio_framework::kernel::ActorInstanceLifetime,
+    pub incarnation: u64,
+    pub generation: u64,
+}
+
+impl GuestDocumentWitness {
+    /// 📦️ Projects the captured observation into the bounded command schema without issuing host authority.
+    pub fn into_expected(self) -> semio_framework::kernel::ExpectedDocumentWitness {
+        semio_framework::kernel::ExpectedDocumentWitness { version: 1, lifetime: self.lifetime, incarnation: self.incarnation, generation: self.generation }
+    }
+}
+
+fn witness_owner_matches(
+    lifetime: semio_framework::kernel::ActorInstanceLifetime,
+    owner_lifetime: semio_framework::kernel::ActorInstanceLifetime,
+    instance: u32,
+    owner_allocation: usize,
+    current_allocation: usize,
+    live: bool,
+) -> bool {
+    live && lifetime.is_valid() && lifetime == owner_lifetime && lifetime.instance_id == instance && owner_allocation != 0 && owner_allocation == current_allocation
+}
+
+#[cfg(test)]
+fn witness_if_owned(
+    lifetime: semio_framework::kernel::ActorInstanceLifetime,
+    owner_lifetime: semio_framework::kernel::ActorInstanceLifetime,
+    instance: u32,
+    owner_allocation: usize,
+    current_allocation: usize,
+    live: bool,
+    read: impl FnOnce() -> Option<(u64, u64)>,
+) -> Option<GuestDocumentWitness> {
+    if !witness_owner_matches(lifetime, owner_lifetime, instance, owner_allocation, current_allocation, live) {
+        return None;
+    }
+    read().map(|(incarnation, generation)| GuestDocumentWitness { lifetime, incarnation, generation })
+}
+
+/// 🔐️ Reads an observation and document witness under the same live lifecycle and app guard.
+#[doc(hidden)]
+pub fn capture_guest_document_observation<PA: PluginApp, T>(runtime: &PluginRuntime<PA>, instance_id: u32, observe: impl FnOnce(&PA) -> Result<T, Fault>) -> Result<(T, GuestDocumentWitness), Fault> {
+    let lifetimes = runtime.guest_lifetimes.try_borrow().map_err(|_| plugin_internal_fault("lifecycle authority is busy"))?;
+    let slot = lifetimes.get(instance_id).ok_or_else(|| plugin_internal_fault("guest lifecycle is absent"))?;
+    let owner = slot.cell.owner().ok_or_else(|| plugin_internal_fault("guest lifecycle has no captured owner"))?;
+    let key = owner.key();
+    let instances = runtime.instances.try_borrow().map_err(|_| plugin_internal_fault("runtime instance authority is busy"))?;
+    let cell = instances.get(instance_id).ok_or_else(|| plugin_internal_fault("guest instance is absent"))?;
+    if !witness_owner_matches(slot.cell.lifetime(), key.lifetime, instance_id, key.allocation, std::sync::Arc::as_ptr(cell).cast::<()>() as usize, slot.cell.is_live()) {
+        return Err(plugin_internal_fault("guest lifecycle owner changed"));
+    }
+    let instance = cell.host_instance().ok_or_else(|| plugin_internal_fault("guest instance is busy"))?;
+    let (incarnation, generation) = instance.app.document_witness_state().ok_or_else(|| plugin_internal_fault("guest document witness unavailable"))?;
+    let observation = observe(&instance.app)?;
+    Ok((observation, GuestDocumentWitness { lifetime: slot.cell.lifetime(), incarnation, generation }))
+}
+
+/// 🪪️ Captures the same bounded guest witness without an additional observation.
+#[doc(hidden)]
+pub fn capture_guest_document_witness<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32) -> Result<GuestDocumentWitness, Fault> {
+    capture_guest_document_observation(runtime, instance_id, |_| Ok(())).map(|(_, witness)| witness)
+}
+
+fn admit_if_witness_matches<R, E: From<Fault>>(current: GuestDocumentWitness, expected: GuestDocumentWitness, admit: impl FnOnce() -> Result<R, E>) -> Result<R, E> {
+    if current != expected {
+        return Err(E::from(plugin_internal_fault("guest document witness changed before command admission")));
+    }
+    admit()
+}
+
+/// 🛂️ Compares and executes one synchronous admission step while the same live app remains exclusively owned.
+#[doc(hidden)]
+pub fn with_witnessed_guest_admission<PA: PluginApp, R, E: From<Fault>>(
+    runtime: &PluginRuntime<PA>,
+    instance_id: u32,
+    expected: GuestDocumentWitness,
+    admit: impl FnOnce(&mut PA) -> Result<R, E>,
+) -> Result<R, E> {
+    let lifetimes = runtime.guest_lifetimes.try_borrow().map_err(|_| E::from(plugin_internal_fault("lifecycle authority is busy")))?;
+    let slot = lifetimes.get(instance_id).ok_or_else(|| E::from(plugin_internal_fault("guest lifecycle is absent")))?;
+    let owner = slot.cell.owner().ok_or_else(|| E::from(plugin_internal_fault("guest lifecycle has no captured owner")))?;
+    let key = owner.key();
+    let instances = runtime.instances.try_borrow().map_err(|_| E::from(plugin_internal_fault("runtime instance authority is busy")))?;
+    let cell = instances.get(instance_id).ok_or_else(|| E::from(plugin_internal_fault("guest instance is absent")))?;
+    if !witness_owner_matches(slot.cell.lifetime(), key.lifetime, instance_id, key.allocation, std::sync::Arc::as_ptr(cell).cast::<()>() as usize, slot.cell.is_live()) {
+        return Err(E::from(plugin_internal_fault("guest lifecycle owner changed")));
+    }
+    let mut instance = cell.host_instance().ok_or_else(|| E::from(plugin_internal_fault("guest instance is busy")))?;
+    let (incarnation, generation) = instance.app.document_witness_state().ok_or_else(|| E::from(plugin_internal_fault("guest document witness is unavailable")))?;
+    let current = GuestDocumentWitness { lifetime: slot.cell.lifetime(), incarnation, generation };
+    admit_if_witness_matches(current, expected, || admit(&mut instance.app))
+}
+
+#[cfg(test)]
+mod document_witness_tests {
+    use super::*;
+
+    #[test]
+    fn exact_allocation_and_live_lifetime_gate_incarnation() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("witness-cases.json")).unwrap();
+        let lifetime: semio_framework::kernel::ActorInstanceLifetime = serde_json::from_value(fixture["lifetime"].clone()).unwrap();
+        for row in fixture["cases"].as_array().unwrap() {
+            let incarnation = row["incarnation"].as_str().map(|text| text.parse().unwrap());
+            let generation = row["generation"].as_str().map(|text| text.parse().unwrap());
+            let actual = witness_if_owned(lifetime, lifetime, row["request"].as_u64().unwrap() as u32, row["ownerAllocation"].as_u64().unwrap() as usize, row["allocation"].as_u64().unwrap() as usize, row["live"].as_bool().unwrap(), || incarnation.zip(generation));
+            assert_eq!(actual.is_some(), row["accept"].as_bool().unwrap(), "{}", row["name"]);
+            if let Some(actual) = actual { assert_eq!(actual, GuestDocumentWitness { lifetime, incarnation: incarnation.unwrap(), generation: generation.unwrap() }); }
+        }
+        let different = semio_framework::kernel::ActorInstanceLifetime { guest_lifetime: lifetime.guest_lifetime + 1, ..lifetime };
+        let consulted = std::cell::Cell::new(false);
+        assert!(witness_if_owned(lifetime, different, lifetime.instance_id, 11, 11, true, || { consulted.set(true); Some((0, 0)) }).is_none());
+        assert!(!consulted.get());
+    }
+
+    #[test]
+    fn stale_witness_never_calls_admission() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("witness-admission.json")).unwrap();
+        let lifetime: semio_framework::kernel::ActorInstanceLifetime = serde_json::from_value(fixture["expected"]["lifetime"].clone()).unwrap();
+        let expected = GuestDocumentWitness { lifetime, incarnation: fixture["expected"]["incarnation"].as_str().unwrap().parse().unwrap(), generation: fixture["expected"]["generation"].as_str().unwrap().parse().unwrap() };
+        for row in fixture["cases"].as_array().unwrap() {
+            let current = GuestDocumentWitness {
+                lifetime: semio_framework::kernel::ActorInstanceLifetime {
+                    activation_generation: row["activation"].as_str().unwrap().parse().unwrap(),
+                    instance_id: row["instance"].as_u64().unwrap() as u32,
+                    guest_lifetime: row["guest"].as_str().unwrap().parse().unwrap(),
+                },
+                incarnation: row["incarnation"].as_str().unwrap().parse().unwrap(),
+                generation: row["generation"].as_str().unwrap().parse().unwrap(),
+            };
+            let called = std::cell::Cell::new(false);
+            let result = admit_if_witness_matches(current, expected, || { called.set(true); Ok::<_, Fault>(()) });
+            assert_eq!(result.is_ok(), row["admit"].as_bool().unwrap(), "{}", row["name"]);
+            assert_eq!(called.get(), result.is_ok(), "{}", row["name"]);
+        }
+    }
+
+    #[test]
+    fn pending_admission_cannot_reuse_a_stale_witness_on_its_next_step() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("witness-admission.json")).unwrap();
+        let lifetime: semio_framework::kernel::ActorInstanceLifetime = serde_json::from_value(fixture["expected"]["lifetime"].clone()).unwrap();
+        let expected = GuestDocumentWitness { lifetime, incarnation: fixture["expected"]["incarnation"].as_str().unwrap().parse().unwrap(), generation: fixture["expected"]["generation"].as_str().unwrap().parse().unwrap() };
+        let steps = std::cell::Cell::new(0);
+        let pending = admit_if_witness_matches(expected, expected, || { steps.set(steps.get() + 1); Ok::<_, Fault>(None::<()>) }).unwrap();
+        assert!(pending.is_none());
+        let replaced = GuestDocumentWitness { incarnation: expected.incarnation + 1, ..expected };
+        assert!(admit_if_witness_matches(replaced, expected, || { steps.set(steps.get() + 1); Ok::<_, Fault>(()) }).is_err());
+        assert_eq!(steps.get(), 1);
+    }
+}
 /// 📏️ The ONE public invocation envelope, read off the language-neutral contract
 /// (`🛂️manifest/🎛️public-invocation/🧬️schema/🔣️.json`). `MAX_PUBLIC_ACTION_STRING_BYTES` is
 /// checked BEFORE the addressed tool's own `max_raw_wire_bytes`, so no tool contract can widen

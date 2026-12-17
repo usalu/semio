@@ -64,10 +64,10 @@ enum InterruptedConstruction { Retry, SettleCandidate }
 /// 🏠️ One caller-owned frame survives callback interruption and every failed publication.
 #[derive(Default,semio_framework_value::RetireOwned)]
 #[value(crate="::semio_framework_value")]
-pub struct OriginalConstructionAdmission{binding:Option<super::OriginalSourceBinding>,authority:Option<semio_framework_value_native_owned::native_decoding::OriginalEffectAuthority<ConstructionProducer>>,frame:semio_framework_value_native_owned::native_decoding::NativeReceivingEffect,source:Option<super::OriginalNativeReceivingOutcome>,child:Option<Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>,deadline:Option<InterruptedConstruction>,failed_taken:bool,complete:bool}
+pub struct OriginalConstructionAdmission{binding:Option<super::OriginalSourceBinding>,authority:Option<semio_framework_value_native_owned::native_decoding::OriginalEffectAuthority<ConstructionProducer>>,frame:semio_framework_value_native_owned::native_decoding::NativeReceivingEffect,source:Option<super::OriginalNativeReceivingOutcome>,child:Option<Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>,recovery:Option<super::OriginalNativeReceivingOutcome<Result<(),super::OriginalReceivingPrimary>>>,deadline:Option<InterruptedConstruction>,failed_taken:bool,complete:bool}
 impl OriginalConstructionAdmission{
  semio_framework_value::initialization::original_empty_fields!(EMPTY_METADATA_FIELDS,empty_metadata_demand,initialize_empty_metadata;
-  binding=None,authority=None,source=None,child=None,deadline=None,failed_taken=false,complete=false
+  binding=None,authority=None,source=None,child=None,recovery=None,deadline=None,failed_taken=false,complete=false
  );
  /// 📏️ Number of independently initialized vacant admission fields.
  pub const EMPTY_FIELD_COUNT:usize=semio_framework_value_native_owned::native_decoding::NativeReceivingEffect::<ValueError>::EMPTY_FIELD_COUNT+Self::EMPTY_METADATA_FIELDS;
@@ -100,6 +100,33 @@ impl OriginalConstructionAdmission{
  pub fn frame_interrupted(&self)->bool{self.source.is_none()&&!self.complete&&!self.is_failed()&&!self.frame.has_no_retained_custody()}
  /// 🧭️ Whether this admission's in-flight construction belongs to the caller's actual Source.
  pub fn matches(&self,cx:&StepContext<'_>)->bool{self.binding.is_some_and(|binding|binding.matches(cx))}
+ /// 🛟️ Recovers an interrupted receiving frame on its original retirement Source before closing it.
+ pub fn retire_interrupted_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  self.validate(cx)?;
+  if self.recovery.is_some(){
+   let bytes=std::mem::size_of_val(&self.recovery).checked_mul(2).ok_or_else(||ValueError::invariant("construction recovery outcome quote overflows"))?;
+   let work=u64::try_from(bytes).ok().and_then(|n|n.checked_add(1)).ok_or_else(||ValueError::invariant("construction recovery work quote overflows"))?;
+   let progress=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()<work||cx.retained_grant().maximum_depth==0||!progress.fits(cx.retained_grant()){return Ok(false)}
+   cx.retained_progress().checked_add(progress)?;let outcome=self.recovery.take().expect("retained recovery outcome");let failure=!outcome.call.as_ref().is_ok_and(|child|child.is_ok())||outcome.source_refusal.is_some();cx.consume_fuel(work);let receipt=cx.consume_retained(progress);
+   if failure{let mut failure=OriginalTurnFailure::from(super::OriginalTurnPrimary::NativeRetirementSource(outcome));failure.effects=progress;failure.receipt_refusal=receipt.err();return Err(failure)}receipt?;return Ok(false)
+  }
+  if !self.frame.has_no_retained_custody(){
+   use semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase as Phase;
+   use semio_framework_value_native_owned::native_decoding::NativeDecodeAllocationPhase as AllocationPhase;
+   let (demand,work)=self.frame.pending_request().unwrap_or((RetirementDemand{depth:1,..Default::default()},1));let quote=StepContext::native_retirement_quote(demand,work);let frame=&mut self.frame;
+   cx.with_native_retirement_receiving_value(&mut self.recovery,quote,|native,_,_|{
+    let result:Result<(),super::OriginalReceivingPrimary>=match frame.phase(){
+     Phase::Empty=>native.cancel_fresh_receiving(frame).map_err(Into::into),
+     Phase::GrantStarted=>native.recover_receiving_grant(frame).map(|_|()).map_err(Into::into),
+     Phase::Granted=>native.cancel_unstarted_receiving(frame).map_err(Into::into),
+     Phase::ReceiptStarted=>native.recover_receiving_receipt(frame).map(|_|()).map_err(Into::into),
+     Phase::EffectStarted if frame.allocation_progress().is_some_and(|state|matches!(state.phase(),AllocationPhase::QuoteStarted|AllocationPhase::SettlementStarted))=>native.recover_receiving_allocation_callback(frame).map(|_|()).map_err(Into::into),
+     Phase::EffectStarted|Phase::EffectFinished|Phase::Settled=>native.finish_receiving(frame).result.map(|_|()),
+    };Ok(result)
+   })?;return Ok(false)
+  }
+  self.close_step(cx)
+ }
  /// 🪞️ One owner close turn over the admission's settled control: the step carries exactly the control this turn retired, and completes once the admission is terminal.
  pub fn retire_step(&mut self,cx:&mut StepContext<'_>)->Result<crate::InteractiveJobCloseStep,OriginalTurnFailure>{
   let before=cx.retained_progress();let settled=self.terminal_is_empty()||self.close_step(cx)?&&self.terminal_is_empty();let after=cx.retained_progress();
@@ -108,7 +135,7 @@ impl OriginalConstructionAdmission{
  }
  /// 🧾️ Retires one slot of a born candidate whose unsettled Source outcome is no longer wanted, returning true once the admission is terminal.
  pub fn retire_born_candidate_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.close_step(cx)}
- pub fn terminal_is_empty(&self)->bool{self.binding.is_none()&&self.authority.is_none()&&self.source.is_none()&&self.child.is_none()&&self.deadline.is_none()&&!self.complete&&!self.failed_taken&&self.frame.has_no_retained_custody()}
+ pub fn terminal_is_empty(&self)->bool{self.binding.is_none()&&self.authority.is_none()&&self.source.is_none()&&self.child.is_none()&&self.recovery.is_none()&&self.deadline.is_none()&&!self.complete&&!self.failed_taken&&self.frame.has_no_retained_custody()}
  /// 📏️ Quotes the next single metadata slot, leaving a producer refusal in its original receiver.
  pub fn close_demand(&self) -> RetirementDemand {
   let copy_bytes = if !self.frame.has_no_retained_custody() {
@@ -139,6 +166,7 @@ impl OriginalConstructionAdmission{
  pub fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
   self.validate(cx)?;
   if self.terminal_is_empty() { return Ok(true); }
+  if self.recovery.is_some(){return Ok(false)}
   if !self.frame.has_no_retained_custody() {
    return Ok(false);
   }

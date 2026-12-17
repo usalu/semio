@@ -1,0 +1,29 @@
+[
+  {
+    "name": "pending",
+    "valid": true,
+    "record": {
+      "version": 1,
+      "canonical": "/repo/.cache/b/r",
+      "claimSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "name": "extra",
+    "valid": false,
+    "record": {
+      "version": 1,
+      "canonical": "/repo/.cache/b/r",
+      "claimSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "extra": 1
+    }
+  },
+  {
+    "name": "missing",
+    "valid": false,
+    "record": {
+      "version": 1,
+      "canonical": "/repo/.cache/b/r"
+    }
+  }
+]

@@ -223,10 +223,19 @@ pub fn resolve_hook_event(name: &str, client: &str, tool_name: &str, input: Opti
     if tool_name == "Glob" && input.is_some() {
         kind = ToolKind::Generic;
     }
-    match get_agent_client_provider(client) {
-        Some(provider) => provider.resolve_native_event(name, kind).map_err(|error| HookError::new(error.message)),
-        None => resolve_claude_compatible_event(name, kind).map_err(|error| HookError::new(error.message)),
+    let (event, parent) = match get_agent_client_provider(client) {
+        Some(provider) => provider.resolve_native_event(name, kind).map_err(|error| HookError::new(error.message))?,
+        None => resolve_claude_compatible_event(name, kind).map_err(|error| HookError::new(error.message))?,
+    };
+    if is_tool_ended_event(event) && extract_tool_failure(input).is_some() {
+        return Ok((HookEvent::AgentToolFailed, parent));
     }
+    Ok((event, parent))
+}
+
+/// 🏁️ Whether an event reports a finished tool call, which a failing payload turns into a failed one.
+pub fn is_tool_ended_event(event: HookEvent) -> bool {
+    matches!(event, HookEvent::AgentToolEnded | HookEvent::AgentToolPlanUpdatingEnded | HookEvent::AgentToolSearchEnded | HookEvent::AgentToolCodeEditEnded | HookEvent::AgentToolTestEnded | HookEvent::AgentToolBuildEnded | HookEvent::AgentToolTerminalEnded)
 }
 //#endregion 🏛️ToolClassification
 

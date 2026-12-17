@@ -37,22 +37,22 @@ pub mod select_generation {
 pub use select_generation::select_generation;
 #[path = "."]
 pub mod rename_generation {
-    #[path = "../🏷️rename/🦀️.rs"]
+    #[path = "../🏷️rename-generation/🦀️.rs"]
     mod component;
-    #[path = "../🏷️rename/🔺️diff/🦀️.rs"]
+    #[path = "../🏷️rename-generation/🔺️diff/🦀️.rs"]
     pub mod diff;
-    #[path = "../🏷️rename/↩️inverse/🦀️.rs"]
+    #[path = "../🏷️rename-generation/↩️inverse/🦀️.rs"]
     pub mod inverse;
     pub use component::*;
 }
 pub use rename_generation::rename_generation;
 #[path = "."]
 pub mod change_generation_value {
-    #[path = "../🔢️change/🦀️.rs"]
+    #[path = "../🔢️change-generation-value/🦀️.rs"]
     mod component;
-    #[path = "../🔢️change/🔺️diff/🦀️.rs"]
+    #[path = "../🔢️change-generation-value/🔺️diff/🦀️.rs"]
     pub mod diff;
-    #[path = "../🔢️change/↩️inverse/🦀️.rs"]
+    #[path = "../🔢️change-generation-value/↩️inverse/🦀️.rs"]
     pub mod inverse;
     pub use component::*;
 }

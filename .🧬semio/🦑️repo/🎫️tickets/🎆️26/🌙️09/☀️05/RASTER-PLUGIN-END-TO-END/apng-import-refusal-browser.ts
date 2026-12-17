@@ -6,9 +6,9 @@ import { apng } from "./apng-two-frame.ts";
 
 const target=join(import.meta.dir,"🔬️raster-browser-workflow.ts");
 let source=await readFile(target,"utf8");
-const initialPanel = "    await row.and(page.getByRole(\"treeitem\", { selected: true })).waitFor({ state: \"visible\", timeout: 30_000 });\n    await panel.click();\n  }\n  const canvasWitness";
+const initialPanel = "    await panel.click();\n  }\n  const canvasWitness";
 assert.equal(source.split(initialPanel).length,2,"Mounted initial Artifact panel anchor changed");
-source = source.replace(initialPanel,"    await row.and(page.getByRole(\"treeitem\", { selected: true })).waitFor({ state: \"visible\", timeout: 30_000 });\n    if (await panel.getAttribute(\"aria-pressed\") !== \"true\" && await panel.getAttribute(\"aria-selected\") !== \"true\") await panel.click();\n  }\n  const canvasWitness");
+source = source.replace(initialPanel,"    if (await panel.getAttribute(\"aria-pressed\") !== \"true\" && await panel.getAttribute(\"aria-selected\") !== \"true\") await panel.click();\n  }\n  const canvasWitness");
 const browserArguments = "args: [\"--enable-unsafe-webgpu\", \"--ignore-gpu-blocklist\"]";
 assert.equal(source.split(browserArguments).length,2,"Mounted browser arguments anchor changed");
 source = source.replace(browserArguments,"args: process.env.RASTER_APNG_SOFTWARE_COMPOSITOR === \"1\" ? [\"--disable-gpu\"] : [\"--enable-unsafe-webgpu\", \"--ignore-gpu-blocklist\"]");

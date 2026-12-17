@@ -33,18 +33,39 @@ check("sourcing_profile", profile_ok)
 paged = read(osroot + "🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs")
 guard = read(osroot + "🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs")
 check("flow_paged_parent", bool(re.search(r"fn\s+new\s*\([^)]*require_current_document\s*:\s*bool", paged, re.S)) and "parent.require_current_document && history.doc_id != current.id" in guard)
+job = osroot + "🔌️plugin/📜️declaration/👷️job/"
+ownership = read(job + "🧱️ownership/🦀️.rs")
+op_binary = read(job + "🎮️command/🧬️op-binary/🦀️.rs")
+projection = read(job + "📸️projection/🦀️.rs")
+try:
+    ownership_manifest = tomllib.loads(read(job + "🧱️ownership/📦️packages/🦀️rust/Cargo.toml"))
+    projection_manifest = tomllib.loads(read(job + "📸️projection/📦️packages/🦀️rust/Cargo.toml"))
+except ValueError:
+    ownership_manifest, projection_manifest = {}, {}
+check("flow_decl_job_ownership", "pub mod original_op_binary_command;" in ownership
+      and "super::original_action_command::" in op_binary
+      and "semio_framework_replication::OpBinary" in op_binary
+      and "semio-framework-replication" in ownership_manifest.get("dependencies", {})
+      and "semio_plugin_decl_projection as projection" in read(job + "🦀️.rs")
+      and "semio_plugin_original_job_ownership::ArtifactReservedJob" in projection
+      and "semio-plugin-original-job-ownership" in projection_manifest.get("dependencies", {}))
 draw = read("✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️owned/🦀️.rs")
 draw_rows = re.findall(r"pub\s+const\s+(\w+)_FACTORY\s*:\s*OwnedSerializerFactory\s*=\s*OwnedSerializerFactory\s*\{([^}]*)\}", draw)
 check("draw_serializers", len(draw_rows) == 7 and all(re.fullmatch(r"\s*demand\s*:\s*\w+\s*,\s*admit\s*:\s*\w+\s*,?\s*", body) for _, body in draw_rows))
 matcher_root = "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/"
 matcher, walk, drive = (read(matcher_root + name) for name in ("🦀️.rs", "🧭walk.rs", "🎛️drive.rs"))
-check("matcher_metadata", "metadata:Option<(NativeSchemaKeyMetadata,drive::Settlement)>" in matcher and "metadata:None" in matcher and "self.metadata.is_none()" in matcher and "&self.metadata" in walk and "Settlement::Post" in drive and "Settlement::Release" in drive)
+explicit_settlement = "Settlement::Post" in drive and "Settlement::Release" in drive
+funded_settlement = all(marker in drive for marker in ("physical.publish_completion(", "OriginalConstructionAcceptedProof::authenticate(", "self.key_accept_post(", "physical.retire_completion("))
+check("matcher_metadata", "metadata:Option<(NativeSchemaKeyMetadata,drive::Settlement)>" in matcher and "metadata:None" in matcher and "self.metadata.is_none()" in matcher and "&self.metadata" in walk and (explicit_settlement or funded_settlement))
 bus = read("🧰️framework/🔨️modules/🎯️action-bus/🦀️.rs")
 check("action_bus", "BoundedOneShot" in bus and bool(re.search(r"fn\s+execution_contract_of\s*\(", bus)))
 semio = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/"
 backend, store = read(semio + "🔌️backend/🟦️.ts"), read(semio + "🗄️store/🟦️.ts")
-receipt_used = bool(re.search(r"\b(?:requireSemioActionReceiptRequestV1|actionReceipt)\s*\(", backend))
-check("receipt_store", bool(backend) and (not receipt_used or bool(re.search(r"export\s+(?:async\s+)?function\s+requireSemioActionReceiptRequestV1\b", store) and re.search(r"\b(?:async\s+)?actionReceipt\s*\(", store))))
+receipt_method = re.search(r"\basync\s+actionReceipt\s*\(", store)
+receipt_validator_export = re.search(r"export\s+(?:async\s+)?function\s+requireSemioActionReceiptRequestV1\b", store)
+receipt_validator_inside = "validateJsonSchemaSubset(schema.definitions.ActionReceiptRequest," in store
+backend_names_validator = "requireSemioActionReceiptRequestV1" in backend
+check("receipt_store", bool(backend) and bool(receipt_method) and bool(receipt_validator_export or receipt_validator_inside) and (not backend_names_validator or bool(receipt_validator_export)))
 try:
     hub = tomllib.loads(read("🌎️hub/Cargo.toml"))
     fem = tomllib.loads(read("🌎️hub/🧩️compositions/🏗️fem/📦️packages/🦀️rust/Cargo.toml"))

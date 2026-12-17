@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "command": "resetWindowSettings",
+  "cases": [
+    {
+      "id": "2d-model-right",
+      "dimension": "2d",
+      "target": "model-right",
+      "kind": "model",
+      "peers": [
+        "model-left",
+        "results-left"
+      ],
+      "resetFields": [
+        "camera",
+        "gumball"
+      ]
+    },
+    {
+      "id": "2d-results-right",
+      "dimension": "2d",
+      "target": "results-right",
+      "kind": "results",
+      "peers": [
+        "model-right",
+        "results-left"
+      ],
+      "resetFields": [
+        "camera",
+        "resultSourceId",
+        "resultMode",
+        "resultModeIndex",
+        "contourScalar",
+        "playback"
+      ]
+    },
+    {
+      "id": "3d-model-right",
+      "dimension": "3d",
+      "target": "model-right",
+      "kind": "model",
+      "peers": [
+        "model-left",
+        "results-left"
+      ],
+      "resetFields": [
+        "camera",
+        "gumball"
+      ]
+    },
+    {
+      "id": "3d-results-right",
+      "dimension": "3d",
+      "target": "results-right",
+      "kind": "results",
+      "peers": [
+        "model-right",
+        "results-left"
+      ],
+      "resetFields": [
+        "camera",
+        "resultSourceId",
+        "resultMode",
+        "resultModeIndex",
+        "contourScalar",
+        "playback"
+      ]
+    }
+  ],
+  "refusals": [
+    {
+      "id": "uncaptured-target",
+      "target": null,
+      "kind": "model",
+      "fault": "fem.window.required"
+    },
+    {
+      "id": "closed-target",
+      "target": "model-closed",
+      "kind": "model",
+      "fault": "fem.window.stale"
+    },
+    {
+      "id": "foreign-kind",
+      "target": "other-window",
+      "kind": "other",
+      "fault": "fem.window.kind"
+    }
+  ]
+}

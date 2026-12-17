@@ -52,11 +52,17 @@ pub fn prepared_close_turn(cx: &mut StepContext<'_>, quote: RetainedCloneGrant, 
 /// 🏦️ Runs one prepared close ladder step of a turn-less owner (fixtures, standalone hosts) under a genuine producer invocation of the shared `driven` harness.
 #[cfg(any(test, feature = "testkit"))]
 pub fn prepared_close_authored(grant: RetainedCloneGrant, close: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> PreparedClose) -> Result<CloseStep, OriginalRetirementFailure> {
+    prepared_close_authored_with_work(grant, 64, close)
+}
+
+/// ⛽️ Drives a fixture close with the explicitly quoted original work authority.
+#[cfg(any(test, feature = "testkit"))]
+pub fn prepared_close_authored_with_work(grant: RetainedCloneGrant, work: u64, close: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> PreparedClose) -> Result<CloseStep, OriginalRetirementFailure> {
     use semio_framework_value_testing_admission::{driven, EffectBank, Wallet};
     let (mut blocked, mut complete) = (false, false);
     let mut close = Some(close);
     let mut bank = EffectBank::new(Wallet::new(RetainedCloneGrant { maximum_items: 1 << 40, maximum_copy_bytes: 1 << 40, maximum_capacity_bytes: 1 << 40, maximum_release_bytes: 1 << 40, maximum_depth: 1 << 20 }, 1 << 40));
-    let (poll, _) = driven::<OriginalRetirementFailure>(&mut bank, grant, 64, |effect, reply, recover| {
+    let (poll, _) = driven::<OriginalRetirementFailure>(&mut bank, grant, work, |effect, reply, recover| {
         let Some(close) = close.take().filter(|_| !recover) else { return Err(ValueError::invariant("prepared close never suspends")) };
         let result = close(effect);
         Ok(match prepared_close_receipt(effect, result, &mut blocked, &mut complete) {

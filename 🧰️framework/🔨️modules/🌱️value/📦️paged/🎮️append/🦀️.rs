@@ -24,6 +24,18 @@ impl PagedUtf8AppendCursor {
     pub fn next_advance_demand<const N:usize>(&self,source:&str,destination:&PagedUtf8<N>,body:usize)->Result<crate::RetirementDemand,ValueError>{
         if let Some(message)=self.advance_fault{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,message))}if self.closing{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"native UTF-8 append cursor is closing"))}if self.source.is_some_and(|prior|prior!=(source.as_ptr()as usize,source.len())){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"native UTF-8 append source changed"))}if self.destination.is_some_and(|(prior,bytes)|prior!=destination as*const PagedUtf8<N>as usize||bytes!=destination.byte_len){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"native UTF-8 append destination changed"))}if self.source.is_none(){destination.byte_len.checked_add(source.len()).filter(|bytes|*bytes<=N).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"native UTF-8 append exceeds its declared capacity"))?;return Ok(crate::RetirementDemand{depth:1,..Default::default()})}let mut d=crate::RetirementDemand{depth:1,..Default::default()};if self.complete||self.position==source.len()&&self.bytes.is_none()&&self.pending.is_none(){return Ok(d)}if self.pending.is_some(){d.copy_bytes=size_of::<String>();d.depth=destination.chunks.next_push_depth_demand()?.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"native UTF-8 append publication depth overflow"))?;return Ok(d)}if self.bytes.is_some(){if self.position<self.end{d.copy_bytes=body.max(1).min(self.end-self.position)}return Ok(d)}if !destination.chunks.has_reserved_slot(){d.copy_bytes=destination.chunks.next_reserve_copy_byte_demand()?;d.capacity_bytes=destination.chunks.next_allocation_bytes()?;d.depth=destination.chunks.next_reserve_depth_demand()?.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"native UTF-8 append reserve depth overflow"))?;return Ok(d)}let mut end=self.position.saturating_add(PAGED_UTF8_CHUNK_BYTES).min(source.len());while !source.is_char_boundary(end){end-=1}d.capacity_bytes=end-self.position;Ok(d)
     }
+    /// ⛽️ Quotes the selected original append action or its paged backing reservation.
+    pub fn next_advance_work_demand<const N: usize>(&self, source: &str, destination: &PagedUtf8<N>) -> Result<u64, ValueError> {
+        self.next_advance_demand(source, destination, 0)?;
+        if self.complete { return Ok(0); }
+        if self.source.is_some() && self.position < source.len()
+            && self.pending.is_none() && self.bytes.is_none() && !destination.chunks.has_reserved_slot()
+        {
+            return destination.chunks.reserve_one_work_demand().map_err(ValueError::from);
+        }
+        Ok(1)
+    }
+
     /// 🎮️ Advances under a grant whose caller settles the physical progress.
     pub fn advance<const N:usize>(&mut self,source:&str,destination:&mut PagedUtf8<N>,body:usize,grant:RetainedCloneGrant)->RetainedWorkOutcome{
         self.advance_with(source,destination,body,grant,None)

@@ -18,6 +18,41 @@ fn the_sha256_of_the_hash_crate_is_the_published_vector() {
 }
 
 #[test]
+fn retry_observes_process_liveness_only_when_eligible_to_enrol() {
+    for row in fixture()["decision"].as_array().unwrap() {
+        let Some(expected_probe) = row["retryProbe"].as_bool() else { continue };
+        let mut facts = row["facts"].clone();
+        let live = facts["stamp"]["alive"].as_bool().unwrap();
+        facts["stamp"]["alive"] = json!(false);
+        let mut observed = false;
+        let retry = retry_liveness(&mut facts, policy(), || { observed = true; live });
+        assert_eq!(observed, expected_probe, "{}", row["name"]);
+        assert_eq!(retry, (row["expected"] == "run").then_some(live), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn snapshot_discovery_retains_only_the_newest_entries_in_stable_order() {
+    for row in fixture()["snapshotWindow"].as_array().unwrap() {
+        let entries = row["times"].as_array().unwrap().iter().enumerate().map(|(index, time)| {
+            (UNIX_EPOCH + Duration::from_secs(time.as_u64().unwrap()), PathBuf::from(index.to_string()))
+        });
+        let selected = newest_snapshots(entries, row["limit"].as_u64().unwrap() as usize);
+        let expected = row["expected"].as_array().unwrap().iter().map(|index| PathBuf::from(index.to_string())).collect::<Vec<_>>();
+        assert_eq!(selected, expected, "{}", row["name"]);
+    }
+}
+
+#[test]
+fn snapshot_file_budget_probes_at_most_one_byte_past_the_limit() {
+    for row in fixture()["fileBudget"].as_array().unwrap() {
+        let mut bytes = std::io::Cursor::new(row["bytes"].as_str().unwrap().as_bytes());
+        assert_eq!(read_bounded(&mut bytes, row["limit"].as_u64().unwrap()).is_some(), row["accepted"] == true, "{}", row["name"]);
+        assert_eq!(bytes.position(), row["read"].as_u64().unwrap(), "{}", row["name"]);
+    }
+}
+
+#[test]
 fn every_notice_has_both_languages_and_no_open_placeholder() {
     for key in ["mesh.ensure-started", "mesh.ensure-no-source", "mesh.ensure-no-runtime", "mesh.ensure-failed"] {
         let value = notice(key, &[("origin", "g1-m11".into()), ("digest", "d".into()), ("runtime", "r".into()), ("log", "l".into()), ("store", "s".into()), ("minutes", "10".into()), ("candidates", "c".into()), ("error", "e".into())]);
@@ -52,9 +87,22 @@ fn a_machine_without_a_mesh_starts_the_enrolment_from_the_verified_snapshot_once
     fs::set_permissions(&stub, fs::Permissions::from_mode(0o755)).unwrap();
     std::env::set_var("HOME", &home);
     std::env::set_var("SEMIO_FLEET_MESH_DIR", home.join("fleet/mesh"));
+    let flight = &fixture()["enrolmentFlight"];
+    fs::create_dir_all(home.join("fleet")).unwrap();
+    let lock = fs::File::create(home.join("fleet/ensure.lock")).unwrap();
+    lock.try_lock().unwrap();
+    assert_eq!(ensure(&root).is_some(), flight["enrolWhileHeld"] == true);
+    assert!(!home.join("fleet/ensure.json").exists(), "a follower cannot publish a stamp");
+    lock.unlock().unwrap();
+    let blocked_stamp = home.join("fleet/ensure.json");
+    fs::create_dir(&blocked_stamp).unwrap();
+    assert_eq!(ensure(&root).is_some(), flight["enrolWithBlockedStamp"] == true);
+    assert!(!home.join("fleet/ensure.log").exists(), "a launch requires a published attempt stamp");
+    fs::remove_dir(blocked_stamp).unwrap();
     let mut first = ensure(&root).expect("started");
     for _ in 0..40 { if first["key"] != "mesh.ensure-failed" { break; } std::thread::sleep(Duration::from_millis(50)); let _ = fs::remove_file(home.join("fleet/ensure.json")); first = ensure(&root).expect("started"); }
     assert_eq!(first["key"], "mesh.ensure-started");
+    assert_eq!(first["key"] == "mesh.ensure-started", flight["enrolAfterRelease"] == true);
     assert!(first["de"].as_str().unwrap().contains("Store-Schnappschuss"));
     for _ in 0..50 { if home.join("stub-arguments").exists() { break; } std::thread::sleep(Duration::from_millis(100)); }
     let arguments = fs::read_to_string(home.join("stub-arguments")).unwrap();

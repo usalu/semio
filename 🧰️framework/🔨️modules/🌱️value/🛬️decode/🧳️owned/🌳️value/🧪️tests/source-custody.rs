@@ -1,4 +1,5 @@
 //! 🧭️ The real native slot retains its action across a recorded Source Post unwind.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_value_control_contract::*;
 use semio_framework_value_native_decoding::*;
 use semio_framework_value_native_owned::{DslValue,owned::tree::NativeReceiveSlot,retained_clone::RetainedCloneSource};

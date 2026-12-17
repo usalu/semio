@@ -1,0 +1,5 @@
+# WFC bridge lock refresh
+
+`✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.toml` is its own workspace root. Its lock lacked the local tool-records package after render acquired the direct edge. Managed `repo stage cargo` ran `cargo metadata --offline --format-version 1` against an existing empty stage; the actual resolver was admitted as a 512 MiB tool-query and exited successfully (stage run `20261217T095330173Z-777-srgqxk`, Cargo run `20261217T095602052Z-4924-6hcbdz`).
+
+Before applying its exact output, the original live lock and bridge manifest were unchanged; all 786 relevant staged local and inherited Cargo manifests matched the live bytes. Every registry package name/version/source/checksum tuple matched the original lock. The resolver added six local package rows, removed four obsolete local package rows and updated local dependency edges. The resulting lock SHA-256 is `a39d9afe0a2f726e46278e215846a0ea6e124f34247d1483a71246d7a6ce18ac`. The prior live SHA was `d1e630b5417dd3b13db1d0aa76ec7ee4fe7029ad79a9bfb01330be57c3a4ed4c`. No compilation or external dependency resolution ran.

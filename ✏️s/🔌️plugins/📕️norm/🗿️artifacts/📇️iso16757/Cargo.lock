@@ -9,6 +9,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
+name = "base64"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -398,6 +404,549 @@ dependencies = [
  "semio-framework-2d-engine",
  "semio-framework-2d-retire",
  "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-vector",
+ "semio-framework-3d-collision",
+ "semio-framework-3d-mesh-clipping",
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-3d-mesh-document",
+ "semio-framework-3d-mesh-reconstruction",
+ "semio-framework-3d-rigid",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-source-hold",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-analysis"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d",
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tessellation",
+ "semio-framework-3d-brep-validation",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-arena"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-axial-face-preview"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-boolean"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-boolean-arrangement",
+ "semio-framework-3d-brep-boolean-certified",
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-intersect",
+ "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tessellation",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-validation",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-job",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-boolean-arrangement"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-intersect",
+ "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-boolean-certified"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-construction"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-intersect",
+ "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tessellation",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-validation",
+ "semio-framework-3d-brep-vector",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-contract"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-curve"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-polynomial",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-engine"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-analysis",
+ "semio-framework-3d-brep-boolean",
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-intersect",
+ "semio-framework-3d-brep-kernel-contract",
+ "semio-framework-3d-brep-mesh-io",
+ "semio-framework-3d-brep-native-face-publication",
+ "semio-framework-3d-brep-native-registry",
+ "semio-framework-3d-brep-offset",
+ "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-shape-value",
+ "semio-framework-3d-brep-solid-boundaries",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-sweep",
+ "semio-framework-3d-brep-tessellation",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-validation",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-mesh-engine",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-engine-session-cursors"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-native-registry",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-validation",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-engine-solid-exchange"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-engine",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-intersect"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-vector",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-kernel-contract"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-representation",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-mesh-io"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-kernel-contract",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tessellation",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-mesh-component-references",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-native-face-publication"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-native-registry",
+ "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-topology",
+ "semio-framework-3d-brep-solid-transaction",
+ "semio-framework-3d-brep-spline-trim",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-native-registry"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-analysis",
+ "semio-framework-3d-brep-boolean",
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-kernel-contract",
+ "semio-framework-3d-brep-mesh-io",
+ "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
+ "semio-framework-3d-brep-solid-topology",
+ "semio-framework-3d-brep-solid-transaction",
+ "semio-framework-3d-brep-spline-construction",
+ "semio-framework-3d-brep-spline-trim",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-hash",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-offset"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-intersect",
+ "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tessellation",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-validation",
+ "semio-framework-3d-brep-vector",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-polynomial"
+version = "0.1.0"
+
+[[package]]
+name = "semio-framework-3d-brep-queries"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-intersect",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-representation"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-arena",
+ "semio-framework-3d-brep-contract",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-mesh-engine",
+ "semio-framework-number",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-shape-value"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-kernel-contract",
+ "semio-framework-3d-brep-native-registry",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tessellation",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-hash",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-solid-boundaries"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-intersect",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-solid-conics"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-spline-construction",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-solid-topology"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-boolean",
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-solid-transaction"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-boolean",
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
+ "semio-framework-3d-brep-solid-conics",
+ "semio-framework-3d-brep-solid-topology",
+ "semio-framework-3d-brep-spline-construction",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-spline-construction"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-spline-trim"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-surface"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-sweep"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-intersect",
+ "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tessellation",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-validation",
+ "semio-framework-3d-brep-vector",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-tessellation"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-axial-face-preview",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-spline-trim",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-tolerance"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-validation"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+]
+
+[[package]]
+name = "semio-framework-3d-brep-vector"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-polynomial",
+ "semio-framework-number",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-collision"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-rigid",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-clipping"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-contract"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-document"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-mesh-engine",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+]
+
+[[package]]
+name = "semio-framework-3d-mesh-reconstruction"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-mesh-contract",
+ "semio-framework-3d-mesh-document",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-3d-rigid"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-framework-value-derive",
 ]
 
 [[package]]
@@ -1508,6 +2057,10 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
 ]
+
+[[package]]
+name = "semio-framework-number"
+version = "0.1.0"
 
 [[package]]
 name = "semio-framework-onboarding"
@@ -3464,6 +4017,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-os-flow-geometry"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-job",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-os-flow-mesh"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "semio-framework",
+ "semio-framework-dsl-record",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-os-kernel-neural-engine",
+]
+
+[[package]]
 name = "semio-os-history"
 version = "0.1.0"
 dependencies = [
@@ -3721,6 +4296,61 @@ dependencies = [
  "semio-ui-locale",
  "serde_json",
  "syn",
+]
+
+[[package]]
+name = "semio-os-kernel-neural-engine"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-os-kernel-neural-engine-budgeted",
+ "semio-os-kernel-neural-engine-model",
+ "semio-os-kernel-neural-engine-registry",
+]
+
+[[package]]
+name = "semio-os-kernel-neural-engine-budgeted"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-replication-history-index",
+ "semio-framework-value",
+ "semio-framework-value-ordered",
+ "semio-framework-value-persistent",
+ "semio-os-kernel-neural-engine-model",
+ "semio-os-kernel-neural-engine-registry",
+]
+
+[[package]]
+name = "semio-os-kernel-neural-engine-model"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-job",
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-ordered",
+ "semio-framework-value-persistent",
+ "semio-framework-value-retirement-queue",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-os-kernel-neural-engine-registry"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-os-kernel-neural-engine-model",
 ]
 
 [[package]]
@@ -5582,8 +6212,11 @@ dependencies = [
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
  "semio-plugin-decl-natural-file-media",
+ "semio-plugin-decl-original-read",
  "semio-plugin-decl-projection",
  "semio-plugin-decl-tool-contract",
+ "semio-plugin-decl-tool-records",
+ "semio-plugin-decl-viewer-actions",
  "semio-plugin-decl-views",
  "semio-plugin-interaction",
  "semio-plugin-mounted-owner",
@@ -5646,6 +6279,7 @@ dependencies = [
  "semio-framework-job-payload",
  "semio-framework-replication-command-ingress",
  "semio-framework-value",
+ "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
@@ -5679,6 +6313,7 @@ dependencies = [
  "semio-framework-value",
  "semio-plugin-actor-host",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
 ]
 
@@ -6635,6 +7270,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
  "semio-plugin-instance-children",
@@ -6647,8 +7283,10 @@ dependencies = [
  "semio-plugin-interaction",
  "semio-plugin-job",
  "semio-plugin-mounted-owner",
+ "semio-plugin-original-job-ownership",
  "semio-plugin-ownership",
  "semio-plugin-reactor-app",
+ "semio-plugin-reactor-tasks",
  "semio-plugin-retained-command",
  "semio-plugin-retained-command-operation",
  "semio-plugin-scrub-host",
@@ -6760,7 +7398,6 @@ dependencies = [
  "semio-plugin-composition-publication",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
- "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
  "semio-plugin-instance-children",
  "semio-plugin-instance-dispatch",
@@ -7122,7 +7759,6 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-job",
  "semio-framework-job-payload",
- "semio-framework-job-receiving",
  "semio-framework-job-worker",
  "semio-framework-pack-json",
  "semio-framework-schema-state",
@@ -7458,6 +8094,7 @@ dependencies = [
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
  "semio-plugin-decl-media",
+ "semio-plugin-decl-viewer-actions",
  "semio-plugin-decl-views",
  "semio-plugin-extension",
  "semio-plugin-job",
@@ -7465,7 +8102,6 @@ dependencies = [
  "semio-plugin-plugin-program",
  "semio-plugin-reactor-app",
  "semio-plugin-reactor-lifecycle",
- "semio-plugin-retained-command-operation",
  "semio-plugin-runtime-instances",
  "semio-plugin-runtime-ops",
  "semio-plugin-window-config",
@@ -8383,6 +9019,7 @@ dependencies = [
  "semio-s-artifact-norm-iso16757-model",
  "semio-s-plugin-norm-compliance",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -8410,15 +9047,20 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-norm-iso16757-checks-common",
  "semio-s-artifact-norm-iso16757-examples",
+ "semio-s-artifact-norm-iso16757-field-meta",
+ "semio-s-artifact-norm-iso16757-handcrafted",
  "semio-s-artifact-norm-iso16757-inferences",
  "semio-s-artifact-norm-iso16757-io",
  "semio-s-artifact-norm-iso16757-model",
  "semio-s-artifact-norm-iso16757-mutations",
  "semio-s-artifact-norm-iso16757-scene",
+ "semio-s-artifact-norm-iso16757-spec-trace",
+ "semio-s-artifact-stdio-step-geometry",
  "semio-s-plugin-norm-app-surface",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-results-config",
  "semio-s-plugin-norm-structural-scene",
+ "semio-s-spatial-kernel-semio-session",
  "semio-ui-locale",
  "serde_json",
 ]
@@ -8797,6 +9439,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-stdio-step-geometry"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-construction",
+ "semio-framework-3d-brep-curve",
+ "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-engine-solid-exchange",
+ "semio-framework-3d-brep-queries",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-solid-boundaries",
+ "semio-framework-3d-brep-surface",
+ "semio-framework-3d-brep-tolerance",
+ "semio-framework-3d-brep-validation",
+ "semio-framework-3d-brep-vector",
+ "semio-framework-dsl-record",
+ "semio-framework-job",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-state",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-spatial-kernel-semio-session",
+]
+
+[[package]]
 name = "semio-s-mutation-vectors"
 version = "0.1.0"
 dependencies = [
@@ -9149,6 +9818,7 @@ dependencies = [
  "semio-framework-schema",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-s-plugin-norm-ndp",
  "semio-ui-locale",
@@ -9357,6 +10027,61 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-structural-scene-foundation",
+]
+
+[[package]]
+name = "semio-s-spatial-kernel-semio-invoke"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel-neural-engine",
+]
+
+[[package]]
+name = "semio-s-spatial-kernel-semio-mesh-export"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-tessellation",
+ "semio-framework-mesh-engine",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-s-spatial-kernel-semio-operator-registration"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel-neural-engine",
+]
+
+[[package]]
+name = "semio-s-spatial-kernel-semio-session"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-3d-brep-engine",
+ "semio-framework-3d-brep-engine-session-cursors",
+ "semio-framework-3d-brep-representation",
+ "semio-framework-3d-brep-tessellation",
+ "semio-framework-3d-brep-validation",
+ "semio-framework-job",
+ "semio-framework-mesh-engine",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-flow-geometry",
+ "semio-os-flow-mesh",
+ "semio-os-kernel-neural-engine",
+ "semio-s-spatial-kernel-semio-invoke",
+ "semio-s-spatial-kernel-semio-mesh-export",
+ "semio-s-spatial-kernel-semio-operator-registration",
 ]
 
 [[package]]

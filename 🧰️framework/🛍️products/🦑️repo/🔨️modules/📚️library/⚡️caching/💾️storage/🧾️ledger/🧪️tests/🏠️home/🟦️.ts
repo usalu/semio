@@ -1,4 +1,4 @@
-import {mkdirSync,mkdtempSync,realpathSync,rmSync} from "node:fs";
+import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {expect,test} from "bun:test";
@@ -11,6 +11,7 @@ for(const row of fixtures.cases)test(`🏠️ home of ${fixtures.area}: ${row.na
  try{
   const partition=(budgetPolicy.partitions as Record<string,{directory:string}>).dependencies!.directory;
   if(row.partitionDirectory)mkdirSync(join(workspace,partition),{recursive:true});
+  if((row as {anchor?:boolean}).anchor){writeFileSync(join(workspace,partition,"fixed.dir"),"{}\n");mkdirSync(join(workspace,partition,"m"));}
   const expected=process.platform==="darwin"?row.darwin:row.other;
   if(expected==="detached")expect(()=>cacheAreaHomeV1(workspace,fixtures.area)).toThrow(expect.objectContaining({name:"CacheAreaDetachedError"}));
   else expect(cacheAreaHomeV1(workspace,fixtures.area).directory.startsWith(join(workspace,partition))).toBe(true);

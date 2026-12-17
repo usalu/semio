@@ -39,7 +39,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
         let mut result = Vec::new();
         self.tool_operations.each_id(|id| {
             let Some(operation) = self.tool_operations.get(id) else { return };
-            let awaiting_host_effect = operation.publication_lanes.iter().any(|lane| matches!(lane, semio_plugin_decl_app::tool_contract::ArtifactToolPublicationLane::HostOnly)) && !operation.page_publication.effect_handed_off && operation.terminal_fault.is_none() && operation.cancellation_lease.is_some();
+            let awaiting_host_effect = operation.publication_lanes.iter().any(|lane| matches!(lane, semio_plugin_decl_tool_records::ArtifactToolPublicationLane::HostOnly)) && !operation.page_publication.effect_handed_off && operation.terminal_fault.is_none() && operation.cancellation_lease.is_some();
             if operation.terminal_seen && !awaiting_host_effect { return }
             let resumable = operation.contract.is_some_and(|contract| matches!(contract.shape, semio_framework::ToolExecutionShape::Resumable));
             let Some(completed_units) = operation.progress.or(resumable.then_some(0)) else { return };

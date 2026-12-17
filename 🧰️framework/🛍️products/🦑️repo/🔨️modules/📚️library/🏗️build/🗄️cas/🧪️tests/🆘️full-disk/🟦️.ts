@@ -39,6 +39,12 @@ test("a failing collection is reported and left to the command",async()=>{
  expect(ran).toBe(false);expect(lines).toEqual(["[cas] ENOSPC"]);
 });
 
+test("cancellation stops the command even when the collector returns",async()=>{
+ const stop=new AbortController(),lines:string[]=[];
+ const run=reclaimFullDiskFirstV1(["cache","gc"],{workspace:"/x",environment:{HOME:"/x"},home:"/x",signal:stop.signal,write:line=>lines.push(line),partition:partitionOf(0),collect:async(_args,_context,{signal})=>{stop.abort();expect(signal.aborted).toBe(true);return 0;}});
+ await expect(run).rejects.toThrow();expect(lines).toEqual([]);
+});
+
 test("the cas command runs without its own port on the simulated full partition",async()=>{
  const home=mkdtempSync(join(tmpdir(),"casfull-")),lines:string[]=[];
  try{expect(await runCasCommandV1(["gc","--language=en"],{workspace:home,environment:{HOME:home},home,write:line=>lines.push(line),partition:partitionOf(0)},{signal:new AbortController().signal,progress:async()=>undefined})).toBe(0);}

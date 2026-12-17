@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["id","source","revision","flags","x"],"properties":{"id":{"type":"string","minLength":4,"maxLength":4},"source":{"type":"string","minLength":1,"maxLength":1},"revision":{"type":"string","minLength":1,"maxLength":1},"flags":{"type":"integer","minimum":0,"maximum":65535},"x":{"type":"number"}}}

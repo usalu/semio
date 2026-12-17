@@ -1,0 +1,10 @@
+[
+  {"name":"cold stage waits for its first serving child","steps":["stage","ready"],"acceptedAt":2},
+  {"name":"warm unchanged stage follows the serving handshake","steps":["usable","ready","unchanged"],"acceptedAt":3},
+  {"name":"warm changed stage waits for the replacement","steps":["usable","ready","stage","ready"],"acceptedAt":4},
+  {"name":"final stage supersedes an earlier candidate","steps":["usable","ready","usable","stage","ready","ready"],"acceptedAt":6},
+  {"name":"failed replacement has no successful stage receipt","steps":["usable","ready","stage","refused"],"acceptedAt":null},
+  {"name":"failed stage cannot certify an earlier serving child","steps":["usable","ready","failed"],"acceptedAt":null},
+  {"name":"modern replacement waits for the selected child's discovery","modern":true,"steps":["usable","ready","usable","stage","ready","ready"],"acceptedAt":6},
+  {"name":"modern failed replacement cannot certify the warm child","modern":true,"steps":["usable","ready","stage","refused"],"acceptedAt":null}
+]

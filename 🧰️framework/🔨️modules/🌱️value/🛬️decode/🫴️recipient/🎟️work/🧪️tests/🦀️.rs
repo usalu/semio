@@ -1,3 +1,4 @@
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::*;
 #[test]
 fn native_decoder_recipient_records_only_actual_close_work(){

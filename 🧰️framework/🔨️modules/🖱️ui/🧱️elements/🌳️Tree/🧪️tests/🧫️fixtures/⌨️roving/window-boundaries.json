@@ -1,0 +1,13 @@
+[
+  { "name": "continue to an unmounted next sibling", "key": "ArrowDown", "offset": 1, "length": 2, "total": 6, "current": 3, "expected": 4 },
+  { "name": "continue to an unmounted previous sibling", "key": "ArrowUp", "offset": 1, "length": 2, "total": 6, "current": 2, "expected": 1 },
+  { "name": "focus a mounted sibling immediately", "key": "ArrowDown", "offset": 1, "length": 2, "total": 6, "current": 2, "focus": "Row 3" },
+  { "name": "leave the window at its actual end", "key": "ArrowDown", "offset": 4, "length": 2, "total": 6, "current": 6, "focus": "After" },
+  { "name": "enter an expanded child before stepping to the next sibling", "key": "ArrowDown", "offset": 1, "length": 2, "total": 6, "current": 3, "child": true, "focus": "Child" },
+  { "name": "continue downward in reverse reading order", "direction": "up", "key": "ArrowDown", "offset": 1, "length": 2, "total": 6, "current": 2, "expected": 1 },
+  { "name": "continue upward in reverse reading order", "direction": "up", "key": "ArrowUp", "offset": 1, "length": 2, "total": 6, "current": 3, "expected": 4 },
+  { "name": "End seeks the last logical row", "key": "End", "offset": 1, "length": 2, "total": 6, "current": 2, "expected": 6, "alone": true },
+  { "name": "Home seeks the first logical row", "key": "Home", "offset": 2, "length": 2, "total": 6, "current": 4, "expected": 1, "alone": true },
+  { "name": "End seeks the first logical row in reverse reading order", "direction": "up", "key": "End", "offset": 2, "length": 2, "total": 6, "current": 4, "expected": 1, "alone": true },
+  { "name": "End preserves a real following row outside the window", "key": "End", "offset": 1, "length": 2, "total": 6, "current": 2, "focus": "After" }
+]

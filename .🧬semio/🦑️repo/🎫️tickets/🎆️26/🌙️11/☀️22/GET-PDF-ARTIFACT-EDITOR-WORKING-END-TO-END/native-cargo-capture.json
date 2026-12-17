@@ -1,0 +1,7 @@
+[
+  {"sourceRoot":"/held","status":0,"signal":null,"accepted":true},
+  {"sourceRoot":"/other","status":0,"signal":null,"accepted":false},
+  {"sourceRoot":null,"status":0,"signal":null,"accepted":false},
+  {"sourceRoot":"/held","status":1,"signal":null,"accepted":false},
+  {"sourceRoot":"/held","status":0,"signal":"SIGINT","accepted":false}
+]

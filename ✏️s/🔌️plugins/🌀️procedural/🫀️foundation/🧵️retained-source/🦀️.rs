@@ -34,3 +34,9 @@ pub mod retained_catalogue_lifecycle;
 #[cfg(any(test,feature="testkit"))]
 #[path="../🌊️flow-source/🧪️caller/🦀️.rs"]
 pub mod retained_scratch_testing;
+
+#[path="🧵️export-input/🦀️.rs"]
+pub mod export_input;
+
+#[path="🪟️preview-scope/🦀️.rs"]
+pub mod preview_scope;

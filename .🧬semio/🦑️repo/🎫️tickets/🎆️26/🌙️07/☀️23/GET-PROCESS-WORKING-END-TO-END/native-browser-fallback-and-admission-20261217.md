@@ -1,0 +1,11 @@
+# Native Browser Fallback and Admission
+
+The current-source Repo door ran a real top-level `capacity run --memory=256 -- /usr/bin/true` without any incoming grant. It obtained the 256 MiB graph-plan reservation and a separate 256 MiB command reservation and exited zero. This exercises the missing-parent guard against the current source, not a sealed publication. The held leaf and cancellation evidence for the earlier installed generation are a separate observation.
+
+The normal Python fallback rejected the browser owner's canonical joined-serve URL. The browser emits `http://127.0.0.1:<port>/`; the fallback selected the same port with a slashless receipt expectation. The regression initially failed with a scope mismatch. Both fallback controllers now use the joined serve's root URL while the report verifier keeps exact endpoint equality. The independently supplied fallback URL resolves to the same loopback listener format. All journeys use the product-owned witness modules directly.
+
+Twenty Python controller tests passed, including the actual receipt gate against the existing portable vectors, the strict joined-serve endpoint and a foreign endpoint challenge. The actual capture preflight planned all eight cases with three product witness files and the canonical serve URL on every case. The managed test route later refused at 13.41 GiB free under the 13.5 GiB hard mark, so the final run used the local Python runtime for these focused tests and planning only. Relative test invocation also exposed an ignored mock readiness path; test roots are now absolute and that test has a two-second readiness deadline.
+
+No Hub or live browser journey started. The signed fleet state query reached m17 at 06:24:50 UTC and measured 33,844,695,040 free bytes with load 9.76, while the separate reach classification remained stale. It established no eligible exact retained worker operation. [Signed fleet observations](fleet-signed-readiness-recheck-20261217.md)
+
+The first-party retained stage now selects and obtains its own nonce-verified joined serve inside its scoped session. Its normal command still needs an exact issued descendant target and authenticated retained-child dispatch. The separate fallback tests cannot establish the remaining same-cut frontend source proof. [First-party stage](📓️retained-process-browser-stage.md)

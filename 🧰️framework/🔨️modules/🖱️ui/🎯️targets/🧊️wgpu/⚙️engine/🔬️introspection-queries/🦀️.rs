@@ -14,6 +14,14 @@ fn resource_scene_matches(contract:ui_contract::SurfaceKind,declaration:semio_ui
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum CarrierState { Unresolved, Inline, Resource }
+
+fn classify_scene_carrier(count: usize, first: Option<(bool, bool)>) -> CarrierState {
+    if count != 1 { return CarrierState::Unresolved; }
+    match first { None => CarrierState::Unresolved, Some((true, true)) => CarrierState::Resource, Some(_) => CarrierState::Inline }
+}
+
 /// 🔎️ One bounded candidate record checked for an actual scene page carrier.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SceneResourceProbe { Pending, Next, Found(UiNodeId), End }
@@ -35,7 +43,7 @@ impl Ui {
 
     /// ⚡️ Skips scene-resource probing for unmarked candidates with no retained resource custody.
     pub fn candidate_needs_scene_resource_probe(&self, window_id: &str) -> bool {
-        self.windows.get(window_id).is_some_and(|window| (window.candidate_resource_marker && window.candidate_scene_resource_lane) || window.scene_resource.is_some() || window.scene_manifest.is_some() || !window.verified_scene_lanes.is_empty())
+        self.windows.get(window_id).is_some_and(|window| window.candidate_scene_resource_lane || window.scene_resource.is_some() || window.scene_manifest.is_some() || !window.verified_scene_lanes.is_empty())
     }
 
     /// 🎯️ Binds the resource driver to the single mounted surface selected by the gate.
@@ -48,14 +56,17 @@ impl Ui {
     /// ♻️ Requests paid cancellation of scene custody when a candidate becomes entirely inline.
     pub fn discard_candidate_scene_resources_if_present(&mut self, window_id: &str) -> bool {
         let Some(window) = self.windows.get_mut(window_id) else { return false };
-        if window.scene_resource.is_none() && window.scene_manifest.is_none() && window.verified_scene_lanes.is_empty() { return false; }
+        if window.scene_resource.is_none() && window.scene_manifest.is_none() && window.verified_scene_lanes.is_empty() { if let Some(document) = window.tree.document() { window.scene_resource_driver.complete_inline_discovery(document.generation(), document.revision()); } return false; }
         window.scene_resource_driver.begin_discard();
         true
     }
 
     /// 🔒️ Keeps an unresolved resource candidate from being sealed while preserving its prior presentation.
     pub fn set_candidate_resource_hold(&mut self, window_id: &str, hold: bool) {
-        if let Some(window) = self.windows.get_mut(window_id) { window.scene_resource_visibility_hold = hold; }
+        if let Some(window) = self.windows.get_mut(window_id) {
+            let ready = window.candidate_scene_resources_ready();
+            window.scene_resource_visibility_hold = hold || !ready;
+        }
     }
 
     /// 🔄️ Invalidates any partial handoff when reconciliation reprojects the candidate scene.
@@ -70,19 +81,30 @@ impl Ui {
         if window.closing.is_some() || generation == 0 || window.accessibility_generation != generation { return SceneResourceProbe::Pending; }
         let Some(document) = window.tree.document() else { return SceneResourceProbe::Pending };
         let Some(record) = document.nodes.get_index(index) else { return SceneResourceProbe::End };
-        if !record.key.as_str().starts_with("framework.resource.") { cx.consume_fuel(1); return SceneResourceProbe::Next; }
+        let ui_contract::Component::Surface(props) = &record.component else { cx.consume_fuel(1); return SceneResourceProbe::Next };
+        if !matches!(props.kind, ui_contract::SurfaceKind::World3d | ui_contract::SurfaceKind::Canvas2d) { cx.consume_fuel(1); return SceneResourceProbe::Next; }
         let n = ui_contract::UI_DOCUMENT_NODES as u64;
         let fuel = n.saturating_mul(n).saturating_mul(2).saturating_add(n);
         if cx.fuel_remaining() < fuel { return SceneResourceProbe::Pending; }
         cx.consume_fuel(fuel);
-        let Some(lane_id) = document.parent_of(record.id) else { return SceneResourceProbe::Next };
-        let Some(lane) = document.record(lane_id) else { return SceneResourceProbe::Next };
-        let Some(surface_id) = document.parent_of(lane_id) else { return SceneResourceProbe::Next };
-        let Some(surface) = document.record(surface_id) else { return SceneResourceProbe::Next };
-        let ui_contract::Component::Surface(props) = &surface.component else { return SceneResourceProbe::Next };
-        if !semio_ui_wgpu_engine_surface::scene_lane_matches_surface(lane.key.as_str(), props.kind) { return SceneResourceProbe::Next; }
-        let Some(node) = window.tree.document_node(surface_id).and_then(|id| window.tree.node(id)) else { return SceneResourceProbe::Pending };
-        if matches!(&node.spec.0, UiNode::ComponentScene(scene) if resource_scene_matches(props.kind, scene.component_kind, scene.world_3d.is_some(), scene.canvas_2d.is_some())) { SceneResourceProbe::Found(surface_id) } else { SceneResourceProbe::Next }
+        let Some(node) = window.tree.document_node(record.id).and_then(|id| window.tree.node(id)) else { return SceneResourceProbe::Pending };
+        let UiNode::ComponentScene(scene) = &node.spec.0 else { return SceneResourceProbe::Pending };
+        let references = match props.kind {
+            ui_contract::SurfaceKind::World3d if resource_scene_matches(props.kind, scene.component_kind, scene.world_3d.is_some(), scene.canvas_2d.is_some()) => scene.world_3d.as_ref().map(|value| value.lanes.as_slice()),
+            ui_contract::SurfaceKind::Canvas2d if resource_scene_matches(props.kind, scene.component_kind, scene.world_3d.is_some(), scene.canvas_2d.is_some()) => scene.canvas_2d.as_ref().map(|value| value.lanes.as_slice()),
+            _ => None,
+        };
+        let Some(references) = references else { return SceneResourceProbe::Pending };
+        for reference in references {
+            let Some(lane_key) = semio_ui_wgpu_engine_surface::declared_scene_lane_key(props.kind, &reference.lane) else { return SceneResourceProbe::Pending };
+            let mut matching = record.children.iter().filter_map(|id| document.record(*id)).filter(|child| child.key.as_str() == lane_key);
+            let first = matching.next();
+            let count = usize::from(first.is_some()) + usize::from(matching.next().is_some());
+            let child = first.and_then(|carrier| carrier.children.get(0)).and_then(|id| document.record(*id));
+            let shape = child.map(|child| (matches!(&child.component, ui_contract::Component::Container(_)), child.key.as_str().starts_with("framework.resource.")));
+            match classify_scene_carrier(count, shape) { CarrierState::Unresolved => return SceneResourceProbe::Pending, CarrierState::Resource => return SceneResourceProbe::Found(record.id), CarrierState::Inline => {} }
+        }
+        SceneResourceProbe::Next
     }
 
     /// 📏️ Quotes the resource turn from the validated manifest and the host's explicit ceiling.

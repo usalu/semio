@@ -118,6 +118,7 @@
           "accept"
         ],
         "properties": {
+          "format": {"const": "asif"},
           "id": {
             "type": "string"
           },

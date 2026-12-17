@@ -1,0 +1,9 @@
+[
+  {"fault":"none","accepted":true},
+  {"fault":"token","accepted":false},
+  {"fault":"stage","accepted":false},
+  {"fault":"guard","accepted":false},
+  {"fault":"borrower","accepted":false},
+  {"fault":"unresolved","accepted":false},
+  {"fault":"parent","accepted":false}
+]

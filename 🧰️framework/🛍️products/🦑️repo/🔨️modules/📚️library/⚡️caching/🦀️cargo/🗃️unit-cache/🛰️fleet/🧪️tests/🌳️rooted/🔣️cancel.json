@@ -1,0 +1,26 @@
+[
+  {
+    "stage": "before",
+    "store": 0,
+    "fetch": 0,
+    "result": false
+  },
+  {
+    "stage": "store",
+    "store": 1,
+    "fetch": 0,
+    "result": false
+  },
+  {
+    "stage": "fetch",
+    "store": 1,
+    "fetch": 1,
+    "result": false
+  },
+  {
+    "stage": "none",
+    "store": 1,
+    "fetch": 1,
+    "result": true
+  }
+]

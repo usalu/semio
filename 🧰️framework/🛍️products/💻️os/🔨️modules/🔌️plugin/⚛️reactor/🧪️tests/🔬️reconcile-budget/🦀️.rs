@@ -2,7 +2,7 @@ use semio_plugin_reactor_core::{REACTOR_TIMER_SLOTS, RECONCILE_STEP_OPPORTUNITY_
 use semio_plugin_reactor_turn_limits::{PATCH_CLOSE_UNITS_PER_TURN, PATCH_RETIREMENT_BYTES_PER_UNIT, PATCH_RETIREMENT_ITEMS_PER_UNIT};
 use semio_plugin_reactor_lifecycle::{REACTOR_CLOSES, REACTOR_CLOSE_CURSOR, instance_lifetime};
 use semio_plugin_reactor_tasks::tasks_fixed_slots::REACTOR_TASK_SLOTS;
-use semio_plugin_reactor_lifecycle::life_reactor_close::{ReactorCloseRegistry, activate_reactor_close, reactor_close_complete, release_reactor_close, reserve_reactor_close};
+use semio_plugin_reactor_lifecycle::life_reactor_close::{ReactorCloseRegistry, activate_reactor_close, mark_reactor_app_retired, reactor_close_complete, release_reactor_close, reserve_reactor_close};
 #[cfg(test)]
 use semio_ui_runtime::SurfaceReconcileReadyPatch;
 use semio_framework::kernel::UiPatch;
@@ -37,6 +37,9 @@ fn reactor_close_drains_requests_resumes_tasks_timers_and_metadata_in_bounded_st
     let key = instance_lifetime::NativeCloseKey::fixture(instance, 1);
     reserve_reactor_close(key).expect("fixed reactor close admission");
     activate_reactor_close(key).expect("all reservations admitted before activation");
+    for _ in 0..4 { step_reactor_close(turn_state.as_ref(),&mut cx).expect("pre-retirement close opportunity"); }
+    assert!(REACTOR_CLOSES.with(|closes| closes.borrow().slots.get(ReactorCloseRegistry::index(instance)).is_some_and(|state| !state.requests_complete && state.request_cursor.index == 0)));
+    mark_reactor_app_retired(key).expect("exact app retirement witness");
     let mut steps = 0usize;
     loop {
         REACTOR_CLOSE_CURSOR.with(|cursor| cursor.set(ReactorCloseRegistry::index(instance)));

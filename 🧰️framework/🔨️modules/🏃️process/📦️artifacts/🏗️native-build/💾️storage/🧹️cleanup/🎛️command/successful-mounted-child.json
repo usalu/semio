@@ -1,0 +1,1 @@
+[{"id":"exact","same":true,"closed":true,"facts":true,"expected":true},{"id":"foreign","same":false,"closed":true,"facts":true,"expected":false},{"id":"open","same":true,"closed":false,"facts":true,"expected":false},{"id":"changed","same":true,"closed":true,"facts":false,"expected":false}]

@@ -1,0 +1,27 @@
+[
+  {
+    "mode": "static",
+    "source": "loadCase",
+    "valid": true
+  },
+  {
+    "mode": "static",
+    "source": "combination",
+    "valid": true
+  },
+  {
+    "mode": "buckling",
+    "source": "loadCase",
+    "valid": true
+  },
+  {
+    "mode": "buckling",
+    "source": "combination",
+    "valid": false
+  },
+  {
+    "mode": "buckling",
+    "source": null,
+    "valid": true
+  }
+]

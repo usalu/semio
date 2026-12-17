@@ -40,7 +40,7 @@ test("compiler runtime loader matches neutral platform vectors and independent S
   expect(() => rustCompilerLoaderEnvironment("darwin", {}, "/rust\n/injected")).toThrow();
 });
 
-for (const outcome of ["admitted", "failed", "relative", "multiline", "cancelled"] as const) {
+for (const outcome of ["admitted", "failed", "relative", "multiline", "cancelled", "stale"] as const) {
   test(`proc-macro exact laws discover controlled compiler runtime: ${outcome}`, () => {
     const controller = new AbortController();
     return withBuildTestInvocationV1((original) => withIssuedLawStorageV1(original as IssuedScriptInvocationV1, controller.signal, async (law, control, invocation) => {
@@ -51,6 +51,7 @@ for (const outcome of ["admitted", "failed", "relative", "multiline", "cancelled
       mkdirSync(directory);
       const calls: string[] = [];
       const port: ExactCargoLawPort = {
+        recheck: async () => { if (outcome === "stale" && calls.includes("cargo")) throw Error("source became stale"); },
         fingerprint: path => ({ path, sha256: "12".repeat(32) }),
         async probe(command, args, options) {
           calls.push(command);
@@ -71,7 +72,7 @@ for (const outcome of ["admitted", "failed", "relative", "multiline", "cancelled
       };
       const result = runExactCargoLaws({ invocation, control, storage: law.storage, leaseDirectory: join(repository.root, ".cache/b/l/m/data"), sourceBoundary: lawSourceBoundaryV1, policy: { ...configuredExactCargoLawPolicyV1(), buildMilliseconds: 60000, listMilliseconds: 60000, lawMilliseconds: 60000 }, cwd: source, artifactDir: artifacts, cargoTargetDir: target, env: { ...process.env, ...law.environment, SEMIO_TEST_ARTIFACT_DIR: undefined, CARGO_BUILD_BUILD_DIR: build, COMPILER_AUTHORITY: "original" }, nativeEnv: { COMPILER_AUTHORITY: "native" }, groups: [{ package: "fixture", target: { kind: "lib", name: "fixture" }, laws: ["fixture::law"] }], manifestPaths: { fixture: manifest } }, port);
       if (outcome === "admitted") { expect((await result)[0]?.assertions).toBe(1); expect(calls).toEqual(["cargo", "rustc", executable, executable]); }
-      else { await expect(result).rejects.toThrow(); expect(calls).toEqual(["cargo", "rustc"]); }
+      else { await expect(result).rejects.toThrow(); expect(calls).toEqual(outcome === "stale" ? ["cargo"] : ["cargo", "rustc"]); }
     }));
   }, 120000);
 }
@@ -165,3 +166,13 @@ test("controlled fingerprint obeys neutral progress and interruption vectors wit
   expect(progress,row.name).toEqual(row.progress);
  }
 });
+
+test("exact laws await asynchronous executable identity before and after each consumer",async()=>{
+ const cases=(await import("./🧫️fixtures/fingerprint-order.json")).default,shape=(await import("./🧫️fixtures/fingerprint-order.schema.json")).default,db=new Database(":memory:");expect(new Ajv().validate(shape,cases)).toBe(true);
+ try{for(const row of cases)await withBuildTestInvocationV1(original=>withIssuedLawStorageV1(original as IssuedScriptInvocationV1,new AbortController().signal,async(law,control,invocation)=>{
+  const source=join(law.root,"s"),target=join(law.root,"t"),build=join(law.root,"b"),artifacts=join(law.root,"a");for(const path of[target,build,artifacts])mkdirSync(path,{recursive:true});const manifest=writeOwnerPackageV1(source,"fixture"),executable=join(law.root,"native.exe"),calls:string[]=[];let fingerprints=0;
+  const port:ExactCargoLawPort={fingerprint:async path=>{await new Promise<void>(done=>setImmediate(done));fingerprints++;return{path,sha256:(fingerprints===row.failureAt?"34":"12").repeat(32)};},async probe(command,args){if(command==="cargo"){calls.push("cargo");return{status:0,signal:null,stderr:"",stdout:JSON.stringify({reason:"compiler-artifact",package_id:"registry#fixture@1.0.0",profile:{test:true},target:{name:"fixture",kind:["lib"]},executable})};}if(args[0]==="--list"){calls.push("list");return{status:0,signal:null,stderr:"",stdout:"fixture::law: test\n"};}calls.push("law");return{status:0,signal:null,stderr:"",stdout:"test fixture::law ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored;\n"};}};
+  const result=runExactCargoLaws({invocation,control,storage:law.storage,leaseDirectory:join(repository.root,".cache/b/l/m/data"),sourceBoundary:lawSourceBoundaryV1,policy:{...configuredExactCargoLawPolicyV1(),buildMilliseconds:60000,listMilliseconds:60000,lawMilliseconds:60000},cwd:source,artifactDir:artifacts,cargoTargetDir:target,env:{...process.env,...law.environment,SEMIO_TEST_ARTIFACT_DIR:undefined,CARGO_BUILD_BUILD_DIR:build},groups:[{package:"fixture",target:{kind:"lib"},laws:["fixture::law"]}],manifestPaths:{fixture:manifest}},port);
+  if(row.failureAt)await expect(result).rejects.toThrow();else expect((await result)[0]?.assertions).toBe(1);const expected=db.query<{list:number;law:number},[number]>("SELECT (?1=0 OR ?1>2) list, (?1=0 OR ?1>4) law").get(row.failureAt)!;expect(calls).toEqual(row.calls);expect(calls.includes("list")).toBe(Boolean(expected.list));expect(calls.includes("law")).toBe(Boolean(expected.law));
+ }));}finally{db.close();}
+},120000);

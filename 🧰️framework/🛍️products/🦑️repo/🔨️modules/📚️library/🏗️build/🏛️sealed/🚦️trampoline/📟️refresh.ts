@@ -12,6 +12,7 @@ import capacitySchema from "../../../../../../../🔨️modules/🏃️process/�
 import { runPhysicalCapacityCommandV1 } from "../../🌡️host-capacity/⌨️command/🏃️run/🟦️.ts";
 import { readDiskWatermarkStateV1 } from "../../🌡️host-capacity/🧹️disk-watermark/🟦️.ts";
 import policy from "../🔣️.json" with { type: "json" };
+import{backgroundPromotionEnvironmentV1,backgroundRefreshCommandV1}from"./🌡️background/🟦️.ts";
 
 const capacityProtocol = capacitySchema.definitions.Protocol.const;
 type RefreshPortsV1 = Readonly<{
@@ -40,11 +41,12 @@ export function withBackgroundRefreshClaimV1<T>(directory:string,run:()=>T):T|un
  try{if(!lock.tryLock())return undefined;return run();}finally{lock.close();}
 }
 
-/** 📖️ Optional capture is only initiated by a read-only status request. */
-export function backgroundRefreshCommandV1(argv:readonly string[]):boolean{
- const words=argv.filter(word=>!word.startsWith("--")),args=words[0]==="repo"?words.slice(1):words;
- return args.length===2&&["capacity","leases","fleet","scheduler","limits"].includes(args[0]!)&&args[1]==="status";
+/** 🔐️ Rechecks host idleness under the machine-wide refresh claim. */
+export function withIdleBackgroundRefreshClaimV1<T>(environment:NodeJS.ProcessEnv,run:()=>T):T|undefined{
+ return withBackgroundRefreshClaimV1(hostCapacityDirectoryV1(environment),()=>backgroundRefreshIdleV1(environment)?run():undefined);
 }
+
+export{backgroundRefreshCommandV1};
 
 /** 🎫️ Starts the detached refresh only inside an independently held native capacity reservation. */
 export async function refreshWithCapacityV1(
@@ -52,19 +54,18 @@ export async function refreshWithCapacityV1(
   signal: AbortSignal, ports: RefreshPortsV1 = {},
 ): Promise<number> {
   const executable = environment.SEMIO_TOOL_REPO;
-  if (signal.aborted || !executable || !isAbsolute(executable) || environment[capacityProtocol.switchEnvironment] === "off" || !(ports.idle ?? (()=>backgroundRefreshIdleV1(environment)))()) return 75;
+  if (signal.aborted || !backgroundRefreshCommandV1(argv) || !executable || !isAbsolute(executable) || environment[capacityProtocol.switchEnvironment] === "off" || !(ports.idle ?? (()=>backgroundRefreshIdleV1(environment)))()) return 75;
   const directory = hostCapacityDirectoryV1(environment);
   const disk = (ports.disk ?? readDiskWatermarkStateV1)(hostWardenDirectoryV1(directory));
   if (disk?.enabled && disk.mode === "enforce" && disk.level === "hard") return 75;
   const session = currentAgentSessionV1({ environment });
-  const admitted = { ...environment, [policy.modeVariable]: "promote" };
-  for (const key of [capacityProtocol.grantEnvironment, capacityProtocol.planEnvironment, capacityProtocol.handoverEnvironment]) delete admitted[key];
+  const admitted = { ...backgroundPromotionEnvironmentV1(environment), [policy.modeVariable]: "promote" };
   const wait = new AbortController();
   const deadline = setTimeout(() => wait.abort(), policy.light.refreshDebounceMilliseconds);
   try {
     return await (ports.run ?? runPhysicalCapacityCommandV1)(directory, {
       id: randomBytes(16).toString("base64url"), address: agentSessionAddressV1(session), weight: session.budget.weight, language,
-    }, [`--memory=${policy.promotion.verify.stageMegabytes}`, `--class=${policy.light.refreshClass}`],
+    }, [`--memory=${policy.promotion.verify.stageMegabytes}`, `--class=${policy.light.refreshClass}`, "--elastic"],
     [process.execPath, script, ...argv], admitted, undefined, AbortSignal.any([signal, wait.signal]), () => clearTimeout(deadline));
   } finally {
     clearTimeout(deadline);

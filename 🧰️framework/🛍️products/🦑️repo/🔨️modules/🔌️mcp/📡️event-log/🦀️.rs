@@ -89,6 +89,10 @@ impl EventInput {
     pub fn new(kind: &str, peer: &str, generation: u64, payload: String) -> EventInput {
         EventInput { kind: kind.to_string(), peer: peer.to_string(), generation, request_id: String::new(), payload }
     }
+
+    fn valid(&self) -> bool {
+        !self.kind.is_empty() && serde_json::from_str::<serde_json::Value>(&self.payload).is_ok()
+    }
 }
 
 /// 📚️ The append-only, hash-chained, bounded event log.
@@ -112,38 +116,47 @@ impl EventLog {
 
     /// ✅️ Appends a whole batch or nothing at all.
     pub fn commit(&self, inputs: &[EventInput]) -> Result<(), Error> {
-        self.commit_payloads(inputs, |text| compact(text.as_bytes()))
+        let valid = inputs.iter().all(EventInput::valid);
+        let normalized = inputs.iter().map(|input| EventInput {
+            kind: input.kind.clone(),
+            peer: input.peer.clone(),
+            generation: input.generation,
+            request_id: input.request_id.clone(),
+            payload: compact(input.payload.as_bytes()),
+        });
+        self.commit_payloads(normalized, valid)
     }
 
     /// 🧾️ Commits wire payloads already normalized by the router, with ordinary event validation.
-    pub fn commit_compacted(&self, inputs: &[EventInput]) -> Result<(), Error> {
-        self.commit_payloads(inputs, str::to_owned)
+    pub fn commit_compacted(&self, inputs: impl AsRef<[EventInput]> + IntoIterator<Item = EventInput, IntoIter: ExactSizeIterator>) -> Result<(), Error> {
+        let valid = inputs.as_ref().iter().all(EventInput::valid);
+        self.commit_payloads(inputs.into_iter(), valid)
     }
 
-    fn commit_payloads(&self, inputs: &[EventInput], payload: impl Fn(&str) -> String) -> Result<(), Error> {
-        if inputs.is_empty() {
+    fn commit_payloads(&self, inputs: impl ExactSizeIterator<Item = EventInput>, valid: bool) -> Result<(), Error> {
+        if inputs.len() == 0 {
             return Ok(());
         }
         let mut state = self.state.lock().unwrap_or_else(|poison| poison.into_inner());
         if self.max_count > 0 && state.events.len() + inputs.len() > self.max_count {
             return Err(Error::Limit);
         }
+        if !valid {
+            return Err(Error::Invalid("invalid event".to_string()));
+        }
         let mut previous = state.events.last().map(|event| event.hash.clone()).unwrap_or_default();
         let mut staged_events = Vec::with_capacity(inputs.len());
         let mut encoded = String::new();
         let mut bytes = state.bytes;
-        for (index, input) in inputs.iter().enumerate() {
-            if input.kind.is_empty() || serde_json::from_str::<serde_json::Value>(&input.payload).is_err() {
-                return Err(Error::Invalid("invalid event".to_string()));
-            }
+        for (index, input) in inputs.enumerate() {
             let mut event = Event {
                 schema: EVENT_SCHEMA.to_string(),
                 sequence: (state.events.len() + index + 1) as u64,
-                kind: input.kind.clone(),
-                peer: input.peer.clone(),
+                kind: input.kind,
+                peer: input.peer,
                 generation: input.generation,
-                request_id: input.request_id.clone(),
-                payload: payload(&input.payload),
+                request_id: input.request_id,
+                payload: input.payload,
                 previous,
                 hash: String::new(),
             };

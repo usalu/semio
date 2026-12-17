@@ -1,0 +1,8 @@
+[
+  {"id":"exact-apfs-volume","apfs":true,"targetDevice":22,"selectedDevice":22,"selectedInode":2,"mountedDevice":22,"mountedInode":2,"parentDevice":17,"expected":"accepted"},
+  {"id":"unrelated-sibling-directory","apfs":true,"targetDevice":22,"selectedDevice":22,"selectedInode":90,"mountedDevice":22,"mountedInode":2,"parentDevice":17,"expected":"changed"},
+  {"id":"ordinary-directory-on-host-volume","apfs":true,"targetDevice":22,"selectedDevice":22,"selectedInode":2,"mountedDevice":22,"mountedInode":2,"parentDevice":22,"expected":"changed"},
+  {"id":"nested-target-on-a-different-volume","apfs":true,"targetDevice":23,"selectedDevice":22,"selectedInode":2,"mountedDevice":22,"mountedInode":2,"parentDevice":17,"expected":"changed"},
+  {"id":"different-kernel-mounted-device","apfs":true,"targetDevice":22,"selectedDevice":22,"selectedInode":2,"mountedDevice":91,"mountedInode":2,"parentDevice":17,"expected":"changed"},
+  {"id":"unsupported-filesystem","apfs":false,"targetDevice":22,"selectedDevice":22,"selectedInode":2,"mountedDevice":22,"mountedInode":2,"parentDevice":17,"expected":"unsupported"}
+]

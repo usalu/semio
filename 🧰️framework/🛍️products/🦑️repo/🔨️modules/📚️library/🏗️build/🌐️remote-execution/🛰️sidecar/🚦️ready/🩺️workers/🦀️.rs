@@ -7,6 +7,14 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::mpsc;
 
+/// 🩺️ Confirms current setup through the same exact worker projection used by named admission.
+pub fn confirms_named_setup(base: &std::path::Path, origin: &str, now: u64, updated: Option<u64>) -> bool {
+    observe_named(base, origin, now).is_ok_and(|row| row.recorded.as_deref() == Some("ready")
+        && row.liveness == super::readiness::Liveness::Ready
+        && row.record_updated_ms.is_some() && row.record_updated_ms == updated
+        && row.refusal.is_none() && row.degraded.is_none())
+}
+
 #[path = "🪪️enrichment/🦀️.rs"]
 mod enrichment;
 pub use enrichment::Policy as EnrichmentPolicy;

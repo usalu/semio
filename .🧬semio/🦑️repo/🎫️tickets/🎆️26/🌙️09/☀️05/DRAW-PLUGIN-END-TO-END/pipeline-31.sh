@@ -4,7 +4,7 @@ cd "$(dirname "$0")/../../../../../../.."
 T=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END"; G="$T/🗑️generated"; RUN="${1:-g31}"; S="$G/e2e-$RUN.status"
 say() { echo "[DEBUG] $* $(date +%T)" | tee -a "$S"; }
 say start
-[ -n "$SKIP_BUILD" ] || { MEM=4200 sh "$T/component-granted-30.sh" "$RUN" || { say build failed; exit 1; }; }
+[ -n "$SKIP_BUILD" ] || { MEM=${MEM:-4200} sh "$T/component-granted-30.sh" "$RUN" || { say build failed; exit 1; }; }
 say built
 SEMIO_DEV_STALE_COMPONENT_POLICY=serve repo capacity run --memory=1000 --cpu=1 -- sh "$T/draw-stage-26.sh" "$RUN" >> "$G/e2e-$RUN-stage.log" 2>&1 || { say stage failed; exit 1; }
 say staged

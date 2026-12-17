@@ -1,0 +1,4 @@
+import{test,expect}from"bun:test";
+import{Database}from"bun:sqlite";
+import{requireUnusedMountedUuidV1}from"../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️restore/🟦️.ts";
+test("attached volume UUID uniqueness agrees with SQLite",()=>{const db=new Database(":memory:"),uuid="363DD4E5-D78F-43AE-B515-D313F8D2C4F9";for(const values of [[],[uuid],["00000000-0000-0000-0000-000000000000"]]){const rows=values.map(APFSVolumeUUID=>({APFSVolumeUUID})),expected=!(db.query("select count(*) as n from json_each(?1) where value=?2").get(JSON.stringify(values),uuid) as {n:number}).n;if(expected)expect(()=>requireUnusedMountedUuidV1({Containers:[{Volumes:rows}]},uuid)).not.toThrow();else expect(()=>requireUnusedMountedUuidV1({Containers:[{Volumes:rows}]},uuid)).toThrow();}expect(()=>requireUnusedMountedUuidV1({Containers:[{Volumes:[{}]}]},uuid)).toThrow();db.close();});

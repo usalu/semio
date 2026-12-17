@@ -1,0 +1,1 @@
+[{"address":"192.168.3.27","prefix":24,"expected":"192.168.3.0/24"},{"address":"10.42.7.91","prefix":16,"expected":"10.42.0.0/16"},{"address":"172.20.2.1","prefix":20,"expected":"172.20.0.0/20"}]

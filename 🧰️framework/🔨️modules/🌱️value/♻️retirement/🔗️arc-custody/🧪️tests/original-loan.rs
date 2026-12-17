@@ -1,4 +1,5 @@
 //! 🧵️ The issued shared owner borrows its actual Source-bound original close loan.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_value_control_contract::*;
 use semio_framework_value_native_decoding::*;
 use semio_framework_value_retirement::{OriginalRetirementFailure,OriginalRetirementCloseLoan,RetireOwned,retirement::{RetirementCursor,RetirementStep,arc_custody::{SharedControlledRetirement,original::SharedOriginalStorage}}};

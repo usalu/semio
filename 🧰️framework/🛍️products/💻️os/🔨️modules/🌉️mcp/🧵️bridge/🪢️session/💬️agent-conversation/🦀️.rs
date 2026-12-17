@@ -1,57 +1,61 @@
 //! 💬️ Agent conversation of the bridge session: the conversation record and its turn operations. See [`super`].
 
 use super::*;
+use semio_os_mcp_foundation::handles::{Attachment, HandleKind, HandleTable, SessionHandle};
 
-/// 💬️ The gateway's own emitter for the agent-conversation frames — the ONE place `tools/call` [Design notes](README.md#source-notes-5).
+/// 💬️ Publishes tool calls through the actual bridge and the gateway-owned handle table.
 pub struct AgentConversation {
     pub bridge: BridgeSlot,
     pub label: String,
-    pub(crate) next_invocation: AtomicU64,
+    handles: Arc<HandleTable>,
+    session: SessionHandle,
+    active: Mutex<HashMap<String, (String, Option<Arc<BridgeHandle>>)>>,
 }
 
 impl AgentConversation {
-    /// 🏗️ `label` is the connected client's own name (e.g. `claude-code`) — what
-    /// `GatewayToShell::AgentPresence` already publishes and what the panel shows as the speaker.
-    pub fn new(bridge: BridgeSlot, label: impl Into<String>) -> Self {
-        Self { bridge, label: label.into(), next_invocation: AtomicU64::new(1) }
+    /// 🏗️ Retains the connected gateway session that owns these tool calls.
+    pub fn new(bridge: BridgeSlot, label: impl Into<String>, handles: Arc<HandleTable>, session: SessionHandle) -> Self {
+        Self { bridge, label: label.into(), handles, session, active: Mutex::new(HashMap::new()) }
     }
 
-    pub fn label(&self) -> &str {
-        &self.label
-    }
+    pub fn label(&self) -> &str { &self.label }
 
-    pub(crate) fn publish(&self, frame: GatewayToShell) {
-        if let Some(handle) = self.bridge.get() {
-            let _ = handle.broadcast(frame);
-        }
-    }
-
-    /// 🛠️ Announces one tool call and returns its invocation id. Emitted BEFORE the handler runs, so [Design notes](README.md#source-notes-37).
+    /// 🛠️ Issues the bridge an owner-bound handle before the real handler runs.
     pub fn begin_tool_call(&self, tool_name: &str, arguments: &serde_json::Value) -> String {
-        let invocation_id = format!("inv_{}", self.next_invocation.fetch_add(1, Ordering::Relaxed));
-        job_registry().begin_with_id(invocation_id.clone(), "toolCall");
-        job_registry().report_progress(&invocation_id, 0.0, Some(tool_name.to_string()));
+        let job_id = job_registry().begin("toolCall");
+        let invocation_id = self.handles.mint(HandleKind::Job, self.session.clone(), Attachment::Other { label: "conversation".into() }, serde_json::json!({ "version": 1, "kind": "conversation", "jobId": job_id.clone() }), bridge_wall_now_ms());
+        let bridge = self.bridge.get().cloned();
+        if let Some(handle) = bridge.as_ref() { handle.bind_agent_job(&invocation_id, self.handles.clone(), self.session.clone()); }
+        self.active.lock().expect("conversation jobs lock poisoned").insert(invocation_id.clone(), (job_id.clone(), bridge.clone()));
+        job_registry().report_progress(&job_id, 0.0, Some(tool_name.to_string()));
         let rendered = if arguments.is_null() { String::new() } else { truncate_conversation_text(&serde_json::to_string(arguments).unwrap_or_default()) };
-        self.publish(GatewayToShell::AgentToolCall { invocation_id: invocation_id.clone(), tool_name: tool_name.to_string(), arguments: rendered });
-        self.publish(GatewayToShell::AgentPresence { active: true, label: self.label.clone(), invocation_id: Some(invocation_id.clone()) });
+        if let Some(handle) = bridge {
+            if handle.broadcast(GatewayToShell::AgentToolCall { invocation_id: invocation_id.clone(), tool_name: tool_name.to_string(), arguments: rendered }).is_err() { handle.unbind_agent_job(&invocation_id); }
+            let _ = handle.broadcast(GatewayToShell::AgentPresence { active: true, label: self.label.clone(), invocation_id: Some(invocation_id.clone()) });
+        }
         invocation_id
     }
 
-    /// 🧾️ Closes the invocation `begin_tool_call` opened, then returns presence to idle.
-    ///
-    /// 🛑️ A call the human cancelled settles as `Cancelled`, not as whatever the handler happened to
-    /// return; `finish` is a no-op once terminal, so a cancel that already closed the record wins.
+    /// 🧾️ Settles only the job owned by this conversation and retires its bridge admission.
     pub fn finish_tool_call(&self, invocation_id: &str, tool_name: &str, ok: bool, summary: &str) {
+        let Some((job_id, bridge)) = self.active.lock().expect("conversation jobs lock poisoned").remove(invocation_id) else { return };
+        if let Some(handle) = bridge.as_ref() { handle.unbind_agent_job(invocation_id); }
         let registry = job_registry();
-        if registry.is_cancel_requested(invocation_id) {
-            registry.mark_cancelled(invocation_id);
-        } else if ok {
-            registry.succeed(invocation_id, serde_json::json!({ "tool": tool_name }));
-        } else {
-            registry.fail(invocation_id, GatewayError::new(GatewayErrorCode::Internal, summary.to_string()));
+        if registry.is_cancel_requested(&job_id) { registry.mark_cancelled(&job_id); }
+        else if ok { registry.succeed(&job_id, serde_json::json!({ "tool": tool_name })); }
+        else { registry.fail(&job_id, GatewayError::new(GatewayErrorCode::Internal, summary.to_string())); }
+        let _ = self.handles.mark_terminal(invocation_id, bridge_wall_now_ms());
+        if let Some(handle) = bridge {
+            let _ = handle.broadcast(GatewayToShell::AgentToolResult { invocation_id: invocation_id.to_string(), tool_name: tool_name.to_string(), ok, summary: truncate_conversation_text(summary) });
+            let _ = handle.broadcast(GatewayToShell::AgentPresence { active: false, label: self.label.clone(), invocation_id: None });
         }
-        self.publish(GatewayToShell::AgentToolResult { invocation_id: invocation_id.to_string(), tool_name: tool_name.to_string(), ok, summary: truncate_conversation_text(summary) });
-        self.publish(GatewayToShell::AgentPresence { active: false, label: self.label.clone(), invocation_id: None });
     }
 }
-//#endregion 💬️AgentConversation
+
+impl Drop for AgentConversation {
+    fn drop(&mut self) {
+        for (handle, (_, bridge)) in self.active.get_mut().expect("conversation jobs lock poisoned").drain() {
+            if let Some(bridge) = bridge { bridge.unbind_agent_job(&handle); }
+        }
+    }
+}

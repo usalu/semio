@@ -21,8 +21,10 @@ fn declared_verb_lane_name(lane: TypedOperationResultLane) -> &'static str {
         TypedOperationResultLane::Download => "download",
         TypedOperationResultLane::Terminal => "terminal",
         TypedOperationResultLane::Fault => "fault",
-        TypedOperationResultLane::Diagnostic => "diagnostic",
+    TypedOperationResultLane::Diagnostic => "diagnostic",
+        TypedOperationResultLane::EphemeralWrite => "ephemeralWrite",
         TypedOperationResultLane::CommitWitness => "commitWitness",
+        TypedOperationResultLane::HostCancel => "hostCancel",
         }
 }
 
@@ -336,7 +338,7 @@ pub async fn dispatch_addressed_fixture_on_original<PA:semio_plugin_reactor_app:
         fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;
         semio_framework_job::testkit::renew_payload_page_grant(cx);
         if cx.should_yield(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original addressed fixture exhausted its initiating work").into())}
-        if let Some(result)=app.handle_action_invocation(address,args,fault,active_mode,&mut original_meta,identity,cx).await?{return Ok(result)}
+        if let Some(result)=app.handle_action_invocation(address,args,fault,active_mode,false,&mut original_meta,identity,cx).await?{return Ok(result)}
         let grant=cx.retained_grant();app.maintenance_step(cx,grant)?;
     }
     Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit,format!("original addressed fixture reached its finite step limit: fuel {}, deadline exceeded {}, cancelled {}, remaining grant {:?}, {}",cx.fuel_remaining(),cx.deadline_exceeded(),cx.is_cancelled(),cx.retained_grant(),app.typed_operation_diagnostic())).into())
@@ -352,7 +354,7 @@ pub async fn dispatch_command_fixture_on_original<PA:semio_plugin_reactor_app::P
         fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;
         semio_framework_job::testkit::renew_payload_page_grant(cx);
         if cx.should_yield(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original command fixture exhausted its initiating work").into())}
-        if let Some(result)=app.handle_command(address,args,fault,active_mode,&mut original_meta,identity,cx).await?{return Ok(result)}
+        if let Some(result)=app.handle_command(address,args,fault,active_mode,false,&mut original_meta,identity,cx).await?{return Ok(result)}
         let grant=cx.retained_grant();app.maintenance_step(cx,grant)?;
     }
     Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit,format!("original command fixture reached its finite step limit: fuel {}, deadline exceeded {}, cancelled {}, remaining grant {:?}, {}",cx.fuel_remaining(),cx.deadline_exceeded(),cx.is_cancelled(),cx.retained_grant(),app.typed_operation_diagnostic())).into())

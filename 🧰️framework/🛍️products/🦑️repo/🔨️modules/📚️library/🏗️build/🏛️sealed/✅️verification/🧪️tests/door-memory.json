@@ -1,0 +1,60 @@
+[
+  {
+    "name": "door runs one self-check at a time",
+    "role": "door",
+    "failure": "",
+    "cancelled": false,
+    "accepted": true,
+    "trace": [
+      "canary",
+      "start:leases",
+      "end:leases",
+      "start:capacity",
+      "end:capacity"
+    ]
+  },
+  {
+    "name": "first failure prevents a second start",
+    "role": "door",
+    "failure": "leases",
+    "cancelled": false,
+    "accepted": false,
+    "trace": [
+      "canary",
+      "start:leases",
+      "end:leases"
+    ]
+  },
+  {
+    "name": "second failure still denies activation",
+    "role": "door",
+    "failure": "capacity",
+    "cancelled": false,
+    "accepted": false,
+    "trace": [
+      "canary",
+      "start:leases",
+      "end:leases",
+      "start:capacity",
+      "end:capacity"
+    ]
+  },
+  {
+    "name": "already cancelled starts no child",
+    "role": "door",
+    "failure": "",
+    "cancelled": true,
+    "accepted": false,
+    "trace": []
+  },
+  {
+    "name": "kernel has no door self-checks",
+    "role": "kernel",
+    "failure": "",
+    "cancelled": false,
+    "accepted": true,
+    "trace": [
+      "canary"
+    ]
+  }
+]

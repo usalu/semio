@@ -213,7 +213,7 @@ fn fixture_manifest() -> semio_framework::PluginManifest {
             export_stdio_kinds: Vec::new(),
             import_stdio_kinds: Vec::new(),
         }],
-        hosted_artifact_kinds: Vec::new(), action_sets: Vec::new(),
+        hosted_artifact_kinds: Vec::new(), child_slots: Vec::new(), action_sets: Vec::new(),
         dependencies: Vec::new(),
         contributions: Vec::new(),
     }
@@ -563,4 +563,37 @@ fn only_a_calendar_bounded_context_publishes_an_absolute_deadline() {
     let clock = control();
     assert_eq!(OperationContext::new(200, limits(), &clock).deadline_ms(), Some(200));
     assert_eq!(OperationContext::stall_bounded(100, limits(), &clock).expect("stall bound").deadline_ms(), None);
+}
+
+#[test]
+fn wait_checks_share_bounds_without_renewing_progress() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/⏱️operation-wait/🔣️.json")).expect("wait fixture");
+    let start = fixture["start"].as_u64().unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let clock = control();
+        clock.now_ms.store(start, Ordering::SeqCst);
+        let value = case["value"].as_u64().unwrap();
+        let context = match case["bound"].as_str().unwrap() {
+            "stall" => OperationContext::stall_bounded(value, limits(), &clock).unwrap(),
+            "deadline" => OperationContext::new(value, limits(), &clock),
+            other => panic!("unknown bound: {other}"),
+        };
+        for step in case["steps"].as_array().unwrap() {
+            clock.now_ms.store(step["now"].as_u64().unwrap(), Ordering::SeqCst);
+            let actual = match step["action"].as_str().unwrap() {
+                "wait" => context.check_wait(),
+                "checkpoint" => context.checkpoint(),
+                "cancel" => { clock.cancelled.store(true, Ordering::SeqCst); context.check_wait() },
+                other => panic!("unknown action: {other}"),
+            };
+            let expected = match step["result"].as_str().unwrap() {
+                "ok" => Ok(()),
+                "stalled" => Err(AuthorityError::Stalled),
+                "deadline" => Err(AuthorityError::DeadlineExceeded),
+                "cancelled" => Err(AuthorityError::Cancelled),
+                other => panic!("unknown result: {other}"),
+            };
+            assert_eq!(actual, expected, "{}: {step}", case["name"]);
+        }
+    }
 }

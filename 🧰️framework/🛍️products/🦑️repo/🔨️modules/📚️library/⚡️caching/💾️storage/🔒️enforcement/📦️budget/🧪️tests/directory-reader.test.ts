@@ -1,10 +1,28 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import Ajv from "ajv";
-import {readRepositoryCacheBudgetV1} from "../🟦️.ts";
+import {resolve,sep} from "node:path";
+import {readRepositoryCacheBudgetV1,repositoryCacheControlDirectoryV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import policy from "../🔣️policy.json" with {type:"json"};
 import fixture from "./🧫️fixtures/budget-reader.json" with {type:"json"};
+
+test("bootstrap control directory follows the declared machine state and snapshot origin",()=>{
+ using database=new Database(":memory:");
+ const path=database.query("SELECT ?1 || ?2 || (SELECT group_concat(value, ?2) FROM json_each(?3)) AS path");
+ const roots={workspace:resolve("control-workspace"),live:resolve("control-live"),state:resolve("control-state")};
+ const state="SEMIO_MACHINE_STATE_DIRECTORY",live="SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT",previous=[process.env[state],process.env[live]];
+ try{
+  for(const row of fixture.controlDirectories){
+   if(row.state)process.env[state]=roots.state;else delete process.env[state];
+   if(row.snapshot)process.env[live]=roots.live;else delete process.env[live];
+   const expected=path.get(roots[row.base as keyof typeof roots],sep,JSON.stringify(row.segments)) as {path:string};
+   expect(repositoryCacheControlDirectoryV1(roots.workspace)).toBe(expected.path);
+  }
+ }finally{
+  for(const [index,name] of [state,live].entries())if(previous[index]===undefined)delete process.env[name];else process.env[name]=previous[index];
+ }
+});
 
 test("directory declarations agree with the portable ledger vectors",()=>{
  const valid=new Ajv({strict:true}).compile(schema);

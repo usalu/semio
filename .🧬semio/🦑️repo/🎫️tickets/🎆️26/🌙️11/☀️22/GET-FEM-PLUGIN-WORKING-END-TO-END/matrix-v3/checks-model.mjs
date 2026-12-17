@@ -1,6 +1,7 @@
 /** 🏗️ Model checks of the v3 matrix: inspection edits per entity type, artifact tree, Actions palette (every action with valid args). */
 import { mk } from "./checks-core.mjs";
 import { esc } from "./lib.mjs";
+import { HOUSE_SOLVE_WAIT_MS } from "./budgets.mjs";
 
 const SKIP = why => ({ pass: null, observed: `SKIP: ${why}` });
 
@@ -89,7 +90,7 @@ export function modelChecks(a) {
   const TERM_COUNT = op => ({ metric: { name: "count", arg: '[id="framework.panelTab.framework.panel.inspection"] input', op, n: "base" } });
   const ROWS = "[role=tree] [role=treeitem],[role=tree] [role=button]";
   const pickTerm = async (x, label) => { const f = await x.field(label, []); if (!f) return { ok: false, observed: `no "${label}" control` }; const r = await x.chooseOption(f.loc, undefined, { other: "" }); return r.ok ? { ok: true, picked: r.picked } : { ok: false, observed: `"${label}" has no options (${r.options.length})` }; };
-  if (d === 3) add("edit.combination-delete-term", "inspection", "Combination > Delete Term", "A term row is removed", { 3: [93] }, async x => {
+  add("edit.combination-delete-term", "inspection", "Combination > Delete Term", "A term row is removed", { 3: [93] }, async x => {
     await x.selectRow(a.rows.combination, { group: "Combinations" }); const n0 = await terms(x);
     x.fxEdit = { spec: TERM_COUNT("lt"), armed: false }; const r = await pickTerm(x, "Delete Term"); if (!r.ok) { x.fxEdit = null; return { pass: false, observed: r.observed }; }
     x.fxEdit = null; const dr = await x.fxAfter(() => x.until(async () => (await terms(x)) < n0, 25000, 40), { wait: 20000 }); await x.fxOff(); const ms = dr.v; if (ms >= 0) x.record(dr.probe, "delete term", dr.harnessMs);
@@ -100,7 +101,7 @@ export function modelChecks(a) {
     const probe = await x.field(d === 2 ? /add term/i : "Add Term", []); if (!probe) return { pass: false, observed: "no Add Term control" };
     const opts = await x.options(probe.loc); await x.page.keyboard.press("Escape");
     if (!opts.length) {
-      let r; if (d === 3) r = await pickTerm(x, "Delete Term"); else { const f = await x.field(/dead|live/i, []); if (f) { await x.setField(f, 0); r = { ok: true, picked: "factor 0" }; } else r = { ok: false, observed: "no term factor field" }; }
+      const r = await pickTerm(x, "Delete Term");
       if (!r.ok) return { pass: false, observed: `precondition: ${r.observed}` };
       await x.until(async () => (await terms(x)) < n0, 25000, 40); n0 = await terms(x); pre = `after dropping ${r.picked}: `;
     }
@@ -179,7 +180,7 @@ export function modelChecks(a) {
       await x.panel("Artifact", true);
       const count = await x.groupCount("Regions");
       const notice = text => /mesh size|netzweite/i.test(text);
-      const r = await x.runAction("addRegion", { ...region, x: 40, "meshSize|mesh": 1 }, { verify: { pre: async () => 0, post: async () => (await x.alerts()).some(notice) }, timeout: 20000 });
+      const r = await x.runAction("addRegion", { ...region, x: 40, "meshSize|mesh": 0.001 }, { verify: { pre: async () => 0, post: async () => (await x.alerts()).some(notice) }, timeout: 20000 });
       const after = await x.groupCount("Regions");
       return { pass: r.pass && count === after, observed: r.observed + "; regions " + count + " → " + after + "; alerts=" + JSON.stringify(await x.alerts()) };
     }, { timeout: 200000 });
@@ -289,13 +290,14 @@ export function modelChecks(a) {
   const other = d === 2 ? "No example" : "House", home = "Demo";
   add("act.setActiveExample", "actions", `Palette Set Active Example (${other}, then ${home})`, `Only declared examples are chosen (${d === 2 ? "No example, Demo" : "No example, Demo, Concrete Forest, House"}, the same rows as the Artifact panel combobox): the Example combobox and the entity counts follow, then Demo is restored with identical counts`, { 2: [109], 3: [114] }, async x => {
     const cb = x.page.getByRole("combobox", { name: "Example" }).first(), label = async () => ((await cb.textContent()) ?? "").trim();
-    const c0 = await x.counts(), demo = JSON.stringify(c0);
+    const c0 = await x.counts(), demo = JSON.stringify(c0), hA = await x.hash(x.app.resultsClip);
     if ((await label()) !== home) return { pass: false, observed: `precondition: Example combobox shows "${await label()}", not ${home}` };
     const r0 = await x.runAction("setActiveExample", { "example|exampleId|id": other }, { verify: { pre: async () => 0, post: async () => { const c = await x.counts(), l = await label(); return d === 2 ? /no example/i.test(l) && (c?.Nodes ?? 1) === 0 : l === other && !!c && JSON.stringify(c) !== demo; } }, timeout: 300000 });
-    const c1 = await x.counts(); const s0 = d === 2 ? 0 : await x.solved(600000);
+    const c1 = await x.counts(); const s0 = d === 2 ? 0 : await x.solved(HOUSE_SOLVE_WAIT_MS, { fresh: 60000, from: hA });
+    const hB = await x.hash(x.app.resultsClip);
     const r1 = await x.runAction("setActiveExample", { "example|exampleId|id": home }, { verify: { pre: async () => 0, post: async () => (await label()) === home && JSON.stringify(await x.counts()) === demo }, timeout: 300000 });
-    const solved = await x.solved(600000);
+    const solved = await x.solved(240000, { fresh: 30000, from: hB });
     return { pass: r0.pass && r1.pass && s0 >= 0 && solved >= 0, effectMs: Math.max(r0.effectMs ?? -1, r1.effectMs ?? -1), settleMs: solved, observed: `${other}: ${r0.observed} counts ${demo} -> ${JSON.stringify(c1)} | ${home}: ${r1.observed}; solved after ${solved} ms` };
-  }, { timeout: 1800000, slow: d === 3, interactiveMs: d === 3 ? 90000 : 30000, settleBudgetMs: d === 3 ? 240000 : 120000 });
+  }, { timeout: 1800000, slow: d === 3, interactiveMs: d === 3 ? 90000 : 30000, settleBudgetMs: d === 3 ? HOUSE_SOLVE_WAIT_MS : 120000 });
   return K;
 }

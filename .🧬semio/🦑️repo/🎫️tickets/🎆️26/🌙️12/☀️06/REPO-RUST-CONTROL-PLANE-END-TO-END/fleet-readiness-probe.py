@@ -45,8 +45,8 @@ def main():
                 artifacts[entry.name] = entry
             elif entry.name.startswith("libserde_derive-"):
                 paths.add(entry.parent)
-    externs = {"semio_framework_repo_dashboard_fleet": (archive, metadata)}
-    for crate in ("serde", "serde_json"):
+    externs = {"dashboard_archive": (archive, metadata)}
+    for crate in ("serde", "serde_json", "semio_framework_filesystem_workspace", "semio_framework_schema_validator"):
         hashes = sorted(name for name in crate_names if name.startswith(f"lib{crate}-"))
         assert len(hashes) == 1, (crate, hashes)
         stem, = hashes

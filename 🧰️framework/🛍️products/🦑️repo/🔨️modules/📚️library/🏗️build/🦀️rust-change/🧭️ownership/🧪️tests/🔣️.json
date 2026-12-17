@@ -1,0 +1,21 @@
+{
+  "limits": {"maximumEntries": 8, "maximumDepth": 3, "maximumManifests": 3, "maximumFileBytes": 128, "maximumManifestBytes": 160, "maximumReadBytes": 192, "maximumMountedFiles": 4, "maximumMountedPathCharacters": 64, "maximumMountCacheBytes": 2048},
+  "inlineCurrentDirectory": {
+    "manifest": "[package]\nname = \"crate\"\n[lib]\npath = \"../dsl/entry.rs\"\n",
+    "source": "#[path = \".\"] pub mod family { #[path = \"family/leaf.rs\"] pub mod leaf; }",
+    "leaf": "pub const MOUNTED: bool = true;",
+    "roots": ["modules/dsl", "modules/dsl/family"]
+  },
+  "cases": [
+    {"name": "ordinary", "entries": 4, "depth": 2, "manifests": 2, "fileBytes": 25, "manifestBytes": 25, "readBytes": 37, "mounts": 2, "result": "ok"},
+    {"name": "entries", "entries": 9, "depth": 0, "manifests": 0, "fileBytes": 0, "manifestBytes": 0, "readBytes": 0, "mounts": 0, "result": "entries"},
+    {"name": "depth", "entries": 4, "depth": 4, "manifests": 0, "fileBytes": 0, "manifestBytes": 0, "readBytes": 0, "mounts": 0, "result": "depth"},
+    {"name": "manifests", "entries": 8, "depth": 1, "manifests": 4, "fileBytes": 0, "manifestBytes": 0, "readBytes": 0, "mounts": 0, "result": "manifests"},
+    {"name": "file", "entries": 1, "depth": 0, "manifests": 1, "fileBytes": 129, "manifestBytes": 129, "readBytes": 129, "mounts": 0, "result": "file-bytes"},
+    {"name": "manifest bytes", "entries": 4, "depth": 1, "manifests": 2, "fileBytes": 90, "manifestBytes": 180, "readBytes": 180, "mounts": 0, "result": "manifest-bytes"},
+    {"name": "aggregate", "entries": 3, "depth": 1, "manifests": 1, "fileBytes": 100, "manifestBytes": 100, "readBytes": 200, "mounts": 2, "result": "read-bytes"},
+    {"name": "mount fanout", "entries": 3, "depth": 1, "manifests": 1, "fileBytes": 53, "manifestBytes": 25, "readBytes": 78, "mounts": 5, "result": "mounted-files"},
+    {"name": "mount path", "entries": 3, "depth": 1, "manifests": 1, "fileBytes": 74, "manifestBytes": 25, "readBytes": 99, "mounts": 3, "pathCharacters": 65, "result": "mounted-path"},
+    {"name": "shared mount", "entries": 6, "depth": 1, "manifests": 3, "fileBytes": 72, "manifestBytes": 114, "readBytes": 186, "mounts": 3, "result": "ok", "uncachedReadBytes": 258}
+  ]
+}

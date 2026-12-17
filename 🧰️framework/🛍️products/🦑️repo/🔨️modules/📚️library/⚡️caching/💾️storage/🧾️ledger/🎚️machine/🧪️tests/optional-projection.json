@@ -1,0 +1,44 @@
+[
+  {
+    "name": "absent darwin",
+    "platform": "darwin",
+    "declared": false,
+    "fault": "none",
+    "loose": 2213
+  },
+  {
+    "name": "declared darwin",
+    "platform": "darwin",
+    "declared": true,
+    "fault": "none",
+    "loose": 1763
+  },
+  {
+    "name": "absent linux",
+    "platform": "linux",
+    "declared": false,
+    "fault": "none",
+    "loose": 2213
+  },
+  {
+    "name": "declared linux",
+    "platform": "linux",
+    "declared": true,
+    "fault": "none",
+    "loose": 2213
+  },
+  {
+    "name": "unknown",
+    "platform": "darwin",
+    "declared": false,
+    "fault": "unknown",
+    "loose": 0
+  },
+  {
+    "name": "duplicate",
+    "platform": "darwin",
+    "declared": false,
+    "fault": "duplicate",
+    "loose": 0
+  }
+]

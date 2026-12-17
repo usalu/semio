@@ -1,4 +1,5 @@
 //! 🧬️ Initialization folds the actual ledger operation through its installed original semantic producer.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::*;
 use semio_os_store_replay_operation::{ArtifactDerivedOperation,ArtifactDerivedOperationMode,ArtifactReplayPreparationContext,ArtifactReplayPreparationMode,ArtifactReplayPreparationRequest,ArtifactReplayPreparationTask};
 use semio_os_store_replay_operation::native::history::{OriginalHistoryInput,OriginalHistorySource};

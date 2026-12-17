@@ -1,0 +1,5 @@
+[
+  { "name": "ordinary edit reuses sealed source", "fresh": false, "wrapped": false },
+  { "name": "fresh edit refuses reuse", "fresh": true, "wrapped": false },
+  { "name": "wrapped fresh edit refuses reuse", "fresh": true, "wrapped": true }
+]

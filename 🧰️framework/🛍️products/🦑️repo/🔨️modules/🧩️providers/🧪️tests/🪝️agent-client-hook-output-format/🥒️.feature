@@ -4,7 +4,9 @@
 Feature: All eight agent-client providers agree on how a hook result reaches the agent client
   Seven of the eight agent clients receive the marshalled hook result verbatim; VS Code and Copilot Chat
   receive it wrapped in a hookSpecificOutput member that carries a permission decision for PreToolUse
-  and additional context for everything else. Nothing outside this repository produces that record,
+  and additional context for everything else. Claude Code, Droid, Codex and Antigravity differ in exactly
+  one case: the nudge of a failed tool call (`PostToolUseFailure`, or `PostToolUse` with a message) reaches
+  them as `hookSpecificOutput.additionalContext`. Nothing outside this repository produces that record,
   so there is no reference to compare against — see the recorded no-oracle decision
   `repo-agent-client-hook-output`. What stands in for it is two independently written implementations, Rust
   and Go, formatting the same frozen fixture events for the same eight agent clients. The formatted string

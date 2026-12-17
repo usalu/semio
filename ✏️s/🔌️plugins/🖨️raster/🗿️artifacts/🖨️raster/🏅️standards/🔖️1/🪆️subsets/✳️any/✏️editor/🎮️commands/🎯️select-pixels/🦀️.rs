@@ -45,14 +45,14 @@ impl SelectPixels{
     fn validate_fields(value:&semio_framework_value::DslValue,scoped:bool)->Result<(),ValueError>{
         use semio_framework_value::DslValue;
         let DslValue::Object(fields)=value else{return Err(value_refused("selection intent requires an object"));};
-        if fields.len()>8+usize::from(scoped){return Err(value_refused("selection intent has unknown fields"));}
+        if fields.len()>8+2*usize::from(scoped){return Err(value_refused("selection intent has unknown fields"));}
         let mut seen=0u16;
         for(key,value)in fields{
-            let bit=match key.as_str(){"layerId"=>1,"target"=>2,"expectedImageKey"=>4,"width"=>8,"height"=>16,"method"=>32,"mode"=>64,"path"=>128,"windowId" if scoped=>256,_=>return Err(value_refused("selection intent has unknown fields"))};
+            let bit=match key.as_str(){"layerId"=>1,"target"=>2,"expectedImageKey"=>4,"width"=>8,"height"=>16,"method"=>32,"mode"=>64,"path"=>128,"windowId" if scoped=>256,"surfaceId" if scoped=>512,_=>return Err(value_refused("selection intent has unknown fields"))};
             if seen&bit!=0{return Err(value_refused("selection intent has duplicate fields"));}seen|=bit;
             let valid=match key.as_str(){
                 "path"=>matches!(value,DslValue::String(text)if text.len()<=1_048_576),
-                "windowId"=>matches!(value,DslValue::String(text)if !text.is_empty()&&text.len()<=4096),
+                "windowId"|"surfaceId"=>matches!(value,DslValue::String(text)if !text.is_empty()&&text.len()<=4096),
                 "layerId"=>matches!(value,DslValue::String(text)if text.chars().take(257).count()<=256),
                 "expectedImageKey"=>matches!(value,DslValue::Null)||matches!(value,DslValue::String(text)if text.chars().take(257).count()<=256),
                 "target"=>value.as_str().is_some_and(|text|matches!(text,"pixels"|"mask")),
@@ -62,7 +62,7 @@ impl SelectPixels{
             };
             if !valid{return Err(value_refused("selection intent field is invalid"));}
         }
-        let semantic=seen & !256 == 35 && fields.iter().any(|(key,value)| key=="method" && value.as_str().is_some_and(|method| matches!(method,"all"|"none"|"invert")));
+        let semantic=seen & !768 == 35 && fields.iter().any(|(key,value)| key=="method" && value.as_str().is_some_and(|method| matches!(method,"all"|"none"|"invert")));
         if !semantic && seen&251!=251{return Err(value_refused("selection intent is missing fields"));}Ok(())
     }
     /// 🪟️ Payload ownership moves out of its scoped action envelope; unused metadata stays with the ingress retirement owner.
@@ -72,7 +72,7 @@ impl SelectPixels{
     }
     fn take_fields(fields:&mut[(String,semio_framework_value::DslValue)])->Result<Self,ValueError>{
         use semio_framework_value::DslValue;let mut result=Self::default();
-        for(key,source)in fields{if key=="windowId"{continue;}let value=std::mem::replace(source,DslValue::Null);match(key.as_str(),value){
+        for(key,source)in fields{if key=="windowId"||key=="surfaceId"{continue;}let value=std::mem::replace(source,DslValue::Null);match(key.as_str(),value){
             ("layerId",DslValue::String(text))=>result.layer_id=text,
             ("target",DslValue::String(text))=>result.target=text,
             ("expectedImageKey",DslValue::String(text))=>result.expected_image_key=Some(text),

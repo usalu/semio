@@ -1,13 +1,14 @@
 // #region 🧲️Header
 // 🎨️ framework/products/os/modules/renderer/engine/elements/🔺️DiffViewHost/component.tsx
-/** 🆚️ `🔺️DiffViewHost` — the text-diff scene host: a minimal, dependency-free O(before·after)
- * LCS-based line diff between `before`/`after`, rendered unified (default) or split per `mode`. */
+/** 🆚️ `🔺️DiffViewHost` — the bounded text-diff scene host for unified and split views. */
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
-import { useCallback, useContext, useMemo, useState, type MouseEvent, type ReactElement } from "../⚛️react-port/🟦️.ts";
+import { hostContinuations } from "@semio-tech/framework-async/continuation";
+import { LINE_DIFF_LIMITS, driveLineDiff, lineDiffWork, type LineDiffKind as DiffLineKind, type LineDiffRow as DiffLine, type LineDiffUpdate } from "../../../../../../../🔨️modules/🖱️ui/🧬️contract/🆚️line-diff/🟦️.ts";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement } from "../⚛️react-port/🟦️.ts";
 import { type ComponentSceneHostProps, type Conflict } from "@semio-tech/framework";
-import { cn, ContextMenuController, useLabel, type ContextMenuItem } from "@semio-tech/ui-react";
+import { Button, cn, ContextMenuController, useLabel, type ContextMenuItem } from "@semio-tech/ui-react";
 import { openSurfaceContextMenu, useShellContextMenuFallback, type SurfaceContextMenuResult, useMapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 // #endregion 🔌️Adapters
@@ -15,51 +16,8 @@ import { WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host
 //#region 🔖️DiffViewHost
 //#region DiffViewHost
 //#region Types
-type DiffLineKind = "equal" | "add" | "remove";
-type DiffLine = { readonly kind: DiffLineKind; readonly beforeNo?: number; readonly afterNo?: number; readonly text: string };
 type SplitRow = { readonly left?: DiffLine; readonly right?: DiffLine };
 //#endregion Types
-
-//#region LineDiff
-/** 🔍️ Minimal O(before·after) LCS-based line diff — no external dependency, adequate for the moderate-sized before/after buffers a `DiffViewScene` carries. */
-function diffLines(before: readonly string[], after: readonly string[]): DiffLine[] {
-  const beforeLen = before.length;
-  const afterLen = after.length;
-  const lcs: number[][] = Array.from({ length: beforeLen + 1 }, () => new Array<number>(afterLen + 1).fill(0));
-  for(let i=beforeLen-1;i>=0;i--){
-    const current=lcs[i],below=lcs[i+1];if(!current||!below)throw Error("Complete diff matrix rows required");
-    for(let j=afterLen-1;j>=0;j--){const diagonal=below[j+1],bottom=below[j],right=current[j+1];if(diagonal===undefined||bottom===undefined||right===undefined)throw Error("Complete diff matrix cells required");current[j]=before[i]===after[j]?diagonal+1:Math.max(bottom,right);}
-  }
-  const lines: DiffLine[] = [];
-  let i = 0;
-  let j = 0;
-  while(i<beforeLen&&j<afterLen){
-    const beforeLine=before[i],afterLine=after[j],bottom=lcs[i+1]?.[j],right=lcs[i]?.[j+1];
-    if(beforeLine===undefined||afterLine===undefined||bottom===undefined||right===undefined)throw Error("Complete diff sequence and matrix required");
-    if(beforeLine===afterLine){
-      lines.push({kind:"equal",beforeNo:i+1,afterNo:j+1,text:beforeLine});
-      i += 1;
-      j += 1;
-    }else if(bottom>=right){
-      lines.push({kind:"remove",beforeNo:i+1,text:beforeLine});
-      i += 1;
-    } else {
-      lines.push({kind:"add",afterNo:j+1,text:afterLine});
-      j += 1;
-    }
-  }
-  while(i<beforeLen){
-    const text=before[i];if(text===undefined)throw Error("Complete removed diff line required");
-    lines.push({kind:"remove",beforeNo:i+1,text});
-    i += 1;
-  }
-  while(j<afterLen){
-    const text=after[j];if(text===undefined)throw Error("Complete added diff line required");
-    lines.push({kind:"add",afterNo:j+1,text});
-    j += 1;
-  }
-  return lines;
-}
 
 /** 🪞️ Pairs consecutive remove/add runs into aligned rows for the split-pane layout; equal lines mirror onto both sides. */
 function buildSplitRows(diff: readonly DiffLine[]): SplitRow[] {
@@ -133,6 +91,68 @@ function SplitDiff({ rows }: { readonly rows: readonly SplitRow[] }) {
 }
 //#endregion Rendering
 
+type VisibleDiff = LineDiffUpdate | { readonly kind: "cancelled" };
+
+function useDiffView(before: string, after: string) {
+  const [attempt, setAttempt] = useState(0);
+  const request = useMemo(() => ({ before, after, attempt }), [before, after, attempt]);
+  const immediate = useMemo(() => {
+    if (before.length + after.length > LINE_DIFF_LIMITS.synchronousCodeUnits) return null;
+    if (before.split("\n").length * after.split("\n").length > LINE_DIFF_LIMITS.synchronousCells) return null;
+    const step = lineDiffWork(before, after).next();
+    return step.done ? step.value : null;
+  }, [before, after]);
+  const [publication, setPublication] = useState<{ readonly request: typeof request; readonly update: VisibleDiff } | null>(null);
+  const cancelledRef = useRef<typeof request | null>(null);
+  const cancelRef = useRef<{ readonly request: typeof request; readonly cancel: () => void } | null>(null);
+
+  useEffect(() => {
+    if (immediate || cancelledRef.current === request) return;
+    const cancel = driveLineDiff(lineDiffWork(request.before, request.after), run => hostContinuations.schedule(run, 0), update => {
+      setPublication({ request, update });
+    });
+    cancelRef.current = { request, cancel };
+    return () => {
+      cancel();
+      if (cancelRef.current?.request === request && cancelRef.current.cancel === cancel) cancelRef.current = null;
+    };
+  }, [request, immediate]);
+
+  const update: VisibleDiff = immediate ?? (publication?.request === request ? publication.update : { kind: "pending", compared: 0, total: LINE_DIFF_LIMITS.maxWork });
+  const cancel = (): void => {
+    cancelledRef.current = request;
+    if (cancelRef.current?.request === request) cancelRef.current.cancel();
+    setPublication({ request, update: { kind: "cancelled" } });
+  };
+  return { update, cancel, retry: () => setAttempt(value => value + 1) };
+}
+
+function DiffBody({ before, after, split = false }: { readonly before: string; readonly after: string; readonly split?: boolean }): ReactElement {
+  const { update, cancel, retry } = useDiffView(before, after);
+  const comparingLabel = useLabel("ui.host.diffProgress");
+  const cancelLabel = useLabel("ui.common.cancel");
+  const cancelledLabel = useLabel("ui.host.diffCancelled");
+  const retryLabel = useLabel("ui.host.diffRetry");
+  const exhaustedLabel = useLabel("ui.host.diffBudgetExhausted");
+  const invalidTextLabel = useLabel("ui.host.diffInvalidText");
+  const rows = useMemo(() => update.kind === "complete" && split ? buildSplitRows(update.lines) : [], [update, split]);
+  if (update.kind === "complete") return split ? <SplitDiff rows={rows} /> : <UnifiedDiff lines={update.lines} />;
+  if (update.kind === "pending") {
+    return <div className="flex flex-wrap items-center gap-single">
+      <div role="status">{comparingLabel}</div>
+      <progress aria-label={comparingLabel} value={update.compared || undefined} max={update.total} />
+      <Button type="button" variant="outline" onClick={cancel}>{cancelLabel}</Button>
+    </div>;
+  }
+  if (update.kind === "cancelled") {
+    return <div className="flex flex-wrap items-center gap-single">
+      <div role="status">{cancelledLabel}</div>
+      <Button type="button" variant="outline" onClick={retry}>{retryLabel}</Button>
+    </div>;
+  }
+  return <div role="status">{update.kind === "budget-exhausted" ? exhaustedLabel : invalidTextLabel}</div>;
+}
+
 //#region 🔖️ConflictDiff
 /** ⚔️ Builds this host's `before`/`after` pair for a selected open {@link Conflict} (contract freeze
  * §C5/§C9) — `before` is the caller-supplied current-document text (empty when no synchronous
@@ -148,8 +168,7 @@ export function conflictDiffText(conflict: Conflict, current: string): { readonl
  * `📌️ChromePanels`' Conflicts panel reuses it directly for "incoming vs current" without needing a
  * full `DiffViewScene` component-scene node (see {@link conflictDiffText}). */
 export function ConflictDiffPreview({ before, after }: { readonly before: string; readonly after: string }): ReactElement {
-  const lines = useMemo(() => diffLines(before.split("\n"), after.split("\n")), [before, after]);
-  return <UnifiedDiff lines={lines} />;
+  return <DiffBody before={before} after={after} />;
 }
 //#endregion 🔖️ConflictDiff
 
@@ -171,8 +190,6 @@ export function DiffViewHost({ node, onAction, requestContextMenu }: ComponentSc
   const emptySceneLabel = useLabel("ui.host.emptyScene");
   const before = scene?.before ?? "";
   const after = scene?.after ?? "";
-  const lines = useMemo(() => diffLines(before.split("\n"), after.split("\n")), [before, after]);
-  const splitRows = useMemo(() => (scene?.mode === "split" ? buildSplitRows(lines) : []), [lines, scene?.mode]);
 
   //#region ContextMenu
   /** 🖱️ `DiffViewScene` carries only `before`/`after`/`mode` — no per-line pick/selection state reaches this
@@ -210,11 +227,7 @@ export function DiffViewHost({ node, onAction, requestContextMenu }: ComponentSc
       data-diff-language={scene.language}
       onContextMenu={onContextMenu}
     >
-      {scene.mode === "split" ? (
-        <SplitDiff rows={splitRows} />
-      ) : (
-        <UnifiedDiff lines={lines} />
-      )}
+      <DiffBody before={before} after={after} split={scene.mode === "split"} />
       <ContextMenuController
         title={contextMenuTitleLabel}
         open={contextMenu != null}

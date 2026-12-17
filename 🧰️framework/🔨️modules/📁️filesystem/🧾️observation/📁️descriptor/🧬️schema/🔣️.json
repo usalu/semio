@@ -1514,6 +1514,9 @@
         }
       }
     },
+    "RelativePathDiagnostic": {
+      "const": {"maximumLeafCodePoints": 64, "roles": ["parent", "child"]}
+    },
     "RelativePathProtocol": {
       "const": {
         "version": 1,

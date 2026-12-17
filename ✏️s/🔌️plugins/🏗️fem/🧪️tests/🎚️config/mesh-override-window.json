@@ -1,0 +1,22 @@
+{
+  "window": {
+    "count": 48,
+    "offset": 44,
+    "rows": 4,
+    "lastId": "override-47"
+  },
+  "point": [
+    1.5,
+    2.5
+  ],
+  "editable": [
+    "x",
+    "y",
+    "size",
+    "radius",
+    "target-node",
+    "target-element",
+    "target-region",
+    "remove"
+  ]
+}

@@ -3,11 +3,15 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 export type ComponentStageFacetV1="model"|"browser";
 
 /** 🧰️ Reads the explicit component manifest, optional emitter pin and optional fresh Cargo lane. */
-export function componentInvocationArgumentsV1(args: readonly string[]): Readonly<{manifest:string;publishedEmitter?:string;freshLane:boolean}> {
- const freshLane=args.at(-1)==="--fresh-lane",count=args.length-Number(freshLane),manifest=args[1];
- if(args[0]!=="--manifest"||!manifest||!(count===2||count===4&&args[2]==="--published-emitter"))
-  throw Error("component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--fresh-lane]");
- return {manifest,...(count===4?{publishedEmitter:args[3]!}:{}),freshLane};
+export function componentInvocationArgumentsV1(args: readonly string[]): Readonly<{manifest:string;publishedEmitter?:string;freshLane:boolean;facet:ComponentStageFacetV1}> {
+ const usage="component --manifest <Cargo.toml> [--published-emitter <binarySha256:receiptSha256:indexSha256>] [--facet <model|browser>] [--fresh-lane]";
+ const manifest=args[1];if(args[0]!=="--manifest"||!manifest||manifest.startsWith("--"))throw Error(usage);
+ let index=2,publishedEmitter:string|undefined,facet:ComponentStageFacetV1="browser";
+ if(args[index]==="--published-emitter"){publishedEmitter=args[index+1];if(!publishedEmitter||publishedEmitter.startsWith("--"))throw Error(usage);index+=2;}
+ if(args[index]==="--facet"){const value=args[index+1];if(value!=="model"&&value!=="browser")throw Error(usage);facet=value;index+=2;}
+ const freshLane=args[index]==="--fresh-lane";if(freshLane)index++;
+ if(index!==args.length)throw Error(usage);
+ return {manifest,...(publishedEmitter===undefined?{}:{publishedEmitter}),freshLane,facet};
 }
 
 /** 🪜️ Copies the closed component delivery facet into the exact finite stage dependency graph. */

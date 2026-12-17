@@ -116,7 +116,7 @@ impl OriginalRound {
     pub fn collect_for_close(&mut self, cx: &mut StepContext<'_>) -> Result<Option<u64>, OriginalTurnFailure> {
         if self.reply.is_none() {
             if let Some(receiver) = self.receiver.as_mut() {
-                self.reply = if cx.original_retirement_active() { receiver.take_original_for_retirement(cx)? } else { receiver.take_original(cx)? };
+                self.reply = receiver.take_original(cx)?;
             }
         }
         let Some(Ok(frame)) = self.reply.as_ref() else {
@@ -167,7 +167,7 @@ impl OriginalRound {
                 self.receiver = None;
                 spend(cx, demand, 0, 0)?;
             } else if self.reply.is_none() {
-                self.reply = if cx.original_retirement_active() { receiver.take_original_for_retirement(cx)? } else { receiver.take_original(cx)? };
+                self.reply = receiver.take_original(cx)?;
                 if self.reply.is_none() && receiver.is_disconnected() {
                     return Err(invalid("original host reply disconnected").into());
                 }
@@ -710,13 +710,13 @@ mod tests {
         assert!(other.original_abandon_retained(&identity,Waker::noop().clone()).is_err());
         let mut close = registry.begin_cancel_instance(9);
         assert!(host.original_open_retained("doc".into(),"other".into(),[1;32],Waker::noop().clone()).is_err());
-        assert!(Host::new(registry.for_instance(9)).original_open_retained("doc".into(),"other".into(),[1;32],Waker::noop().clone()).is_err());
+        assert!(Host::new(registry.for_instance(9)).retained_original_host().original_open_retained("doc".into(),"other".into(),[1;32],Waker::noop().clone()).is_err());
         let mut cleanup=host.original_abandon_retained(&identity,Waker::noop().clone()).unwrap();
         let semio_framework::kernel::Effect::DocumentOriginalAbandon { req:cleanup_req,open_req }=registry.drain().pop().unwrap() else { panic!("cleanup effect") };
         assert_eq!(open_req.0,req.0);
         let mut receipt=Some(Ok(good));
         if let Some(wake)=registry.accept_document_original(semio_framework::kernel::RequestId(cleanup_req.0),&mut receipt).unwrap(){wake.wake();}
-        registry.release_completed(semio_framework::kernel::RequestId(cleanup_req.0));
+        registry.release_document_original(semio_framework::kernel::RequestId(cleanup_req.0));
         for _ in 0..64 {
             if cleanup.terminal_is_empty() { break; }
             caller.retirement_turn(grant, |cx| { let demand=cleanup.close_demands(cx.retained_grant().maximum_copy_bytes)?; semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=cleanup.close_step(effect); RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work:effect.performed_work() }) })?; Ok(()) }).unwrap();
@@ -756,20 +756,31 @@ mod tests {
         }
         assert!(receiver.is_disconnected());
         let mut late=Some(Ok(vec![7]));
-        assert!(registry.accept_document_original(*req,&mut late).is_err());
+        assert!(registry.accept_document_original(*req,&mut late).is_none());
         assert!(late.is_some());
         let mut cleanup=host.original_abandon_retained(&open,wake.clone()).unwrap();
         caller.retirement_turn(grant,|cx| { let demand=RetainedOriginalHost::cancel_original_receiver_demand(); semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=host.cancel_original_receiver(&mut cleanup,&wake,effect).map_err(Into::into); RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()}) })?; Ok(()) }).unwrap();
         assert!(cleanup.is_pending());
-        assert!(matches!(registry.drain().as_slice(),[semio_framework::kernel::Effect::DocumentOriginalAbandon{..}]));
+        let first = registry.drain();
+        let [semio_framework::kernel::Effect::DocumentOriginalAbandon { req: first_cleanup, open_req: first_open }] = first.as_slice() else { panic!("first open reconciliation") };
         let mut queued=host.original_open_retained("doc".into(),"queued".into(),[1;32],wake.clone()).unwrap();
         let queued_open=queued.original_open_identity().unwrap();
         caller.retirement_turn(grant,|cx| { let demand=RetainedOriginalHost::cancel_original_receiver_demand(); semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=host.cancel_original_receiver(&mut queued,&wake,effect).map_err(Into::into); RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()}) })?; Ok(()) }).unwrap();
         assert!(queued.is_disconnected());
         let mut queued_cleanup=host.original_abandon_retained(&queued_open,wake.clone()).unwrap();
-        assert!(matches!(registry.drain().as_slice(),[semio_framework::kernel::Effect::DocumentOriginalOpen{..},semio_framework::kernel::Effect::DocumentOriginalAbandon{..}]));
+        let second = registry.drain();
+        let [semio_framework::kernel::Effect::DocumentOriginalOpen { .. }, semio_framework::kernel::Effect::DocumentOriginalAbandon { req: second_cleanup, open_req: second_open }] = second.as_slice() else { panic!("queued open precedes its reconciliation") };
         let mut cursor=registry.begin_cancel_instance(9);
-        while registry.cancel_instance_step(&mut cursor)!=RequestCloseStep::Complete {}
+        for _ in 0..=semio_plugin_actor_host::requests::REQUEST_SLOTS {
+            assert_eq!(registry.cancel_instance_step(&mut cursor), RequestCloseStep::Pending);
+        }
+        for (request, open) in [(first_cleanup, first_open), (second_cleanup, second_open)] {
+            let id = semio_framework::kernel::RequestId(request.0);
+            let mut receipt = Some(Ok(DocumentOriginalReceipt::Reconciled { open_req: open.0 }.encode().unwrap()));
+            assert!(registry.resolve_document_original(id, &mut receipt));
+            registry.release_document_original(id);
+        }
+        assert_eq!(registry.cancel_instance_step(&mut cursor), RequestCloseStep::Complete);
         for target in [&mut receiver,&mut cleanup,&mut queued,&mut queued_cleanup] {
             for _ in 0..64 { if target.terminal_is_empty(){break} caller.retirement_turn(grant,|cx| { let demand=target.close_demands(cx.retained_grant().maximum_copy_bytes)?; semio_framework_job::close_original_source_effect_step(cx,demand,|effect| {let result=target.close_step(effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})})?;Ok(()) }).unwrap(); }
             assert!(target.terminal_is_empty());

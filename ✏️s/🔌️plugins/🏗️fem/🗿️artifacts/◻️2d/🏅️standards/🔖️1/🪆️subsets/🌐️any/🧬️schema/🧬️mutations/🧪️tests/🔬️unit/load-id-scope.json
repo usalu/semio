@@ -1,0 +1,7 @@
+{
+  "otherCase": "live",
+  "existingCase": "dead",
+  "duplicateId": "l1",
+  "duplicateCode": "mutation.duplicate-id",
+  "sameCaseCode": "mutation.no-op"
+}

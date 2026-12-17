@@ -49,19 +49,41 @@ export function invalidActionChoiceArgs(defs: readonly ActionArgDef[], effective
   }).map(def => def.id);
 }
 
-/** 🛑️ Gates every staged submission on required presence and exact current choice membership. */
+/** 🧺️ Stages a JSON collection or keeps malformed text for correction. */
+export function stagedCollectionValue(text: string): unknown {
+  if (text.trim() === "") return undefined;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return parsed !== null && typeof parsed === "object" ? parsed : text;
+  } catch {
+    return text;
+  }
+}
+
+function invalidActionCollectionArgs(defs: readonly ActionArgDef[], effective: Readonly<Record<string, unknown>>): string[] {
+  return defs.filter(({ id, nullable, schema }) => {
+    const value = effective[id];
+    if (value === undefined || (value === null && nullable)) return false;
+    if (schema.kind === "object") return value === null || typeof value !== "object" || Array.isArray(value);
+    if (schema.kind !== "array") return false;
+    return !Array.isArray(value) || (schema.items.kind === "string" && value.some(item => typeof item !== "string"));
+  }).map(({ id }) => id);
+}
+
+/** 🛑️ Gates staged submission on required presence, collection shape and exact current choice membership. */
 export function unresolvedActionArgs(defs: readonly ActionArgDef[], effective: Readonly<Record<string, unknown>>): string[] {
-  const unresolved = new Set([...missingRequiredArgs(defs, effective), ...invalidActionChoiceArgs(defs, effective)]);
+  const unresolved = new Set([...missingRequiredArgs(defs, effective), ...invalidActionChoiceArgs(defs, effective), ...invalidActionCollectionArgs(defs, effective)]);
   return defs.filter(def => unresolved.has(def.id)).map(def => def.id);
 }
 
-/** 🧯️ Why a staged argument blocks submission: `missing` (a required value is blank) or `invalidChoice` (a closed choice outside its current options). */
-export type UnresolvedActionArgReason = "missing" | "invalidChoice";
+/** 🧯️ Why a staged argument blocks submission. */
+export type UnresolvedActionArgReason = "missing" | "invalidChoice" | "invalidCollection";
 
 /** 🧯️ Maps every unresolved argument id to its {@link UnresolvedActionArgReason}, in declaration order — the per-field twin of {@link unresolvedActionArgs}. */
 export function unresolvedActionArgReasons(defs: readonly ActionArgDef[], effective: Readonly<Record<string, unknown>>): Record<string, UnresolvedActionArgReason> {
   const missing = new Set(missingRequiredArgs(defs, effective));
-  return Object.fromEntries(unresolvedActionArgs(defs, effective).map(id => [id, missing.has(id) ? "missing" as const : "invalidChoice" as const]));
+  const invalidChoices = new Set(invalidActionChoiceArgs(defs, effective));
+  return Object.fromEntries(unresolvedActionArgs(defs, effective).map(id => [id, missing.has(id) ? "missing" : invalidChoices.has(id) ? "invalidChoice" : "invalidCollection"]));
 }
 
 /** 🚧️ The args a dialog `choice` requires that are still unresolved in `effective` — the choice is enabled exactly when this is empty, whatever the submit's own required args; the twin of Rust `DialogChoice::unresolved_args`. */

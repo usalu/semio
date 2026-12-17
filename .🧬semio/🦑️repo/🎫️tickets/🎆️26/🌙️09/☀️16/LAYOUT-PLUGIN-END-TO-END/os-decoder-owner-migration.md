@@ -1,0 +1,126 @@
+# OS Decoder Owner Migration
+
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🪟️mounted/🧾️receipt/📦️group/👤️member/🧪️tests/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🧪️tests/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🗄️store-state/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️pending/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/🛂️authority/🪶️snapshot/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧪️tests/🛂️receiving/🦀️.rs`: NativeDecodeContinuationWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🎛️operation/📤️checkpoint/🧪️tests/🦀️.rs`: NativeDecodeContinuationWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/🔀️merge-heads-and-media-import/🦀️.rs`: NativeDecodeContinuationWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-5/📎️member-owners-media-edge-and-clipboard/🦀️.rs`: NativeDecodeContinuationWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️lifecycle/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📥️retained/📦️typed-pack-load/🛬️native/🦀️.rs`: NativeDecodeCloseControl, NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧿️original/📥️retained/📦️typed-pack-load/🛬️native/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧬️preview/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📜️contract/📐️owner-contract-and-mutation/🛬️receiving/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📜️contract/📐️owner-contract-and-mutation/🛬️receiving/🌱️staged/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/🧰️testing/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/🧪️tests/🔬️io-mechanism-laws/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/👁️source/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/📚️frames/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🗜️deflate/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🌱️staged/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📇️identity-records/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🧾️metadata/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🧵️edit/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/⚔️conflict/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🔀️origin/🔣️json/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🔀️transition/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🔀️transition/🛂️payload/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🪐️space/🧪️tests/🪶️sqlite/🫴️native-caller/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🪐️space/🗿️artifacts/🗂️collection/🚪️io/🪶️sqlite/📸️snapshot/🫴️receiving/🧪️tests/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/📨️emission/🧳️receiving/🧪️tests/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🛂️receiving/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/📖️derived-snapshots-replays-and-history-read-plan/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/🦀️.rs`: NativeDecodeWithRetirement, NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/🧬️mutation-apply/🦀️.rs`: NativeDecodeWithRetirement, NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/🧬️mutation-apply/commit-post.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/🧬️mutation-apply/🧪️tests/🦀️.rs`: NativeDecodeWithRetirement, NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/🧪️tests/🔗️source-custody/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/❄️cold-apply/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🦀️.rs`: NativeDecodeWithRetirement, NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/👁️post/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/🧪️tests/🦀️.rs`: NativeDecodeWithRetirement, NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🌱️derived/🦀️.rs`: NativeDecodeWithRetirement, NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🌱️derived/🧪️tests/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧪️tests/🔬️unit/🦀️.rs`: NativeDecodeWithRetirement, NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/⏩️replay-owned-state-operations/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🛑️cancel/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/🧬️semantic/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📥️lifted/🧵️operation-wire/🧳️receiving/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️command/🛬️receiving/🪜️cursor/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/📜️pair/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/📜️pair/🧩️job/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/📜️pair/🌱️staged/🦀️.rs`: NativeDecodeCloseControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🎭️doubles/🗄️store/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🎭️doubles/🏭️preparation/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧭️prelude/🦀️.rs`: NativeDecodePauseWithRetirement, NativeDetachedRetirementDecodeContinuation
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📜️space-history/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🪙️close/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌈️bin-03/🔬️unit/🧳️retained-clone-preparation-fixtures/🦀️.rs`: NativeRetirementDecodeControl
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌆️bin-02/🔬️unit/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/📸️snapshot/🔤️json/🧪️tests/🔬️unit/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🔁️replay/🧬️native/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/📜️report-replay/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/🔭️history-preview/🦀️.rs`: NativeDecodeWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/💰️budgets-and-limits/🦀️.rs`: NativeDecodeContinuationWithRetirement
+- Source `🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🚪️io/🔤️json/🦀️.rs`: NativeDecodeWithRetirement
+- Package `semio-framework-artifact-flow-flow-snapshot-laws` `🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/⚖️laws/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-publication-mounted` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🪟️mounted/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-composition-publication` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-tool-run-operations` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-time-travel` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-retained-command` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-result-page` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-abi` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-host-operation` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🚪️io/🎛️operation/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-interpreter-runtime` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-store-lifecycle` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️lifecycle/🧱️owner/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-tests-11-2` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🔧️tests-11-2/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-tests-09-2` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🪛️tests-09-2/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-window-config-original` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧿️original/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-window-config` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-plugin-window-config-contract` `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📜️contract/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-io` `🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-history-schema` `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧬️schema/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-history` `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-history-record-decode` `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️record-set/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-channel-tests` `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🪤️companion/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-channel-archive` `🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-space-testing-sqlite-native-caller` `🧰️framework/🛍️products/💻️os/🔨️modules/🪐️space/🧪️tests/🪶️sqlite/🫴️native-caller/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-framework-artifact-space-collection` `🧰️framework/🛍️products/💻️os/🔨️modules/🪐️space/🗿️artifacts/🗂️collection/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-member-open-store` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-member-open` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-composition` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-snapshot-clone` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-read` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-paged-one-item` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-replay-post` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/👁️post/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-replay-operation` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-replay` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-one-item` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-one-item-operation-wire` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📥️lifted/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-one-item-publication` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-command` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️command/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-one-item-batch` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-codec-registry` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-testing-doubles` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🎭️doubles/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-testing-prelude` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧭️prelude/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-space-history` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📜️space-history/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-tests-07` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌲️bin-07/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-tests-03` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌈️bin-03/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-tests-02` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌆️bin-02/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-presence-native-snapshot` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/📸️snapshot/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-initialization-replay` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🔁️replay/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-engine-bundle` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-store-engine-derived` `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder
+- Package `semio-os-mcp-probe-document` `🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🔬️probe-document/📦️packages/🦀️rust/Cargo.toml`: dependencies retirement → decoder

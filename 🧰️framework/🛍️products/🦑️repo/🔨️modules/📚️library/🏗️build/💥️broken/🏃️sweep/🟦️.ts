@@ -27,7 +27,7 @@ export type BrokenSweepPortsV1=Readonly<{
  typecheck?:(request:Readonly<{argv:readonly string[];cwd:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;timeoutMilliseconds:number;priority:number}>)=>Promise<Readonly<{code:number;stdout:string;stderr:string}>|undefined>;
  editor?:(store:string,path:string)=>JournalEditorV1|undefined;
  publish?:(store:string,board:BrokenBoardV1)=>void;
- notice?:(line:string)=>void;
+ notice?:(line:string)=>void;settle?:(store:string)=>Promise<unknown>;
  environment?:NodeJS.ProcessEnv;
  limits?:false|LimitsWatchPortsV1;
  languages?:readonly ("en"|"de")[];
@@ -76,9 +76,11 @@ export function brokenRunCheckV1(request:Readonly<{argv:readonly string[];cwd:st
 const WORKSPACE="(workspace)",STATUS_ORDER:Record<string,number>={broken:0,blocked:1,unchecked:2,ok:3};
 const unitOfKey=(key:string,tsIndex:BrokenIndexV1):string|undefined=>key.startsWith("file:")?brokenTypescriptOwnerV1(key.slice(5),tsIndex)?.unit:key===WORKSPACE?undefined:key;
 
-/** 🧹️ Sweeps once: reads what the replica journal gained and maps it to Rust crates (and their dependents) and TypeScript files, waits for units that are still being edited, shares the ready units over the idle machines of the fleet (every machine computes the same owner; a unit nobody took within the takeover time is taken here), and checks this machine's share on a consistent source snapshot at the lowest priority: Rust with `cargo check --keep-going --tests` under a compiler job count derived from the memory cap and the per-unit ceiling, TypeScript with `repo typecheck --json` (importers included, so an interface change names its broken dependents). The board of this machine carries, per unit, status, first error and last editor. Nothing changed means no check. A check that did not run (cancelled, out of time) keeps the old rows and the units dirty so the changes are replayed, never lost. */
+/** 🧹️ Sweeps once: settles the fleet store gate first and again before it publishes (a verdict ages out in 30 s, while a watch sleeps or a check runs, and every synchronous touch of the store is refused then), reads what the replica journal gained and maps it to Rust crates (and their dependents) and TypeScript files, waits for units that are still being edited, shares the ready units over the idle machines of the fleet (every machine computes the same owner; a unit nobody took within the takeover time is taken here), and checks this machine's share on a consistent source snapshot at the lowest priority: Rust with `cargo check --keep-going --tests` under a compiler job count derived from the memory cap and the per-unit ceiling, TypeScript with `repo typecheck --json` (importers included, so an interface change names its broken dependents). The board of this machine carries, per unit, status, first error and last editor. Nothing changed means no check. A check that did not run (cancelled, out of time) keeps the old rows and the units dirty so the changes are replayed, never lost. */
 export async function brokenSweepOnceV1(request:Readonly<{root:string;origin:string;store:string;full?:boolean}>,ports:BrokenSweepPortsV1={},limits:BrokenPolicyV1=rules):Promise<BrokenSweepResultV1>{
  const now=ports.now??Date.now,notice=ports.notice??(()=>{}),languages=ports.languages??["en","de"],say=(key:Parameters<typeof brokenTextV1>[1],values:Record<string,string|number>={})=>{for(const language of languages)notice(brokenTextV1(language,key,values));};
+ const settle=()=>(ports.settle??(store=>storeGateV1.settle(store)))(request.store);
+ await settle();
  const began=now(),prior=readBoard(request.store,request.origin,limits),environment=ports.environment??process.env;
  const journal=(ports.journal??((store,cursor)=>journalReadV1(store,cursor)))(request.store,prior?.cursor),index=(ports.index??(root=>brokenIndexCratesV1(root,limits)))(request.root),tsIndex=(ports.typescriptIndex??(root=>brokenTypescriptIndexV1(root,limits)))(request.root);
  const dirty:Record<string,number>={...prior?.dirty},touched=brokenDirtyCratesV1(journal.events,index,limits);
@@ -103,11 +105,11 @@ export async function brokenSweepOnceV1(request:Readonly<{root:string;origin:str
  const forced=prior?.lastSweep!==undefined&&began-prior.lastSweep.atMs>=limits.sweep.maximumQuietSeconds*1000;
  const ready=Object.keys(dirty).filter(key=>forced||began-dirty[key]!>=limits.sweep.quietSeconds*1000),share=brokenShareV1(ready,dirty,request.origin,peers,began,limits),waiting=Object.keys(dirty).length-share.mine.length;
  const picked=share.mine,workspace=picked.includes(WORKSPACE),rustReady=picked.filter(key=>!key.includes(":")&&key!==WORKSPACE),tsReady=picked.filter(key=>key.startsWith("file:")||key.startsWith("ts:"));
- const publishBoard=(board:BrokenBoardV1):BrokenBoardV1=>{(ports.publish??((store,value)=>{brokenWriteBoardV1(store,value,limits);}))(request.store,board);return board;};
+ const publishBoard=async(board:BrokenBoardV1):Promise<BrokenBoardV1>=>{await settle();(ports.publish??((store,value)=>{brokenWriteBoardV1(store,value,limits);}))(request.store,board);return board;};
  if(!workspace&&!rustReady.length&&!tsReady.length){
   if(waiting>0)say("sweep.deferred",{count:waiting,seconds:limits.sweep.quietSeconds});else say("sweep.idle");
   const board:BrokenBoardV1={version:1,origin:request.origin,atMs:began,cursor:journal.cursor,rows:prior?.rows??[],dirty,...prior?.lastSweep===undefined?{}:{lastSweep:prior.lastSweep}};
-  return {board:publishBoard(board),mode:"idle",checked:0,typescript:0,deferred:waiting};
+  return {board:await publishBoard(board),mode:"idle",checked:0,typescript:0,deferred:waiting};
  }
  const closure=brokenDependentsV1(rustReady,index),crates=workspace||closure.size>limits.sweep.workspaceThreshold?undefined:[...closure].sort(),checkedSet=new Set(!workspace&&!rustReady.length?[]:crates??index.byDirectory.values());
  const mode:"workspace"|"crates"=crates===undefined&&checkedSet.size>0?"workspace":"crates";
@@ -158,7 +160,7 @@ export async function brokenSweepOnceV1(request:Readonly<{root:string;origin:str
  if(rustDone||tsCode!==undefined)say("sweep.end",{seconds:Math.round((now()-began)/10)/100,...counts});
  const code=rustCode??tsCode??-1,ran=rustDone||tsCode!==undefined;
  const board:BrokenBoardV1={version:1,origin:request.origin,atMs:now(),cursor:ran?journal.cursor:prior?.cursor??{},rows:ran?rows:prior?.rows??[],dirty:ran?dirty:{...dirty},lastSweep:{atMs:began,mode,seconds:Math.round((now()-began)/10)/100,crates:checkedNow.size+tsUnits,code,...view.digest===""?{}:{digest:view.digest}}};
- return {board:publishBoard(board),mode,checked:checkedNow.size,typescript:tsUnits,deferred:Object.keys(dirty).length};
+ return {board:await publishBoard(board),mode,checked:checkedNow.size,typescript:tsUnits,deferred:Object.keys(dirty).length};
 }
 
 const editorOf=(request:Readonly<{store:string}>,ports:BrokenSweepPortsV1,events:readonly JournalEventV1[])=>(file:string|undefined,dir:string|undefined):JournalEditorV1|undefined=>{

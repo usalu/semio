@@ -1,0 +1,17 @@
+[
+  {
+    "case": "exact accepted cleanup",
+    "fault": "none",
+    "outcome": "retired"
+  },
+  {
+    "case": "lost parent authority retains charge",
+    "fault": "authority",
+    "outcome": "retained"
+  },
+  {
+    "case": "unknown physical identity retains charge",
+    "fault": "unknown",
+    "outcome": "retained"
+  }
+]

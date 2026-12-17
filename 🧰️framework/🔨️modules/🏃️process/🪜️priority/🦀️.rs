@@ -1,4 +1,4 @@
-//! 🪜️ The build scheduling class (on Windows the owned launcher `configure_console` of the windows-child module starts every child below normal, the priority class the nice value 10 names) of every child the owned spawner starts: the nice value everywhere, Background on macOS and idle input/output on Linux, all read from the one declaration in `🧬️schema/🔣️.json` that the TypeScript twin reads too.
+//! 🪜️ The build scheduling class (on Windows the owned launcher `configure_console` of the windows-child module starts every child below normal, the priority class the nice value 10 names) of every child the owned spawner starts: the nice value everywhere, and Background on macOS or idle input/output on Linux only when the class names them (the `batch` class of the build role names neither), all read from the one declaration in `🧬️schema/🔣️.json` that the TypeScript twin reads too.
 
 #[cfg(unix)]
 use std::process::Command;

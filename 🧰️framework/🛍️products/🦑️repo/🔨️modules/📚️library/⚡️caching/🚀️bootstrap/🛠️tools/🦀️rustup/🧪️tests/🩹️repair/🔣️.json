@@ -1,0 +1,20 @@
+{
+ "version": 1,
+ "markers": [
+  {"name": "the log of m02", "output": "error: Missing manifest in toolchain 'nightly-2026-07-20-aarch64-apple-darwin'\n", "expect": true},
+  {"name": "unreadable compiler", "output": "nightly-2026-07-20-aarch64-apple-darwin unchanged - (error reading rustc version)", "expect": true},
+  {"name": "a component that is gone", "output": "error: toolchain 'nightly' does not contain component 'clippy'", "expect": true},
+  {"name": "toolchain not installed", "output": "error: toolchain 'nightly' is not installed", "expect": true},
+  {"name": "network fault", "output": "error: could not download file from 'https://static.rust-lang.org/dist': timed out", "expect": false},
+  {"name": "disk full", "output": "error: No space left on device (os error 28)", "expect": false},
+  {"name": "empty", "output": "", "expect": false}
+ ],
+ "repairs": [
+  {"name": "absent directory", "directory": false, "manifest": false, "force": false, "expect": false},
+  {"name": "complete toolchain stays", "directory": true, "manifest": true, "force": false, "expect": false},
+  {"name": "interrupted install goes", "directory": true, "manifest": false, "force": false, "expect": true},
+  {"name": "complete toolchain with a broken marker goes", "directory": true, "manifest": true, "force": true, "expect": true},
+  {"name": "absent directory with force stays absent", "directory": false, "manifest": false, "force": true, "expect": false}
+ ],
+ "protocol": {"toolchainManifest": ["lib", "rustlib", "multirust-channel-manifest.toml"], "updateHashDirectory": "update-hashes", "markerCount": 4}
+}

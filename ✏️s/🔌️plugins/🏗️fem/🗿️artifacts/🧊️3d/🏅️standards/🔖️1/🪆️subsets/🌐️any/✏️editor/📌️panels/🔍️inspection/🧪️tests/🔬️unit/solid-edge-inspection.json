@@ -1,0 +1,18 @@
+{
+  "solidId": "sol1",
+  "outline": [[0, 0], [4, 0], [4, 4], [0, 4]],
+  "opening": [[1, 1], [3, 1], [3, 3], [1, 3]],
+  "closingOpeningEdge": 7,
+  "ring": 1,
+  "endpoints": [3, 0],
+  "midpoint": [1, 2],
+  "vertex": {
+    "base": 14,
+    "top": 15,
+    "axis": "Y",
+    "baseOffset": -0.5,
+    "height": 2.5,
+    "baseWorld": [1, -0.5, 3],
+    "topWorld": [1, 2, 3]
+  }
+}

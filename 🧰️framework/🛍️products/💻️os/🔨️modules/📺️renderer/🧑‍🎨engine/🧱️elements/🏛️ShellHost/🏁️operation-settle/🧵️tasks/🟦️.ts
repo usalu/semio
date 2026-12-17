@@ -1,16 +1,16 @@
 /** 🧵️ Local inventory for admitted operations whose owners remain live. */
 export interface OperationTaskV1 { readonly id: string; readonly title: string; readonly owner: string; readonly startedAtMs: number; readonly cancelling: boolean }
-type Entry = { row: OperationTaskV1; readonly current: () => boolean; readonly cancel: () => Promise<{ readonly kind: string }>; timer: ReturnType<typeof setTimeout> | null; visible: boolean };
+type Entry = { row: OperationTaskV1; readonly current: () => boolean; readonly cancel: () => Promise<{ readonly kind: string }>; timer: ReturnType<typeof setTimeout> | null; visible: boolean; readonly onEnd?: () => void };
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
 let sequence = 0;
 let snapshot: readonly OperationTaskV1[] = [];
 function publish(): void { snapshot = [...entries.values()].filter(entry => entry.visible).map(entry => entry.row); for (const listener of [...listeners]) listener(); }
-function end(id: string, entry: Entry): void { if (entries.get(id) !== entry) return; if (entry.timer !== null) clearTimeout(entry.timer); entries.delete(id); if (entry.visible) publish(); }
+function end(id: string, entry: Entry): void { if (entries.get(id) !== entry) return; if (entry.timer !== null) clearTimeout(entry.timer); entries.delete(id); entry.onEnd?.(); if (entry.visible) publish(); }
 /** 🕰️ Delays display for short work while retaining ownership until completion or retirement. */
-export function beginOperationTaskV1(input: { readonly title: string; readonly owner: string; readonly current: () => boolean; readonly cancel: () => Promise<{ readonly kind: string }>; readonly revealMs?: number }): { readonly id: string; readonly end: () => void } {
+export function beginOperationTaskV1(input: { readonly title: string; readonly owner: string; readonly current: () => boolean; readonly cancel: () => Promise<{ readonly kind: string }>; readonly revealMs?: number; readonly onEnd?: () => void }): { readonly id: string; readonly end: () => void } {
   const id = "operation:" + ++sequence;
-  const entry: Entry = { row: { id, title: input.title, owner: input.owner, startedAtMs: Date.now(), cancelling: false }, current: input.current, cancel: input.cancel, timer: null, visible: false };
+  const entry: Entry = { row: { id, title: input.title, owner: input.owner, startedAtMs: Date.now(), cancelling: false }, current: input.current, cancel: input.cancel, timer: null, visible: false, onEnd: input.onEnd };
   entries.set(id, entry);
   const check = () => { if (!entry.current()) { end(id, entry); return; } if (!entry.visible) { entry.visible = true; publish(); } entry.timer = setTimeout(check, 1000); };
   entry.timer = setTimeout(check, input.revealMs ?? 300);
@@ -30,3 +30,28 @@ export function cancelOperationTaskV1(id: string): boolean {
 export function operationTasksSnapshotV1(): readonly OperationTaskV1[] { return snapshot; }
 /** 👂️ Subscribes to operation inventory changes. */
 export function subscribeOperationTasksV1(listener: () => void): () => void { listeners.add(listener); return () => listeners.delete(listener); }
+
+/** 🏁️ Owns an admitted operation until its exact completion or owner retirement. */
+export function beginDispatchedOperationTaskV1(input: { readonly title: string; readonly owner: string; readonly instanceId: number; readonly current: () => boolean; readonly subscribe: (listener: (event: { instanceId: number; operation: bigint }) => void) => () => void; readonly subscribeTerminal?: (listener: (event: { receiver: number; operation: bigint; generation: bigint; payloadLength?: number }) => void) => () => void; readonly revealMs?: number }) {
+  let operation: bigint | undefined, generation: bigint | undefined, task: ReturnType<typeof beginOperationTaskV1> | undefined, ended = false;
+  const early: { operation: bigint; generation?: bigint }[] = [];
+  let disposeCompletion = () => {}, disposeTerminal = () => {};
+  const finish = () => { if (ended) return; ended = true; disposeCompletion(); disposeTerminal(); task?.end(); };
+  const receive = (id: bigint, gen?: bigint) => {
+    if (ended) return;
+    if (operation === undefined) { early.push({ operation: id, generation: gen }); if (early.length > 64) early.shift(); return; }
+    if (operation === id && (gen === undefined || gen === generation)) finish();
+  };
+  disposeCompletion = input.subscribe(event => { if (event.instanceId === input.instanceId) receive(event.operation); });
+  disposeTerminal = input.subscribeTerminal?.(event => { if (event.receiver === input.instanceId) receive(event.operation, event.generation); }) ?? (() => {});
+  return {
+    admit(id: bigint, cancel: () => Promise<{ readonly kind: string }>, gen?: bigint) {
+      if (ended) return;
+      operation = id; generation = gen;
+      if (!input.current() || early.some(event => event.operation === id && (event.generation === undefined || event.generation === gen))) { finish(); return; }
+      task = beginOperationTaskV1({ title: input.title, owner: input.owner, current: input.current, cancel, revealMs: input.revealMs, onEnd: finish });
+    },
+    settle(value: unknown) { if (value !== null) finish(); },
+    end: finish,
+  };
+}

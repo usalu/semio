@@ -1,6 +1,8 @@
 /** 🧾️ Strictly prepares, serves and brackets standalone and attached Draw IO probes around one pinned component. */
 import { createHash } from "node:crypto";
+import { drawAcceptanceMatrixComplete } from "./draw-acceptance-matrix.ts";
 import { verifyDrawHead } from "./draw-browser-head-verify.ts";
+import { drawBrowserPaths, verifyDrawCutPublication, verifyDrawCutServer } from "./draw-browser-paths.ts";
 import { repoCacheDirectory } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🟦️.ts";
 import { readComponentSourceVerdictV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
 import { readFile, writeFile } from "node:fs/promises";
@@ -20,17 +22,19 @@ const existingStrictLog = process.env.IO28_EXISTING_STRICT_LOG;
 if (existingStrictLog !== undefined && (!requireCurrentSource || process.env.S_OS_PORT === undefined || !/^[a-z0-9]+(?:-[a-z0-9]+)*\.log$/.test(existingStrictLog))) {
   throw Error("Existing server verification requires --strict, an explicit port, and a generated log filename");
 }
+const sourceCut = process.env.IO28_SOURCE_CUT;
+if (sourceCut !== undefined && (!requireCurrentSource || existingStrictLog === undefined || !/^[0-9a-f]{64}$/.test(sourceCut))) throw Error("Source-cut verification requires --strict, an exact digest, and the existing owned server log");
 const origin = `http://127.0.0.1:${port}/`;
 const root = process.cwd(), ticket = dirname(fileURLToPath(import.meta.url)), generated = join(ticket, "🗑️generated");
-const moduleDir = join(root, ".cache/b/p/m/browser/prototype/modules/🖍️draw");
-const reportPath = join(generated, `bracket-${run}.json`), report = { run, pin, origin, requireCurrentSource, existingStrictLog, emitterPin, status: "running", stages: [], checkpoints: [], probes: [], journeys: [] };
+const moduleDir = drawBrowserPaths(root, sourceCut).modules;
+const reportPath = join(generated, `bracket-${run}.json`), report = { run, pin, origin, requireCurrentSource, existingStrictLog, sourceCut, emitterPin, status: "running", stages: [], checkpoints: [], probes: [], journeys: [] };
 const save = (flag = "w") => writeFile(reportPath, JSON.stringify(report, null, 2) + "\n", { flag });
 await save("wx");
 const env = { ...process.env, DRAW_NATIVE_BUILD_MODE: "prototype", SEMIO_OFFLOAD: "never", SEMIO_VITE_HMR: "0", S_OS_PORT: port }; delete env.SEMIO_DEV_STALE_COMPONENT_POLICY;
 env.PLAYWRIGHT_BROWSERS_PATH ??= repoCacheDirectory(root, "tools", "ms-playwright");
 const tool = ["tools", "exec", "--light", "bun", "--"], launcher = join(ticket, "draw-native-dev.ts");
 const dev = "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts", plugin = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🟦️typescript/📜️script.ts";
-let serve, child; const stop = () => { child?.kill("SIGTERM"); serve?.kill("SIGTERM"); }; process.once("SIGINT", stop); process.once("SIGTERM", stop);
+let serve, child, cutServer; const stop = () => { child?.kill("SIGTERM"); serve?.kill("SIGTERM"); }; process.once("SIGINT", stop); process.once("SIGTERM", stop);
 async function invoke(args, environment = env) {
   child = Bun.spawn(["repo", ...args], { cwd: root, env: environment, stdout: "pipe", stderr: "pipe" });
   const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]); child = undefined;
@@ -60,7 +64,12 @@ function verifyCurrentSource(name, model) {
 }
 async function checkpoint(name, model, baseline) {
   verifyCurrentSource(name, model);
-  const head = await verifyDrawHead(pin); if (resolve(head.model) !== resolve(model) || (report.head && head.generation !== report.head.generation)) throw Error("active Draw model head changed");
+  const head = await verifyDrawHead(pin, sourceCut); if (resolve(head.model) !== resolve(model) || (report.head && head.generation !== report.head.generation)) throw Error("active Draw model head changed");
+  if (sourceCut) {
+    if (!cutServer) throw Error("Draw source-cut server identity missing");
+    verifyDrawCutServer(root, sourceCut, cutServer.owner, cutServer.origin, cutServer);
+    await verifyDrawCutPublication(root, sourceCut, head);
+  }
   const verify = await invoke([...tool, join(ticket, "verify-published-draw-receipt.ts"), model, moduleDir, ...(emitterPin ? [emitterPin] : [])]);
   if (verify.code !== 0) throw Error(`model verification failed: ${verify.err.slice(-1000)}`);
   const modelProof = JSON.parse(verify.out.trim().split("\n").at(-1)); if (modelProof.sha !== pin) throw Error("model pin changed");
@@ -85,18 +94,19 @@ async function awaitServer(serveLog) {
   for (;;) {
     if (serve && serve.exitCode !== null) throw Error(`serve exited ${serve.exitCode}`);
     let log = ""; try { log = await readFile(serveLog, "utf8"); } catch {}
-    const announced = /serving draw for agent .*? at (http:\/\/(?:127\.0\.0\.1|0\.0\.0\.0):(\d+))/.exec(log);
-    if (announced && announced[2] !== port) throw Error(`requested port ${port} but leased server announced ${announced[1]}`);
-    if (announced) try { const r = await fetch(receiptUrl, { signal: AbortSignal.timeout(2000) }); if (r.ok) { const x = await r.json(); if (x.wasmSha256 !== pin) throw Error(`wrong served component ${x.wasmSha256}`); break; } } catch (error) { if (String(error).includes("wrong served component")) throw error; }
+    const announced = /serving draw for agent ([A-Za-z0-9._:-]{1,128}) at (http:\/\/(?:127\.0\.0\.1|0\.0\.0\.0):(\d+))/.exec(log);
+    if (announced && announced[3] !== port) throw Error(`requested port ${port} but leased server announced ${announced[2]}`);
+    if (announced) try { const r = await fetch(receiptUrl, { signal: AbortSignal.timeout(2000) }); if (r.ok) { const x = await r.json(); if (x.wasmSha256 !== pin) throw Error(`wrong served component ${x.wasmSha256}`); if (sourceCut) { const lease = verifyDrawCutServer(root, sourceCut, announced[1], announced[2]); cutServer = { owner: announced[1], origin: announced[2], pid: lease.pid, startedAtMs: lease.startedAtMs }; } break; } } catch (error) { if (String(error).includes("wrong served component") || String(error).includes("Draw source-cut serving lease differs")) throw error; }
     if (Date.now() >= deadline) throw Error(`leased server did not announce port ${port} in 120 seconds`);
     await new Promise(resolve => setTimeout(resolve, 1000));
   }
 }
 try {
-  report.head = await verifyDrawHead(pin); await save();
+  report.head = await verifyDrawHead(pin, sourceCut); await save();
   const model = report.head.model, receipt = JSON.parse(await readFile(join(moduleDir, "🧾️receipt.json"), "utf8"));
   if (receipt.wasmSha256 !== pin || receipt.semanticDescriptorSha256 !== report.head.semantic) throw Error("published module does not match the active Draw model");
   verifyCurrentSource("before preparation", model);
+  if (sourceCut) await verifyDrawCutPublication(root, sourceCut, report.head);
   const selectedEnv = existingStrictLog === undefined ? await prepareOwnedServer() : env;
   await awaitServer(join(generated, existingStrictLog ?? `draw-native-serve-${run}.log`));
   const baseline = await checkpoint("before", model);
@@ -104,8 +114,14 @@ try {
     const roles = (process.env.IO28_ATTEST_ROLES ?? "editor,viewer").split(",");
     if (roles.some(role => role !== "editor" && role !== "viewer")) throw Error("Expected Editor or Viewer attestation roles");
     for (const role of roles) {
-      const result = await invoke([...tool, join(ticket, "attest-draw-journeys-26.ts"), `${run}-${role}`, pin, origin, role], selectedEnv);
-      report.journeys.push({ role, code: result.code, detail: (result.out + result.err).slice(-2000) });
+      const result = await invoke([...tool, join(ticket, "attest-draw-journeys-26.ts"), `${run}-${role}`, pin, origin, role], sourceCut ? { ...selectedEnv, IO28_CUT_SERVER: JSON.stringify(cutServer) } : selectedEnv);
+      let locales = [];
+      if (result.code === 0) {
+        const proof = JSON.parse(await readFile(join(generated, `attestation-${run}-${role}.json`), "utf8"));
+        if (proof.status !== "passed" || proof.pinned !== pin || proof.origin !== origin || !Array.isArray(proof.journeys)) throw Error("Draw journey attestation differs");
+        locales = proof.journeys.map(({ locale, result }) => ({ locale, result }));
+      }
+      report.journeys.push({ role, code: result.code, locales, detail: (result.out + result.err).slice(-2000) });
       await checkpoint(`${role}-after`, model, baseline);
     }
   }
@@ -118,6 +134,8 @@ try {
     report.probes.push({ mode, started, completed: new Date().toISOString(), code: result.code, output, detail: (result.out + result.err).slice(-2000) }); await save();
     await checkpoint(`${mode}-after`, model, baseline);
   }
-  report.status = [...report.probes, ...report.journeys].every(probe => probe.code === 0) ? "passed" : "failed"; if (report.status !== "passed") process.exitCode = 1;
+  report.acceptanceMatrixComplete = drawAcceptanceMatrixComplete(report.journeys);
+  const successful = [...report.probes, ...report.journeys].every(probe => probe.code === 0);
+  report.status = !successful ? "failed" : requireCurrentSource && !report.acceptanceMatrixComplete ? "partial" : "passed"; if (report.status !== "passed") process.exitCode = 1;
 } catch (error) { report.status = "failed"; report.error = error.stack ?? String(error); process.exitCode = 1; }
 finally { stop(); if (serve) await serve.exited; await save(); process.off("SIGINT", stop); process.off("SIGTERM", stop); }

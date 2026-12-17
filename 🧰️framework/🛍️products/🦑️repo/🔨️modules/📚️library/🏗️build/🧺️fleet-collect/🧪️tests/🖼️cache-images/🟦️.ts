@@ -39,7 +39,7 @@ print(json.dumps(out))`;
  const expected=JSON.parse(run.stdout) as number[];
  totals.forEach((total,at)=>expect(cacheImageReserveBytesV1(total)).toBe(expected[at]!));
  expect(cacheImageReserveBytesV1(totals[0]!)).toBeGreaterThanOrEqual(24*GiB);
- expect(cacheImageReserveBytesV1(totals[0]!)).toBeLessThan(totals[0]!*0.11);
+ expect(cacheImageReserveBytesV1(totals[0]!)).toBeLessThan(totals[0]!*(shardProtocol.volume.hostFloor.basisPoints/10000+0.01));
  expect(cacheImageReserveBytesV1(totals[3]!)).toBe(Math.max(policy.hostReserveBytes,shardProtocol.volume.hostFloor.maximumBytes));
 });
 

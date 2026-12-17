@@ -108,8 +108,10 @@ impl DrawingKernel for DrawingStore {
 
 
 
-    fn text(&mut self, x: f64, y: f64, content: &str, size: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
-        self.register(DrawingKind::Text, DrawingNode::Text { x, y, content: content.to_string(), size })
+    fn text(&mut self, x: f64, y: f64, content: &str, size: f64, family: DrawingFontFamily) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+        if !x.is_finite() || !y.is_finite() || !size.is_finite() || size <= 0.0 { return Err(semio_framework_2d::DrawingError::InvalidInput("text requires finite coordinates and a positive size".into())); }
+        if content.len() > 4096 { return Err(semio_framework_2d::DrawingError::InvalidInput("text exceeds the synchronous drawing limit".into())); }
+        self.register(DrawingKind::Text, DrawingNode::Text { x, y, content: content.to_string(), size, family })
     }
 
     fn apply_clip(&mut self, target: &DrawingHandle, clip: &DrawingHandle) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {

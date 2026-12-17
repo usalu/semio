@@ -1,3 +1,4 @@
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_os_kernel::{sqlite_snapshot::SnapshotEncoding, sqlite_snapshot::ValueError};
 use pack::snapshot::ArtifactSqliteSnapshot as _;
 use crate::standards::v_raw::subsets::any::schema::snapshot::BinarySnapshot;

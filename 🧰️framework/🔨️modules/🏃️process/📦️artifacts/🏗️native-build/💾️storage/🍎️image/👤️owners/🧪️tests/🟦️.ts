@@ -1,7 +1,7 @@
 import{test,expect}from"bun:test";
 import{testScratchRootV1}from"../../../../../../🧪️testing/🏖️sandbox/🟦️.ts";
 import{spawnSync}from"node:child_process";
-import{lstatSync,mkdirSync,mkdtempSync,realpathSync,rmSync}from"node:fs";
+import{lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync}from"node:fs";
 import{join}from"node:path";
 import fixture from"./🔣️.json"with{type:"json"};
 import{errorTextV1}from"../../../../../../🏗️build/🗣️language/🚨️error/🟦️.ts";
@@ -11,9 +11,15 @@ import{nativeImageInformationV1}from"../../📥️information/🟦️.ts";
 import{openNativeImageStorageV1}from"../../🟦️.ts";
 import{createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope}from"../../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import{nativeImageAttachArgumentsV1,nativeImageAttachProgramV1,nativeImageHostMountOfV1,nativeImageHostMountV1,requireNativeImageHostOwnersV1}from"../🟦️.ts";
+import{IMAGE_DETACH_PROTOCOL_V1}from"../../../../../../💿️image-detach/🟦️.ts";
 const run=(program:string,args:readonly string[])=>{const result=spawnSync(program,[...args],{encoding:"utf8",env:{PATH:"/usr/bin:/bin:/usr/sbin:/sbin",LANG:"C",LC_ALL:"C"}});return{status:result.status,stdout:result.stdout,stderr:result.stderr};};
 const mountTable=()=>run("/sbin/mount",[]).stdout;
 const ownersOracle=(mountPoint:string):boolean=>nativeImageInformationV1(run("/usr/sbin/diskutil",["info","-plist",mountPoint]).stdout).GlobalPermissionsEnabled===true;
+test("activation and recovery select the owned mount program",()=>{
+ const program=IMAGE_DETACH_PROTOCOL_V1.protocol.mountProgram;expect(program).toBe(fixture.hostingOwnership.mountProgram);
+ for(const path of["../../../🧹️cleanup/🎛️command/🟦️.ts","../../../🌐️platform/🥾️boot/🩹️recovery/🩺️heal/🟦️.ts"])expect(readFileSync(new URL(path,import.meta.url),"utf8")).toContain("IMAGE_DETACH_PROTOCOL_V1.protocol.mountProgram");
+ if(process.platform==="darwin"){const observed=run(program,[]);expect(observed.status).toBe(0);const oracle=run("python3",["-I","-c","import subprocess,sys; p=subprocess.run([sys.argv[1]],capture_output=True);print(p.returncode)",program]);expect(oracle.status).toBe(0);expect(oracle.stdout.trim()).toBe("0");}
+});
 test("attach arguments are schema-declared and keep owners on",()=>{
  expect(nativeImageAttachArgumentsV1(fixture.attach.root,fixture.attach.image)).toEqual(fixture.attach.expected);
  expect(imageSchema.definitions.ImageProtocol.const.attachArguments.join(" ")).toContain("--mountOptions owners");

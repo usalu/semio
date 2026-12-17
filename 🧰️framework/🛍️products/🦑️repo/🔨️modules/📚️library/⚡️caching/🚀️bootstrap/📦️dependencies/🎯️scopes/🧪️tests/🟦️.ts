@@ -6,7 +6,7 @@ import {ensureSyncSelectionV1,syncFailureChangeKeyV1,syncOwnershipSelectionV1,sy
 import {retryableSyncFailureV1} from "../../🧾️incremental/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
-const fixturePath=fileURLToPath(new URL("./🔣️.json",import.meta.url)),python=(()=>{try{return(require("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts") as {requirePinnedTestToolV1:(name:string)=>string}).requirePinnedTestToolV1("python");}catch{return process.platform==="win32"?"python":"python3";}})();
+const fixturePath=fileURLToPath(new URL("./🔣️.json",import.meta.url)),python=(()=>{try{return(require("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts") as {requirePinnedTestToolV1:(name:string)=>string}).requirePinnedTestToolV1("python");}catch{return process.platform==="win32"?"python":"python3";}})();
 const oracle=():any=>{const run=spawnSync(python,["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fixturePath],{encoding:"utf8"});if(run.status!==0)throw Error("oracle failed: "+run.stderr);return JSON.parse(run.stdout);};
 
 test("the ownership walk of a selection is the closure of its non-root owners, byte ordered, and equals the Python verdict",()=>{

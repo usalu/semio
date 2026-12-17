@@ -26,6 +26,14 @@
       "en": "Declared root route package owner required",
       "de": "Deklarierter Paketeigentümer der Stammroute erforderlich"
     },
+    "provision.serve-existing-playground-request-invalid": {
+      "en": "Invalid playground arguments for --serve-existing",
+      "de": "Ungültige Playground-Argumente für --serve-existing"
+    },
+    "provision.serve-existing-dependencies-unavailable": {
+      "en": "The installed dependency generation is unavailable or stale. Serving an existing playground requires a reusable generation.",
+      "de": "Die installierte Abhängigkeitsgeneration fehlt oder ist veraltet. Ein vorhandener Playground benötigt eine wiederverwendbare Generation."
+    },
     "provision.anchored-dependency-control-directory-required": {
       "en": "Anchored dependency control directory required",
       "de": "Verankertes Steuerverzeichnis für Abhängigkeiten erforderlich"

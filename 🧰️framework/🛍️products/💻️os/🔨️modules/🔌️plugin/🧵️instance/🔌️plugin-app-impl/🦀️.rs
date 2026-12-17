@@ -171,7 +171,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
             }
             if !self.ingest.install_projection_receipt(&self.stores.store,cx)? { return Ok(false); }
             if !mount.close_input(cx)? { return Ok(false); }
-            cx.with_original_retirement(|cx| semio_plugin_instance_docs::projection_mount::ProjectionMount::retire(&mut owner,cx))
+            cx.with_original_retirement(|cx| semio_plugin_instance_docs_envelope::projection_mount::ProjectionMount::retire(&mut owner,cx))
         })();
         self.ingest.projection_mount_owner=owner;
         result
@@ -641,7 +641,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
         if !self.capture_command_host_event_route(meta.as_ref(),cx)?{return Ok(None)}
         let log_generation_before = self.history.log_generation;
-        let result = self.command_ctx().dispatch_action(action, args, &mut None, meta, identity, cx).await?;
+        let result = self.command_ctx().dispatch_action(action, args, &mut None, false, meta, identity, cx).await?;
         let Some(result)=result else{return Ok(None)};
         self.child_composition.follow_derivable_children(&mut self.stores, identity).await?;
         Ok(Some(self.render_ctx().finish_recorded(log_generation_before, action, result).await))
@@ -708,7 +708,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
             if !self.capture_command_host_event_route(meta.as_ref(),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-command#host-event-route-pending"),None)}
             else{
                 let log_generation_before = self.history.log_generation;
-                let result = self.command_ctx().dispatch_command(address, source_args, original_fault, active_mode_id, meta, identity, cx).await?;
+                let result = self.command_ctx().dispatch_command(address, source_args, original_fault, active_mode_id, false, meta, identity, cx).await?;
                 match result{Some(result)=>return Ok(Some(self.render_ctx().finish_recorded(log_generation_before, &address.command_id, result).await)),None=>cx.note_silent_gate("handle-command#dispatch-pending",None)}
             }
             if cx.is_cancelled()||cx.should_yield()||(cx.retained_progress()==progress&&cx.original_work_units_spent()==work){break}

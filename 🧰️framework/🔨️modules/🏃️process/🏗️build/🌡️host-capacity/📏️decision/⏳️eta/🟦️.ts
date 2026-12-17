@@ -7,7 +7,7 @@ export type HostReleaseV1=Readonly<{label:string;pid:number;endsInMilliseconds:n
 /** 📜️ What one waiting request reports about itself: the reason, what it needs and is short of, when it can start at the earliest (`etaMilliseconds`, `null` when no estimate carries it) and on what that rests (`basis`), whom it waits for (`releasedBy`) and the grants and requests that hold it back (`blockers`, largest first). */
 export type HostWaitReportV1=Readonly<{id:string;pid:number;operation:string;label?:string;waitedMilliseconds:number;reason:string;needMegabytes:number;shortMegabytes:number;etaMilliseconds:number|null;basis:"fits"|"grant-ends"|"ramp-ends"|"queue"|"host"|"unknown";releasedBy?:HostReleaseV1;blockers:readonly HostBlockerV1[]}>;
 
-const hostReasons=new Set(["pressure-warn","pressure-critical","swap","swap-activity","files","warden-held"]);
+const hostReasons=new Set(["pressure-warn","pressure-critical","swap","swap-activity","files","attaches","warden-held"]);
 
 /** ⏲️ When each live grant of ours is expected to end and what its end frees: its learned duration stretched by `wait.backfillMarginBasisPoints`, else `wait.backfillAssumedMilliseconds`; a grant past its expected end is assumed to end one assumed duration from now. The one schedule every ETA reads.
  * @see ./🧪️tests/🐍️.py */

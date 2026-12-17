@@ -1,0 +1,13 @@
+{
+  "initialMinimum": 2198,
+  "oneOwnerFloor": 768,
+  "maximumLevel": 3,
+  "waitMilliseconds": 10,
+  "deepestObservationMilliseconds": 35,
+  "minimums": [
+    2198,
+    1099,
+    768,
+    768
+  ]
+}

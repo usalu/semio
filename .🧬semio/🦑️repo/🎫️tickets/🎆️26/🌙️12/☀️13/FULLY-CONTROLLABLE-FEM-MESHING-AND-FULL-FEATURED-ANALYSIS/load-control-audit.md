@@ -1,0 +1,7 @@
+# Load Control Audit
+
+The 2D Inspector `📌️panels/🔍️inspection/🦀️.rs:524` exposes point position and force components, edge endpoint force components, region/edge and case retargeting. The 3D counterpart at `:599` exposes point position and three forces, face traction components, solid/face and case retargeting. Both route through their `🎮️commands/🩹️patch-load/🦀️.rs` field arms and the Inspector's shared remove-selection action. This is source-level coverage, not a mounted acceptance result.
+
+Several referenced neutral load test fixtures are missing from the replica. The 3D point-load fixture `🎮️commands/🔘️add-point-load/🧪️tests/🧫️fixtures/point-load-dialog.json` was restored from exact session output. Missing examples include 2D Inspector `edge-load-dialog.json`, `entity-load-dialogs.json`, and 3D face-load command `🧪️tests/🧫️fixtures/face-load-dialog.json`; tests that include them cannot compile until recovered.
+
+Restored missing action decoding and retained tool proofs for 20 3D and 16 2D retained load, support, mesh and reset commands. The face and edge ordinal decoders use the shared exact integer admission, and reset resolves the named window against the live roster before capture. A source comparison now finds no declared command in either editor missing an action decoder. Both play-app sources parse under rustfmt; integrated compilation and mounted acceptance are pending.

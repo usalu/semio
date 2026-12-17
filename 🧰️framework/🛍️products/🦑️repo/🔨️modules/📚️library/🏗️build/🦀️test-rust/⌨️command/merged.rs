@@ -122,7 +122,7 @@ pub(super) fn schedule(run: &Run<'_>, paths: &[&str], own: &[Part], stopped: &(d
     let root = run.root.to_str().ok_or(io::ErrorKind::InvalidData)?;
     let directory = scheduler::ticket_directory(&env).ok_or(io::ErrorKind::NotFound)?;
     let id = format!("test-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(io::Error::other)?.as_nanos());
-    let fingerprint = identity::fingerprint(run.root,&id,stopped,&mut |_|{})?;
+    let fingerprint = identity::fingerprint(run.root,&id,0,None,stopped,&mut |_|{})?.unwrap_or_else(|| format!("unresolved:{id}"));
     let args: Vec<OsString> = std::iter::once("test-rust").chain(paths.iter().copied()).map(Into::into).collect();
     let environment: Option<BTreeMap<_,_>> = std::env::vars_os().map(|(k,v)| Some((k.into_string().ok()?,v.into_string().ok()?))).collect();
     let group = environment.and_then(|env| planner::merge_material(root,&env)).map(|input|{

@@ -45,3 +45,11 @@ test("archive gate and phase grant read the same live grant", () => {
   const retainedReads = [...pass.matchAll(/original_lifecycle_grant\(cx,\s*loan\)|cx\.retained_grant\(\)/g)];
   expect(retainedReads).toHaveLength(1);
 });
+
+test("archive owner diagnostics use the runtime switch, not a compiler environment", () => {
+  const source = read("../🦀️.rs");
+  const pass = source.slice(source.indexOf("fn maintenance_ladder_unit_step"), source.indexOf("LAST_MAINTENANCE_STAGE.store(u64::MAX"));
+  expect(pass).toContain("semio_framework_trace::runtime_diagnostics_enabled()");
+  expect(pass).not.toContain("option_env!");
+  expect(pass).toContain("has_document_archive_trace_owner()");
+});

@@ -35,7 +35,7 @@ use store::{os_store::store_schema::ArtifactEnvelope, ArtifactStore};
 
 //#region 🔖️Mutations
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
-#[value(native_owned = "semio_framework_pack_json")]
+#[value(native_owned = "semio_framework_value_native_owned")]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[mutations(snapshot = Generation2dSnapshot, diff = Generation2dDiff, schema = "generation.2d", reference = Generation2dSnapshot, reference_diff = Generation2dDiff)]
 pub enum Generation2dMutation {

@@ -16,7 +16,7 @@ fn descriptor() -> PackageDescriptor {
             topic_contributions: Vec::new(),
             commands: Vec::new(),
             artifact_kinds: Vec::new(),
-            hosted_artifact_kinds: Vec::new(), action_sets: Vec::new(),
+            hosted_artifact_kinds: Vec::new(), child_slots: Vec::new(), action_sets: Vec::new(),
             dependencies: Vec::new(),
             contributions: Vec::new(),
         },

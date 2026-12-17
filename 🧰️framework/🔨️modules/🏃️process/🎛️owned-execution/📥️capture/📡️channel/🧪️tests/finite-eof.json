@@ -1,0 +1,1 @@
+{"version":1,"frames":["alpha\n","beta\n"],"expectedBytes":11,"transitions":[{"pending":2,"ended":false,"allow":false},{"pending":0,"ended":false,"allow":true},{"pending":0,"ended":true,"allow":false}]}

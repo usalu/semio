@@ -133,6 +133,8 @@ impl CreateAppRequestOwner{
    semio_framework_async::yield_once().await;
   }
  }
+ /// 🛑 Checks whether the initiating request still owns this compiler work.
+ pub fn compiler_is_cancelled(&self)->bool{let slot=&SLOTS[self.index];self.closing||slot.generation.load(Ordering::Acquire)!=self.generation||slot.compiler_cancelled.load(Ordering::Acquire)||slot.detached.load(Ordering::Acquire)}
  pub fn cancel_compiler(&self){let slot=&SLOTS[self.index];if slot.generation.load(Ordering::Acquire)==self.generation{slot.compiler_cancelled.store(true,Ordering::Release);wake();}}
  fn valid(&self)->Result<(),CreateAppSourceFailureKind>{if self.closing{return Err(CreateAppSourceFailureKind::Closed)}if SLOTS[self.index].generation.load(Ordering::Acquire)!=self.generation{return Err(CreateAppSourceFailureKind::Stale)}if let Some(error)=*SCHEDULER_FAILURE.lock().unwrap_or_else(std::sync::PoisonError::into_inner){return Err(CreateAppSourceFailureKind::Maintenance(error))}Ok(())}
  pub fn into_failure(self,kind:CreateAppSourceFailureKind)->CreateAppSourceFailure{CreateAppSourceFailure{kind,owner:Some(self),initial:None}}

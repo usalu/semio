@@ -1,0 +1,86 @@
+[
+  {
+    "id": "funded 16 GiB",
+    "fault": "none",
+    "gib": 16,
+    "accepted": true
+  },
+  {
+    "id": "funded 32 GiB boundary",
+    "fault": "none",
+    "gib": 32,
+    "accepted": true
+  },
+  {
+    "id": "funded child cannot inherit 96 GiB default",
+    "fault": "cap",
+    "gib": 96,
+    "accepted": false
+  },
+  {
+    "id": "wrong envelope",
+    "fault": "geometry",
+    "gib": 16,
+    "accepted": false
+  },
+  {
+    "id": "hidden backing",
+    "fault": "overlap",
+    "gib": 16,
+    "accepted": false
+  },
+  {
+    "id": "different lease namespace",
+    "fault": "lease",
+    "gib": 16,
+    "accepted": false
+  },
+  {
+    "id": "foreign Rust writer",
+    "fault": "rust-writer",
+    "gib": 16,
+    "accepted": false
+  },
+  {
+    "id": "foreign sibling writer",
+    "fault": "sibling-writer",
+    "gib": 16,
+    "accepted": false
+  },
+  {
+    "id": "foreign selection",
+    "fault": "selection",
+    "gib": 16,
+    "accepted": false
+  },
+  {
+    "id": "lost custody",
+    "fault": "custody",
+    "gib": 16,
+    "accepted": false
+  },
+  {
+    "id": "detached staging refused",
+    "fault": "stage",
+    "gib": 16,
+    "accepted": false
+  },
+  {
+    "id": "staged receipt refused",
+    "fault": "receipt",
+    "gib": 16,
+    "accepted": false
+  },
+  {
+    "id": "selection swapped on readback",
+    "fault": "envelope",
+    "gib": 16,
+    "accepted": false
+  },
+  {
+    "id": "sibling changes during stage",
+    "fault": "movement",
+    "gib": 16,
+    "accepted": false
+  }
+]

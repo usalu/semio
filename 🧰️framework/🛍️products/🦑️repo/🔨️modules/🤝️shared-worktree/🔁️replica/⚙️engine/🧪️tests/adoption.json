@@ -1,0 +1,37 @@
+[
+  {
+    "path": "same.txt",
+    "origin": "a",
+    "head": "same",
+    "local": "same",
+    "unverified": false
+  },
+  {
+    "path": "mine.txt",
+    "origin": "b",
+    "head": "mine",
+    "local": null,
+    "unverified": true
+  },
+  {
+    "path": "foreign-absent.txt",
+    "origin": "a",
+    "head": "foreign",
+    "local": null,
+    "unverified": null
+  },
+  {
+    "path": "foreign-changed.txt",
+    "origin": "a",
+    "head": "head",
+    "local": "edit",
+    "unverified": null
+  },
+  {
+    "path": "mine-changed.txt",
+    "origin": "b",
+    "head": "head",
+    "local": "edit",
+    "unverified": null
+  }
+]

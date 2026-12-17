@@ -1,0 +1,7 @@
+# macOS Directory Compiler Case Audit
+
+The current directory-partition compiler guard requires a canonical directory anchor whose case mode is sensitive. The authored image-removal plan chooses directory partitions and bans image provisioning. Its general fold-safe mode records an insensitive host, but the existing fold-free name guard is not interposed on Cargo, rustc or build-script writes. The tree guard runs at publication measurement, too late to detect two names already merged by a case-insensitive filesystem. The compiler's neutral target-case fixture explicitly refuses that open-ended writer in fold-safe mode.
+
+The unfenced paths include Cargo home, target and build directories, and build-script outputs and temporary files. Admitting the compiler on a fold-safe volume requires an enforceable pre-write name proof or write interception across these writers; a post-write tree scan is insufficient. No guard was weakened.
+
+`SEMIO_MACHINE_STATE_DIRECTORY` is the existing whole-machine-state placement seam and can place a fresh directory-backed state on a separately provisioned case-sensitive filesystem. This changes all machine state and requires provisioning and fresh proof of its artifacts and retained cut. The currently mounted legacy Rust image is case-sensitive, but it belongs to the retired image store and has about 13.6 GiB free; it was not adopted, mounted or detached. The current policy does not supply a zero-touch case-sensitive macOS volume provisioner.

@@ -1,0 +1,5 @@
+# C121 Schema Compile Witness
+
+The held c121 matcher root does not reference `drive::Settlement`, and its drive also has no Settlement definition. The seventh ddb-specific E0425 therefore does not apply to that source pair. The earlier ordinary owner 6078 log contains non-fresh `compiler-artifact` frames for `semio_framework_value_native_schema` and its schema engine, with Cargo package paths explicitly under the c121 source root. This is actual prior unit compilation evidence, not proof of a completed Hub or fresh retained-route acceptance.
+
+All four hashes in `native-candidate-source-anchors.json` match the held c121 files. The XLSX cache source contains both the corrected `has_pending_storage` definition and its caller. The c121 `.snapshot.rows` SHA-256 matches `c12174b71443db423bf7cdb070ee0ae3bc9b7e839cb022840e79a4dbe0db20a0`, and recorded holder PID 29220 was alive at the point of inspection. The rows hash and PID alone do not revalidate every captured byte or current authority. No build or owner action was performed.

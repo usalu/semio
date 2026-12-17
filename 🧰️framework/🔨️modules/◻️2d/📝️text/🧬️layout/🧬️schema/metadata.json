@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Drawing source text metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "family": {
+      "$ref": "#/$defs/text"
+    },
+    "size": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "$ref": "#/$defs/text"
+        }
+      ]
+    },
+    "transform": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "number"
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "[^ \\t\\n\\r]",
+      "not": {
+        "pattern": "[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\ufffe\\uffff]"
+      },
+      "x-semio-maxUtf8Bytes": 4096
+    }
+  }
+}

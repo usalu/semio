@@ -1,4 +1,4 @@
-/** 🦀️ Contract: the input precision rules of the three Cargo exporters bound each key to what the exporter reads on the real tree. The crate closure equals an independent walk of the Cargo manifests (read with @iarna/toml), the exporter test is inside its own key although it lives in a `🧪️tests` directory, a dependency contributes its library and never its test targets, and no TypeScript, CSS or other-product file is part of the derived reads. */
+/** 🦀️ Contract: the input precision rules of the Cargo exporters bound each key to what the exporter reads on the real tree. The crate closure equals an independent walk of the Cargo manifests (read with @iarna/toml), the exporter test is inside its own key although it lives in a `🧪️tests` directory, a dependency contributes its library and never its test targets, and no TypeScript, CSS or other-product file is part of the derived reads. */
 import {expect,test} from "bun:test";
 import {existsSync,readFileSync} from "node:fs";
 import {createRequire} from "node:module";

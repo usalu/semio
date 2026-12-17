@@ -50,7 +50,8 @@ impl PluginArtifactChannel {
     pub(super) fn with_native_turn_scoped_disposition<T>(&mut self, instance: u32, events: &[Event], scope: &ActivationScope, receive: impl FnOnce(&mut Self, &TurnResult) -> Result<T, Fault>) -> Result<(T, bool), Fault> {
         if self.closing_instances.contains(&instance) { return Err(Self::not_wired("guest poll", "instance still holds a closing Source")); }
         let mut poll = self.instances.remove(&instance).ok_or_else(|| Self::not_wired("guest poll", format!("no open instance {instance}")))?;
-        let result = poll_turn(&mut poll, PollPurpose::Command, events, scope, std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET, |output| receive(self, output));
+        let deadline = scope.command_deadline(std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET);
+        let result = poll_turn(&mut poll, PollPurpose::Command, events, scope, deadline, |output| receive(self, output));
         self.instances.insert(instance, poll);
         result
     }
@@ -84,6 +85,18 @@ fn next_poll_phase(poll: &mut NativePoll, scope: &ActivationScope, deadline: std
 /// 👂️ Borrows the received kernel output before acknowledging it back to its own Source.
 pub(super) fn poll_turn<T>(poll: &mut NativePoll, purpose: PollPurpose, events: &[Event], scope: &ActivationScope, deadline: std::time::Instant, receive: impl FnOnce(&TurnResult) -> Result<T, Fault>) -> Result<(T, bool), Fault> {
     let mut receive = Some(receive);
+    let mut value = None;
+    let admitted = drive_poll_turn(poll, purpose, events, scope, deadline, &mut |turn| {
+        let visitor = receive.take().expect("native turn visitor runs once");
+        value = Some(visitor(turn)?);
+        Ok(())
+    })?;
+    Ok((value.expect("successful native turn delivered an output"), admitted))
+}
+
+/// 🔁️ Drives the concrete original-owned receive and acknowledgement machine once for all turn visitors.
+fn drive_poll_turn(poll: &mut NativePoll, purpose: PollPurpose, events: &[Event], scope: &ActivationScope, deadline: std::time::Instant, receive: &mut dyn FnMut(&TurnResult) -> Result<(), Fault>) -> Result<bool, Fault> {
+    let mut receive = Some(receive);
     loop {
         next_poll_phase(poll, scope, deadline, NativePoll::next_input_step)?;
         let admitted = poll.input_admitted();
@@ -113,6 +126,7 @@ pub(super) fn poll_turn<T>(poll: &mut NativePoll, purpose: PollPurpose, events: 
                 }
                 Ok(true)
             });
+            scope.observe_command_execution(poll.execution_fuel_spent())?;
             match status {
                 GuestPollSessionStatus::Complete => {
                     if std::env::var_os("SEMIO_LOAD_TRACE").is_some() { eprintln!("[load-trace] poll-turn drive_steps={drive_steps} events={} event-debug-bytes={} {}", events.len(), format!("{events:?}").len(), poll.pending_diagnostic()); if let Some(line) = poll.take_stage_profile() { eprintln!("[load-trace] {line}"); } }
@@ -123,7 +137,7 @@ pub(super) fn poll_turn<T>(poll: &mut NativePoll, purpose: PollPurpose, events: 
                         if std::time::Instant::now() >= deadline { return Err(poll_deadline_fault(poll)); }
                         break;
                     }
-                    return result.unwrap_or_else(|| Err(poll_fault(poll, status))).map(|value| (value, admitted));
+                    return result.unwrap_or_else(|| Err(poll_fault(poll, status))).map(|()| admitted);
                 },
                 GuestPollSessionStatus::Pending | GuestPollSessionStatus::Delivered if std::time::Instant::now() < deadline => {
                     steps_since_yield += 1;

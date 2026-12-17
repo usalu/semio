@@ -1,0 +1,7 @@
+# Hub unit throughput in qd39b73
+
+At the 2026-12-17 10:54:17 UTC sample, the exact lane event journal spanned about 161 seconds from its first completed unit event. It recorded 92 local unit misses followed by publishes, 105 broker-replay hits and 11 build-script publishes. Joining exact hit keys to prior publication journals attributes 96 hits to the earlier Hub lane q449e8c and nine to the CLI lane q76d9f1. In the trailing 120 seconds it recorded 68 local compiled publishes and two hits, about 34 compiled units per minute. This rate is a point-in-time completion rate, not an estimate of remaining work or a valid use of the 1,622 admission-unit count as a denominator.
+
+Completed miss-event durations overlapped up to four intervals in that sample, consistent with the reported four-core reservation. These are elapsed event intervals, not a CPU utilization measurement, and omit in-flight work. The subsequent 107 completed-miss sample records `threads:1` for every unit. The unit-cache owner deliberately forces a single rustc front-end thread to preserve deterministic shareable artifacts; this does not assert that every other rustc phase consumes one core. Changing it would alter the determinism contract and is not supported by this evidence.
+
+The observed supported acceleration is already active: exact-key broker replays from prior published local units. Continue to let normal cache, scheduler, and physical gates operate. No separate build, edit, or gate change was made.

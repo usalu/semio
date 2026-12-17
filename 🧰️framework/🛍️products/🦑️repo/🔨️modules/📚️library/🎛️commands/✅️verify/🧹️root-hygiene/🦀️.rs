@@ -51,7 +51,7 @@ impl Policy {
     }
 }
 
-fn text(key: &str, language: &str) -> &'static str {
+pub(super) fn text(key: &str, language: &str) -> &'static str {
     CATALOGUE["messages"][key][language].as_str().expect("root hygiene text")
 }
 

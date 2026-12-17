@@ -1,12 +1,14 @@
 [
   {
-    "id": "authored 96 GiB refutes a single image before the platform port",
+    "id": "authored 96 GiB plus 1 MiB refuses a single image before the platform port",
     "gib": 96,
     "foreign": false,
     "published": false,
     "cancel": false,
     "commands": 0,
-    "state": "none"
+    "state": "none",
+    "refusal": "Declared Rust reservation exceeds the Darwin single-image birth limit",
+    "extraBytes": 1048576
   },
   {
     "id": "authorized test backing stages a detached APFSX image",

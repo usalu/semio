@@ -26,6 +26,14 @@ mod command_and_tool_job_macros;
 mod retained_commands;
 pub use retained_commands::*;
 
+#[path = "../🧵️retained-commands/📨️evaluation-request/🦀️.rs"]
+mod evaluation_request;
+pub use evaluation_request::*;
+
+#[path = "../🧵️retained-commands/🎯️evaluation-selection/🦀️.rs"]
+mod evaluation_selection;
+pub use evaluation_selection::*;
+
 #[path = "../👁️viewer-surface/🦀️.rs"]
 mod viewer_surface;
 pub use viewer_surface::*;

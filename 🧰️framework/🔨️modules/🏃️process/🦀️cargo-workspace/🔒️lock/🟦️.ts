@@ -4,6 +4,7 @@ import{dirname,join,resolve}from"node:path";
 import{runtimeParseTomlV1}from"../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+import{cargoLockPathOnlyV1,cargoLockTextsV1,schema as lockedSchema}from"./🧷️locked-arguments/🟦️.ts";
 
 const policy=schema.definitions.Policy.const,messages=schema.definitions.Messages.const;
 const stale=policy.staleMarkers.map(marker=>new RegExp(marker,"u")),missing=policy.missingCrateMarkers.map(marker=>new RegExp(marker,"u")),absentPath=policy.missingPathManifestMarkers.map(marker=>new RegExp(marker,"u"));
@@ -16,12 +17,13 @@ export type CargoLockOutcomeV1="current"|"refreshed";
 export type CargoLockRunV1=Readonly<{status:number|null;signal?:string|null;stdout:string;stderr:string}>;
 /** 🔌️ Supplies the only effects of the lock refresh: the caller's Cargo environment, its per-workspace try-lease, bounded waiting and reporting. */
 export interface CargoLockPortV1{
- run(args:readonly string[]):Promise<CargoLockRunV1>;
+ run(args:readonly string[],capture?:"diagnostic"):Promise<CargoLockRunV1>;
  tryHold(resource:string):Promise<Readonly<{release():void}>|null>;
  pause(milliseconds:number):Promise<void>;
  report(line:string):void;
+ ensureRegistry?():Promise<number>;
 }
-export type CargoLockRequestV1=Readonly<{workspaceRoot:string;manifest:string;receiptDirectory:string|null;language:CargoLockLanguageV1;offline:boolean;force:boolean;immutable?:boolean}>;
+export type CargoLockRequestV1=Readonly<{workspaceRoot:string;manifest:string;receiptDirectory:string|null;language:CargoLockLanguageV1;offline:boolean;force:boolean;refresh?:boolean}>;
 
 /** 🧾️ Retains separated original resolver streams within the authored Unicode character and line bounds. */
 export interface CargoLockDiagnosticV1{readonly version:1;readonly status:number|null;readonly signal:string|null;readonly stderr:string;readonly stdout:string;readonly truncated:boolean}
@@ -37,6 +39,13 @@ export class CargoLockRefusedV1 extends Error{
 
 const fill=(template:string,values:Readonly<Record<string,string|number>>):string=>template.replace(/\{([A-Za-z]+)\}/gu,(_,name:string)=>String(values[name]??""));
 const text=(key:keyof typeof messages,language:CargoLockLanguageV1,values:Readonly<Record<string,string|number>>):string=>fill(messages[key][language],values);
+
+const readLockText=(path:string):string|null=>{try{return readFileSync(path,"utf8");}catch{return null;}};
+const restoreLockText=(path:string,text:string|null):void=>{
+ if(text===null){rmSync(path,{force:true});return;}
+ if(readLockText(path)===text)return;
+ const temporary=path+"."+randomBytes(6).toString("hex");writeFileSync(temporary,text);renameSync(temporary,path);
+};
 
 /** 🔐️ Tells whether a Cargo failure says its lockfile lags the manifests while `--locked` forbade the update. */
 export function cargoLockStaleOutputV1(output:string):boolean{return stale.some(pattern=>pattern.test(output));}
@@ -97,12 +106,12 @@ const probe=(manifest:string):string[]=>["update","--workspace","--locked","--of
 const detail=(run:CargoLockRunV1):string=>{const line=(run.stderr+"\n"+run.stdout).split("\n").find(row=>row.startsWith("error"))??"";return boundedDiagnosticV1(run.signal?(line?`${run.signal}: ${line}`:run.signal):line,policy.detailCharacters,1);};
 
 /** 🚫️ Builds the bilingual refusal of one finished Cargo child with its bounded separated streams. */
-function cargoLockRefusalV1(language:CargoLockLanguageV1,key:keyof typeof messages,crate:string|null,values:Readonly<Record<string,string|number>>,run:CargoLockRunV1):CargoLockRefusedV1{
+function cargoLockRefusalV1(language:CargoLockLanguageV1,key:keyof typeof messages|"outOfDate"|"registryChanged",crate:string|null,values:Readonly<Record<string,string|number>>,run:CargoLockRunV1,manifest?:string):CargoLockRefusedV1{
  const stderr=boundedDiagnosticV1(run.stderr),stdout=boundedDiagnosticV1(run.stdout),diagnostic:CargoLockDiagnosticV1=Object.freeze({version:1,status:run.status,signal:run.signal??null,stderr,stdout,truncated:stderr!==run.stderr||stdout!==run.stdout});
- return new CargoLockRefusedV1(language,crate,{en:text(key,"en",values),de:text(key,"de",values)},diagnostic);
+ return new CargoLockRefusedV1(language,crate,key==="outOfDate"||key==="registryChanged"?cargoLockTextsV1(key,String(values.workspace),manifest!):{en:text(key,"en",values),de:text(key,"de",values)},diagnostic);
 }
 
-/** ♻️ Brings the lockfile of the workspace owning `manifest` up to date with every manifest it depends on, once per manifest set, under a per-workspace try-lease. */
+/** ♻️ Verifies that the lockfile of the workspace owning `manifest` is current with every manifest it depends on, once per manifest set, under a per-workspace try-lease; a lock that lags only in workspace path crates is refreshed by the minimal offline `cargo metadata` and kept when no registry or git entry changed, otherwise it is restored and refused with the lock command in both languages. Only `refresh` (the explicit lock operation) runs the full update. */
 export async function ensureCargoLockV1(request:CargoLockRequestV1,port:CargoLockPortV1):Promise<CargoLockOutcomeV1>{
  const manifest=resolve(request.manifest),receipt=request.receiptDirectory===null?null:cargoLockReceiptPathV1(request.receiptDirectory,request.workspaceRoot,manifest);
  const current=():boolean=>receipt!==null&&cargoLockReceiptCurrentV1(receipt);
@@ -111,31 +120,52 @@ export async function ensureCargoLockV1(request:CargoLockRequestV1,port:CargoLoc
  const record=async():Promise<void>=>{
   if(receipt===null)return;
   try{
-   const listing=await port.run(["metadata","--no-deps","--format-version=1","--offline",...(request.immutable?["--locked"]:[]),"--manifest-path",manifest]);if(listing.status!==0)return;
+   const listing=await port.run(["metadata","--no-deps","--format-version=1","--offline",...(request.refresh?[]:["--locked"]),"--manifest-path",manifest]);if(listing.status!==0)return;
    const members=(JSON.parse(listing.stdout) as{packages:{manifest_path:string}[]}).packages.map(row=>row.manifest_path),lock=join(workspace,"Cargo.lock"),lockDigest=fileDigest(lock);if(lockDigest===null)return;
    const manifests=cargoLockManifestsV1(request.workspaceRoot,[owner,...members]).map(path=>({path,sha256:fileDigest(path)})).filter((row):row is{path:string;sha256:string}=>row.sha256!==null);
    mkdirSync(dirname(receipt),{recursive:true});const temporary=receipt+"."+randomBytes(6).toString("hex");writeFileSync(temporary,JSON.stringify({version:1,lock:{path:lock,sha256:lockDigest},manifests}));renameSync(temporary,receipt);rmSync(temporary,{force:true});
   }catch{}
  };
  const refuse=(crate:string|null,run:CargoLockRunV1):CargoLockRefusedV1=>{
-  const absent=cargoLockMissingPathManifestV1(run.stderr+"\n"+run.stdout),key=run.status===null?"interrupted":absent!==null?"missingPathManifest":crate===null?"failed":request.offline?"unresolvableOffline":"unresolvable";
-  return cargoLockRefusalV1(request.language,key,crate,{workspace,crate:absent??crate??"",detail:detail(run)},run);
+  const output=run.stderr+"\n"+run.stdout,absent=cargoLockMissingPathManifestV1(output),key=run.status===null?"interrupted":absent!==null?"missingPathManifest":!request.refresh&&cargoLockStaleOutputV1(output)?"outOfDate":crate===null?"failed":request.offline?"unresolvableOffline":"unresolvable";
+  return cargoLockRefusalV1(request.language,key,crate,{workspace,crate:absent??crate??"",detail:detail(run)},run,manifest);
  };
  if(located.status===null)throw refuse(null,located);
  const refresh=async():Promise<CargoLockOutcomeV1>=>{
   if(!request.force&&current())return"current";
-  if(request.immutable){const checked=await port.run(probe(manifest));if(checked.status!==0)throw refuse(cargoLockMissingCrateV1(checked.stderr+"\n"+checked.stdout),checked);await record();return "current";}
+  if(!request.refresh){
+   const checked=await port.run(probe(manifest));
+   if(checked.status===0){await record();return"current";}
+   if(checked.status===null)throw refuse(null,checked);
+    const lock=join(workspace,"Cargo.lock"),before=readLockText(lock);let after:string|null;
+    try{
+     let minimal=await port.run([...lockedSchema.definitions.Policy.const.pathOnly.refreshArguments,manifest],"diagnostic");
+     if(minimal.status!==0&&minimal.status!==null&&!minimal.signal&&!request.offline&&port.ensureRegistry&&new RegExp(policy.offlineArchiveMarker,"u").test(minimal.stderr+"\n"+minimal.stdout)){
+      const provisional=readLockText(lock);if(provisional!==before&&!cargoLockPathOnlyV1(before??"",provisional??""))throw cargoLockRefusalV1(request.language,"registryChanged",null,{workspace},minimal,manifest);
+      if(await port.ensureRegistry()>0)minimal=await port.run([...lockedSchema.definitions.Policy.const.pathOnly.refreshArguments,manifest],"diagnostic");
+     }
+     if(minimal.status!==0)throw refuse(cargoLockMissingCrateV1(minimal.stderr+"\n"+minimal.stdout),minimal);
+     after=readLockText(lock);
+     if(after!==before&&!cargoLockPathOnlyV1(before??"",after??""))throw cargoLockRefusalV1(request.language,"registryChanged",null,{workspace},minimal,manifest);
+     const verified=await port.run(probe(manifest));if(verified.status!==0)throw refuse(cargoLockMissingCrateV1(verified.stderr+"\n"+verified.stdout),verified);
+    }catch(error){try{restoreLockText(lock,before);}catch(restore){throw new AggregateError([error,restore],"Cargo lock verification failed and original lock restoration failed");}throw error;}
+   await record();if(after===before)return"current";port.report(text("refreshed",request.language,{workspace}));return"refreshed";
+  }
   const dropped=repairCargoLockV1(join(workspace,"Cargo.lock"));if(dropped.length)port.report(text("deduplicated",request.language,{workspace,count:dropped.length}));
   const first=await port.run(probe(manifest));if(first.status===0){await record();return"current";}
   if(first.status===null)throw refuse(null,first);
   port.report(text("refreshing",request.language,{workspace}));
-  let update=await port.run(["update","--workspace","--offline","--manifest-path",manifest]);
-  if(update.status!==0){
-   const crate=cargoLockMissingCrateV1(update.stderr+"\n"+update.stdout);if(update.status===null||crate===null||request.offline||cargoLockMissingPathManifestV1(update.stderr+"\n"+update.stdout)!==null)throw refuse(crate,update);
-   port.report(text("online",request.language,{workspace,crate}));
-   update=await port.run(["update","--workspace","--manifest-path",manifest]);if(update.status!==0)throw refuse(cargoLockMissingCrateV1(update.stderr+"\n"+update.stdout)??crate,update);
-  }
-  const verified=await port.run(probe(manifest));if(verified.status!==0)throw refuse(cargoLockMissingCrateV1(verified.stderr+"\n"+verified.stdout),verified);
+  const resolveLock=async():Promise<void>=>{
+   let update=await port.run(["update","--workspace","--offline","--manifest-path",manifest]);
+   if(update.status!==0){
+    const crate=cargoLockMissingCrateV1(update.stderr+"\n"+update.stdout);if(update.status===null||crate===null||request.offline||cargoLockMissingPathManifestV1(update.stderr+"\n"+update.stdout)!==null)throw refuse(crate,update);
+    port.report(text("online",request.language,{workspace,crate}));
+    update=await port.run(["update","--workspace","--manifest-path",manifest]);if(update.status!==0)throw refuse(cargoLockMissingCrateV1(update.stderr+"\n"+update.stdout)??crate,update);
+   }
+  };
+  await resolveLock();let verified=await port.run(probe(manifest));
+  if(verified.status!==0&&verified.status!==null&&!verified.signal&&cargoLockStaleOutputV1(verified.stderr+"\n"+verified.stdout)){await resolveLock();verified=await port.run(probe(manifest));}
+  if(verified.status!==0)throw refuse(cargoLockMissingCrateV1(verified.stderr+"\n"+verified.stdout),verified);
   await record();port.report(text("refreshed",request.language,{workspace}));return"refreshed";
  };
  const resource=policy.resourcePrefix+workspace,started=Date.now();let reported=started;

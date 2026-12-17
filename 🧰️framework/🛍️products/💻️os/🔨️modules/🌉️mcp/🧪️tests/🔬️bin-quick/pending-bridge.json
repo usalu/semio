@@ -1,0 +1,17 @@
+[
+  {
+    "id": "setup-fails",
+    "transfer": false,
+    "cancels": 1
+  },
+  {
+    "id": "publish-fails",
+    "transfer": false,
+    "cancels": 1
+  },
+  {
+    "id": "transferred",
+    "transfer": true,
+    "cancels": 0
+  }
+]

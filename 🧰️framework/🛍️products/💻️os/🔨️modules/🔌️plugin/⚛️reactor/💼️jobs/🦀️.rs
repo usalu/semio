@@ -517,7 +517,11 @@ enum TwoPhaseState {
     Complete,
 }
 
+#[path="🚪️io/🦀️.rs"]
+mod io;
+
 struct TwoPhaseBoundedJob {
+    io: io::IoOwners,
     fault_prefix: &'static str,
     pub state: TwoPhaseState,
     pub input: Vec<u8>,
@@ -538,7 +542,7 @@ impl TwoPhaseBoundedJob {
     /// reported `PHASE_DECODED` before the actor was torn down.
     pub fn admit(fault_prefix: &'static str, input: Vec<u8>, restored: Option<Vec<u8>>, decode: BuiltinPhaseFn, execute: BuiltinExecuteFn) -> Self {
         let checkpoint_complete=restored.is_none();
-        Self { fault_prefix, state:TwoPhaseState::Decode, input, restored, checkpoint_scan:0,checkpoint_complete,failure:None,aborted_output:None,close_payload:None,source_close:None,decode, execute, cancelled: false }
+        Self { io:io::IoOwners::new(), fault_prefix, state:TwoPhaseState::Decode, input, restored, checkpoint_scan:0,checkpoint_complete,failure:None,aborted_output:None,close_payload:None,source_close:None,decode, execute, cancelled: false }
     }
 
     /// 🚫️async: E1 pure price table consumed by `step`'s sync budget gate.
@@ -552,7 +556,7 @@ impl TwoPhaseBoundedJob {
 }
 
 impl BoundedJob for TwoPhaseBoundedJob {
-    fn step(&mut self,original:&mut IoRunControl<'_,'_>,snapshot:&mut SqliteSnapshotControl<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<JobStep,OriginalTurnFailure>{
+    fn step(&mut self,_original:&mut IoRunControl<'_,'_>,snapshot:&mut SqliteSnapshotControl<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<JobStep,OriginalTurnFailure>{
         use semio_framework_value::{RetainedCloneProgress,ValueError,ValueRefusalKind};
         if self.cancelled||cx.is_cancelled(){return Ok(JobStep::Running(None))}
         if let Some(reply)=&mut self.failure{return Ok(match reply.advance(cx)?{Some(bytes)=>JobStep::Failed(bytes),None=>JobStep::Running(None)})}
@@ -565,10 +569,12 @@ impl BoundedJob for TwoPhaseBoundedJob {
             return Ok(JobStep::Running(None))
         }
         if cx.should_yield()||cx.fuel_remaining()<self.price(){return Ok(JobStep::Running(None))}
-        cx.consume_fuel(self.price());
+        if self.state==TwoPhaseState::Execute&&matches!(self.execute,BuiltinExecuteFn::OriginalIo(_))&&!io::IoOwners::prepare(cx)?{return Ok(JobStep::Running(None))}
+        let price=self.price();
+        if self.state!=TwoPhaseState::Execute||matches!(self.execute,BuiltinExecuteFn::Pure(_)){cx.consume_fuel(price)}
         let result=match self.state{
             TwoPhaseState::Decode=>(self.decode)(&self.input),
-            TwoPhaseState::Execute=>match self.execute{BuiltinExecuteFn::Pure(execute)=>execute(&self.input),BuiltinExecuteFn::OriginalIo(execute)=>execute(&self.input,original,snapshot)},
+            TwoPhaseState::Execute=>match self.execute{BuiltinExecuteFn::Pure(execute)=>execute(&self.input),BuiltinExecuteFn::OriginalIo(execute)=>self.io.run(cx,price,|original|execute(&self.input,original,snapshot))?},
             TwoPhaseState::Complete=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original job has no remaining state action").into()),
         };
         Ok(match result{
@@ -579,7 +585,8 @@ impl BoundedJob for TwoPhaseBoundedJob {
 
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         use semio_framework_value::{RetainedCloneProgress,ValueError,ValueRefusalKind};
-        if cx.should_yield(){return Ok(self.terminal_drop_is_shallow())}
+        if cx.retirement_should_yield(){return Ok(self.terminal_drop_is_shallow())}
+        if self.io.pending().is_some(){self.io.retire(cx)?;return Ok(false)}
         if let Some(reply)=&mut self.failure{
             if !reply.terminal_is_empty(){reply.begin_close();if let Some(bytes)=reply.advance(cx)?{self.aborted_output=Some(bytes);return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"closing original job failure returned unpublished bytes").into())}return Ok(false)}
             let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_depth==0{return Ok(false)}cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);self.failure=None;return Ok(false)
@@ -592,6 +599,7 @@ impl BoundedJob for TwoPhaseBoundedJob {
 
     fn retirement_demands(&self,copy:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
         use semio_framework_value::RetirementDemand;
+        if let Some(owner)=self.io.pending(){return owner.next_demand(copy)}
         if let Some(reply)=&self.failure{return reply.demands(copy)}
         if let Some(owner)=&self.source_close{return Ok(owner.selected_demand(copy)?)}
         Ok(RetirementDemand{depth:usize::from(self.close_payload.is_some()||self.input.capacity()!=0||self.restored.is_some()||self.aborted_output.is_some()),..Default::default()})
@@ -607,7 +615,7 @@ impl BoundedJob for TwoPhaseBoundedJob {
 
     fn replay_input(&self)->Option<&[u8]>{(self.close_payload.is_none()&&self.source_close.is_none()).then_some(self.input.as_slice())}
 
-    fn terminal_drop_is_shallow(&self)->bool{self.input.capacity()==0&&self.restored.is_none()&&self.failure.is_none()&&self.aborted_output.is_none()&&self.close_payload.is_none()&&self.source_close.is_none()}
+    fn terminal_drop_is_shallow(&self)->bool{self.io.pending().is_none()&&self.input.capacity()==0&&self.restored.is_none()&&self.failure.is_none()&&self.aborted_output.is_none()&&self.close_payload.is_none()&&self.source_close.is_none()}
 }
 //#endregion
 

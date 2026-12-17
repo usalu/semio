@@ -41,3 +41,23 @@ fn jpeg_decode_records_the_real_work_of_every_action_and_stops_at_its_authority(
   let(idle,_)=effect::with_effect(RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:usize::MAX,maximum_capacity_bytes:usize::MAX,maximum_release_bytes:0,maximum_depth:1},0,&mut None,|effect|{let mut fresh=job(request(row));(fresh.advance(effect).map(|(progress,receipt)|(progress.work,receipt.copied_items)),())});assert_eq!(idle,Ok((0,0)),"no action runs without original work authority");
  }
 }
+
+#[test]
+fn jpeg_decode_funds_before_progress_and_preserves_refusal_receipt(){
+ let fixture=fixture();for row in fixture["workBoundaries"].as_array().unwrap(){
+  let data=row["source"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()as u8).collect::<Vec<_>>();
+  assert!(image::load_from_memory_with_format(&data,image::ImageFormat::Jpeg).is_err());
+  let mut decoder=job(JpegDecodeInput{data,max_pixels:64,max_bytes:1024,max_segments:8,max_working_bytes:4096});let before=decoder.progress();
+  let grant=RetainedCloneGrant{maximum_items:row["items"].as_u64().unwrap()as usize,maximum_copy_bytes:1024,maximum_capacity_bytes:4096,maximum_depth:1,..Default::default()};
+  let mut actual=None;let(result,performed)=effect::with_effect(grant,row["work"].as_u64().unwrap(),&mut actual,|effect|{let result=decoder.advance(effect);(result,effect.performed_work())});
+  assert_eq!(result.is_err(),row["expectError"].as_bool().unwrap());assert_eq!(decoder.last_turn_progress().copied_items,row["expectItems"].as_u64().unwrap()as usize);
+  if performed==0{assert_eq!(decoder.progress(),before);assert_eq!(actual,None);}else{assert_eq!(performed,u128::from(decoder.progress().work));}
+ }
+}
+
+#[test]
+fn jpeg_decode_refusal_reports_retained_capacity(){
+ let fixture=fixture();let mut input=request(&fixture["cases"][0]);input.data.pop();let original=input.data.capacity();let mut decoder=job(input);let mut born=0;let mut refused=false;
+ for _ in 0..10000{let grant=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<29,maximum_depth:1,..Default::default()};let mut actual=None;let(result,physical)=effect::with_effect(grant,1<<40,&mut actual,|effect|observed(||decoder.advance(effect)));let receipt=decoder.last_turn_progress();assert_eq!(physical,(receipt.retained_capacity_bytes,0));born+=physical.0;if let Some(bytes)=actual{assert_eq!(bytes,receipt.retained_capacity_bytes);}if result.is_err(){refused=true;break;}}
+ assert!(refused);assert!(born>0);let(allocated,released)=drain(decoder);assert_eq!(original+born+allocated,released);
+}

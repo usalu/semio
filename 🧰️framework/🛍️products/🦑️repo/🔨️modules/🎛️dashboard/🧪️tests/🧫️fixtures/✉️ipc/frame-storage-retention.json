@@ -1,0 +1,9 @@
+[
+  {"case":"drained_maximum_frame","headKiB":16384,"tailKiB":0,"prefixKiB":0,"next":"scan","expected":["empty",0,false,"empty"]},
+  {"case":"small_partial_tail","headKiB":8193,"tailKiB":96,"prefixKiB":4,"next":"scan","expected":["small",4,false,"small"]},
+  {"case":"larger_partial_tail","headKiB":512,"tailKiB":512,"prefixKiB":300,"next":"scan","expected":["large",300,true,"empty"]},
+  {"case":"ordinary_buffer_reuse","headKiB":64,"tailKiB":16,"prefixKiB":0,"next":"scan","expected":["small",0,true,"small"]},
+  {"case":"compaction_boundary_reuse","headKiB":256,"tailKiB":0,"prefixKiB":0,"next":"scan","expected":["small",0,true,"small"]},
+  {"case":"reclaim_at_next_extend","headKiB":12288,"tailKiB":32,"prefixKiB":32,"next":"append","expected":["small",32,false,"small"]},
+  {"case":"partially_received_first_frame","headKiB":0,"tailKiB":9000,"prefixKiB":1024,"next":"scan","expected":["large",1024,true,"empty"]}
+]

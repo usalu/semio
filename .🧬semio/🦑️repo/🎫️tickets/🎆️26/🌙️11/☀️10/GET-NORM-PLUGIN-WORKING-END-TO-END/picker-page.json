@@ -1,0 +1,47 @@
+[
+  {
+    "id": "claimed-sealed",
+    "claimed": true,
+    "normal": false,
+    "sealed": true,
+    "bytes": 19,
+    "maximum": 1024,
+    "accepted": true
+  },
+  {
+    "id": "normal",
+    "claimed": false,
+    "normal": true,
+    "sealed": true,
+    "bytes": 31,
+    "maximum": 1024,
+    "accepted": true
+  },
+  {
+    "id": "none",
+    "claimed": false,
+    "normal": false,
+    "sealed": true,
+    "bytes": 0,
+    "maximum": 1024,
+    "accepted": false
+  },
+  {
+    "id": "both",
+    "claimed": true,
+    "normal": true,
+    "sealed": true,
+    "bytes": 19,
+    "maximum": 1024,
+    "accepted": false
+  },
+  {
+    "id": "claimed-unsealed",
+    "claimed": true,
+    "normal": false,
+    "sealed": false,
+    "bytes": 19,
+    "maximum": 1024,
+    "accepted": false
+  }
+]

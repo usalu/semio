@@ -45,7 +45,7 @@ test("a real held writer lock is seen, a free or absent one is not",async()=>{
  try{
   expect(cacheStageLockHeldV1(lock)).toBe(false);
   const writer=preparePersistentPhysicalLockV1(lock);
-  try{expect(writer.tryLock()).toBe(true);expect(cacheStageLockHeldV1(lock)).toBe(true);expect(await cacheStageHolderV1(join(directory,"st-agent-1-abcdef"),{stageOwners:()=>new Set()})).toBe("stage-lock:st-agent-1-abcdef");}finally{writer.close();}
+  try{expect(writer.tryLock("exclusive")).toBe(true);expect(cacheStageLockHeldV1(lock)).toBe(true);expect(await cacheStageHolderV1(join(directory,"st-agent-1-abcdef"),{stageOwners:()=>new Set()})).toBe("stage-lock:st-agent-1-abcdef");}finally{writer.close();}
   expect(cacheStageLockHeldV1(lock)).toBe(false);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

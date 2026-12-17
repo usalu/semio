@@ -1,12 +1,10 @@
 //! 💽️ Reads bounded CAS receipts and the caller's available space.
 
-use super::{Partition, Request, Role, POLICY, reserve, render};
+use super::{Partition, Request, Role, POLICY, render};
 use semio_framework_repo_cache_status::{cancelled_status,now_ms,read_text,Outcome};
 use semio_framework_repo_preflight::physical::{volume, Volume};
 use serde_json::Value;
-use std::{env, fs, io, path::{Component, Path, PathBuf}, sync::LazyLock};
-
-static IMAGE_SUFFIX: LazyLock<String> = LazyLock::new(|| serde_json::from_str::<Value>(super::VOLUME).expect("authored CAS volume schema")["definitions"]["Protocol"]["const"]["imageSuffix"].as_str().expect("authored CAS image suffix").into());
+use std::{env, fs, io, path::{Component, Path, PathBuf}};
 
 fn normalized(path: &Path) -> Option<PathBuf> {
     let path = if path.is_absolute() { path.to_owned() } else { env::current_dir().ok()?.join(path) };
@@ -89,41 +87,9 @@ fn mount(path: &Path) -> Option<String> {
     Some(path.ancestors().last()?.to_str()?.into())
 }
 
-#[cfg(unix)]
-fn is_owned(path: &Path) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    path.parent().and_then(|parent| fs::metadata(parent).ok()).zip(fs::metadata(path).ok())
-        .is_some_and(|(parent, child)| parent.dev() != child.dev())
-}
-
-#[cfg(not(unix))]
-fn is_owned(_path: &Path) -> bool { false }
-
 fn partition(path: &Path, role: &Role) -> Result<Option<Partition>, ()> {
-    let mut image = path.as_os_str().to_os_string();
-    image.push(IMAGE_SUFFIX.as_str());
-    let image = PathBuf::from(image);
-    let backing = image.exists().then_some(image.as_path());
-    if let Some(backing) = backing.filter(|_| is_owned(path)) {
-        if let Some(inside) = space(path) {
-            let outside = space(backing);
-            let free = outside.map_or(inside.available_bytes, |host| {
-                let inside_reserve = reserve(role, inside.total_bytes);
-                let host_reserve = reserve(role, host.total_bytes);
-                inside.available_bytes.min(host.available_bytes.saturating_sub(host_reserve).saturating_add(inside_reserve))
-            });
-            return Ok(Some(Partition {
-                partition: mount(path).ok_or(())?,
-                total_bytes: inside.total_bytes,
-                free_bytes: free,
-                role: Some(role.id.clone()),
-                host_total_bytes: outside.map(|host| host.total_bytes),
-            }));
-        }
-    }
-    let anchor = backing.unwrap_or(path);
-    space(anchor).map(|facts| Ok(Partition {
-        partition: mount(anchor).ok_or(())?,
+    space(path).map(|facts| Ok(Partition {
+        partition: mount(path).ok_or(())?,
         total_bytes: facts.total_bytes,
         free_bytes: facts.available_bytes,
         role: Some(role.id.clone()),
@@ -153,4 +119,19 @@ pub(super) fn run(request: &Request, cancelled: &dyn Fn() -> bool) -> Outcome {
     let result = root().ok_or(()).and_then(|root| output(request, &root, now_ms()));
     if cancelled() { return cancelled_output(); }
     result.map_or(Outcome::Unavailable, Outcome::Output)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plain_store_uses_its_host_volume() {
+        let path = env::temp_dir();
+        let expected = volume(&path).unwrap();
+        let observed = partition(&path, super::super::role(None)).unwrap().unwrap();
+        assert_eq!(observed.total_bytes, expected.total_bytes);
+        assert!(observed.free_bytes <= observed.total_bytes);
+        assert_eq!(observed.host_total_bytes, None);
+    }
 }

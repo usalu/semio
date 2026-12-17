@@ -1,0 +1,18 @@
+# m14 and m15 worker blockers
+
+## g1-m14: `Ambiguous Native storage backing`
+- Raised by `selectAnchoredNativeStorageBackendV1` (`💾️storage/🔌️backends/🧭️selection/🟦️.ts`) whenever more than one backing file anchor is observed in a partition directory.
+- Cause 1 (the one that hits every Darwin machine with a detached image): `nativeStorageAnchorsV1` on Darwin walks `backingAdapters`, which lists `mounted-image` twice (declared backend plus the funded Darwin adapter, same id, same `fixed.dmg`). One `fixed.dmg` therefore produced two anchors `["mounted-image","mounted-image"]` and the length check refused. m14 reports its partitions `detached`, i.e. images present.
+- Cause 2: a genuine leftover `fixed.dir` next to `fixed.dmg` also refused forever.
+- Fix: anchors are observed once per id (`📋️contract/🟦️.ts`); selection dedupes ids and, for several distinct anchors, resolves deterministically: the selected backend if it is among the anchors, otherwise the policy choice (require/prefer) among the anchored backends; nothing is deleted. Retirement reuse and single-anchor rules are unchanged.
+- Tests: `anchored.json` fixtures `dual` (now `mounted-image`), `dual-unprivileged`, `dual-explicit-directory`, SQLite oracle updated in `anchored.test.ts`; new `observed.test.ts` (one file = one anchor, two files resolve deterministically).
+
+## g1-m15: `repo:install failed (101)` in the native compile fallback
+- The fallback (`📦️release/🛟️native-fallback`) runs `cargo build --release --locked --bins` and reported only the first 400 chars of the failure line, i.e. `repo:install failed (101)`; the cargo diagnostics (`OwnedCommandFailure.tail`) were dropped, so neither the fleet store nor the log ever showed the compile error.
+- Fix: the refusal now appends the bounded tail (2000 chars, `Protocol.tailCharacters`) of the cargo output (`nativeFallbackReasonV1`), so the next attempt shows the real error in `why-not-ready`.
+- Root cause probe: the same cargo command (fallback env) was run against the live tree on the coordinator. Exit 101 reproduced: `semio-framework-repo-cli` (lib) failed with 3 errors: `script-runtime` could not find `semio_framework_repo_scheduler_identity::worker`, and `dyn Fn() -> bool` not `Sync` in `cargo/🎚️test` and `cargo/🦀️.rs` (`Context.stop`). These were in-flight edits of other agents and were already fixed by them (`+ Sync` on `Context.stop`, `observe_cancellation` returns `Send + Sync`). A second probe then failed in `semio-framework-repo-scheduler-identity`: `worker.rs:20` calls `fingerprint(directory,nonce,cancelled,progress)` and `worker.rs:29` uses its result as `String`, but the staged `directory.rs` now has `fingerprint(directory,nonce,requested,reserved,cancelled,progress)->io::Result<Option<String>>` (booking-funded fingerprint). `worker.rs` and `🟦️.ts` (spawn arguments) were not yet adapted by that refactor (stale for 10+ minutes). I did not guess its booking protocol: the owner of the fingerprint-reservation refactor must update `worker.rs` and the spawn arguments in `🟦️.ts`. Until then every native fallback build, and so m03 and m15, fails with exit 101.
+- Not a code defect of the fallback itself: the fallback builds the frozen checkout snapshot, so any transient compile break of the live tree is frozen into the failing attempt. The diagnostic fix above makes that visible in one `why-not-ready` call.
+
+## Verification
+- `bun test` anchored.test.ts, observed.test.ts, native-fallback test: green.
+- Workers had not yet picked up the code when this was written; re-run `repo fleet why-not-ready` after the scheduler-identity refactor compiles.

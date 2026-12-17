@@ -14,7 +14,7 @@ export function lastProvenFallbackV1<F extends LastProvenFileV1>(candidate:reado
  const differs=(path:string)=>{const file=all.get(path);return file!==undefined&&before.get(path)?.sha256!==file.sha256;};
  const check=()=>{
   const files=candidate.flatMap(file=>held.has(file.path)?before.has(file.path)?[before.get(file.path)!]:[]:[file]),present=new Set(files.map(file=>file.path));
-  const dangling=files.filter(file=>Object.values(file.imports).some(target=>all.has(target)&&!present.has(target))).map(file=>({path:file.path}));
+  const dangling=files.filter(file=>Object.values(file.imports).some(target=>!/^installed:(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+@[^\s]{1,64}$/u.test(target)&&!present.has(target))).map(file=>({path:file.path}));
   return{files,byPath:new Map(files.map(file=>[file.path,file])),rows:dangling.length>0?dangling:rowsOf(files,files.filter(file=>before.get(file.path)?.sha256!==file.sha256))};
  };
  for(let round=0;round<limit;round++){

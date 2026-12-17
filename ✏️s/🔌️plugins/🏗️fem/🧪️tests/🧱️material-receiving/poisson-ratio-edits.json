@@ -1,0 +1,47 @@
+{
+  "field": "nu",
+  "exclusiveMinimum": -1,
+  "exclusiveMaximum": 0.5,
+  "cases": [
+    {
+      "value": "-0.75",
+      "accepted": true
+    },
+    {
+      "value": "-0.9999",
+      "accepted": true
+    },
+    {
+      "value": "0",
+      "accepted": true
+    },
+    {
+      "value": "0.495",
+      "accepted": true
+    },
+    {
+      "value": "0.4999",
+      "accepted": true
+    },
+    {
+      "value": "-1",
+      "accepted": false
+    },
+    {
+      "value": "0.5",
+      "accepted": false
+    },
+    {
+      "value": "-1.0001",
+      "accepted": false
+    },
+    {
+      "value": "0.5001",
+      "accepted": false
+    },
+    {
+      "value": "NaN",
+      "accepted": false
+    }
+  ]
+}

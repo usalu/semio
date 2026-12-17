@@ -41,6 +41,7 @@
   "quietMaximumSeconds": 30,
   "recaptureMaximum": 3,
   "closureManifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml",
+  "closureMaximumManifestBytes": 262144,
   "closureExtra": [
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli",
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client"

@@ -1,0 +1,13 @@
+# Native Fleet Mesh Reach
+
+`repo fleet mesh reach` now has a Rust path through the existing native fleet dispatcher. It opens the local mesh registration, reads the published origin roster, parked markers, attestations and local probe results, and projects the same sorted reach columns. It does not launch the script runtime, start a mesh listener, make SSH calls, or change fleet state.
+
+The reader shares the Rust reachability classification already used by the mesh contract. It preserves the JSON envelope and the English and German display. The dispatcher selects the exact read with the regular global options. Mesh call, probe, and completed arguments after `--` retain their existing handling. Input size and directory entry counts bound the native reader, and the fleet store gate bounds the wait.
+
+The installed command sampled before a new release returned 20 origins in 11,160 ms. The serial Rust reader observed the same count in 1,875 ms. With up to four concurrent origin reads, the live Rust reader returned 20 origins in 815–1,376 ms across three runs. These Rust timings cover the reader itself. The installed command measurement includes startup and dispatch. A comparable end-to-end measurement needs a generation with the native route active.
+
+Four focused Rust tests passed in run `20261217T041509608Z-46372-sj1qgt`, covering the exact route, the reader fixture, its input bounds, and a live read. The existing JavaScript observer independently matched all five neutral fixture rows in run `20261217T040901464Z-40644-d3t6my`. The standalone proof used the pinned Rust toolchain, authenticated retained libraries and the installed macOS 26.5 SDK. Earlier attempts exposed the newer SDK's unsupported TAPI architecture in rust-lld and the system linker's LLVM bitcode version mismatch. The full CLI suite and installed-route verification remain pending.
+
+The dedicated Darwin compiler volume and MCP receipt work also advanced independently. TypeScript now opens only an already published active dedicated placement, matching the native Cargo owner. Exact MCP receipts now fail when an older frontend emits generic status, or when the response is incomplete, malformed or bound to another task or action key. [Placement parity](darwin-dedicated-entry-parity.md) · [Receipt response binding](mcp-action-receipt-response-binding.md)
+
+The latest readiness read still lists `g1-m17` as ready. The installed remote-cache probe still returns HTTP 503 with stale fleet facts, and the fleet generation status has no current generation in its report. The native release remains pending. [Fleet dispatch evidence](fleet-readiness-and-mesh-identity.md)

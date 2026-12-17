@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","required":["lane","selection","registry","configuration","accept"],"additionalProperties":false,"properties":{"lane":{"type":"boolean"},"selection":{"type":"boolean"},"registry":{"type":"boolean"},"configuration":{"type":"boolean"},"accept":{"type":"boolean"}}}}

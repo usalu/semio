@@ -37,7 +37,7 @@ impl Plan {
         let lock = physical::PhysicalLock::open(&self.directory.join(text(&protocol()["topMarksLockFile"])))?;
         let timeout = Duration::from_millis(protocol()["topMarksLockWaitMilliseconds"].as_u64().ok_or_else(invalid)?);
         let deadline = Instant::now() + timeout;
-        while !lock.try_take()? {
+        while !lock.try_take(physical::PhysicalLockMode::Exclusive)? {
             check()?;
             if Instant::now() >= deadline { return Err(io::Error::from(io::ErrorKind::TimedOut)); }
             std::thread::sleep(Duration::from_millis(12));

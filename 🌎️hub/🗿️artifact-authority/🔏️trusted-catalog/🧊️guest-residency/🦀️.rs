@@ -241,7 +241,11 @@ impl<T: GuestResidentFootprintV1 + Send + Sync + 'static> GuestResidencyV1<T> {
         F: FnOnce() -> Fut,
         Fut: std::future::Future<Output = Result<T, AuthorityError>>,
     {
-        let mut value = self.slot.value.lock().await;
+        context.check_wait()?;
+        let mut value = match self.slot.value.try_lock() {
+            Ok(value) => value,
+            Err(_) => await_guest_bound(context, self.slot.value.lock()).await?,
+        };
         let (prior, first_call) = self.ledger.touch(&self.slot, context.serial());
         let present = match &*value {
             GuestResidentValueV1::Resident(resident) => Some((Arc::clone(resident), true)),

@@ -74,6 +74,7 @@ impl Ui {
                 overlay_index: 0,
                 node_paint: RetainedNodePaintCursor::default(),
                 scene_node: None,
+                scene_prepared: false,
                 scene_paint: ScenePaintCursor::default(),
                 tooltip,
                 interaction_epoch: window.presented_interaction_epoch,
@@ -223,6 +224,7 @@ impl Ui {
                     }
                     ScenePaintStep::Complete => {
                         frame.scene_node = None;
+                        frame.scene_prepared = false;
                         frame.note_progress();
                         return UiFrameStep::Pending;
                     }

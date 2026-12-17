@@ -1,4 +1,5 @@
 {
+  "scopedMetadata": {"surfaceId": "window:raster-composite", "windowId": "raster-composite"},
   "width": 8,
   "height": 8,
   "priorCoverage": 128,

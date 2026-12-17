@@ -21,7 +21,7 @@ hdiutil create -size ${SEED:-2048}m -format UDRW -nospotlight -fs APFS -volname 
 for step in 16384 24576 $MIB; do (( step <= MIB )) && { hdiutil resize -size ${step}m $I/new.dmg || { echo "resize to $step failed"; rm -f $I/new.dmg; resume; exit 1; } }; done
 du -h $I/new.dmg
 diskutil image attach --nobrowse --mountOptions owners --mountPoint $N $I/new.dmg >/dev/null || { echo "attach new failed"; rm -f $I/new.dmg; resume; exit 1; }
-rsync -aHx --numeric-ids --exclude=/.fseventsd --exclude=/.metadata_never_index --exclude=/.Spotlight-V100 --exclude=/.Trashes --exclude=/.DocumentRevisions-V100 $M/ $N/; rc=$?
+rsync -aHx --numeric-ids --exclude=/.fseventsd --exclude=/.metadata_never_index --exclude=/.Spotlight-V100 --exclude=/.Trashes --exclude=/.DocumentRevisions-V100 $M/ $N/ 2>$I/rsync.err; rc=$?; (( rc == 23 || rc == 24 )) && ! grep -v 'open (2)\|vanished\|some files' $I/rsync.err | grep -q . && rc=0
 mkdir -p $N/u/sealed; rm -f $N/u/fl/uploader.stop
 (( rc == 0 )) || { echo "copy failed rc=$rc"; hdiutil detach $N; rm -f $I/new.dmg; resume; exit 1; }
 hdiutil detach $N >/dev/null

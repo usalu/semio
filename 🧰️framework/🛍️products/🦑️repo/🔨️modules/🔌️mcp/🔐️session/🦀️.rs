@@ -324,7 +324,7 @@ impl Session {
         self.generation
     }
 
-    fn emit(&self, payload: &[u8]) -> Result<(), Error> {
+    pub(super) fn emit(&self, payload: &[u8]) -> Result<(), Error> {
         match &self.sink {
             None => Ok(()),
             Some(sink) => sink(payload).inspect_err(|_| self.drop_session()),

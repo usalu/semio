@@ -33,12 +33,24 @@ fn segments_to_svg_d(segments: &[semio_framework_2d::PathSegment]) -> String {
     out.trim().to_string()
 }
 
+fn append_xml_text(output: &mut String, text: &str) {
+    for character in text.chars() {
+        match character {
+            '&' => output.push_str("&amp;"),
+            '<' => output.push_str("&lt;"),
+            '>' => output.push_str("&gt;"),
+            '\r' => output.push_str("&#13;"),
+            character => output.push(character),
+        }
+    }
+}
+
 pub(super) fn serialize_svg(scene: &DrawingScene) -> String {
     let mut body = String::new();
     for node in &scene.nodes {
         match &node.node {
-            DrawingNode::Text { x, y, content, size } => {
-                let [tx, ty] = node.transform.transform_point([*x, *y]);
+            DrawingNode::Text { x, y, content, size, family } => {
+                let [a, b, c, d, e, f] = node.transform.0;
                 let fill = node.fill.as_ref().map_or_else(
                     || "black".into(),
                     |f| match f {
@@ -46,7 +58,37 @@ pub(super) fn serialize_svg(scene: &DrawingScene) -> String {
                         _ => "black".into(),
                     },
                 );
-                body.push_str(&format!(r#"<text x="{tx}" y="{ty}" font-size="{size}" fill="{fill}">{content}</text>"#));
+                body.push_str(&format!(r#"<text x="{x}" y="{y}" font-size="{size}" font-family="{}" transform="matrix({a} {b} {c} {d} {e} {f})" fill="{fill}""#, family.as_str()));
+                if let Some(stroke) = &node.stroke {
+                    body.push_str(&format!(r#" stroke="{}" stroke-width="{}""#, color_css(stroke.color), stroke.width));
+                    let cap = match stroke.cap { LineCap::Butt => "butt", LineCap::Round => "round", LineCap::Square => "square" };
+                    let join = match stroke.join { LineJoin::Miter => "miter", LineJoin::Round => "round", LineJoin::Bevel => "bevel" };
+                    body.push_str(&format!(r#" stroke-linecap="{cap}" stroke-linejoin="{join}""#));
+                    if !stroke.dash.is_empty() { body.push_str(&format!(r#" stroke-dasharray="{}""#, stroke.dash.iter().map(f64::to_string).collect::<Vec<_>>().join(" "))); }
+                }
+                if node.opacity != 1.0 { body.push_str(&format!(r#" opacity="{}""#, node.opacity)); }
+                let multiline = content.contains(['\r', '\n']);
+                if multiline { body.push_str(r#" xml:space="preserve""#); }
+                body.push('>');
+                if multiline {
+                    let mut remaining = content.as_str();
+                    let mut line = 0;
+                    loop {
+                        let end = remaining.find(['\r', '\n']).unwrap_or(remaining.len());
+                        let baseline = *y + line as f64 * *size * semio_framework_2d::text::DRAWING_TEXT_LINE_HEIGHT;
+                        body.push_str(&format!(r#"<tspan x="{x}" y="{baseline}">"#));
+                        append_xml_text(&mut body, &remaining[..end]);
+                        body.push_str("</tspan>");
+                        if end == remaining.len() { break; }
+                        let width = if remaining[end..].starts_with("\r\n") { 2 } else { 1 };
+                        append_xml_text(&mut body, &remaining[end..end + width]);
+                        remaining = &remaining[end + width..];
+                        line += 1;
+                    }
+                } else {
+                    append_xml_text(&mut body, content);
+                }
+                body.push_str("</text>");
             }
             _ => {
                 let segments = DrawingStore::node_to_segments(&node.node);

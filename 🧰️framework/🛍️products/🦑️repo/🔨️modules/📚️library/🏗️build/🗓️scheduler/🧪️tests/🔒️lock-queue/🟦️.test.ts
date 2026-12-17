@@ -42,7 +42,7 @@ test("the neutral fixture is valid and the decisions match it and an SQL oracle"
 function scene(policy:Partial<typeof SCHEDULER_POLICY_V1>={},ports:Parameters<typeof createFileSchedulerStoreV1>[2]={}){
  const root=mkdtempSync(join(tmpdir(),"sched-queue-")),holder=physicalLockBackendV1(),record=(row:object)=>writeFileSync(join(root,protocol.holder),JSON.stringify(row));
  const store=createFileSchedulerStoreV1(root,{...SCHEDULER_POLICY_V1,...policy},{host:()=>({budgetMegabytes:2000}),...ports});
- const hold=()=>{writeFileSync(join(root,protocol.lock),"",{flag:"a"});holder.retain(join(root,protocol.lock));expect(holder.tryLock()).toBe(true);};
+ const hold=()=>{writeFileSync(join(root,protocol.lock),"",{flag:"a"});holder.retain(join(root,protocol.lock));expect(holder.tryLock("exclusive")).toBe(true);};
  const queued=()=>existsSync(join(root,protocol.queue))?readdirSync(join(root,protocol.queue)).filter(file=>file.endsWith(".json")):[];
  return{root,store,hold,record,holder,queued,done:()=>{holder.close();rmSync(root,{recursive:true,force:true});}};
 }

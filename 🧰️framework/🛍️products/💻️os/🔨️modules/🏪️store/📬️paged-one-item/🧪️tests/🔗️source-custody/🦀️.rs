@@ -81,7 +81,7 @@ impl PagedOneItemEdit<Document,DocumentMutation> for SourceProbeEdit{
     fn has_pending_receiving_recovery(&self)->bool{false}
     fn pending_receiving_demand(&self)->Option<RetirementDemand>{None}
     fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{None}
-    fn finish_receiving_recovery(&mut self,_:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"source probe never retains a pending receiving frame").into()),work:0}}
+    fn finish_receiving_recovery(&mut self,_:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_,'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"source probe never retains a pending receiving frame").into()),work:0}}
     fn begin_close(&mut self){self.closing=true;}
     fn close_demands(&self,factory:&Arc<dyn ArtifactOwnedValueRetirementFactory<DocumentMutation>>,body:usize)->Result<RetirementDemand,ValueError>{
         assert_eq!(Arc::as_ptr(factory).cast::<()>() as usize,ISSUER.get());

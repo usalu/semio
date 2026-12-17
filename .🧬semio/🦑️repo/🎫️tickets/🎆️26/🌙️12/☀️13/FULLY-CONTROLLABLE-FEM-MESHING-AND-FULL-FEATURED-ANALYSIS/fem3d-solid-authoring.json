@@ -1,0 +1,60 @@
+{
+  "name": "Exact extrusion fixture",
+  "outline": [
+    [
+      13,
+      0
+    ],
+    [
+      17,
+      0
+    ],
+    [
+      17,
+      4
+    ],
+    [
+      15,
+      5
+    ],
+    [
+      13,
+      4
+    ]
+  ],
+  "holes": [
+    [
+      [
+        14,
+        1
+      ],
+      [
+        14,
+        2
+      ],
+      [
+        15,
+        2
+      ],
+      [
+        15,
+        1
+      ]
+    ]
+  ],
+  "initial": {
+    "axis": "X",
+    "base": -1.125,
+    "height": 0.02345,
+    "layers": 2,
+    "meshSize": 0.65
+  },
+  "edits": {
+    "axis": "Y",
+    "base": 2.375,
+    "height": 2.5,
+    "layers": 3,
+    "meshSize": 0.85
+  },
+  "footprintArea": 17
+}

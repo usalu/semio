@@ -1,0 +1,9 @@
+# MCP Warden Pressure History
+
+`capacity_status` now advertises an optional boolean `pressure_history`. Missing or false keeps `repo capacity status --json`. True invokes the existing native `repo capacity status --pressure-history` path and returns its retained Warden report in structured `data`. An opt-in request without an explicit agent skips automatic session opening. Ordinary status and explicitly attributed queries keep their existing behavior.
+
+The MCP runner uses the authored Warden history schema to validate a complete bounded child reply. A nonzero child exit, an unavailable native handler, a partial document, or a reply outside the closed history schema yields `isError` and the structured state `{"version":1,"state":"native-unavailable"}`. An ordinary capacity report cannot satisfy an opted-in history request. The current managed fallback returns that state before it reads the host command environment or samples host capacity.
+
+Run `20261217T060407168Z-38302-fng53v` regenerated the compact inventory from the authored typed flag. Repo run `20261217T060537006Z-39521-yermz1` linked the current native MCP and wire sources against authenticated retained dependencies inside a 384 MB reservation. Its fixture checked discovery, exact argv for true, false and absent values, refusal for null and string values, and error results for ordinary-report, partial, extra-field and nonzero fallback replies. Ajv independently validated the advertised input and both closed Warden result schemas. The same run exercised the exact managed fallback with an environment that fails on attempted access and passed the ordinary remote-cache stdio regression.
+
+This proof used a fixture child for MCP and the real managed refusal function. It did not rebuild the installed CLI, activate an MCP generation or qualify older managed implementations with the new option.

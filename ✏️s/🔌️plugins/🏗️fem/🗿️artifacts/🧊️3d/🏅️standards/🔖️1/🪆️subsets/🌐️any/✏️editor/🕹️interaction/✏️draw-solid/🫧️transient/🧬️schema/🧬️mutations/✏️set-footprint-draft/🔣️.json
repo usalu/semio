@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🕹️interaction/✏️draw-solid/🫧️transient/🧬️schema/🧬️mutations/✏️set-footprint-draft",
+  "semanticKind": "set-footprint-draft",
+  "displayName": "Set Footprint Draft",
+  "emoji": "✏️",
+  "aggregateVariant": "SetFootprintDraft",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "set-footprint-draft",
+  "binaryTag": 1,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "apply-only",
+  "outcomeClasses": [
+    "applied"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "text",
+    "binary",
+    "json-schema"
+  ]
+}

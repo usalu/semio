@@ -4,7 +4,7 @@ import { expect, test } from "bun:test";
 import { Glob } from "bun";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { normRouteBaseUrlV1, normRouteChromiumV1, normRouteRootV1, selectNormRoutesV1, waitForExampleCommit } from "../🏃️driver/🟦️.ts";
+import { normRouteBaseUrlV1, normRouteChromiumV1, openNormRoutePageV1, normRouteRootV1, selectNormRoutesV1, waitForExampleCommit, watchRouteV1 } from "../🏃️driver/🟦️.ts";
 import { NORM_ROUTE_POLICY_V1 as policy } from "../⚖️verdict/🟦️.ts";
 import routeCases from "../🧫️fixtures/🔣️.json" with { type: "json" };
 
@@ -119,12 +119,71 @@ test("the DIN V 18599 overview places the extended thermal-bridge correction aft
   const trace = overview.get("din18599")!;
   const section = trace.sections.find(row => row.id === "building-zone")!;
   const row = trace.items.find(row => row.id === "DE-28-THERMAL-BRIDGES")!;
-  expect(section.specIds.slice(1, 3)).toEqual(["DE-02", row.id]);
+  const zoneBalance = section.specIds.indexOf("DE-02");
+  expect(zoneBalance).toBeGreaterThanOrEqual(0);
+  expect(section.specIds[zoneBalance + 1]).toBe(row.id);
   expect(row.clause).toContain("§6.2.5 b)");
   expect(row.realisation.checks).toEqual(["din18599.2.6.2.5.thermal_bridge_correction"]);
   expect(row.description.en).toContain("Properties");
   expect(row.description.de).toContain("Eigenschaften");
 });
+
+const dinEvaluation = origin && selectedRoutes.some(({ id }) => id === "din4108") ? test : test.skip;
+
+dinEvaluation("DIN 4108 publishes the selected check from its hosted command form", async () => {
+  const id = "din4108";
+  const address = "app.norm.s.norm.din4108@1/*#editor.evaluateUnits";
+  const browser = await normRouteChromiumV1().launch({ args: [...policy.launchArgs] });
+  try {
+    for (const [locale, label, checks, completion] of [
+      ["en", "Evaluate Units", "Checks", "Selected check evaluated"],
+      ["de", "Einheiten auswerten", "Nachweise", "Ausgewählter Nachweis ausgewertet"],
+    ] as const) {
+      const page = await openNormRoutePageV1(browser, { locale, viewport: { width: 1440, height: 1000 } });
+      try {
+        const observation = watchRouteV1(page, origin!, id);
+        await page.goto(new URL("#" + id, origin!).href, { waitUntil: "commit" });
+        const shell = page.locator('[data-shell-id="din4108"][data-shell-ready]');
+        await observation.wait(shell.waitFor({ timeout: policy.shellWaitMs }));
+        const skip = shell.locator('[id="ui.introduction.skip"]');
+        if (await skip.isVisible()) await skip.click({ timeout: policy.actionWaitMs });
+        const report = shell.locator('[data-tree-window-key="norm-checks.list"]').filter({ visible: true }).first();
+        if (!await report.isVisible()) await observation.wait(shell.getByText(checks, { exact: true }).filter({ visible: true }).first().click({ timeout: policy.actionWaitMs }));
+        await observation.wait(report.waitFor({ timeout: policy.actionWaitMs }));
+        const selected = shell.locator('[role="treeitem"][id*="norm-checks.summary.selected-evaluation."]').filter({ visible: true });
+        expect(await selected.count(), locale).toBe(0);
+        await page.keyboard.press("ControlOrMeta+p");
+        const search = page.locator('[id="ui.search.input"]');
+        await observation.wait(search.waitFor({ timeout: policy.actionWaitMs }));
+        await search.fill(label);
+        const command = page.getByRole("option").and(page.locator('[data-command-item-id="command.' + address + '"]'));
+        await observation.wait(command.waitFor({ timeout: policy.actionWaitMs }));
+        expect((await command.getAttribute("aria-label")) ?? (await command.innerText())).toContain(label);
+        await command.click({ timeout: policy.actionWaitMs });
+        await page.locator('[id="command.' + address + '.arg.units.input"]').fill('["part:zones-none"]');
+        await page.locator('[id="command.' + address + '.arg.reason.input"]').fill("manual");
+        const execute = page.locator('[id="command-' + address + '-execute"]');
+        const before = await shell.getAttribute("data-semio-command-receipt");
+        const sequence = before ? Number(JSON.parse(before).sequence) : 0;
+        await observation.wait(execute.click({ timeout: policy.actionWaitMs }));
+        const terminal = await observation.wait(page.waitForFunction(({ sequence }) => {
+          const value = document.querySelector('[data-shell-id="din4108"]')?.getAttribute("data-semio-command-receipt");
+          if (!value) return false;
+          const receipt = JSON.parse(value);
+          return receipt.sequence > sequence && receipt.address === "app:norm:s.norm.din4108@1/*#editor:evaluateUnits" && receipt.state !== "pending" ? receipt : false;
+        }, { sequence }, { timeout: policy.actionWaitMs }));
+        const settled = await terminal.jsonValue() as { state: string; commit?: { operation: string; revision: string } };
+        expect(settled.state, locale).toBe("guest-applied");
+        expect(settled.commit?.operation, locale).toMatch(/^(0|[1-9][0-9]*)$/u);
+        expect(settled.commit?.revision, locale).toMatch(/^(0|[1-9][0-9]*)$/u);
+        await terminal.dispose();
+        await observation.wait(selected.getByText(completion, { exact: true }).waitFor({ timeout: policy.actionWaitMs }));
+        expect([...observation.faults], locale).toEqual([]);
+        expect([...observation.failedRequests], locale).toEqual([]);
+      } finally { await page.close(); }
+    }
+  } finally { await browser.close(); }
+}, 2 * (policy.shellWaitMs + 6 * policy.actionWaitMs));
 
 for (const { id } of selectedRoutes) {
   const directCases = directCasesByStandard[id] ?? [];
@@ -133,7 +192,7 @@ for (const { id } of selectedRoutes) {
     const browser = await normRouteChromiumV1().launch({ args: [...policy.launchArgs] });
     try {
       for (const [locale, catalogue] of [["en", "Catalogue"], ["de", "Katalog"]] as const) {
-        const page = await browser.newPage({ locale, viewport: { width: 1440, height: 1000 } });
+        const page = await openNormRoutePageV1(browser, { locale, viewport: { width: 1440, height: 1000 } });
         try {
           await page.goto(new URL("#" + id, origin!).href, { waitUntil: "commit" });
           const shell = page.locator(`[data-shell-id="${id}"][data-shell-ready]`);
@@ -228,7 +287,7 @@ if (selectedRoutes.some(route => route.id === "din4108")) {
         ["en", "Catalogue", "Inspection", "Minimum thermal resistance (Table 3)"],
         ["de", "Katalog", "Inspektion", "Mindestwärmedurchlasswiderstand (Tabelle 3)"],
       ] as const) {
-        const page = await browser.newPage({ locale, viewport: { width: 1440, height: 1000 } });
+        const page = await openNormRoutePageV1(browser, { locale, viewport: { width: 1440, height: 1000 } });
         try {
           await page.goto(new URL("#din4108", origin!).href, { waitUntil: "commit" });
           const shell = page.locator('[data-shell-id="din4108"][data-shell-ready]');

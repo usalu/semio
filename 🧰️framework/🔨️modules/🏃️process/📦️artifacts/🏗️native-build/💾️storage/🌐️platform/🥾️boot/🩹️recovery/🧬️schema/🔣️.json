@@ -46,6 +46,8 @@
           "maximumImages": 256,
           "imageFile": "fixed.dmg",
           "leaseSibling": "l/m/data",
+          "leasePartition": "l",
+          "controlLeaseSibling": "c",
           "producerPartition": "p",
           "producerResourcePrefix": "product-producer:",
           "partitionPattern": "^(.+)/\\.cache/b/[a-z]/fixed\\.dmg$",

@@ -343,8 +343,8 @@ export function grantBytesOfV1(source){
 }
 
 /** 🔗️ Installs the gate of THIS process for a grant source: the process gets its trace file (`<tmp>/semio-footprint/<pid>.log`), the heartbeat and the sampler rows with the step it is in, and the lines of the gate also go to the read's stderr. @param {(() => unknown) | undefined} grant */
-export function bindProcessGateV1(grant,{trace=createFootprintTraceV1(),write=line=>{try{process.stderr.write(line+"\n");}catch{}},create=createFootprintGateV1,declare,basis="live"}={}){
- const gate=grant===undefined?undefined:create({declare,basis,grantBytes:()=>grantBytesOfV1(grant),report:line=>{write(line);trace(line);},sample:trace,phase:footprintStepV1,heartbeat:row=>trace("heartbeat phase="+footprintStepV1()+" footprint="+megabytes(row.footprintBytes)+" MB grant="+megabytes(row.grantBytes)+" MB"+(row.liveBytes===undefined?"":" live="+megabytes(row.liveBytes)+" MB")+" rss="+megabytes(row.rssBytes)+" MB")});
+export function bindProcessGateV1(grant,{trace=createFootprintTraceV1(),write=line=>{try{process.stderr.write(line+"\n");}catch{}},create=createFootprintGateV1,declare,basis="live",detailed=true}={}){
+ const gate=grant===undefined?undefined:create({declare,basis,grantBytes:()=>grantBytesOfV1(grant),report:line=>{write(line);trace(line);},...detailed?{sample:trace}:{heapCensus:async()=>undefined},phase:footprintStepV1,heartbeat:row=>trace("heartbeat phase="+footprintStepV1()+" footprint="+megabytes(row.footprintBytes)+" MB grant="+megabytes(row.grantBytes)+" MB"+(row.liveBytes===undefined?"":" live="+megabytes(row.liveBytes)+" MB")+" rss="+megabytes(row.rssBytes)+" MB")});
  if(gate!==undefined)trace("gate installed pid="+process.pid+" grant="+megabytes(gate.grantBytes()??0)+" MB");
  gate?.watch();useFootprintGateV1(gate);return gate;
 }
@@ -368,12 +368,15 @@ export function planCeilingBytesV1(environment=process.env,policy=memorySchema.d
  return Number.isFinite(named)&&named>0?Math.floor(named)*MEGABYTE:undefined;
 }
 
+/** 🔬️ Detailed heap walks are optional when a slice has a small managed ceiling. */
+export function sliceDetailedDiagnosticsV1(environment=process.env,policy=P){const bytes=planCeilingBytesV1(environment);return bytes===undefined||bytes>=policy.detailedSliceMinimumCeilingMegabytes*MEGABYTE;}
+
 /** 🏔️ Installs the gate of a slice worker: it holds no capacity grant of its own (the service books the plan), so without this gate nothing in the worker knew its footprint and `releaseOwnerStateV1` never shrank, the governor never held and only the slice pool, reacting to a sample taken after the growth, bounded the plan. The grant of the gate is the declared plan ceiling and the footprint it compares is the whole tree of the worker, so the owner state is released from `softPercent`, shrunk and spilled to the store from `hardPercent` and no further owner is admitted while the tree stands there, long before the pool would have to refuse. Does nothing when a gate is installed already or the pool named no ceiling; answers the gate. */
 export function useSliceCeilingGateV1(environment=process.env,{bind=bindProcessGateV1,pid=process.pid,read=readTreeFootprintBytesV1}={}){
  if(installed!==undefined)return installed;
  const bytes=planCeilingBytesV1(environment);
  if(bytes===undefined)return undefined;
- return bind(()=>({limit:{memoryMegabytes:bytes/MEGABYTE}}),{basis:"footprint",create:options=>createFootprintGateV1({...options,meter:createFootprintMeterV1({read:async()=>{const tree=await read(pid);return pid===process.pid?footprintAtLeastManagedV1(tree):tree;}})})});
+ return bind(()=>({limit:{memoryMegabytes:bytes/MEGABYTE}}),{basis:"footprint",detailed:sliceDetailedDiagnosticsV1(environment),create:options=>createFootprintGateV1({...options,meter:createFootprintMeterV1({read:async()=>{const tree=await read(pid);return pid===process.pid?footprintAtLeastManagedV1(tree):tree;}})})});
 }
 
 /** 🌊️ Settles the memory of a process after a published wave and logs ONE line per language with the footprint before and after: `release` drops what the published wave already persisted (the store is the source of truth), then the runtime collects and shrinks. Answers the numbers in megabytes; nothing here can fail a read. */

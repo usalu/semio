@@ -1,0 +1,19 @@
+{
+  "manifest": {
+    "pluginId": "sample",
+    "apps": [
+      {"id": "first", "actions": [{"id": "open"}], "windowKinds": [
+        {"id": "editor", "actions": [{"id": "open"}, {"id": "select"}]},
+        {"id": "viewer", "actions": [{"id": "open"}]}
+      ]},
+      {"id": "second", "windowKinds": [{"id": "editor", "actions": [{"id": "open"}]}]}
+    ]
+  },
+  "expected": [
+    ["sample.first.open", "first", null],
+    ["sample.first.open", "first", "editor"],
+    ["sample.first.open", "first", "viewer"],
+    ["sample.first.select", "first", "editor"],
+    ["sample.second.open", "second", "editor"]
+  ]
+}

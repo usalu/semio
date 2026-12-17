@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mode": "sensitive",
+      "accepted": true
+    },
+    {
+      "mode": "insensitive",
+      "accepted": false
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+[
+ {"state":"/host/semio-state","expected":"/host/semio-state/f/tmp"},
+ {"state":"relative/state","expected":null},
+ {"state":"","expected":null}
+]

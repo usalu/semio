@@ -170,7 +170,7 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Proc
         None
     }
 
-    fn finish_receiving_recovery(&mut self, _body: usize, _: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> {
+    fn finish_receiving_recovery(&mut self, _body: usize, _: &mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> {
         semio_framework_value::RetainedWorkOutcome { result: Ok(Default::default()), work: 0 }
     }
 

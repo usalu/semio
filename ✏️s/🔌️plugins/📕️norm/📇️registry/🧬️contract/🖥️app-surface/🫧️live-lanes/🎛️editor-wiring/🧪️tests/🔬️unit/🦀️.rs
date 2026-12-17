@@ -105,8 +105,11 @@ fn the_live_invocation_reads_every_row_and_a_plain_bundle_has_no_gesture() {
     assert!(matches!(insert.command, LiveCommand::PreviewInsert { at: Some(at), .. } if at == [1.0, 2.0, 3.0]));
     assert_eq!(LiveInvocation::clear_preview().command, LiveCommand::ClearPreview);
     assert_eq!(LiveInvocation::cancel_evaluation().command, LiveCommand::CancelEvaluation);
-    assert!(LiveInvocation::evaluate_units(Some(r#"["u1"]"#), "commit").is_ok());
-    assert!(LiveInvocation::evaluate_units(Some("1"), "commit").is_err());
+    let selected = ["u1".to_owned()];
+    assert_eq!(LiveInvocation::evaluate_units(Some(&selected), "commit").unwrap().command, LiveCommand::EvaluateUnits { units: Some(selected.to_vec()), reason: crate::EvalReason::Commit });
+    assert_eq!(LiveInvocation::evaluate_units(Some(&[]), "manual").unwrap().command, LiveCommand::EvaluateUnits { units: Some(Vec::new()), reason: crate::EvalReason::Manual });
+    assert_eq!(LiveInvocation::evaluate_units(None, "edit").unwrap().command, LiveCommand::EvaluateUnits { units: None, reason: crate::EvalReason::Edit });
+    assert!(LiveInvocation::evaluate_units(None, "unknown").is_err());
 }
 
 #[test]
@@ -206,4 +209,24 @@ fn the_flat_gesture_of_a_nudge_button_moves_the_field_by_one_schema_step() {
     handle.limits = Some(Interval::new(-5.0, 5.0));
     let plus = Gesture::parse(r#"{"handle":"b1/x","s":1.5,"origin":1.0,"phase":"commit","ctrl":true}"#).expect("the flat gesture of the plus button");
     assert_eq!(commit_writes(&[handle], &plus), Some(vec![FieldWrite::number("beams[id=b1].xM", 1.5)]));
+}
+
+#[test]
+fn shared_evaluate_units_payload_preserves_the_original_action_arguments() {
+    let source = include_str!("../../../../evaluation-args.json");
+    let rows = semio_framework_pack_json::from_json_str::<DslValue>(source, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let expected: Vec<serde_json::Value> = serde_json::from_str(source).unwrap();
+    for (row, expected) in rows.as_array().unwrap().iter().zip(expected) {
+        let payload = crate::EvaluateUnitsArguments::from_action(row.get("args"));
+        let normalized = &expected["result"];
+        if normalized.is_null() {
+            assert!(payload.is_err(), "{expected}");
+        } else {
+            let payload = payload.unwrap();
+            let units: Option<Vec<String>> = serde_json::from_value(normalized["units"].clone()).unwrap();
+            assert_eq!(payload.units, units);
+            assert_eq!(payload.reason, normalized["reason"].as_str().unwrap());
+            assert!(matches!(payload.invocation().unwrap().command, LiveCommand::EvaluateUnits { units: actual, .. } if actual == units));
+        }
+    }
 }

@@ -1,8 +1,8 @@
 //! 🧪️ The registered generation2d editor app fixture every editor route law drives: construction, dispatch, render and the retirement of the owners a law opens.
-use semio_s_artifact_procedural_2d_mode_edit::windows::flow;
-use semio_s_artifact_procedural_2d_mode_edit::windows::preview;
+use semio_s_artifact_procedural_2d_mode_edit::windows::flow as flow_window;
+use semio_s_artifact_procedural_2d_mode_edit::windows::preview as edit_preview;
 use semio_s_artifact_procedural_2d_mode_edit as edit;
-use semio_s_artifact_procedural_2d_mode_generate::windows::generations;
+use semio_s_artifact_procedural_2d_mode_generate::windows::{generations, preview as generate_preview};
 use semio_s_artifact_procedural_2d_mode_generate as generate;
 use semio_s_artifact_procedural_2d_editor_panels::document;
 use semio_os_flow::FlowEvalSession;
@@ -78,7 +78,7 @@ pub async fn select_graph(app: &mut Generation2dApp, granularity: &str, ids: &[&
     let targets_json = serde_json::to_string(&targets).expect("selection targets");
     let args: semio_framework_value::DslValue = serde_json::json!({ "domainId": semio_s_artifact_procedural_2d_model::GENERATION2D_INTERACTION_DOMAIN, "targets": targets_json, "merge": "replace", "method": "pick" }).into();
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, semio_framework::INTERACTION_SELECT_ACTION_ID, Some(args.clone()), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("interaction selection admitted");
-    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted).await.expect("interaction selection settles its reserved tool job")
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("interaction selection settles its reserved tool job")
 }
 
 pub async fn render(app: &mut Generation2dApp, body_key: &str) -> String {
@@ -160,7 +160,9 @@ pub async fn drive_preview_run(app: &mut Generation2dApp, action_meta: &semio_pl
     let mut receipt = PreviewRunReceipt::default();
     let mut effects: Vec<semio_plugin::Effect> = initial.to_vec();
     for _ in 0..100_000 {
-        effects.extend(Box::pin(app.pending_effects(shell_view)).await);
+        let poll = Box::pin(app.0.pending_effects(shell_view.map(|view| &**view), app.1.cx())).await.expect("pending preview effects");
+        let poll_ready = poll.is_some();
+        effects.extend(poll.unwrap_or_default());
         if app.has_pending_typed_operations() {
             effects.extend(Box::pin(settle_registered_typed_operation(&mut app.0, action_meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())).await.expect("the run's driver turns settle").effects);
         }
@@ -169,7 +171,7 @@ pub async fn drive_preview_run(app: &mut Generation2dApp, action_meta: &semio_pl
             _ => None,
         }).collect();
         receipt.state = app.tool_run_presence().map(|presence| presence.state.wire_name().to_string());
-        if dispatches.is_empty() && !app.has_pending_typed_operations() && receipt.state.as_deref().is_none_or(|state| matches!(state, "complete" | "aborted" | "faulted" | "finalized")) {
+        if poll_ready && dispatches.is_empty() && !app.has_pending_typed_operations() && receipt.state.as_deref().is_none_or(|state| matches!(state, "complete" | "aborted" | "faulted" | "finalized")) {
             return receipt;
         }
         for (action, args) in dispatches {

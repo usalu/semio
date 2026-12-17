@@ -105,16 +105,16 @@ test("repeated held-source measurements ignore the shared descriptor cursor",()=
  }finally{world.done();}
 });
 
-test("Cargo identities inspect the owner table once for the reachable packages",()=>{
+test("Cargo identities inspect the owner table once for the reachable packages",async()=>{
  const world=setup(),owners=new Map(graph.owners);
  let scans=0;
  owners[Symbol.iterator]=()=>{scans++;return owners.entries();};
  const indexed={...graph,owners},args=["cargo","--","test","-p","a"],directories:string[]=[];
  try{
-  const result=cargoFingerprintV1(world.root,world.root,args,{},{
-   graph:indexed,files:(_root,directory)=>{
-    directories.push(directory);
-    return [{name:"marker.rs",bytes:Buffer.from(directory)}];
+  const result=await cargoFingerprintV1(world.root,world.root,args,{},{
+   graph:indexed,reader:{
+    async *files(directory){directories.push(directory);yield {name:"marker.rs",digest:hash(directory)};},
+    digest:async()=>undefined,
    },
   });
   expect(result).toMatch(/^[a-f0-9]{64}$/u);

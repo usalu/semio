@@ -1,1 +1,86 @@
-{"version":1,"cases":[{"variant":"sourcing","passes":4,"packages":4,"jobs":0,"dependencies":0,"enabled":true},{"variant":"s","passes":4,"packages":4,"jobs":0,"dependencies":0,"enabled":false},{"variant":"s","passes":1,"packages":1,"jobs":0,"dependencies":0,"enabled":true},{"variant":"s","passes":1,"packages":1,"jobs":1,"dependencies":0,"enabled":false}]}
+{
+  "version": 1,
+  "cases": [
+    {
+      "mode": "prototype",
+      "variant": "sourcing",
+      "passes": 4,
+      "packages": 4,
+      "jobs": 0,
+      "dependencies": 0,
+      "enabled": true
+    },
+    {
+      "mode": "prototype",
+      "variant": "s",
+      "passes": 4,
+      "packages": 4,
+      "jobs": 0,
+      "dependencies": 0,
+      "enabled": false
+    },
+    {
+      "mode": "prototype",
+      "variant": "s",
+      "passes": 1,
+      "packages": 1,
+      "jobs": 0,
+      "dependencies": 0,
+      "enabled": true
+    },
+    {
+      "mode": "prototype",
+      "variant": "s",
+      "passes": 1,
+      "packages": 1,
+      "jobs": 1,
+      "dependencies": 0,
+      "enabled": false
+    },
+    {
+      "mode": "release",
+      "variant": "layout",
+      "passes": 1,
+      "packages": 1,
+      "jobs": 0,
+      "dependencies": 0,
+      "enabled": true
+    },
+    {
+      "mode": "release",
+      "variant": "layout",
+      "passes": 1,
+      "packages": 1,
+      "jobs": 0,
+      "dependencies": 1,
+      "enabled": false
+    },
+    {
+      "mode": "release",
+      "variant": "layout",
+      "passes": 1,
+      "packages": 2,
+      "jobs": 0,
+      "dependencies": 0,
+      "enabled": false
+    },
+    {
+      "mode": "release",
+      "variant": "s",
+      "passes": 1,
+      "packages": 1,
+      "jobs": 0,
+      "dependencies": 0,
+      "enabled": false
+    },
+    {
+      "mode": "release",
+      "variant": "sourcing",
+      "passes": 4,
+      "packages": 4,
+      "jobs": 0,
+      "dependencies": 0,
+      "enabled": false
+    }
+  ]
+}

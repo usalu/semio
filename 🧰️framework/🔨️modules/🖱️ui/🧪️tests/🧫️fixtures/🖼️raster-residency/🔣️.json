@@ -2,6 +2,14 @@
   "schema": "semio.ui.prepared-raster-residency.v1",
   "capacity": { "items": 256, "bytes": 268435456, "retirementUnitsPerStep": 1 },
   "sources": ["worldReference", "worldPaint", "uiRaster", "overlayRaster"],
+  "commitWitness": [
+    { "event": "stage", "operation": 1, "key": "original", "committed": [] },
+    { "event": "commit", "operation": 1, "committed": ["original"] },
+    { "event": "stage", "operation": 2, "key": "replacement", "committed": ["original"] },
+    { "event": "abort", "operation": 2, "committed": ["original"] },
+    { "event": "stage", "operation": 3, "key": "replacement", "committed": ["original"] },
+    { "event": "commit", "operation": 3, "committed": ["replacement"] }
+  ],
   "scenarios": [
     {
       "name": "three hundred distinct reference replacements",

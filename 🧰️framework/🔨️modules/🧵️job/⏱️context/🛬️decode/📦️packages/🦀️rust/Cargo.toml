@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-trace = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-framework-value = { workspace = true }

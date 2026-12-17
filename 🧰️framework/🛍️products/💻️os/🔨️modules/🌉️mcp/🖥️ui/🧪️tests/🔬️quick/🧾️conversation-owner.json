@@ -1,0 +1,32 @@
+[
+  {
+    "id": "recipient",
+    "connection": "recipient",
+    "reference": "handle",
+    "cancelled": true
+  },
+  {
+    "id": "late-connection",
+    "connection": "late",
+    "reference": "handle",
+    "cancelled": false
+  },
+  {
+    "id": "unknown-connection",
+    "connection": "unknown",
+    "reference": "handle",
+    "cancelled": false
+  },
+  {
+    "id": "raw-job",
+    "connection": "recipient",
+    "reference": "raw",
+    "cancelled": false
+  },
+  {
+    "id": "foreign-bridge",
+    "connection": "foreign-bridge",
+    "reference": "handle",
+    "cancelled": false
+  }
+]

@@ -167,6 +167,12 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️
 [workspace.dependencies.semio-s-artifact-norm-iso16757-editor]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-norm-iso16757-field-meta]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-norm-iso16757-handcrafted]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-norm-iso16757-examples]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📦️packages/🦀️rust"
 
@@ -199,6 +205,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️
 
 [workspace.dependencies.semio-s-artifact-norm-iso16757-schema]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-norm-iso16757-spec-trace]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-norm-iso16757-viewer]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust"

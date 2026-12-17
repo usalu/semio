@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Bounded Cargo membership drift",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "missing",
+    "extra",
+    "excludeMissing",
+    "excludeExtra",
+    "excludedMembers",
+    "omitted"
+  ],
+  "properties": {
+    "missing": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "string",
+        "maxLength": 160
+      }
+    },
+    "extra": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "string",
+        "maxLength": 160
+      }
+    },
+    "excludeMissing": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "string",
+        "maxLength": 160
+      }
+    },
+    "excludeExtra": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "string",
+        "maxLength": 160
+      }
+    },
+    "excludedMembers": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "string",
+        "maxLength": 160
+      }
+    },
+    "omitted": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

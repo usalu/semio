@@ -93,6 +93,7 @@ const CollapsibleTrigger = React.forwardRef<HTMLElement, CollapsibleTriggerProps
     if (!event.defaultPrevented) activate();
   };
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget) return;
     if (disabled && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
       event.stopPropagation();
@@ -108,6 +109,7 @@ const CollapsibleTrigger = React.forwardRef<HTMLElement, CollapsibleTriggerProps
     }
   };
   const handleKeyUp = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget) return;
     if (disabled && event.key === " ") {
       event.preventDefault();
       event.stopPropagation();

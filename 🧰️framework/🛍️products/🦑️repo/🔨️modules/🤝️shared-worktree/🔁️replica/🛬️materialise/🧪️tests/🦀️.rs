@@ -273,3 +273,31 @@ fn the_process_table_of_this_machine_is_readable_and_names_a_spawned_git_like_pr
     assert!(table.is_some());
     assert!(table.unwrap().iter().all(|entry| index_lock::is_git_command(&entry.command)));
 }
+
+fn reconciled(text: &str) -> String { String::from_utf8(merge::reconcile_workspace_membership(text.as_bytes())).unwrap() }
+
+#[test]
+fn the_membership_fixture_reconciles_every_vector_and_replay() {
+    let fixture = fixture(include_str!("../../🔀️merge/🧪️tests/🧫️fixtures/🧭️membership/🔣️.json"));
+    for row in fixture["reconciliations"].as_array().unwrap() { assert_eq!(reconciled(row["input"].as_str().unwrap()), row["output"].as_str().unwrap(), "{}", row["name"]); }
+    for row in fixture["replays"].as_array().unwrap() {
+        let (base, ours, theirs) = (row["base"].as_str().unwrap(), row["ours"].as_str().unwrap(), row["theirs"].as_str().unwrap());
+        assert_eq!(merged(base, ours, theirs).as_deref(), row["merged"].as_str(), "{}", row["name"]);
+        assert_eq!(reconciled(row["merged"].as_str().unwrap()), row["reconciled"].as_str().unwrap(), "{}", row["name"]);
+        assert_eq!(reconciled(row["reconciled"].as_str().unwrap()), row["reconciled"].as_str().unwrap(), "{}", row["name"]);
+    }
+}
+
+#[test]
+fn inline_arrays_comments_and_a_last_entry_without_a_comma_reconcile() {
+    assert_eq!(reconciled("[workspace]\nmembers = [\"a\", \"b\", \"c\"]\nexclude = [\"b\"]\n"), "[workspace]\nmembers = [\"a\", \"c\"]\nexclude = [\"b\"]\n");
+    assert_eq!(reconciled("[workspace]\nmembers = [\"a\", \"c\"]\nexclude = [\"c\"]\n"), "[workspace]\nmembers = [\"a\"]\nexclude = [\"c\"]\n");
+    assert_eq!(reconciled("[workspace]\nmembers = [\n  \"a\", # keep\n  \"b\" # drop\n]\nexclude = [\n  \"b\",\n]\n"), "[workspace]\nmembers = [\n  \"a\", # keep\n]\nexclude = [\n  \"b\",\n]\n");
+    assert_eq!(reconciled("[workspace]\r\nmembers = [\r\n \"a\",\r\n \"b\",\r\n]\r\nexclude = [\r\n \"b\",\r\n]\r\n"), "[workspace]\r\nmembers = [\r\n \"a\",\r\n]\r\nexclude = [\r\n \"b\",\r\n]\r\n");
+}
+
+#[test]
+fn the_membership_fixture_agrees_with_the_python_oracle() {
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../🔀️merge/🧪️tests/🐍️.py");
+    if let Ok(run) = Command::new("python3").arg("-I").arg(&script).output() { assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stdout)); }
+}

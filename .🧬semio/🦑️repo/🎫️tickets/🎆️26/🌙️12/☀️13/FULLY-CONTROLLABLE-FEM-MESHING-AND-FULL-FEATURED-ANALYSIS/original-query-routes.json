@@ -1,0 +1,7 @@
+[
+  {"kind":"s.layout.layout","schema":"layout.layout","route":"retained-job"},
+  {"kind":"s.layout.layout","schema":"fixture.document","route":"absent"},
+  {"kind":"s.fixture.document","schema":"layout.layout","route":"absent"},
+  {"kind":"s.fem.fem2d","schema":"fem2d","route":"absent"},
+  {"kind":"s.fem.fem3d","schema":"fem3d","route":"absent"}
+]

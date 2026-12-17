@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "structured",
+      "lines": [
+        "[DATA] Fault detail / Fehlerdetail 21d6df69 [{\"name\":\"Error\",\"message\":\"Case-sensitive host filesystem required for a directory partition\",\"stack\":[]}]"
+      ],
+      "matched": true
+    },
+    {
+      "id": "summary",
+      "lines": [
+        "Internal error: Case-sensitive host filesystem required for a directory partition (reference 21d6df69)"
+      ],
+      "matched": true
+    },
+    {
+      "id": "wrong-message",
+      "lines": [
+        "Internal error: Case-sensitive host filesystem required for a directory partition altered (reference 21d6df69)"
+      ],
+      "matched": false
+    },
+    {
+      "id": "unowned-text",
+      "lines": [
+        "Case-sensitive host filesystem required for a directory partition"
+      ],
+      "matched": false
+    },
+    {
+      "id": "wrong-field",
+      "lines": [
+        "[DATA] Fault detail / Fehlerdetail 21d6df69 [{\"name\":\"Error\",\"message\":\"different\",\"stack\":[\"Case-sensitive host filesystem required for a directory partition\"]}]"
+      ],
+      "matched": false
+    },
+    {
+      "id": "malformed",
+      "lines": [
+        "[DATA] Fault detail / Fehlerdetail 21d6df69 [Case-sensitive host filesystem required for a directory partition"
+      ],
+      "matched": false
+    },
+    {
+      "id": "bad-reference",
+      "lines": [
+        "Internal error: Case-sensitive host filesystem required for a directory partition (reference other)"
+      ],
+      "matched": false
+    }
+  ],
+  "loop": {
+    "now": 1000000000,
+    "retry": 1000004000,
+    "failedDigest": "captured-before-replica-change",
+    "currentDigest": "replicated-current-digest"
+  }
+}

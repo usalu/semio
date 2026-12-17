@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/analysis/mutation/delete-mesh-size/schema.json",
+  "title": "DeleteMeshSize",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "deleteMeshSize"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

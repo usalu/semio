@@ -41,7 +41,6 @@ fn original_box_fillet_cancels_or_publishes_analytic_surfaces_and_closed_preview
         let old_kinds=surface_kinds();
         let before=counts();
         let radius=row["radius"].as_f64().unwrap();
-        let grant=Grant{maximum_items:1,maximum_copy_bytes:128,..stock()};
         let mut cancelled=Some(admit_live_job(&registry,operator,input(radius)));
         run(&mut caller,Grant{maximum_items:0,..stock()},&mut born,&mut free,|cx|{
             let (step,receipt)=cancelled.as_mut().unwrap().step(cx).unwrap();
@@ -51,6 +50,8 @@ fn original_box_fillet_cancels_or_publishes_analytic_surfaces_and_closed_preview
         });
         assert_eq!(counts(),before);
         for _ in 0..2000 {
+            let requested_copy=cancelled.as_ref().unwrap().next_step_copy_byte_demand().unwrap().max(128);
+            let grant=caller.within_stock(Grant{maximum_items:1,maximum_copy_bytes:requested_copy,..stock()});
             run(&mut caller,grant,&mut born,&mut free,|cx|{
                 let (step,receipt)=cancelled.as_mut().unwrap().step(cx).unwrap();
                 assert!(matches!(step,neural_engine::OperatorJobStep::Working(_))&&receipt.fits(grant));
@@ -64,11 +65,13 @@ fn original_box_fillet_cancels_or_publishes_analytic_surfaces_and_closed_preview
         close_live_job(&mut cancelled,&mut caller,&mut born,&mut free);
         assert_eq!(counts(),before);
         let mut refused=Some(admit_live_job(&registry,operator,input(row["refused"][2].as_f64().unwrap())));
+        let mut refusal = None;
         run(&mut caller,stock(),&mut born,&mut free,|cx|{
-            let error=refused.as_mut().unwrap().step(cx).err().expect("collapsed inset must be refused");
-            assert!(format!("{error:?}").contains("all-edge fillet radius"));
+            refusal = refused.as_mut().unwrap().step(cx).err();
             Ok(())
         });
+        let error = refusal.expect("collapsed inset must be refused");
+        assert!(format!("{error:?}").contains("all-edge fillet radius"));
         close_live_job(&mut refused,&mut caller,&mut born,&mut free);
         assert_eq!(counts(),before);
         let output=run_live_query(&registry,operator,input(radius),&mut caller,&mut born,&mut free);
@@ -110,6 +113,33 @@ fn original_box_fillet_cancels_or_publishes_analytic_surfaces_and_closed_preview
         let query=Dictionary::new().insert("geometry",roundtrip.get("geometry").unwrap().clone());
         let volume=run_live_query(&registry,"brep.measure.volume",query,&mut caller,&mut born,&mut free);
         assert!((read_channel_number(&volume,"volume").unwrap()-row["volume"].as_f64().unwrap()).abs()<1e-9);
+        drop((volume, roundtrip, step, stl, obj, output, solid, raw, registry));
+        let mut capture = SessionCapture::owned(session);
+        for _ in 0..100000 {
+            if capture.terminal_is_empty() { break; }
+            let grant = stock();
+            let (_, allocated, released) = observe(|| caller.retirement_turn(grant, |cx| {
+                let body = cx.retained_grant().maximum_copy_bytes;
+                let demand = RetirementDemand {
+                    copy_bytes: capture.next_close_copy_byte_demand()?,
+                    capacity_bytes: capture.next_close_capacity_byte_demand(body)?,
+                    release_bytes: capture.next_close_release_byte_demand()?,
+                    depth: capture.next_close_depth_demand()?,
+                };
+                let work = capture.next_close_work_demand(body)?.max(1);
+                cx.with_original_work_loan(work, 1500, |cx| {
+                    close_original_effect_step(cx, demand, |effect| capture.close_original_step(effect))?;
+                    Ok(())
+                })
+            }).unwrap());
+            let progress = caller.receipt();
+            assert!(progress.fits(grant));
+            assert_eq!((allocated, released), (progress.retained_capacity_bytes, progress.released_bytes));
+            born += allocated;
+            free += released;
+        }
+        assert!(capture.terminal_is_empty());
+        drop(capture);
         caller.retire(stock());
     }
 }
@@ -357,7 +387,7 @@ fn certified_cylinder_transforms_preserve_live_topology_and_mass() {
     let moved = run_live_query(&registry,"brep.xform.translate",Dictionary::new().insert("geometry",solid.get("solid").unwrap().clone()).insert("offset",vector(&row["offset"])),&mut caller,&mut born,&mut free);
     let rotated = run_live_query(&registry,"brep.xform.rotate",Dictionary::new().insert("geometry",moved.get("geometryOut").unwrap().clone()).insert("axis",vector(&row["axis"])).insert("angle",number(row["angle"].as_f64().unwrap())),&mut caller,&mut born,&mut free);
     let handle=semio_s_spatial_kernel_semio_session::read_geometry(&rotated,"geometryOut").unwrap();
-    let center=session.original_primitive_center_of_mass(handle.as_str()).unwrap();
+    let center=session.original_center_of_mass(handle.as_str()).unwrap();
     assert!(center.into_iter().zip(fixture_xyz(&row["center"])).all(|(a,b)| (a-b).abs()<1e-12));
     let volume=session.original_primitive_volume(handle.as_str()).unwrap().unwrap();
     assert!((volume-16.0*std::f64::consts::PI).abs()<1e-12);
@@ -408,8 +438,9 @@ fn certified_box_booleans_publish_at_the_original_world_coordinates() {
                         let point = body.vertices.get(*id).unwrap().position;
                         [point.x, point.y, point.z][axis]
                     });
-                    assert_eq!(coordinates.clone().fold(f64::INFINITY, f64::min), case["minimum"][axis].as_f64().unwrap());
-                    assert_eq!(coordinates.fold(f64::NEG_INFINITY, f64::max), case["maximum"][axis].as_f64().unwrap());
+                    let (minimum, maximum) = coordinates.fold((f64::INFINITY, f64::NEG_INFINITY), |(min, max), value| (min.min(value), max.max(value)));
+                    assert_eq!(minimum, case["minimum"][axis].as_f64().unwrap());
+                    assert_eq!(maximum, case["maximum"][axis].as_f64().unwrap());
                 }
                 Ok(())
             }).unwrap();
@@ -1218,8 +1249,11 @@ fn original_box_section_publishes_one_oriented_face_in_the_registered_list() {
         preview.validate_component_references().unwrap();
         assert_eq!(preview.component_references["face"].len(), 1);
         let (min, max) = preview.aabb();
-        close_to(min.map(f64::from), &row["bounds"][0], 1e-6);
-        close_to(max.map(f64::from), &row["bounds"][1], 1e-6);
+        for (actual, expected) in [(min, &row["bounds"][0]), (max, &row["bounds"][1])] {
+            for (value, expected) in actual.into_iter().zip(fixture_xyz(expected)) {
+                assert!((f64::from(value) - expected).abs() <= 1e-6);
+            }
+        }
         let measure = Dictionary::new().insert("geometry", member.clone());
         let area = retained_boolean_result(&registry, "brep.measure.area", measure, &mut caller, &mut born, &mut free);
         assert!((read_channel_number(&area, "area").unwrap() - row["area"].as_f64().unwrap()).abs() < 1e-10);
@@ -2199,7 +2233,7 @@ fn original_revolve_preserves_full_and_partial_annular_boundaries_and_cancels() 
 fn original_closed_spherical_shell_keeps_inward_void_and_paid_preview() {
     use semio_os_flow_geometry::GeometryWorkIdentity;
     use semio_framework_3d_brep_surface::Surface;
-    use semio_framework_3d_brep_vector::Pnt3;
+    use semio_framework_3d_brep_vector::{Pnt3,Vec3};
     use semio_s_spatial_kernel_semio_session::{read_channel_number,read_geometry,vector_dictionary};
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/🏗️brep-solid/🔣️.json")).unwrap();
     for (i,row) in fixture["retainedSphericalShell"].as_array().unwrap().iter().enumerate(){
@@ -2270,7 +2304,7 @@ fn original_closed_spherical_shell_keeps_inward_void_and_paid_preview() {
         let mut sampled=[0,0];
         for (p,n) in mesh.positions.chunks_exact(3).zip(mesh.normals.chunks_exact(3)){
             let p=Pnt3::new(p[0] as f64,p[1] as f64,p[2] as f64)-Pnt3::from_array(center);
-            let n=Pnt3::new(n[0] as f64,n[1] as f64,n[2] as f64);
+            let n=Vec3::new(n[0] as f64,n[1] as f64,n[2] as f64);
             let inside=(p.norm()-inner).abs()<1e-5;
             assert!((p.norm()-if inside{inner}else{radius}).abs()<1e-5);
             assert!(if inside{p.dot(n)<0.}else{p.dot(n)>0.});

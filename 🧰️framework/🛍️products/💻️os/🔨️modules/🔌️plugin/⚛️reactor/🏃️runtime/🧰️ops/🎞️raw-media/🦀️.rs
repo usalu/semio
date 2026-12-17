@@ -7,6 +7,9 @@ pub use natural_source::drive_natural_source_format;
 mod picker;
 #[path = "📥️folder-load.rs"]
 mod folder_load;
+#[path = "📸️projection.rs"]
+mod projection;
+pub use projection::{drive_projection_request, ProjectionProgress, ProjectionSource};
 pub use folder_load::{drive_folder_archive, is_folder_archive_event};
 pub use picker::continue_original_picker_effects;
 pub use semio_plugin_decl_media::original_media::issue::pending_picker_effect;

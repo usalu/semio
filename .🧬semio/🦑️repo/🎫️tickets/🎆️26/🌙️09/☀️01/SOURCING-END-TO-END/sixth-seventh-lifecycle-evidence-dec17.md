@@ -1,0 +1,5 @@
+# Sixth and Seventh Lifecycle Evidence
+
+Existing logs show the sixth retained owner completed overlay copy in approximately 118 seconds and proof in approximately 52 seconds, completed native source admission for 1,619 units, and emitted 42 non-fresh Cargo artifact frames before the broker protocol failure. The unit-cache wrapper was disabled for that Cargo process. The seventh log at inspection showed copy about 113 seconds and proof about 52 seconds, but no native Cargo artifact or published Hub catalog yet.
+
+The seventh log also contains a nonblocking `boot-recovery:failed` undefined-path event. Logs alone do not establish that every source, capacity, recovery and publication control remains valid after shared-tree edits; publication had not been reached. The existing overlay stage durations and the next owner-bound source-admission completion, Cargo `fresh` frames, semantic hit/publish events and final receipts provide safe measurements without another launch. No clock anomaly is established by these logs alone, and no new process or product edit was made in this audit.

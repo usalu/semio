@@ -4,7 +4,7 @@ extern crate semio_os_kernel as store;
 use semio_framework_job::{InteractiveJobCloseStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, StepContext};
 use semio_framework_job_payload::{JobPayloadStream, RetainedPayloadBuilder};
 use semio_framework_value::{RetirementDemand, ValueError, retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep}};
-use crate::ArtifactReservedJob;
+use semio_plugin_original_job_ownership::ArtifactReservedJob;
 
 /// 🪞️ Purpose-bound route and schema for one retained projection capture.
 pub const PROJECTION_CAPTURE_TOOL_ID: &str = "projection-capture";

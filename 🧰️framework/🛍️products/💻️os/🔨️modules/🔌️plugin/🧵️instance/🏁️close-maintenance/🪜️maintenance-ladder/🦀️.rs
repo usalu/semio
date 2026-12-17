@@ -197,6 +197,11 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
     }
 
     fn maintenance_ladder_unit_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,loan:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
+        static ARCHIVE_TRACE_ENABLED:std::sync::OnceLock<bool>=std::sync::OnceLock::new();
+        if *ARCHIVE_TRACE_ENABLED.get_or_init(|| std::env::var_os("SEMIO_ARCHIVE_GUEST_TRACE").as_deref() == Some(std::ffi::OsStr::new("1"))) && self.shared().ladder_ref().document_archive_load_is_live() {
+            static ARCHIVE_REPORTED:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(u64::MAX);
+            if let Some(tick)=cx.now_us().map(|now|now/10_000_000) { if ARCHIVE_REPORTED.swap(tick,std::sync::atomic::Ordering::Relaxed)!=tick { eprintln!("[TRACE] document load owners: {}",self.shared().ladder_ref().document_load_diagnostic(cx.retained_grant())); } }
+        }
         LAST_MAINTENANCE_STAGE.store(u64::MAX,std::sync::atomic::Ordering::Relaxed);let empty=RetainedCloneProgress::default();let cursor=self.maintenance.maintenance_stage;let mut awaiting=None;let mut blocked=None;let mut archive_waited=false;self.maintenance.archive_stall.begin_pass();let archive_pending=self.document_archive_pending(cx,loan)?;let skip_fixed=std::mem::take(&mut self.maintenance.fixed_unit_won_last_pass);
         for position in 0..MAINTENANCE_POSITIONS{
             if !ladder_visits_position(skip_fixed,position){continue}

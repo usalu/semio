@@ -18,7 +18,7 @@ export async function pickOriginalMedia(
   const owned = () => current() && exchange.current() && !task?.signal.aborted;
   const cancelIssued = () => cancel ??= exchange.cross({ kind: "cancel", loan: request.loan }, undefined, () => true);
   const sink = (frame: OriginalMediaFrame, bytes?: Uint8Array) =>
-    frame.kind === "cancel" ? cancelIssued() : exchange.cross(frame, bytes, owned);
+    frame.kind === "cancel" ? cancelIssued() : exchange.cross(frame, bytes, owned, task?.signal);
   try {
     if (!owned()) { await cancelIssued(); return "cancelled"; }
     const selected = await select();

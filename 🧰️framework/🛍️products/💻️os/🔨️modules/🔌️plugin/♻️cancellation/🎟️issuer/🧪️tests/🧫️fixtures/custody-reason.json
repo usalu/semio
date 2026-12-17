@@ -1,0 +1,8 @@
+[
+  { "work": false, "pending": true, "renew": true, "detached": false, "aliased": true, "reason": null },
+  { "work": true, "pending": true, "renew": true, "detached": false, "aliased": true, "reason": "cancellation cleanup awaits its pending lease birth source" },
+  { "work": true, "pending": false, "renew": true, "detached": false, "aliased": true, "reason": "cancellation cleanup awaits its renewal source" },
+  { "work": true, "pending": false, "renew": false, "detached": false, "aliased": true, "reason": "cancellation cleanup awaits its aliased registry owner" },
+  { "work": true, "pending": false, "renew": false, "detached": true, "aliased": true, "reason": null },
+  { "work": true, "pending": false, "renew": false, "detached": false, "aliased": false, "reason": null }
+]

@@ -8,7 +8,7 @@ import { refuseDevV1 } from "../../📖️texts/🟦️.ts";
 export function requireBoundedWorkspaceBindingPathsV1(workspace:string,overlay:string,signal?:AbortSignal):void{
  const policy=schema.definitions.Policy.const;let checked=0;
  const bound=(path:string)=>{signal?.throwIfAborted();if(++checked>policy.maximumBindings||path.length>policy.maximumPathCharacters)throw refuseDevV1("invalid","cut.workspace-dependency-binding-exceeds-256-characters-or");};
- const scan=(folder:string)=>{const source=join(workspace,folder,"node_modules"),target=join(overlay,folder,"node_modules");if(!existsSync(source))return;bound(target);for(const entry of readdirSync(source,{withFileTypes:true})){if(entry.name===generatedDependencySchema.definitions.GeneratedDependencyCache.const)continue;const from=join(source,entry.name),to=join(target,entry.name);bound(to);if(entry.name.startsWith("@")&&statSync(from).isDirectory())for(const name of readdirSync(from))bound(join(to,name));}};
+ const scan=(folder:string)=>{const source=join(workspace,folder,"node_modules"),target=join(overlay,folder,"node_modules");if(!existsSync(source))return;bound(target);for(const entry of readdirSync(source,{withFileTypes:true})){if(generatedDependencySchema.definitions.GeneratedDependencyCache.enum.includes(entry.name))continue;const from=join(source,entry.name),to=join(target,entry.name);bound(to);if(entry.name.startsWith("@")&&statSync(from).isDirectory())for(const name of readdirSync(from))bound(join(to,name));}};
  scan("");for(const entry of readdirSync(overlay,{withFileTypes:true}))if(entry.isDirectory()&&entry.name!=="node_modules")scan(entry.name);
 }
 
@@ -29,7 +29,7 @@ export function requirePinnedWorkspaceBindingsV1(workspace:string,overlay:string
   const source=join(live,folder,"node_modules"),target=join(held,folder,"node_modules");
   if(!existsSync(source))return;
   for(const entry of readdirSync(source,{withFileTypes:true})){
-   if(entry.name===generatedDependencySchema.definitions.GeneratedDependencyCache.const)continue;
+   if(generatedDependencySchema.definitions.GeneratedDependencyCache.enum.includes(entry.name))continue;
    const from=join(source,entry.name),to=join(target,entry.name);
    if(entry.name.startsWith("@")&&statSync(from).isDirectory())for(const name of readdirSync(from))check(join(from,name),join(to,name));
    else check(from,to);

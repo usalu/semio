@@ -1,0 +1,7 @@
+{
+  "requested": "retained process input\n",
+  "cases": [
+    { "name": "worker reproduces the selected source", "contents": "retained process input\n", "publish": true },
+    { "name": "worker already received a later replica update", "contents": "changed process input\n", "publish": false }
+  ]
+}

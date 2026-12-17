@@ -25,6 +25,8 @@ path = "../../🦀️.rs"
 artifact-app-testing = ["semio-plugin-tool-machine/artifact-app-testing", "dep:semio-framework-test-fixtures", "semio-plugin-instance-dispatch/artifact-app-testing", "semio-plugin-instance-jobs/artifact-app-testing", "semio-plugin-instance-render/artifact-app-testing", "semio-plugin-instance-stores/artifact-app-testing", "semio-plugin-instance-children/artifact-app-testing", "semio-plugin-instance-docs/artifact-app-testing", "semio-plugin-time-travel/artifact-app-testing"]
 
 [dependencies]
+semio-plugin-decl-tool-records = { path = "../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
+semio-plugin-decl-viewer-actions = { path = "../../../📜️declaration/🧩️app/🛡️viewer-actions-and-transaction-outcomes/📦️packages/🦀️rust" }
 semio-framework-value-factory = {path="../../../../../../../🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust"}
 semio-framework-value-snapshot-read = {path="../../../../../../../🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust"}
 semio-plugin-interaction = { path = "../../../🕹️interaction/📦️packages/🦀️rust" }
@@ -60,6 +62,7 @@ semio-plugin-instance-jobs = { path = "../../👷️jobs/📦️packages/🦀️
 semio-plugin-instance-reserved = { path = "../../🏷️reserved/📦️packages/🦀️rust" }
 semio-plugin-instance-natural-publication = { path = "../../🎟️natural-publication/📦️packages/🦀️rust" }
 semio-plugin-instance-docs = { path = "../../📄️docs/📦️packages/🦀️rust"}
+semio-plugin-instance-docs-envelope = { path = "../../📄️docs/🦠️envelope/📦️packages/🦀️rust" }
 semio-plugin-instance-extension = { path = "../../🧩️extensions/📦️packages/🦀️rust" }
 semio-plugin-instance-commands = { path = "../../🧷️command-routes/📦️packages/🦀️rust" }
 semio-plugin-instance-original-typing = { path = "../../⌨️original-typing/📦️packages/🦀️rust" }

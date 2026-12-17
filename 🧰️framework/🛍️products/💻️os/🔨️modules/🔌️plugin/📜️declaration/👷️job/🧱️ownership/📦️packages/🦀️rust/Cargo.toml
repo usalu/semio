@@ -26,6 +26,7 @@ semio-framework-tool-typing-edit = { path = "../../../../../../../../../🔨️m
 semio-framework = { path = "../../../../../../../../../📦️packages/🦀️rust" }
 semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-replication = { path = "../../../../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust" }
 semio-plugin-ownership = { path = "../../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
 semio-framework-job-payload = { path = "../../../../../../../../../🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust" }
 serde_json = { version = "1.0.140", optional = true }

@@ -84,7 +84,7 @@ fn registry_words(manifest: &str) -> Vec<String> {
     ["test", "--manifest-path", manifest, "--offline"].into_iter().map(str::to_owned).collect()
 }
 
-pub(super) fn run(root: &Path, tail: &[&str]) -> i32 {
+pub(super) fn run(root: &Path, tail: &[&str], custody:session::CompilerCustody<'_>) -> i32 {
     if let Some(directory) = crate::repo_cli::tools::registered_tool_directory(root, "cargo-nextest") {
         std::env::set_var("PATH", path_with_runner(std::env::var_os("PATH"), &directory));
     }
@@ -98,16 +98,17 @@ pub(super) fn run(root: &Path, tail: &[&str]) -> i32 {
         return 2;
     };
     let cargo: Vec<String> = ["test", "--profile", mode.as_str()].into_iter().map(str::to_owned).chain(request.packages.iter().flat_map(|name| ["-p".to_owned(), name.clone()])).collect();
-    let Some(interrupt) = crate::repo_cli::script_runtime::observe_cancellation() else { return 2; };
-    let mut launch = match session::Launch::begin(root, &cargo, true) { Ok(launch) => launch, Err(refusal) => { eprintln!("{refusal}"); return 2; } };
-    let Some(lane) = session::place(&session::store_of(root), root, &cargo, false, &mode, &interrupt) else {
+    let Some(cancelled) = crate::repo_cli::script_runtime::observe_cancellation() else { return 2; };
+    let interrupt = || custody.cancelled() || cancelled();
+    let mut launch = match session::Launch::begin(root, &cargo, true, custody) { Ok(launch) => launch, Err(refusal) => { eprintln!("{refusal}"); return 2; } };
+    let Some(lane) = session::place(launch.store(), root, &cargo, false, &mode, &interrupt) else {
         let code = if interrupt() { 130 } else { 2 };
         launch.finish();
         return code;
     };
     let placed = lane.placed();
     for name in ["TMPDIR", "TMP", "TEMP"] { std::env::set_var(name, &placed.temporaries); }
-    session::bind_cargo_home(root);
+    session::bind_cargo_home(launch.store());
     std::env::set_var("RUSTC", "rustc");
     std::env::set_var("RUSTC_WRAPPER", "");
     let artifact: PathBuf = placed.temporaries.join("nextest");
@@ -126,8 +127,8 @@ pub(super) fn run(root: &Path, tail: &[&str]) -> i32 {
     for (name, value) in &resolution.environment { std::env::set_var(name, value); }
     session::hooks::install_incremental(Some("test"));
     let registry = registry_words(&request.manifest_path);
-    let context = session::hooks::Context { root, cwd: Path::new(&request.cwd), words: &registry, fresh: false, configuration: &mode, shared: true, compile: true, hold: false, stop: &interrupt };
-    if let Err(code) = session::hooks::ensure_registry(&context, &session::store_of(root)) { launch.finish(); lane.release(false); return code; }
+    let context = session::hooks::Context { root, source: &session::hooks::source_of(root, Path::new(&request.cwd), &registry), cwd: Path::new(&request.cwd), words: &registry, fresh: false, configuration: &mode, shared: true, compile: true, hold: false, stop: &interrupt };
+    if let Err(code) = session::hooks::ensure_registry(&context, launch.store()) { launch.finish(); lane.release(false); return code; }
     launch.install();
     let deadline = request.deadline_ms.as_deref().and_then(|text| text.parse::<u64>().ok()).map(|total| (Instant::now(), total));
     let cwd = Path::new(&request.cwd);

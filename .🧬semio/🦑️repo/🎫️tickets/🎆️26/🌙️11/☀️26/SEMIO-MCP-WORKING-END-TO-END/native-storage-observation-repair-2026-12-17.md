@@ -1,0 +1,13 @@
+# Native storage observation repair
+
+The canonical release build for source cut `23a45ca2bbaf` compiled the repaired native receiving frame and later stopped in `semio-framework-repo-cache-store`. The two callers passed an optional requested envelope, while the shared observer accepted two compulsory sizes. The observer's returned attachment also omitted its two new fields. Cargo returned E0061 at both callers and E0063 at the initializer.
+
+The observer now confirms the anchor and receipt on the same captured directories, derives the exact canonical sizes from those records, checks the authored allocation unit and remaining physical allowance, and matches an explicitly requested pair when present. Its returned case declaration comes from the same canonical anchor as the verified sizes. Darwin's separate descriptor-based APFS check still proves the actual volume case mode when the caller requires it.
+
+The neutral attachment fixture now exercises actual observed envelope recovery, disagreeing anchor and receipt, and an underfunded pair. The existing folded-anchor case checks the returned declaration. All three added rows match the independent SQLite oracle. The modified source and Rust tests passed the pinned-nightly parser. The targeted managed Rust test was refused with exit 2 before Cargo because the installed frontend registry is older than the checkout. The next canonical `repo-mcp:install` is active and will supply the next Cargo verdict.
+
+The attached launcher is independently holding the shared canonical library-image lease. The owned refresh has a pending exclusive request for the same resource. That machine-state contention is separate from the cache-store compiler diagnostic in the isolated case-sensitive build state.
+
+The first retry stopped at strict tooling publication before Cargo. The following managed install reached Cargo with immutable cut `b87193a78a43`. I verified that this cut contains the repaired observation function and both returned fields. It also contains the retry schema missing from the prior sealed compiler wrapper. No new Rust verdict had arrived when this cut was verified.
+
+The later cut `f45c15445c97` compiled the repaired cache-store observer and the native job failure projection. It then failed with E0432 in the separate cache-custody crate. That crate re-exported `compiler_storage_backend`, which no longer existed in its telemetry module and had no other source callers. I removed the dangling export. The storage history observer still verifies the actual backend contract and reads its published compiler partition under the existing custody. The edited Rust module parsed, and the next canonical install is active.

@@ -101,6 +101,11 @@ fn log_gap(gap: NdpGap) {
     });
 }
 
+/// 🧭️ Tests the current thread’s gap ledger without transferring its owners.
+pub fn has_pending_ndp_gaps() -> bool {
+    NDP_GAPS.with(|gaps| !gaps.borrow().is_empty())
+}
+
 /// 🕳️ Gaps of the reads through [`ndp_number`] and [`ndp_common`] on this thread since the last drain; [`CheckBuilder::build`] drains them and refuses the check.
 pub fn drain_ndp_gaps() -> Vec<NdpGap> {
     NDP_GAPS.with(|gaps| std::mem::take(&mut *gaps.borrow_mut()))
@@ -224,9 +229,10 @@ pub fn annex_parameter_rows(prefix: &str, annex: AnnexChoice) -> Vec<AnnexParame
 
 // #region 🔖️Annex
 /// 🇪️🇺️ National annex selection for Eurocode / DIN EN families.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, value_derive::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
+#[value(native_owned = "::semio_framework_value_native_owned")]
 pub enum AnnexChoice {
     #[dsl(key = "en")]
     En,

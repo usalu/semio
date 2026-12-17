@@ -104,9 +104,9 @@ import { resolveRequiredHostApps } from "../🪪️host-bootstrap/🟦️.tsx";
 import type { InstalledServicePresentationV1 } from "@semio-tech/framework/inference/service";
 import type { ReactNode } from "../../⚛️react-port/🟦️.ts";
 import type { ShellHostPortsV1 } from "../🪝️host-ports/🟦️.ts";
-import { OPERATION_SETTLE_RING_SLOTS, OPERATION_SETTLE_WAITER_SLOTS, OPERATION_SETTLE_WATCHDOG_MS, createOperationDocumentLoadsV1, operationSettleKeyV1 } from "../🏁️operation-settle/🟦️.ts";
+import { createOperationDocumentLoadsV1, createOperationSettleV1 } from "../🏁️operation-settle/🟦️.ts";
 import type { SpawnedRefreshSlotV1 } from "../🛫️spawned-session/🔶️document-services/🧵️refresh-coalescing/🟦️.ts";
-import { createBuiltNodeStoreCacheV1, logUnlessRetiredV1, requiredHostPanelLeafId } from "../🧱️built-node-stores/🟦️.ts";
+import { createBuiltNodeStoreCacheV1, logUnlessRetiredV1, requiredHostPanelLeafId, windowStoreKeyV1 } from "../🧱️built-node-stores/🟦️.ts";
 import type { Dispatch, RefObject, SetStateAction } from "../../⚛️react-port/🟦️.ts";
 import type { ShellState } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import type { SpaceArtifactCreationCatalogAuthorityV1 } from "../🧾️space-artifact-creation/🟦️.ts";
@@ -294,12 +294,13 @@ export function useShellCoreState({
     const leftoverIds = leftoverInspectionIdsRef.current.length > 0 ? leftoverInspectionIdsRef.current : leftover?.ids ?? [];
     return leftoverInspectionPanelHash(leftoverIds, "cached") === undefined;
   };
-  const forceReloadLiveUiStoresV1 = (cache: Map<string, { hash?: string; value?: unknown }>) => {
+  const forceReloadLiveUiStoresV1 = (sessionKey: string, cache: Map<string, { hash?: string; value?: unknown }>) => {
     const storeCache = builtNodeStoreCacheRef.current;
     for (const [key, entry] of cache) {
       if (!entry?.value) continue;
       if (!key.startsWith("window:") && !key.startsWith("panel:")) continue;
-      storeCache.forceReload(key, entry.value as BuiltNode);
+      const storeKey = key.startsWith("window:") ? windowStoreKeyV1(sessionKey, key.slice("window:".length)) : key;
+      storeCache.forceReload(storeKey, entry.value as BuiltNode);
     }
     storeCache.flushPendingReloads();
   };
@@ -483,52 +484,9 @@ export function useShellCoreState({
   const extraWindowInstancesRef = useRef<readonly ExtraWindowInstance[]>([]);
   extraWindowInstancesRef.current = extraWindowInstances;
   //#region 🏁️OperationSettle
-  /** 🏁️ Waiters for typed operations whose terminal completion has not arrived yet, keyed by operation
-   * id, plus the ids that completed BEFORE anyone asked to wait (the admitting `handleAction` reply and
-   * the `OperationCompleted` frame race — the completion can land first). Both are fixed-capacity: a
-   * waiter that would exceed the ceiling resolves at once rather than growing the map, and the settled
-   * ring keeps only the newest ids. Nothing here is state — a settle is not something to re-render for. */
-  const operationSettlersRef = useRef(new Map<string, (completion: PluginOperationCompletion) => void>());
-  const settledOperationsRef = useRef<PluginOperationCompletion[]>([]);
-  /** 🏁️ Resolves every waiter for `operation`, or records it as already settled for a waiter that has
-   * not registered yet. Called from the operation-completion subscription. */
-  const settleOperation = useCallback((completion: PluginOperationCompletion) => {
-    const key = operationSettleKeyV1(completion.instanceId, completion.operation);
-    const settler = operationSettlersRef.current.get(key);
-    if (settler) {
-      settler(completion);
-      return;
-    }
-    const settled = settledOperationsRef.current;
-    settled.push(completion);
-    if (settled.length > OPERATION_SETTLE_RING_SLOTS) settled.splice(0, settled.length - OPERATION_SETTLE_RING_SLOTS);
-  }, []);
-  /** 🏁️ The promise `onAction` returns: settles when the operation the admitting reply started reaches
-   * its terminal completion. An action that started no operation (a framework-reserved verb, a
-   * config-only emit, a rejected admission) settles at once, and a watchdog bounds a completion that
-   * never arrives so a caller can never wedge forever on a lost frame. */
-  const awaitOperationSettle = useCallback((instanceId: number, operation: bigint | undefined): Promise<PluginOperationCompletion | null> => {
-    if (operation === undefined) return Promise.resolve(null);
-    const key = operationSettleKeyV1(instanceId, operation);
-    const settled = settledOperationsRef.current;
-    const alreadySettled = settled.findIndex((completion) => completion.instanceId === instanceId && completion.operation === operation);
-    if (alreadySettled !== -1) {
-      return Promise.resolve(settled.splice(alreadySettled, 1)[0] ?? null);
-    }
-    const settlers = operationSettlersRef.current;
-    if (settlers.has(key) || settlers.size >= OPERATION_SETTLE_WAITER_SLOTS) return Promise.resolve(null);
-    return new Promise<PluginOperationCompletion | null>((resolve) => {
-      const timer = setTimeout(() => {
-        operationSettlersRef.current.delete(key);
-        resolve(null);
-      }, OPERATION_SETTLE_WATCHDOG_MS);
-      settlers.set(key, (completion) => {
-        clearTimeout(timer);
-        operationSettlersRef.current.delete(key);
-        resolve(completion);
-      });
-    });
-  }, []);
+  const operationSettleRef = useRef(createOperationSettleV1());
+  const settleOperation = useCallback((handle: PluginWasmHandle, completion: PluginOperationCompletion) => operationSettleRef.current.settle(handle, completion), []);
+  const awaitOperationSettle = useCallback((handle: PluginWasmHandle, instanceId: number, operation: bigint | undefined, signal?: AbortSignal) => operationSettleRef.current.wait(handle, instanceId, operation, signal), []);
   //#endregion 🏁️OperationSettle
   //#region 🔀️SurfaceSwitch
   /** ⏳️ Guest-bound work outstanding per `(pluginId, instanceId)` — every `handleAction` round trip and

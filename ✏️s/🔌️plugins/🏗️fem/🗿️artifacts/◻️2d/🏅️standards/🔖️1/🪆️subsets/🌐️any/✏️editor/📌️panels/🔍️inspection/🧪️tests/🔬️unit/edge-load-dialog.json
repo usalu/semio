@@ -1,0 +1,18 @@
+{
+  "dialog": "addEdgeLoadOnSelectedEdge",
+  "seed": {
+    "regionId": "r1",
+    "edge": 2,
+    "caseId": "dead"
+  },
+  "forces": {
+    "fx0": 10,
+    "fy0": -20,
+    "fx1": 20,
+    "fy1": -10
+  },
+  "label": {
+    "en": "Add edge load in load case",
+    "de": "Randlast in Lastfall hinzufügen"
+  }
+}

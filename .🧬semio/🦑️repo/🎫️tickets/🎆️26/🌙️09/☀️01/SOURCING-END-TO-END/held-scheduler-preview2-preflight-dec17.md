@@ -1,0 +1,5 @@
+# Held Scheduler and Preview2 Preflight
+
+Live `requireNativeBuildSchedulerCompatibilityV1` with `schedulerFromPreparedCut:true` selected and admitted the scheduler manifest within held ddb in `20261217T001020110Z-1234-60eiy0`. Independent canonical JSON hashing found the live wire schema, held wire schema and both manifests declare the same 392720cf4487291a4347e69ed331adabdadb1fe0223ebf957627251b91caf03b protocol (`20261217T000823475Z-99904-u9y4o1`). This proves selection and protocol agreement, not actual scheduler compilation or executable custody.
+
+The actual current `requirePreview2DependencyIdentityV1` admitted held ddb lock against the currently bound dependency generation and installed package (`20261217T000938346Z-701-y6uep6`). The bound CLI contains exactly two severity anchors and one partial-line anchor expected by the current materializer (`20261217T001006031Z-1144-rvzcf8`). These are read-only checks; no copy or patch was performed. No mismatch was established at these two gates, and no statement is made about subsequent materialization or publication.

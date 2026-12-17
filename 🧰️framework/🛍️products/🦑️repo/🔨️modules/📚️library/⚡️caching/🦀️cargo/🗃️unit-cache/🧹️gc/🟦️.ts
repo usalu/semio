@@ -7,7 +7,7 @@ import {listLanesV1,removeLaneV1} from "../🧵️lane/🟦️.ts";
 import {collectIncrementalV1} from "./🌱️incremental/🟦️.ts";
 import {collectNativeCargoOrZeroV1,collectNativeCargoV1,type NativeCargoRunV1} from "./🦀️native/🟦️.ts";
 import {collectRelayoutLeftoversV1} from "./🧹️relayout-leftovers/🟦️.ts";
-import {nativeFreeSpaceSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {freeSpaceSyncV1,type FreeSpaceV1} from "../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1.gc,layout=UNIT_CACHE_POLICY_V1.layout;
 /** 🧮️ One measured lane. */
@@ -90,9 +90,9 @@ export function planGcV1(input:GcInputV1,override:Partial<typeof policy>={}):GcP
 /** 🔬️ The size and free bytes of the volume a cache root lives in. */
 export type VolumeFactsV1=Readonly<{volumeBytes:number;freeBytes:number;unmeasured?:true}>;
 /** 💽️ The free bytes and capacity of the physical volume holding a path. */
-export function measurePhysicalVolumeV1(path:string,capacityBytes:number):VolumeFactsV1{
- const space=nativeFreeSpaceSyncV1(path);
- if(space?.totalBytes===undefined)return{volumeBytes:capacityBytes,freeBytes:capacityBytes,unmeasured:true};
+export function measurePhysicalVolumeV1(path:string,capacityBytes:number,read:(path:string)=>FreeSpaceV1|undefined=freeSpaceSyncV1):VolumeFactsV1{
+ const space=read(path);
+ if(space?.totalBytes===undefined||!Number.isSafeInteger(space.totalBytes)||space.totalBytes<1||!Number.isSafeInteger(space.availableBytes)||space.availableBytes<0)return{volumeBytes:capacityBytes,freeBytes:capacityBytes,unmeasured:true};
  return{volumeBytes:Math.max(1,space.totalBytes),freeBytes:Math.min(space.totalBytes,space.availableBytes)};
 }
 /** 🔭️ The storage available to collection: the host volume that holds the cache root. */
@@ -125,14 +125,11 @@ export async function applyGcYieldingV1(root:string,plan:GcPlanV1,nowMs:number,o
 /** 🌱️ What a collection removed: lanes, lane incremental sets, the incremental sessions of the build and target directories, the bytes the native Cargo collection freed (compiler temporaries, stale unit hashes, budget units) and the cache entries that are stale against the synchronized tree. */
 export type GcAppliedV1={lanes:number;incremental:number;sessions:number;nativeBytes:number;retired?:number};
 
-/** 🌍️ The free bytes of the host volume that holds a cache root, unbounded (`Infinity`) when unmeasured. */
-export function hostFreeBytesOfRootV1(root:string):number{return nativeFreeSpaceSyncV1(root)?.availableBytes??Infinity;}
-
 /** 🔮️ What `reclaimUnitStorageNativeV1` would free for `needBytes`, without removing, claiming or pruning anything: the same stages in the same order (the native Cargo collection, incremental sessions), each as a dry run asked for what the stages before it left over, the bytes they would free added up. An estimate, not a promise: a unit that becomes held or a session that goes live meanwhile stays.
  * @see ./🦀️native/🟦️.ts */
-export async function estimateUnitStorageV1(store:string,needBytes:number,options:Readonly<{signal?:AbortSignal;native?:NativeCargoRunV1}>={}):Promise<number>{
+export async function estimateUnitStorageV1(store:string,needBytes:number,options:Readonly<{signal?:AbortSignal;workspace?:string;native?:NativeCargoRunV1}>={}):Promise<number>{
  const before=measureVolumeV1(store,1);
- let total=await collectNativeCargoV1(store,{dryRun:true,needBytes,signal:options.signal,run:options.native});const left=()=>Math.max(0,needBytes-total);
+ let total=await collectNativeCargoV1(store,{dryRun:true,needBytes,signal:options.signal,run:options.native,...options.workspace===undefined?{}:{workspace:options.workspace}});const left=()=>Math.max(0,needBytes-total);
  if(left()>0)total+=(await collectRelayoutLeftoversV1(join(store,"u"),{dryRun:true,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
  if(left()>0)total+=(await collectIncrementalV1(store,{dryRun:true,volumeBytes:before.volumeBytes,needBytes:left,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
  return total;
@@ -140,9 +137,9 @@ export async function estimateUnitStorageV1(store:string,needBytes:number,option
 
 /** 🧹️ Frees `needBytes` of the unit storage of `store`: the native Cargo collection (it never stops the stages behind it), the stale aside directories of an interrupted re-layout, then the idle incremental sessions, each asked only for what the stages before it left over; every stage is lock-aware and never takes what a live process or a lease holds. Answers the bytes freed.
  * @see {@link estimateUnitStorageV1} the same stages as a dry run */
-export async function reclaimUnitStorageV1(store:string,needBytes:number,options:Readonly<{signal?:AbortSignal;native?:NativeCargoRunV1;write?:(line:string)=>void}>={}):Promise<number>{
+export async function reclaimUnitStorageV1(store:string,needBytes:number,options:Readonly<{signal?:AbortSignal;workspace?:string;native?:NativeCargoRunV1;write?:(line:string)=>void}>={}):Promise<number>{
  const before=measureVolumeV1(store,1),write=options.write===undefined?{}:{write:options.write};
- let total=await collectNativeCargoOrZeroV1(store,{dryRun:false,needBytes,signal:options.signal,run:options.native,...write});const left=()=>Math.max(0,needBytes-total);
+ let total=await collectNativeCargoOrZeroV1(store,{dryRun:false,needBytes,signal:options.signal,run:options.native,...options.workspace===undefined?{}:{workspace:options.workspace},...write});const left=()=>Math.max(0,needBytes-total);
  if(left()>0)total+=(await collectRelayoutLeftoversV1(join(store,"u"),{dryRun:false,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
  if(left()>0)total+=(await collectIncrementalV1(store,{dryRun:false,volumeBytes:before.volumeBytes,needBytes:left,satisfied:()=>left()===0,signal:options.signal})).freedBytes;
  return total;

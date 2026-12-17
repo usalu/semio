@@ -1,0 +1,7 @@
+# Native Boot Recovery Unsupported Images
+
+Controlled invocation reproduced the SDK warning with the actual `healNativeLeakedImagesV1` path. `createNativeBootFsPortV1` received an `images` target, which is not part of `NativeBootTargetV1`; its structural fallback called `dirname(target.final)` on an undefined value. The current observer, planner and effect ports do not implement image observation, planning or detachment, even though the schema and healer refer to them. Merely assigning a root would permit an empty sweep and false success stamp.
+
+The filesystem port now accepts only its five supported target variants and explicitly refuses an unknown kind. The healer publishes bounded phase provenance while preserving its prior best-effort failure and cancellation behavior. Controlled tests demonstrate supported tool-state recovery and the precise unsupported image refusal with no image sweep stamp. The heal suite passed 4 tests; the existing recovery suite passed 16 tests and 322 assertions. SQLite independently checked the two neutral supported/unsupported vectors. No real host image was detached and no native build ran.
+
+A complete image sweep still needs the schema-consistent, bounded roster observation, owned lease proof, planning, real detach effect and retirement/recheck chain. The warning now identifies that missing owner instead of an undefined path; it does not claim that recovery occurred.

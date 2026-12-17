@@ -1,0 +1,5 @@
+# XML Snapshot Replica Provenance
+
+The local replica ledger `.cache/f/sets/ledger.jsonl` records `set-applying` followed by `set-applied` for `1797505157688-000000-g1-m02`. The applying row lists four non-deleted paths: the XML root `Cargo.toml`, the XML text snapshot Rust source, the snapshot schema Rust package `Cargo.toml`, and the retained snapshot Rust source. It does not list the missing text snapshot escape Rust file or writer package manifest. The snapshot package Cargo manifest references the writer package path at line 19.
+
+This establishes what this machine committed from the set, not the complete immutable origin membership. The replica set gate builds its commit list from `info.members.filter(member => states.get(member.hlc) === "ready")`; members can be refused, superseded or otherwise excluded before that list is logged. A search of local `.cache/f` found the set identifier only in the ledger, and `.cache/f/sets` holds only that ledger. The immutable origin journal was not located or independently inspected, so this evidence cannot establish whether the two absent paths were omitted at origin or excluded in transit. No replica state was changed.

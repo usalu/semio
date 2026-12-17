@@ -1,6 +1,8 @@
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
 import{AsyncLocalStorage}from"node:async_hooks";
+import{Database}from"bun:sqlite";
+import borrowedCases from"../borrowed-cases.json"with{type:"json"};
 import{loadProductFunctionsV1}from"@semio-tech/process/testing/extracted-function";
 import{awaitPartitionSlotV1,partitionFailureTextV1,partitionHasRoomV1,partitionOperationSlotsV1,partitionRefusalV1,partitionTextsV1,type PartitionSlotPortsV1}from"../🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
@@ -11,12 +13,23 @@ const opening=new URL("../../🟦️.ts",import.meta.url);
 const control=(signal:AbortSignal=new AbortController().signal)=>({signal,remainingMilliseconds:()=>null,publish:()=>{},yieldContinuation:async()=>{}});
 const names=["orderedPartitionFailures","withRepositoryPartitionOperationV1"];
 
-async function operations(scope:Record<string,unknown>,owners:WeakMap<object,unknown>){
- const frames=new AsyncLocalStorage<unknown>(),ports:Record<string,unknown>={partitionOwners:owners,partitionFrames:frames,requireIssuedResourceControlRefinementV1:()=>{},withRequestedIssuedResourceControlV1:(_c:unknown,_w:unknown,body:(actual:unknown)=>unknown)=>body(scope.control),awaitPartitionSlotV1,partitionFailureTextV1,partitionHasRoomV1,partitionOperationSlotsV1,partitionRefusalV1};
+async function operations(scope:Record<string,unknown>,owners:WeakMap<object,unknown>,guard:(parent:unknown,child:unknown)=>void=()=>{}){
+ const frames=new AsyncLocalStorage<unknown>(),ports:Record<string,unknown>={partitionOwners:owners,partitionFrames:frames,requireIssuedResourceControlRefinementV1:guard,withRequestedIssuedResourceControlV1:(_c:unknown,_w:unknown,body:(actual:unknown)=>unknown)=>body(scope.control),awaitPartitionSlotV1,partitionFailureTextV1,partitionHasRoomV1,partitionOperationSlotsV1,partitionRefusalV1};
  const api=await loadProductFunctionsV1(opening,names,ports) as Record<string,Function>;
  return api.withRepositoryPartitionOperationV1!;
 }
 const newScope=(over:Record<string,unknown>={})=>{const c=control(),scope:Record<string,unknown>={id:"graph",image:{},leases:{},control:c,live:true,accepting:true,failed:false,sequence:0,pending:new Set(),outcomes:new Set(),roots:0,waiters:new Set(),...over},facade={};const owners=new WeakMap<object,unknown>();owners.set(facade,scope);return{scope,facade,owners,c};};
+
+test("borrowed partition operations reject a foreign identity, control or expired scope",async()=>{
+ using db=new Database(":memory:");const oracle=db.query("select ?1 and ?2 and ?3 as accepted");
+ for(const row of borrowedCases){
+  const {scope,facade,owners,c}=newScope({live:row.live});
+  const operate=await operations(scope,owners,(parent,child)=>{if(parent!==child)throw Error("foreign control");});
+  let accepted=false;try{await operate(row.sameRoot?facade:{},row.sameControl?c:control(),async()=>{accepted=true;});}catch{}
+  expect(accepted,row.name).toBe(row.accepted);
+  expect(oracle.get(Number(row.live),Number(row.sameRoot),Number(row.sameControl)),row.name).toEqual({accepted:Number(row.accepted)});
+ }
+});
 
 test("the m12 sequence: forty concurrent submissions wait for a slot, never exceed thirty-two and none is refused",async()=>{
  const{scope,facade,owners,c}=newScope(),operate=await operations(scope,owners);let running=0,peak=0;const releases:Array<()=>void>=[];

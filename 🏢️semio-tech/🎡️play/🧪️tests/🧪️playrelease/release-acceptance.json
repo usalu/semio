@@ -2,5 +2,74 @@
   "target": "accept-release-norms",
   "command": "repo ./🔨️modules/📦️site/📜️script.ts accept-release-norms",
   "browserDependency": "workspace:deps-browsers",
-  "stages": ["runBuildScript", "withPublishedPlayPagesV1", "verifyPlayPagesV1", "runHeldNormRoutesV1"]
+  "catalogDependency": "@semio-tech/s-dev-composition:generate",
+  "stages": [
+    "runBuildScript",
+    "withPublishedPlayPagesV1",
+    "verifyPlayPagesV1",
+    "runHeldNormRoutesV1"
+  ],
+  "standalone": {
+    "target": "test-release-norm-routes",
+    "command": "repo ./🔨️modules/🧪️e2e/📜️script.ts test-release-norm-routes",
+    "handler": "TestReleaseNormRoutesScript"
+  },
+  "routeSelection": [
+    {
+      "source": "snapshot",
+      "requested": "en1992",
+      "expected": null
+    },
+    {
+      "source": "live",
+      "requested": "en1992",
+      "expected": "en1992"
+    }
+  ],
+  "moduleCohort": [
+    {
+      "name": "reordered and accompanied by other modules",
+      "remove": [],
+      "append": [
+        "unrelated"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "empty",
+      "remove": [
+        "norm",
+        "norm-energy",
+        "norm-eurocode",
+        "norm-eurocode-materials",
+        "norm-eurocode-structural"
+      ],
+      "append": [],
+      "accepted": false
+    },
+    {
+      "name": "missing a required module",
+      "remove": [
+        "norm-energy"
+      ],
+      "append": [],
+      "accepted": false
+    },
+    {
+      "name": "duplicate published module",
+      "remove": [],
+      "append": [
+        "norm"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "unexpected Norm module",
+      "remove": [],
+      "append": [
+        "norm-other"
+      ],
+      "accepted": false
+    }
+  ]
 }

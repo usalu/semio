@@ -82,3 +82,26 @@ fn a_node_drag_emits_one_transaction_plain_leaves_or_nothing() {
     assert_eq!(node_drag_emit::<u8>("s.test@1/*#editor", "nodeGraphEdit", "seed-a", "node-drag:3", Vec::new()), NodeDragEmit::Nothing);
     assert_eq!((authoring_clock(7).actor, authoring_clock(7).logical), (0, 7));
 }
+
+#[test]
+fn renderer_surface_arguments_follow_the_shared_contract() {
+    let fixture: Value = serde_json::from_str(crate::fixture_text("🧪️tests/🧫️fixtures/🧫️node-graph-edit-surface/🔣️.json")).unwrap();
+    for (group, accepted) in [("accepted", true), ("refused", false)] {
+        for case in fixture[group].as_array().unwrap() {
+            assert_eq!(node_graph_edit_rows(&dsl(&case["args"])).is_ok(), accepted, "{}", case["id"]);
+        }
+    }
+    for name in ["surfaceId", "windowId"] {
+        let duplicate = protocol::DslValue::object([("operations".into(), protocol::DslValue::Array(Vec::new())), (name.into(), protocol::DslValue::String("first".into())), (name.into(), protocol::DslValue::String("second".into()))]);
+        assert!(node_graph_edit_rows(&duplicate).is_err());
+    }
+}
+
+#[test]
+fn rejected_root_reports_bounded_names_without_values() {
+    let fixture: Value = serde_json::from_str(crate::fixture_text("🧪️tests/🧫️fixtures/🧫️node-graph-edit-surface/🔣️.json")).unwrap();
+    let law = &fixture["diagnostic"];
+    let error = node_graph_edit_rows(&dsl(&law["args"])).unwrap_err();
+    for value in law["included"].as_array().unwrap() { assert!(error.contains(value.as_str().unwrap()), "{error}"); }
+    for value in law["excluded"].as_array().unwrap() { assert!(!error.contains(value.as_str().unwrap()), "{error}"); }
+}

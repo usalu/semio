@@ -1,0 +1,1 @@
+[{"op":"initial","active":0,"epoch":0,"closed":false},{"op":"admit","active":1,"epoch":1,"closed":false},{"op":"duplicate","active":1,"epoch":1,"closed":false},{"op":"cancel","active":1,"epoch":1,"closed":false},{"op":"close","active":1,"epoch":2,"closed":true},{"op":"drop","active":0,"epoch":3,"closed":true},{"op":"closed-admit","active":0,"epoch":3,"closed":true}]

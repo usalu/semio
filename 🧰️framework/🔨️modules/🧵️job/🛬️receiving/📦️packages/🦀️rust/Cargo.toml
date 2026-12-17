@@ -26,6 +26,7 @@ path = "🦀️.rs"
 testkit = []
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-trace = { workspace = true }
 semio-framework-value-call = { path = "../../../../🌱️value/♻️retirement/📦️call/📦️packages/🦀️rust" }
 semio-framework-value-retained-clone = { path = "../../../../🌱️value/🧬️retained-clone/🧬️contract/📦️packages/🦀️rust" }
@@ -33,6 +34,7 @@ semio-framework-value-native-owned = { workspace = true }
 semio-framework-job-return-budget = { path = "../../../📬️outcome/🪙️budget/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-value-native-decoding-retirement = { path = "../../../../🌱️value/🛬️decode/♻️retirement/📦️packages/🦀️rust" }
 semio-framework-value-testing-allocator = { path = "../../../../🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
 serde_json = { workspace = true }

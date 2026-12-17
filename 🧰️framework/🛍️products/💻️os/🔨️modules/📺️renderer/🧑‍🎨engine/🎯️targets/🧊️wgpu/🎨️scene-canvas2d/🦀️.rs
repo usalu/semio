@@ -13,7 +13,7 @@ use semio_renderer_wgpu_scene_state::PENDING_RASTER_STATE;
 #[cfg(target_arch = "wasm32")]
 use semio_renderer_wgpu_scene_state::PENDING_RASTER_STATE;
 use semio_renderer_wgpu_scene_state::{
-    draw_ink_rect_outline, mutate_scene_state, render_placeholder, scene_host_retiring, scene_state, schedule_scene_camera_dispatch, CanvasFillJson, CanvasGradientStopJson, CanvasLayer, PendingRasterSurface, Viewport, RASTER_UPLOAD_BYTE_CAPACITY,
+    draw_ink_rect_outline, mutate_scene_state, render_placeholder, scene_host_retiring, scene_state, schedule_scene_camera_dispatch, CanvasFillJson, CanvasGradientStopJson, CanvasLayer, Viewport, RASTER_UPLOAD_BYTE_CAPACITY,
     RASTER_UPLOAD_KEY_BYTE_CAPACITY,
 };
 use serde::Deserialize;

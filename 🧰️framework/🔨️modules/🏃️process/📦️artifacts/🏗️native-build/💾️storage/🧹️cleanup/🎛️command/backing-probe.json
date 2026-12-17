@@ -1,0 +1,58 @@
+[
+  {
+    "name": "empty status one",
+    "status": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "",
+    "accept": true
+  },
+  {
+    "name": "complete holder",
+    "status": 0,
+    "signal": null,
+    "stdout": "p123\ncworker\n",
+    "stderr": "",
+    "accept": true
+  },
+  {
+    "name": "warning",
+    "status": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "warning",
+    "accept": false
+  },
+  {
+    "name": "partial holder",
+    "status": 0,
+    "signal": null,
+    "stdout": "p123\n",
+    "stderr": "",
+    "accept": false
+  },
+  {
+    "name": "unexpected status",
+    "status": 2,
+    "signal": null,
+    "stdout": "",
+    "stderr": "",
+    "accept": false
+  },
+  {
+    "name": "signal",
+    "status": null,
+    "signal": "SIGTERM",
+    "stdout": "",
+    "stderr": "",
+    "accept": false
+  },
+  {
+    "name": "status one with holder",
+    "status": 1,
+    "signal": null,
+    "stdout": "p123\ncworker\n",
+    "stderr": "",
+    "accept": false
+  }
+]

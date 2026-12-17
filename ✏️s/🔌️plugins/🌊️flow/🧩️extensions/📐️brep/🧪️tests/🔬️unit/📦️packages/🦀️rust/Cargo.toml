@@ -104,3 +104,7 @@ path = "../../🛤️original-straight-sweeps.rs"
 [[test]]
 name = "retained-defeature"
 path = "../../🧹️retained-defeature.rs"
+
+[[test]]
+name = "iso-box-paid"
+path = "../../iso-box-paid.rs"

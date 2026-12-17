@@ -31,7 +31,7 @@ function AppNavbar({ mobile, multipleModes, roleSwitcher, role, mode }: Scenario
       panelActivePaths: {},
       exampleOptions,
       dispatch: () => {},
-      exampleSelectElement: <NavbarExampleSelect key="fixture" id="playground.navbar.fixture" value="demo" options={exampleOptions} onValueChange={() => {}} />,
+      exampleSelectElement: <NavbarExampleSelect key="fixture" id="playground.navbar.fixture" value="demo" commitSequence={42} options={exampleOptions} onValueChange={() => {}} />,
       modeSwitcherElement: multipleModes ? (
         <ButtonGroup key="modes" id="playground.navbar.modes" role="group" aria-label="App mode">
           <ButtonGroupItem icon="file" text="Edit" />
@@ -56,6 +56,7 @@ for (const scenario of cases) {
     try {
       const controls = scenario.selectors.map((selector) => document.querySelector(selector));
       expect(controls.every(Boolean)).toBe(true);
+      if (!scenario.mobile) expect(document.getElementById("playground.navbar.fixture")?.getAttribute("data-commit-sequence")).toBe("42");
       const row = controls[0]?.closest("[data-shared-border-cells]");
       expect(row).toBeTruthy();
       expect(row?.hasAttribute("data-shared-border-frame")).toBe(false);

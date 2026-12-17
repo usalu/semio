@@ -15,6 +15,9 @@ use semio_s_artifact_stdio_xlsx_base_calculation::{NumericScalar,numeric_scalar_
 
 pub use semio_s_artifact_stdio_xlsx_base_direct_work::{DirectReferenceStep,DirectReferenceWork};
 
+#[path = "anchor-revision.rs"]
+pub mod array_anchor_revision;
+
 #[path = "range-destination.rs"]
 pub mod range_destination;
 

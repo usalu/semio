@@ -26,7 +26,7 @@ describe("offload verdict memo",()=>{
  });
  test("a unit is judged once: the decline is written once, answered from the memo and a changed input is judged again",()=>{
   for(const dir of scratch.splice(0))rmSync(dir,{recursive:true,force:true});
-  const root=fresh(),directory=join(fresh(),"memo"),input=unit(root,["--remap-path-prefix=/elsewhere=."]);
+  const root=fresh(),directory=join(fresh(),"memo"),base=unit(root),input={...base,environment:{...base.environment,CARGO_STRAY:root+"-sibling"}};
   const first=planOffloadMemoisedV1({...input,directory});
   expect("declined" in first&&first.declined).toBe("unmapped-path");
   expect("memoised" in first).toBe(false);

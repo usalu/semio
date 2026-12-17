@@ -287,6 +287,56 @@ async fn concurrent_operations_share_one_compile() {
     assert!(cold.is_resident() && !hot.is_resident(), "the guest eight operations used displaced the one two used");
 }
 
+/// 🧯️ A cancelled waiter leaves the entitled compiler and its shared result untouched.
+#[tokio::test]
+async fn a_compile_slot_waiter_observes_its_own_cancellation() {
+    let compiler_control = TestControl::new();
+    let waiter_control = TestControl::new();
+    let third_control = TestControl::new();
+    let compiler_context = compiler_control.context();
+    let waiter_context = waiter_control.context();
+    let third_context = third_control.context();
+    assert_ne!(compiler_context.serial(), waiter_context.serial());
+    let ledger = residency_ledger(1_000);
+    let slot = ledger.register(1_000);
+    let compiles = AtomicUsize::new(0);
+    let (started, observed) = tokio::sync::oneshot::channel();
+    let (release, released) = tokio::sync::oneshot::channel();
+    let first = slot.acquire(&compiler_context, || async {
+        compiles.fetch_add(1, Ordering::SeqCst);
+        started.send(()).expect("first compiler started");
+        released.await.expect("first compiler released");
+        Ok::<_, AuthorityError>(b"shared".to_vec())
+    });
+    tokio::pin!(first);
+    tokio::select! {
+        result = &mut first => panic!("the first compiler finished before release: {result:?}"),
+        result = observed => result.expect("first compiler entered the slot"),
+    }
+    let waiting = slot.acquire(&waiter_context, || async {
+        compiles.fetch_add(1, Ordering::SeqCst);
+        Ok::<_, AuthorityError>(b"unexpected".to_vec())
+    });
+    tokio::pin!(waiting);
+    tokio::select! {
+        result = &mut waiting => panic!("the waiter finished while the slot was held: {result:?}"),
+        _ = tokio::time::sleep(std::time::Duration::from_millis(10)) => {},
+    }
+    waiter_control.cancelled.store(true, Ordering::SeqCst);
+    let refused = tokio::time::timeout(std::time::Duration::from_secs(2), &mut waiting).await.expect("the waiter observed its own cancellation");
+    assert_eq!(refused, Err(AuthorityError::Cancelled));
+    assert_eq!(compiles.load(Ordering::SeqCst), 1, "the waiter never compiled");
+    release.send(()).expect("release the entitled compiler");
+    let original = first.await.expect("the entitled compiler succeeds");
+    let third = slot.acquire(&third_context, || async {
+        compiles.fetch_add(1, Ordering::SeqCst);
+        Ok::<_, AuthorityError>(b"unexpected".to_vec())
+    }).await.expect("a fresh caller receives the original compile");
+    assert!(Arc::ptr_eq(&original, &third));
+    assert_eq!(third.as_slice(), b"shared");
+    assert_eq!(compiles.load(Ordering::SeqCst), 1);
+}
+
 /// 📐️ A test guest whose state grows in a call, as a compiled guest's does when its first codec call assembles its origin.
 struct GrowingGuest(std::sync::atomic::AtomicU64);
 

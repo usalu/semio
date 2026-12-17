@@ -257,7 +257,7 @@ pub enum TimeTravelStoreOutput {
 
 fn recover_store_source(
     cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,demand:RetirementDemand,
-    recover:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>,
+    recover:impl FnOnce(&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalRetirementFailure>,
 )->TimeTravelStoreOutput{
     match cx.with_retained_loan(grant,|cx|cx.recover_native_receiving(demand,recover)){
         Ok(progress)=>TimeTravelStoreOutput::OriginalReceivingProgress(progress),

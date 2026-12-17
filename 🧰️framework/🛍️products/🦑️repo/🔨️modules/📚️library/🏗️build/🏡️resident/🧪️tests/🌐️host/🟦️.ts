@@ -22,6 +22,15 @@ import {GRAPH_CUT_POLICY_V1} from "../../../🧠️memory/✂️cut/🟨️.mjs"
 import {PlanRefusedErrorV1,connectHostV1,holdHostV1,requestHostStatusV1,requestPlanV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
 import {hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 import {HOST_POLICY_V1,validatorV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
+
+test("plan snapshot accepts an optional graph digest",()=>{
+ const snapshot={digest:"sha256:"+"a".repeat(64),root:"/snapshot"},request={t:"plan",id:1,workspace:"0123456789ab",root:"/workspace",targets:["a:b"],agent:"a",priority:1,language:"en"};
+ const validate=validatorV1("PlanRequest"),oracle=new Ajv({strict:false}).compile({...residentSchema,$ref:"#/definitions/PlanRequest"});
+ for(const [graph,valid] of [[undefined,true],["sha256:"+"b".repeat(64),true],["sha256:bad",false],["b".repeat(64),false]] as const){
+  const value={...request,snapshot:{...snapshot,...graph===undefined?{}:{graph}}};
+  expect(validate(value).length===0).toBe(valid);expect(oracle(value)).toBe(valid);
+ }
+});
 import {writeFileSync} from "node:fs";
 import {createCasStoreV1} from "../../../🗄️cas/🗃️store/🟦️.ts";
 import {observedFs} from "../../../👁️observation/🟨️.mjs";

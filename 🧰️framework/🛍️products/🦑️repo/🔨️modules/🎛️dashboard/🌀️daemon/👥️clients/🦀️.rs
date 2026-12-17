@@ -10,6 +10,7 @@ use super::ipc::{self, code, ClientMsg, ErrorCode, ServerMsg, SessionInfo};
 use super::replay::{Fetch, SessionLog};
 use super::transport::Stream;
 use std::collections::{BTreeMap, VecDeque};
+use std::sync::Arc;
 
 /// 📦 The most terminal bytes the daemon puts into one output frame.
 pub const CHUNK_BYTES: usize = 32 * 1024;
@@ -51,6 +52,26 @@ struct Sub {
     preamble: Vec<u8>,
 }
 
+enum OutboundFrame {
+    Owned(Vec<u8>),
+    Shared(Arc<Vec<u8>>),
+}
+
+impl Default for OutboundFrame {
+    fn default() -> Self { Self::Owned(Vec::new()) }
+}
+
+impl std::ops::Deref for OutboundFrame {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        match self {
+            Self::Owned(bytes) => bytes,
+            Self::Shared(bytes) => bytes,
+        }
+    }
+}
+
 /// 🖥️ One attached view.
 pub struct Client {
     pub id: u64,
@@ -65,8 +86,8 @@ pub struct Client {
     pub closing: bool,
     inbound: ipc::FrameBuffer,
     subs: BTreeMap<String, Sub>,
-    control: VecDeque<Vec<u8>>,
-    front: Vec<u8>,
+    control: VecDeque<OutboundFrame>,
+    front: OutboundFrame,
     sent: usize,
     rotation: usize,
     resync: bool,
@@ -75,7 +96,7 @@ pub struct Client {
 
 impl Client {
     pub fn new(id: u64, stream: Stream) -> Self {
-        Self { id, stream, environment: None, fleet: None, agent_jobs_revision: None, agent_jobs_frame: None, watching: false, attached: false, launch_epoch: None, closing: false, inbound: ipc::FrameBuffer::default(), subs: BTreeMap::new(), control: VecDeque::new(), front: Vec::new(), sent: 0, rotation: 0, resync: false, replaying_all: false }
+        Self { id, stream, environment: None, fleet: None, agent_jobs_revision: None, agent_jobs_frame: None, watching: false, attached: false, launch_epoch: None, closing: false, inbound: ipc::FrameBuffer::default(), subs: BTreeMap::new(), control: VecDeque::new(), front: OutboundFrame::default(), sent: 0, rotation: 0, resync: false, replaying_all: false }
     }
 
     /// ✉️ Queues one control message behind everything queued before it.
@@ -85,6 +106,15 @@ impl Client {
 
     /// 📮️ Queues one encoded control frame.
     pub fn push(&mut self, frame: Vec<u8>) {
+        self.push_frame(OutboundFrame::Owned(frame));
+    }
+
+    /// 📬️ Queues an encoded broadcast while retaining this view's own send position.
+    pub(super) fn push_shared(&mut self, frame: Arc<Vec<u8>>) {
+        self.push_frame(OutboundFrame::Shared(frame));
+    }
+
+    fn push_frame(&mut self, frame: OutboundFrame) {
         if self.control.len() >= CONTROL_FRAMES {
             self.control.clear();
             self.resync = true;
@@ -126,8 +156,10 @@ impl Client {
         let mut open = true;
         let mut page = [0u8; 32 * 1024];
         let mut total = 0;
-        while total < READ_BYTES && self.inbound.pending() < UNREAD_BYTES {
-            match self.stream.try_read(&mut page) {
+        while total < READ_BYTES {
+            let count = page.len().min(READ_BYTES - total).min(self.inbound.read_capacity(UNREAD_BYTES));
+            if count == 0 { break; }
+            match self.stream.try_read(&mut page[..count]) {
                 Ok(None) => break,
                 Ok(Some(0)) | Err(_) => { open = false; break; }
                 Ok(Some(count)) => { self.inbound.extend(&page[..count]); total += count; }
@@ -164,13 +196,15 @@ impl Client {
         let mut budget = PUMP_BYTES;
         loop {
             if self.sent < self.front.len() {
-                let written = self.stream.try_write(&self.front[self.sent..])?;
+                let end = self.sent + budget.min(self.front.len() - self.sent);
+                let written = self.stream.try_write(&self.front[self.sent..end])?;
                 self.sent += written;
-                budget = budget.saturating_sub(written);
-                if self.sent < self.front.len() { return Ok(false); }
-                self.front.clear();
+                budget -= written;
+                if self.sent < self.front.len() { return Ok(budget == 0); }
+                self.front = OutboundFrame::default();
                 self.sent = 0;
             }
+            if budget == 0 { return Ok(true); }
             if std::mem::take(&mut self.resync) {
                 let infos = outputs.infos();
                 self.list(infos);
@@ -179,10 +213,9 @@ impl Client {
                 self.front = frame;
                 continue;
             }
-            if let Some(frame) = self.agent_jobs_frame.take() { self.front = frame; continue; }
-            if budget == 0 { return Ok(true); }
+            if let Some(frame) = self.agent_jobs_frame.take() { self.front = OutboundFrame::Owned(frame); continue; }
             match self.next_frame(outputs)? {
-                Some(frame) => self.front = frame,
+                Some(frame) => self.front = OutboundFrame::Owned(frame),
                 None => return Ok(false),
             }
         }
@@ -197,7 +230,7 @@ impl Client {
             let limit = match sub.phase {
                 Phase::Start => {
                     let frame = ipc::control_frame(&ServerMsg::ReplayStart { session_id: id.clone(), truncated: sub.truncated })?;
-                    if !sub.preamble.is_empty() { self.control.push_front(ipc::chunk_frame(ipc::KIND_OUTPUT, id, &std::mem::take(&mut sub.preamble))?); }
+                    if !sub.preamble.is_empty() { self.control.push_front(OutboundFrame::Owned(ipc::chunk_frame(ipc::KIND_OUTPUT, id, &std::mem::take(&mut sub.preamble))?)); }
                     sub.phase = Phase::Data(log.end());
                     self.rotation = self.rotation.wrapping_add(step + 1);
                     return Ok(Some(frame));
@@ -210,7 +243,7 @@ impl Client {
                 Phase::Data(until) => CHUNK_BYTES.min((until - sub.cursor) as usize),
                 Phase::Live => CHUNK_BYTES,
             };
-            let mut data = Vec::with_capacity(limit);
+            let mut data = Vec::new();
             match log.read(sub.cursor, limit, &mut data) {
                 Fetch::Data if !data.is_empty() => {
                     sub.cursor += data.len() as u64;

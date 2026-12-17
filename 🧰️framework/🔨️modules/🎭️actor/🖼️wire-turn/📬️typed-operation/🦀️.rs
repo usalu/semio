@@ -1,4 +1,8 @@
 //! 📬️ Fixed actor result framing preserves original recipient, operation and generation.
+#[path="🛑️abandon/🦀️.rs"]
+pub mod witness_abandon;
+#[path="✅️witness-ack/🦀️.rs"]
+pub mod witness_ack;
 #[path="📦️backing/🦀️.rs"]
 pub mod backing;
 use semio_framework_diagnostic::{Fault,FaultCode,FaultOrigin};
@@ -47,7 +51,12 @@ pub enum TypedOperationResultLane {
     Terminal,
     Fault,
     Diagnostic,
+    /// 🪶️ Names the single-unit ephemeral write lane: an ephemeral write queues no result page, so this tag identifies the lane in the unit census and the declared lane vocabulary and never travels in a page.
+    EphemeralWrite,
+    /// 🧾️ Committed operation witness fragments or terminal under an exact retained receiver.
     CommitWitness,
+    /// 🛑️ Host-owned cancellation of one document effect under an exact retained receiver.
+    HostCancel,
 }
 
 impl TypedOperationResultLane {
@@ -70,13 +79,15 @@ impl TypedOperationResultLane {
             Self::WindowTransient => 13,
             Self::WindowConfig => 14,
             Self::Diagnostic => 15,
-            Self::CommitWitness => 16,
+            Self::EphemeralWrite => 16,
+            Self::CommitWitness => 17,
+            Self::HostCancel => 18,
         }
     }
 
-    /// 🚪️ Checks a renderer wire tag against the contiguous result-lane vocabulary.
+    /// 🚪️ Checks a renderer wire tag against the result-page vocabulary.
     pub const fn accepts_renderer_tag(tag: u8) -> bool {
-        tag <= Self::CommitWitness.renderer_tag()
+        tag <= Self::Diagnostic.renderer_tag() || tag == Self::CommitWitness.renderer_tag() || tag == Self::HostCancel.renderer_tag()
     }
 }
 
@@ -111,7 +122,7 @@ impl TypedOperationResultPage {
     }
 
     pub fn bytes(&self) -> &[u8] {
-        let bytes=match &self.body{PageBody::Cold(bytes)=>bytes.as_slice(),PageBody::Original(bytes)=>bytes.as_slice(),PageBody::Admitting(owner)|PageBody::Published(owner,None)=>owner.original_authority().map_or(&[][..],Vec::as_slice),PageBody::Source(owner)=>owner.try_authority().expect("live original page").as_slice(),PageBody::Published(_,Some(owner))=>owner.try_authority().expect("live original page").as_slice(),PageBody::Projection(owner)=>owner.borrow().expect("live projected page").get().as_slice(),_=>&[]};
+        let bytes=match &self.body{PageBody::Cold(bytes)=>bytes.as_slice(),PageBody::Original(bytes)=>bytes.as_slice(),PageBody::Admitting(owner)|PageBody::Published(owner,None)=>owner.original_authority().map_or(&[][..],Vec::as_slice),PageBody::Source(owner)=>owner.try_authority().expect("live original page").as_slice(),PageBody::Published(admission,Some(owner))=>owner.original_authority().or_else(||admission.original_authority()).map_or(&[][..],Vec::as_slice),PageBody::Projection(owner)=>owner.borrow().expect("live projected page").get().as_slice(),_=>&[]};
         &bytes[..self.len.min(bytes.len())]
     }
 

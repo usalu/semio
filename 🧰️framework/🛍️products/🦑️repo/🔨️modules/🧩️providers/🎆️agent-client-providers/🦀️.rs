@@ -61,7 +61,8 @@ pub fn resolve_copilot_event(native_event: &str, kind: ToolKind) -> ProviderResu
         "UserPromptSubmit" => (HookEvent::AgentPromptSubmitting, ""),
         "PreCompact" => (HookEvent::AgentCompacting, ""),
         "PreToolUse" => (resolve_pre_tool_use(kind), ""),
-        "PostToolUse" | "PostToolUseFailure" => (resolve_post_tool_use(kind), ""),
+        "PostToolUse" => (resolve_post_tool_use(kind), ""),
+        "PostToolUseFailure" => (HookEvent::AgentToolFailed, ""),
         "beforeMCPExecution" => (HookEvent::AgentToolStarting, ""),
         "afterMCPExecution" => (HookEvent::AgentToolEnded, ""),
         "beforeReadFile" | "beforeTabFileRead" => (HookEvent::AgentToolSearchStarting, ""),
@@ -86,7 +87,8 @@ pub fn resolve_cursor_event(native_event: &str, kind: ToolKind) -> ProviderResul
         "userPromptSubmit" | "beforeSubmitPrompt" => (HookEvent::AgentPromptSubmitting, ""),
         "preCompact" => (HookEvent::AgentCompacting, ""),
         "preToolUse" => (resolve_pre_tool_use(kind), ""),
-        "postToolUse" | "postToolUseFailure" => (resolve_post_tool_use(kind), ""),
+        "postToolUse" => (resolve_post_tool_use(kind), ""),
+        "postToolUseFailure" => (HookEvent::AgentToolFailed, ""),
         "beforeMCPExecution" => (HookEvent::AgentToolStarting, ""),
         "afterMCPExecution" => (HookEvent::AgentToolEnded, ""),
         "beforeReadFile" | "beforeTabFileRead" => (HookEvent::AgentToolSearchStarting, ""),
@@ -111,7 +113,8 @@ pub fn resolve_windsurf_event(native_event: &str, kind: ToolKind) -> ProviderRes
         "stop" => (HookEvent::AgentEnded, ""),
         "preCompact" => (HookEvent::AgentCompacting, ""),
         "preToolUse" | "pre_mcp_tool_use" => (resolve_pre_tool_use(kind), ""),
-        "postToolUse" | "postToolUseFailure" | "post_mcp_tool_use" => (resolve_post_tool_use(kind), ""),
+        "postToolUse" | "post_mcp_tool_use" => (resolve_post_tool_use(kind), ""),
+        "postToolUseFailure" => (HookEvent::AgentToolFailed, ""),
         "pre_read_code" => (HookEvent::AgentToolSearchStarting, ""),
         "post_read_code" => (HookEvent::AgentToolSearchEnded, ""),
         "pre_write_code" => (HookEvent::AgentToolCodeEditStarting, ""),
@@ -133,7 +136,8 @@ pub fn resolve_claude_compatible_event(native_event: &str, kind: ToolKind) -> Pr
         "userPromptSubmit" | "UserPromptSubmit" => (HookEvent::AgentPromptSubmitting, ""),
         "preCompact" | "PreCompact" => (HookEvent::AgentCompacting, ""),
         "preToolUse" | "PreToolUse" | "PermissionRequest" | "TeammateIdle" | "Notification" => (resolve_pre_tool_use(kind), ""),
-        "postToolUse" | "postToolUseFailure" | "PostToolUse" | "PostToolUseFailure" => (resolve_post_tool_use(kind), ""),
+        "postToolUse" | "PostToolUse" => (resolve_post_tool_use(kind), ""),
+        "postToolUseFailure" | "PostToolUseFailure" => (HookEvent::AgentToolFailed, ""),
         "TaskCompleted" => (HookEvent::AgentToolPlanUpdatingEnded, ""),
         _ => return Err(unknown_event(native_event, "claude-compatible")),
     };
@@ -203,7 +207,7 @@ pub fn vscode_event_from_hook_event(event: HookEvent, parent_info: &str) -> Stri
         HookEvent::AgentPromptSubmitting => "UserPromptSubmit",
         HookEvent::AgentCompacting => "PreCompact",
         HookEvent::AgentToolStarting | HookEvent::AgentToolPlanUpdatingStarting | HookEvent::AgentToolSearchStarting | HookEvent::AgentToolCodeEditStarting | HookEvent::AgentToolTestStarting | HookEvent::AgentToolBuildStarting | HookEvent::AgentToolTerminalStarting => "PreToolUse",
-        HookEvent::AgentToolEnded | HookEvent::AgentToolPlanUpdatingEnded | HookEvent::AgentToolSearchEnded | HookEvent::AgentToolCodeEditEnded | HookEvent::AgentToolTestEnded | HookEvent::AgentToolBuildEnded | HookEvent::AgentToolTerminalEnded => "PostToolUse",
+        HookEvent::AgentToolEnded | HookEvent::AgentToolPlanUpdatingEnded | HookEvent::AgentToolSearchEnded | HookEvent::AgentToolCodeEditEnded | HookEvent::AgentToolTestEnded | HookEvent::AgentToolBuildEnded | HookEvent::AgentToolTerminalEnded | HookEvent::AgentToolFailed => "PostToolUse",
         _ => "",
     }
     .to_string()
@@ -212,6 +216,21 @@ pub fn vscode_event_from_hook_event(event: HookEvent, parent_info: &str) -> Stri
 /// 🧾️ The plain formatting every non-VS-Code agent client uses: the marshalled result, nothing added.
 pub fn format_plain_hook_output(result: &HookResult) -> String {
     result.to_json()
+}
+
+/// 🔶️ Formats a hook result the way Claude Code and its compatible clients read it: a failed tool call
+/// carries its nudge as `hookSpecificOutput.additionalContext`, every other result stays the marshalled record.
+pub fn format_claude_compatible_hook_output(hook_event_name: &str, result: &HookResult) -> String {
+    let message = result.message.trim();
+    if !matches!(hook_event_name, "PostToolUseFailure" | "PostToolUse") || message.is_empty() {
+        return result.to_json();
+    }
+    serde_json::json!({ "hookSpecificOutput": { "hookEventName": hook_event_name, "additionalContext": message } }).to_string()
+}
+
+/// 🔤️ The native event name a Claude-compatible client uses for a neutral event: only a failed tool call is surfaced.
+pub fn claude_compatible_event_from_hook_event(event: HookEvent) -> String {
+    if event == HookEvent::AgentToolFailed { "PostToolUseFailure" } else { "" }.to_string()
 }
 
 macro_rules! plain_agent_client_provider {
@@ -232,6 +251,29 @@ macro_rules! plain_agent_client_provider {
             }
             fn native_event_from_hook_event(&self, _event: HookEvent, _parent_info: &str) -> String {
                 String::new()
+            }
+        }
+    };
+}
+
+macro_rules! claude_compatible_agent_client_provider {
+    ($name:ident, $kind:literal) => {
+        /// 🔶️ Claude-compatible agent-client provider: plain output, except a tool-failure nudge as `additionalContext`.
+        #[derive(Debug, Default)]
+        pub struct $name;
+
+        impl AgentClientProvider for $name {
+            fn kind(&self) -> &'static str {
+                $kind
+            }
+            fn resolve_native_event(&self, native_event: &str, tool_kind: ToolKind) -> ProviderResult<(HookEvent, String)> {
+                resolve_claude_compatible_event(native_event, tool_kind)
+            }
+            fn format_hook_output(&self, hook_event_name: &str, result: &HookResult) -> String {
+                format_claude_compatible_hook_output(hook_event_name, result)
+            }
+            fn native_event_from_hook_event(&self, event: HookEvent, _parent_info: &str) -> String {
+                claude_compatible_event_from_hook_event(event)
             }
         }
     };
@@ -258,10 +300,10 @@ impl AgentClientProvider for CopilotAgentClientProvider {
 
 plain_agent_client_provider!(CursorAgentClientProvider, "cursor-chat", resolve_cursor_event);
 plain_agent_client_provider!(WindsurfAgentClientProvider, "windsurf-chat", resolve_windsurf_event);
-plain_agent_client_provider!(ClaudeCodeAgentClientProvider, "claude-code", resolve_claude_compatible_event);
-plain_agent_client_provider!(DroidAgentClientProvider, "droid", resolve_claude_compatible_event);
-plain_agent_client_provider!(CodexAgentClientProvider, "codex", resolve_claude_compatible_event);
-plain_agent_client_provider!(AntigravityAgentClientProvider, "antigravity-chat", resolve_claude_compatible_event);
+claude_compatible_agent_client_provider!(ClaudeCodeAgentClientProvider, "claude-code");
+claude_compatible_agent_client_provider!(DroidAgentClientProvider, "droid");
+claude_compatible_agent_client_provider!(CodexAgentClientProvider, "codex");
+claude_compatible_agent_client_provider!(AntigravityAgentClientProvider, "antigravity-chat");
 plain_agent_client_provider!(KiroAgentClientProvider, "kiro-cli", resolve_kiro_event);
 
 dyn_enum_close! {

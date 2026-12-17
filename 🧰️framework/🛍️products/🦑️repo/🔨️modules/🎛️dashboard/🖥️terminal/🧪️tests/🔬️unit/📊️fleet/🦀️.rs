@@ -56,6 +56,31 @@ mod fleet_window {
         }
     }
 
+
+    #[test]
+    fn fleet_worker_diagnosis_names_the_age_class_in_both_languages() {
+        use dashboard_terminal_fleet_view::{detail_lines, FleetView};
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🩺️worker-observation.json")).unwrap();
+        assert_eq!(fixture["version"], 1);
+        for case in fixture["cases"].as_array().unwrap() {
+            let mut snapshot = golden("detail-g1-m01-1h.json");
+            snapshot.store = serde_json::from_value(case["store"].clone()).unwrap();
+            let detail = snapshot.detail.as_mut().unwrap();
+            detail.readiness = Some(dashboard_fleet::model::WorkerDiagnosis {
+                liveness: dashboard_fleet::readiness::Liveness::Ready, attempts: 2, refusal: None, recent: None,
+            });
+            let view = FleetView { range: snapshot.range, drill: Some(detail.origin.clone()), ..Default::default() };
+            for language in ["en", "de"] {
+                let (dashboard, _, _) = open(language);
+                let lines = detail_lines(Some(&snapshot), &view, dashboard.text(), dashboard.locale, dashboard.glyphs, 100);
+                let expected = case["strings"][language].as_str().unwrap();
+                assert!(lines.iter().any(|line| line.text == expected), "{language}: {case}");
+                let present = fixture["cases"][0]["strings"][language].as_str().unwrap();
+                assert_eq!(lines.iter().any(|line| line.text == present), case["saved"] != true, "{language}: {case}");
+            }
+        }
+    }
+
     #[test]
     fn fleet_first_paint_formats_only_visible_workers_and_end_reveals_the_last() {
         let vectors: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧪️tests/🧫️fixtures/🧭️journeys/🔣️.json")).unwrap();
@@ -116,7 +141,7 @@ mod fleet_window {
         press(&mut dashboard, &mut tui, &[ctrl('b'), key('i'), Event::Paste("STALE G1".into()), named(Key::Enter)]);
         assert_eq!(dashboard.windows[index].pane.current(), Some(&RowAction::FleetOrigin("g1-m02".into())));
         let lines = rows(&dashboard, index).join("\n");
-        assert!(lines.contains("1/3 ready") && !lines.contains("g1-m03"));
+        assert!(lines.contains("1/3 setup-ready") && !lines.contains("g1-m03"));
         press(&mut dashboard, &mut tui, &[named(Key::Enter), named(Key::Esc)]);
         feed(&mut dashboard, &mut tui, golden("overview-5m.json"));
         assert_eq!(dashboard.windows[index].pane.current(), Some(&RowAction::FleetOrigin("g1-m02".into())));
@@ -196,7 +221,7 @@ mod fleet_window {
         feed(&mut dashboard, &mut tui, golden("overview-5m.json"));
         let lines = rows(&dashboard, index);
         let total = lines.iter().find(|line| line.starts_with("\u{3a3} fleet")).expect("a fleet total row");
-        assert!(total.contains("1/3 ready"), "{total}");
+        assert!(total.contains("1/3 setup-ready"), "{total}");
         let snapshot = golden("overview-5m.json");
         let live = snapshot.row("g1-m01").unwrap();
         let rate = format!("{}", live.units_per_minute.unwrap());

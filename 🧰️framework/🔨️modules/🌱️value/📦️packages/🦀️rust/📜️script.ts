@@ -212,10 +212,11 @@ export class ImmutableProjectionCheckScript extends BundleScript{
     const original=db.query("SELECT id,length(payload) AS items FROM roots").get();let turns=0;
     if(cut>0){db.query("INSERT INTO owners SELECT 'binding',root FROM owners WHERE kind='source'").run();turns++;}
     if(cut>1){db.query("INSERT INTO owners SELECT 'candidate',root FROM owners WHERE kind='source'").run();turns++;}
+    if(cut>2){db.query("UPDATE owners SET kind='candidate' WHERE kind='candidate'").run();turns++;}
     for(const axis of ["items","copy","depth"]){const admit=db.query("SELECT CASE WHEN ?=1 AND ?=1 AND ?=1 THEN 1 ELSE 0 END AS admit").get(Number(axis!=="items"),Number(axis!=="copy"),Number(axis!=="depth")) as{admit:number};assert.equal(admit.admit,0);assert.deepEqual(db.query("SELECT id,length(payload) AS items FROM roots").get(),original);}
-    if(cut>2)db.query("UPDATE owners SET kind='output' WHERE kind='candidate'").run();
+    if(cut>3)db.query("UPDATE owners SET kind='output' WHERE kind='candidate'").run();
     const births=db.query("SELECT count(*)-1 AS count FROM roots").get()as{count:number};assert.equal(births.count,law.expected.rootBirths);assert.equal(turns,Math.min(cut,law.expected.normalTurns));assert.equal((db.query("SELECT count(*) AS count FROM owners WHERE kind='source' AND root=1").get()as{count:number}).count,1);
-    if(cut>1)assert.deepEqual(db.query("SELECT id,length(payload) AS items FROM roots JOIN owners ON roots.id=owners.root WHERE kind=?").get(cut>2?"output":"candidate"),original);
+    if(cut>1)assert.deepEqual(db.query("SELECT id,length(payload) AS items FROM roots JOIN owners ON roots.id=owners.root WHERE kind=?").get(cut>3?"output":"candidate"),original);
     db.query("DELETE FROM owners WHERE kind!='source'").run();assert.deepEqual(db.query("SELECT id,length(payload) AS items FROM roots").get(),original);
    }}
    const extended=law as typeof law&{refusalCases:Array<{excessCopyBytes:number;ready:boolean;aliasesAfterCapture:number;aliasesAfterClose:number}>;composition:{fields:string[];epoch:number;maximumTurns:number;payloadClones:number;sourceRootIdentityPreserved:boolean}};

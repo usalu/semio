@@ -1,5 +1,5 @@
 /** 📸️ Contract: a checkout snapshot is ONE immutable source generation named after the digest of what it holds. A live edit during or after the capture never changes it, a build that runs inside it compiles exactly the captured bytes, and the digest equals an independent Python derivation from the same tree. */
-import {afterAll,beforeAll,expect,spyOn,test} from "bun:test";
+import {afterAll,beforeAll,expect,test} from "bun:test";
 import {spawn} from "node:child_process";
 import {createHash} from "node:crypto";
 import {chmodSync,closeSync,constants,copyFileSync,existsSync,statfsSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
@@ -12,7 +12,6 @@ import {depInfoSourcesV1,usedRelativeV1} from "../../📋️used-record/🟦️.
 import {makeTestTreeWritableV1,testPythonV1} from "../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import {registeredToolExecutableV1} from "../../../🧰️tools/🏃️run/🟦️.ts";
 import {CheckoutRowTableV1} from "../📦️row-table/🟦️.ts";
-import * as overlayVolume from "../💽️volume/🟦️.ts";
 import {readCheckoutSnapshotTableV1,captureCheckoutSnapshotV1,checkoutRowsDigestV1,checkoutRowsTextV1,compareUtf8PathsV1,checkoutSnapshotBaseV1,checkoutSnapshotEnvironmentV1,checkoutSnapshotLiveTextV1,checkoutSnapshotOfV1,forgetCheckoutSnapshotStepV1,holdCheckoutSnapshotV1,checkoutSnapshotProtocolV1,checkoutSnapshotProvesV1,pruneCheckoutSnapshotsV1,readCheckoutSnapshotRowsV1,requireCheckoutSnapshotRootV1,verifyCheckoutSnapshotV1,type CheckoutRowV1,type CheckoutSnapshotRequestV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
@@ -74,7 +73,7 @@ const physicalObserver=(root:string)=>({maximumFiles:2,async read(paths:readonly
 test("warm reuse matches an independent seal and falls back for distinct source and selection mutations",async()=>{
  for(const vector of warm.mutations){
   if(vector.kind==="executable"&&process.platform==="win32")continue;
-  const live=fresh("warm"),state=fresh("state"),entries=["src","dist"],options={entries,omitGeneratedOutputLinks:true,settle:false as const,fileObserver:physicalObserver};
+  const live=fresh("warm"),state=fresh("state"),entries=["src","dist"],options={entries,omitGeneratedOutputs:true,settle:false as const,fileObserver:physicalObserver};
   write(live,warm.entry,warm.startingBytes);
   mkdirSync(join(live,"dist"));
   symlinkSync(warm.linkTarget,join(live,warm.link));
@@ -193,7 +192,7 @@ test("the language-agnostic fixture yields its recorded rows, digest and id, and
  if(process.platform!=="win32")for(const row of fixture.tree.files)expect(lstatSync(join(snapshot.root,row.path)).mode&0o222).toBe(0);
  if(python){const answer=independent(snapshot.root);expect(answer.digest).toBe(snapshot.digest);expect(answer.text).toBe(checkoutRowsTextV1(rows));}
  expect(readdirSync(checkoutSnapshotBaseV1(live,environment)).filter(name=>!name.startsWith(".")).sort()).toEqual([snapshot.id]);
- expect(JSON.parse(readFileSync(join(snapshot.root,protocol.receiptName),"utf8"))).toEqual({version:1,origin:live,digest:snapshot.digest,files:snapshot.files,links:snapshot.links,bytes:snapshot.bytes,selection:{entries:readdirSync(live).sort(),omitGeneratedOutputLinks:false}});
+ expect(JSON.parse(readFileSync(join(snapshot.root,protocol.receiptName),"utf8"))).toEqual({version:1,origin:live,digest:snapshot.digest,files:snapshot.files,links:snapshot.links,bytes:snapshot.bytes,selection:{entries:readdirSync(live).sort(),omitGeneratedOutputs:false}});
 });
 
 test("canonical rows use UTF-8 order across combining forms, BMP and supplementary characters",async()=>{
@@ -283,11 +282,10 @@ test("node_modules stay links to the live packages, the state directory is never
 test("a root longer than the declared maximum is refused in both languages",async()=>{
  const live=fresh("long"),state=fresh("state"),long={...environment,SEMIO_LAND_CACHE:join(fresh("deep"),"x".repeat(protocol.maximumRootCharacters))};
  write(live,"a","a");
- const volume=spyOn(overlayVolume,"landOverlayVolumeOfHomeV1").mockReturnValue(undefined);
- try{
+ {
   await expect(capture(live,state,{environment:long})).rejects.toThrow(/characters/u);
   await expect(capture(live,state,{environment:{...long,SEMIO_LANGUAGE:"de"}})).rejects.toThrow(/Zeichen/u);
- }finally{volume.mockRestore();}
+ }
 });
 
 
@@ -400,8 +398,7 @@ test.skipIf(process.platform==="win32")("capturing a large file does not grow th
  finally{closeSync(file);}
  try{copyFileSync(probe,probe+".c",constants.COPYFILE_FICLONE_FORCE);rmSync(probe+".c");}catch{return;}
  const free=():number=>{const row=statfsSync(live);return Number(row.bavail)*Number(row.bsize);};
- const volume=spyOn(overlayVolume,"landOverlayVolumeOfHomeV1").mockReturnValue(undefined);
- try{
+ {
   let least=Number.POSITIVE_INFINITY;
   for(let attempt=0;attempt<3&&least>64*1048576;attempt++){
    const before=free();
@@ -410,7 +407,7 @@ test.skipIf(process.platform==="win32")("capturing a large file does not grow th
    expect(lstatSync(join(snapshot.root,"probe")).size).toBe(bytes);
   }
   expect(least).toBeLessThan(64*1048576);
- }finally{volume.mockRestore();}
+ }
 },60_000);
 
 test("a build inside the snapshot compiles the captured bytes although the live sources are rewritten mid-build, and the sources it consumed are exactly the snapshot rows",async()=>{

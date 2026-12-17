@@ -23,6 +23,14 @@
     ]
   },
   {
+    "mode": "unmanaged",
+    "events": [
+      "reserve",
+      "release",
+      "ended"
+    ]
+  },
+  {
     "mode": "small",
     "events": []
   },

@@ -1,0 +1,8 @@
+[
+ {"id":"first-run","exists":false,"owner":501,"mode":448,"linked":false,"changed":false,"accepted":true},
+ {"id":"existing-private","exists":true,"owner":501,"mode":448,"linked":false,"changed":false,"accepted":true},
+ {"id":"foreign","exists":true,"owner":502,"mode":448,"linked":false,"changed":false,"accepted":false},
+ {"id":"public","exists":true,"owner":501,"mode":493,"linked":false,"changed":false,"accepted":false},
+ {"id":"symlink","exists":true,"owner":501,"mode":448,"linked":true,"changed":false,"accepted":false},
+ {"id":"replacement","exists":true,"owner":501,"mode":448,"linked":false,"changed":true,"accepted":false}
+]

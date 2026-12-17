@@ -1,7 +1,8 @@
 import {mkdirSync} from "node:fs";
 import {createRequire} from "node:module";
-import {join, resolve} from "node:path";
-import type {Download, FileChooser, Page} from "playwright";
+import {basename, join, resolve} from "node:path";
+import {verifyOfficeCore} from "./xlsx-browser-office-core.ts";
+import type {Download, FileChooser, Page, Response as BrowserResponse} from "playwright";
 
 export const root = resolve(import.meta.dir, "../../../../../../..");
 const osDev = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev");
@@ -55,9 +56,13 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
       console.log(`[e2e ${locale}] request failed ${url.pathname}: ${request.failure()?.errorText ?? "unknown"}`);
     }
   });
+  const officeCore = process.env.XLSX_OFFICE_CORE_WASM;
+  const origin = new URL(serve).origin;
+  let officeResponse: BrowserResponse | undefined;
   page.on("response", response => {
     const url = new URL(response.url());
-    if (response.status() >= 400 && url.origin === new URL(serve).origin) {
+    if (officeCore && response.ok() && url.origin === origin && url.pathname.split("/").at(-1) === encodeURIComponent(basename(officeCore))) officeResponse = response;
+    if (response.status() >= 400 && url.origin === origin) {
       console.log(`[e2e ${locale}] HTTP ${response.status()} ${url.pathname}`);
     }
   });
@@ -229,5 +234,6 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
     const lang = await page.evaluate(() => document.documentElement.lang);
     record("locale", lang.startsWith(locale), `html.lang=${lang}`);
   }
-  return {browser, page, downloads, faults, verdicts, record, notices, shot, waitFor, railHas, clickAction, clickAppCommand, closeCommandPanel, clearNotices, openViaPicker, closeWindows, download, boot, spawnFromPalette, windowIds: () => windowIds(page) as Promise<string[]>};
+  const verifyOfficePublication = () => verifyOfficeCore(officeCore, officeResponse?.body.bind(officeResponse));
+  return {browser, page, downloads, faults, verdicts, record, verifyOfficePublication, notices, shot, waitFor, railHas, clickAction, clickAppCommand, closeCommandPanel, clearNotices, openViaPicker, closeWindows, download, boot, spawnFromPalette, windowIds: () => windowIds(page) as Promise<string[]>};
 }

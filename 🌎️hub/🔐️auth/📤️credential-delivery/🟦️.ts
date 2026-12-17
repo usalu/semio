@@ -9,6 +9,7 @@ export type CredentialChildLaunch = Readonly<{
   executable: string;
   args: readonly string[];
   env: NodeJS.ProcessEnv;
+  cwd?: string;
   stdio: readonly ["ignore" | "pipe", "pipe", "pipe", "pipe"];
 }>;
 
@@ -18,7 +19,7 @@ export type CredentialChildOperations = Readonly<{
 }>;
 
 const nativeCredentialChildOperations: CredentialChildOperations = {
-  spawnChild: ({ executable, args, env, stdio }) => spawn(executable, [...args], { shell: false, env, stdio: [...stdio] }),
+  spawnChild: ({ executable, args, env, stdio, cwd }) => spawn(executable, [...args], { shell: false, env, stdio: [...stdio], cwd }),
   terminateChild: (child) => child.kill(),
 };
 
@@ -55,11 +56,12 @@ export function directChildEnvironment(source: NodeJS.ProcessEnv): NodeJS.Proces
 }
 
 /** 🧾 Projects one native or MCP child launch before any process is started. */
-export function directChildLaunch(executable: string, args: readonly string[], expectedClass: "native" | "mcp", environmentSource: NodeJS.ProcessEnv): CredentialChildLaunch {
+export function directChildLaunch(executable: string, args: readonly string[], expectedClass: "native" | "mcp", environmentSource: NodeJS.ProcessEnv, cwd?: string): CredentialChildLaunch {
   return {
     executable,
     args: [...args],
     env: directChildEnvironment(environmentSource),
+    ...(cwd === undefined ? {} : { cwd }),
     stdio: [expectedClass === "mcp" ? "pipe" : "ignore", "pipe", "pipe", "pipe"],
   };
 }
@@ -73,12 +75,13 @@ export async function deliverCredentialEnvelopeToChild(
   hubOrigin: string,
   environmentSource: NodeJS.ProcessEnv = process.env,
   operations: CredentialChildOperations = nativeCredentialChildOperations,
+  cwd?: string,
 ): Promise<ChildProcess> {
   let child: ChildProcess | undefined;
   try {
     if (envelope.clientClass !== expectedClass) throw new Error("credential envelope client class mismatch");
     if (!/^http:\/\/127\.0\.0\.1:\d+$/u.test(hubOrigin)) throw new Error("credential hub origin mismatch");
-    child = operations.spawnChild(directChildLaunch(executable, args, expectedClass, environmentSource));
+    child = operations.spawnChild(directChildLaunch(executable, args, expectedClass, environmentSource, cwd));
     const pipe = child.stdio[3] as Duplex;
     if (!pipe) throw new Error("one-shot credential endpoint was not created");
     await writeLocalFrame(pipe, {

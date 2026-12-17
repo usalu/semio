@@ -1,0 +1,35 @@
+[
+  {
+    "authored": [
+      "old",
+      "excluded"
+    ],
+    "expected": [
+      "new",
+      "excluded"
+    ],
+    "authoredExclude": [
+      "excluded",
+      "stale"
+    ],
+    "expectedExclude": [
+      "excluded",
+      "added"
+    ],
+    "missing": [
+      "new"
+    ],
+    "extra": [
+      "old"
+    ],
+    "excludeMissing": [
+      "added"
+    ],
+    "excludeExtra": [
+      "stale"
+    ],
+    "excludedMembers": [
+      "excluded"
+    ]
+  }
+]

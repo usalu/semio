@@ -1,0 +1,9 @@
+[
+  {"name":"verified query","state":"ready","sole":true,"exit":0,"code":null},
+  {"name":"capacity before source checks","state":"capacity","sole":true,"exit":1,"code":"capacity-authority-lost"},
+  {"name":"unverified reader contract","state":"reader","sole":true,"exit":1,"code":"reader-contract-unverified"},
+  {"name":"unavailable language","state":"language","sole":true,"exit":1,"code":"language-unavailable"},
+  {"name":"changed storage contract","state":"storage","sole":true,"exit":1,"code":"storage-contract-changed"},
+  {"name":"report fallback retains its owner","state":"storage","sole":false,"exit":null,"code":"storage-contract-changed"},
+  {"name":"cancelled before reporting source refusal","state":"cancel","sole":true,"exit":130,"code":null}
+]

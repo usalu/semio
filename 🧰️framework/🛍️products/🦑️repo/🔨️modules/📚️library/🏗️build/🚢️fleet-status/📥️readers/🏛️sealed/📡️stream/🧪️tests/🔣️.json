@@ -1,0 +1,6 @@
+[
+  {"name":"unwatched after partial progress","trigger":"cancel","before":false,"rows":[0],"stopped":true},
+  {"name":"deadline after partial progress","trigger":"deadline","before":false,"rows":[0],"stopped":true},
+  {"name":"unwatched before admission","trigger":"cancel","before":true,"rows":[],"stopped":true},
+  {"name":"reader completed normally","trigger":"complete","before":false,"rows":[0,1],"stopped":false}
+]

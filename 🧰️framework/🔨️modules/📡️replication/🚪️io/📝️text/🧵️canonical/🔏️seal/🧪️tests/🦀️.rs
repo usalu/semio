@@ -141,7 +141,10 @@ fn a_wide_window_seal_chains_fill_and_hash_to_the_narrow_digest_in_fewer_turns()
   let mut turns=0usize;
   while !cursor.is_ready(){
    assert!(turns<1_000_000);turns+=1;
-   let admitted=RetainedCloneGrant{maximum_depth:cursor.next_demand().unwrap().depth,..wide};let quote=cursor.next_work_demand_within(window).unwrap();
+   let demand=cursor.widened_demand(cursor.next_demand().unwrap(),window);
+   assert!(demand.copy_bytes<=wide.maximum_copy_bytes);
+   let admitted=RetainedCloneGrant{maximum_copy_bytes:demand.copy_bytes,maximum_depth:demand.depth,..wide};
+   let quote=cursor.next_work_demand_within(window).unwrap();
    let(step,_)=polled(admitted,|effect|cursor.advance_within(window,effect));
    assert!(step.progress().fits(admitted));assert!(cursor.last_turn_work()<=u128::from(quote));
   }

@@ -425,7 +425,7 @@ impl FocusState {
                 next_node.flags.set(NodeFlags::FOCUSED, true);
                 next_node.flags.set(NodeFlags::FOCUS_VISIBLE, focus_visible);
                 if next_node.state.edit.is_none() {
-                    next_node.state.submitted_edit = false;
+                    next_node.state.submitted_edit = matches!(&next_node.spec.0, UiNode::Input(input) if input.input_kind == "number" && commits_on_blur(&next_node.spec.0));
                     if let Some(value) = editable_value(&next_node.spec.0) {
                         let value = next_node.state.date_display.clone().filter(|_| matches!(&next_node.spec.0, UiNode::Input(input) if input.input_kind == "date")).unwrap_or(value);
                         let caret = value.len();

@@ -94,10 +94,14 @@ fn a_planned_graph_is_complete_stable_and_valid_against_the_shared_schema() {
 
 #[test]
 fn the_result_follows_the_shared_schema() {
-    let ok = result(&["check".to_owned()], 0, None, "none", Some((2, 1)), None, Observer::new().diagnostics(0), Some(("/x/r.json", &"a".repeat(64))));
+    let ok = result(&["check".to_owned()], 0, None, "none", Some((2, 1)), None, Observer::new().diagnostics(0), Some(("/x/r.json", &"a".repeat(64))), Some("/overlay"));
     assert!(validator("Result").is_valid_json(&ok.to_string()), "{ok}");
-    let refused = result(&["check".to_owned()], 3, None, "not-run", None, None, Observer::new().diagnostics(2), None);
+    assert_eq!(ok["sourceRoot"], "/overlay");
+    let mut missing = ok.clone(); missing.as_object_mut().unwrap().remove("sourceRoot");
+    assert!(!validator("Result").is_valid_json(&missing.to_string()));
+    let refused = result(&["check".to_owned()], 3, None, "not-run", None, None, Observer::new().diagnostics(2), None, None);
     assert!(validator("Result").is_valid_json(&refused.to_string()));
+    assert!(refused["sourceRoot"].is_null());
     assert!(!validator("Result").is_valid_json(&json!({"schema":"semio.cargo.capture/v1"}).to_string()));
 }
 

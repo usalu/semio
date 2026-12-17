@@ -1,0 +1,11 @@
+{
+  "nodeId": "p8_l1",
+  "dialog": "addSupportOnNode",
+  "fixed": "ty",
+  "springTx": 5000000,
+  "springRz": 20000,
+  "label": {
+    "en": "Add Support",
+    "de": "Lager hinzufügen"
+  }
+}

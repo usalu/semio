@@ -6,7 +6,7 @@
 
 use semio_framework_repo_workspace_cleanup::command::{is_active_build, parse_entry, Mode};
 use semio_framework_repo_workspace_cleanup::discovery::Scan;
-use semio_framework_repo_workspace_cleanup::protection::{is_windows_illegal_name, open_ticket_protection, project_removals, protected_prefixes, select_huge_rust_incremental, IncrementalCrate, Removal};
+use semio_framework_repo_workspace_cleanup::protection::{is_native_image_path, is_windows_illegal_name, open_ticket_protection, project_removals, protected_prefixes, removal_protection, select_huge_rust_incremental, IncrementalCrate, Removal};
 use semio_framework_repo_workspace_cleanup::removal::{remove_path, run_workspace_clean};
 use semio_framework_repo_workspace_cleanup::{Control, SystemTools};
 use serde_json::{json, Value};
@@ -14,6 +14,29 @@ use std::path::{Path, PathBuf};
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("fixture")
+}
+
+#[test]
+fn native_backings_and_containing_ancestors_are_protected() {
+    let fixture: Value = serde_json::from_str(include_str!("../🛡️protection/🧪️tests/native-backends.json")).unwrap();
+    let root = std::env::temp_dir().join(format!("clean-native-backends-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    for backing in fixture["backings"].as_array().unwrap() {
+        let name = backing.as_str().unwrap();
+        let container = root.join(format!("outer-{name}"));
+        let image = container.join("image");
+        std::fs::create_dir_all(image.join("m")).unwrap();
+        std::fs::write(image.join(name), b"backing").unwrap();
+        std::fs::write(image.join("image.json"), b"{}").unwrap();
+        std::fs::create_dir_all(image.join("m/data")).unwrap();
+        std::fs::write(image.join("m/data/value"), b"data").unwrap();
+        for path in [&image, &image.join(name), &image.join("image.json"), &image.join("m")] { assert!(is_native_image_path(path)); }
+        assert_eq!(removal_protection(&root, &container, false), vec![container]);
+        let nested = image.join("m/data/value");
+        assert_eq!(removal_protection(&root, &nested, false), vec![nested]);
+    }
+    assert_eq!(is_native_image_path(&root.join("unrelated")), fixture["unrelated"].as_bool().unwrap());
+    std::fs::remove_dir_all(root).unwrap();
 }
 
 fn real_root() -> PathBuf {

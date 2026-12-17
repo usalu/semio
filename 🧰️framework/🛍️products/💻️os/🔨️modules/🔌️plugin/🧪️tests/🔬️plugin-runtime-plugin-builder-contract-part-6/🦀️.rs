@@ -10,7 +10,7 @@ use semio_plugin_plugin_program::AppInstance;
 use semio_plugin_decl_app::tool_contract::ArtifactBoundedFirstStepProof;
 use semio_framework_artifact_reference::ArtifactDialect;
 use semio_plugin_decl_app::tool_contract::ArtifactOwnedToolJobFactory;
-use semio_plugin_decl_app::tool_contract::ArtifactToolPublicationContract;
+use semio_plugin_decl_tool_records::ArtifactToolPublicationContract;
 use semio_plugin_decl_app::tool_contract::BOUNDED_FIRST_STEP_FACTORY;
 use semio_framework_test_fixtures::fixture_path;
 use semio_ui_runtime::ComponentTree;

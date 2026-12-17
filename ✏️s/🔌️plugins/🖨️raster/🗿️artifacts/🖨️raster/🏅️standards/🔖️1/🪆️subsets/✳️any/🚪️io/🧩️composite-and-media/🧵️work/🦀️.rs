@@ -121,3 +121,7 @@ impl RasterCompositeWork{
     pub fn terminal_is_empty(&self)->bool{self.preparing.is_none()&&self.data.is_none()&&self.retirement.is_empty()}
 }
 impl Drop for RasterCompositeWork{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"composite work retains original private roots until funded close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.preparing);ManuallyDrop::drop(&mut self.data)}}}}
+
+#[cfg(test)]
+#[path="🧪️tests/🦀️.rs"]
+mod tests;

@@ -7,8 +7,13 @@ use super::*;
 /// 🧲️ `PluginState`: plugins, extensions, the host capability, panel-run ledger, faults and the app catalogue.
 ///
 /// Fields keep the names they had on the former `ShellState`; the composer owns one value of this struct as `plugins`.
+#[derive(Clone,Copy)]
+pub struct TrustedDrawRosterInstance { instance:u32, component:[u8;32] }
+
 pub struct PluginState {
     pub plugins: Vec<ProgramBridgeEntry>,
+    pub trusted_draw_roster_instances: [Option<TrustedDrawRosterInstance>;64],
+    pub trusted_draw_roster_policy: Option<[u8;32]>,
     pub extensions: Vec<ShellExtensionProjection>,
     pub plugin_filter: String,
     pub host_capability: Option<&'static PluginHostConfig>,
@@ -44,4 +49,98 @@ pub struct PluginState {
     /// what chrome reads; its `cancel` is what [`Self::cancel_plugin_install`] fires. Never persisted,
     /// never a document command.
     pub plugin_install: Option<ShellPluginInstall>,
+}
+
+fn draw_roster_identity_matches(pin:Option<&[u8;32]>,plugin:&str,package:Option<&str>,hash:Option<&str>,manifest_plugin:&str,version:&str,app:&str,window_kind:&str,body:&str)->bool {
+    let Some(pin)=pin else{return false};let Some(hash)=hash else{return false};
+    if plugin!="draw"||manifest_plugin!="draw"||package!=Some("semio:draw")||version!="0.1.0"||hash.len()!=64{return false}
+    if !matches!((app,window_kind,body),("s.draw.drawing@1/*#editor","drawing-composite","drawing.play.composite")|("s.draw.drawing@1/*#viewer","drawing-view-canvas","drawing.view.canvas")){return false}
+    const HEX:&[u8;16]=b"0123456789abcdef";hash.as_bytes().chunks_exact(2).zip(pin).all(|(pair,byte)|pair[0]==HEX[(*byte>>4)as usize]&&pair[1]==HEX[(*byte&15)as usize])
+}
+fn parse_draw_roster_policy(value:&str)->Option<[u8;32]> {
+    if value.len()!=64{return None}
+    let mut digest=[0;32];
+    for (index,pair) in value.as_bytes().chunks_exact(2).enumerate() {
+        let digit=|byte:u8| match byte { b'0'..=b'9'=>Some(byte-b'0'), b'a'..=b'f'=>Some(byte-b'a'+10), _=>None };
+        digest[index]=(digit(pair[0])?<<4)|digit(pair[1])?;
+    }
+    Some(digest)
+}
+
+/// 🔐 Loads the native operator's explicit authored-roster artifact pin once at startup.
+pub fn native_draw_roster_policy()->Option<[u8;32]> {
+    #[cfg(not(target_arch="wasm32"))]
+    {
+        match std::env::var("SEMIO_DRAW_AUTHORED_RASTER_SHA256") {
+            Ok(value)=>match parse_draw_roster_policy(&value) { Some(pin)=>Some(pin), None=>{eprintln!("SEMIO_DRAW_AUTHORED_RASTER_SHA256 rejected: expected 64 lowercase hexadecimal characters");None} },
+            Err(std::env::VarError::NotPresent)=>None,
+            Err(std::env::VarError::NotUnicode(_))=>{eprintln!("SEMIO_DRAW_AUTHORED_RASTER_SHA256 rejected: value is not Unicode");None},
+        }
+    }
+    #[cfg(target_arch="wasm32")]
+    { None }
+}
+
+fn trusted_draw_program(pin:Option<&[u8;32]>,program:&ProgramBridgeEntry,plugin_id:&str,app:&AppDefinition,window_kind:&str,body:&str)->bool {
+    if program.plugin_id!=plugin_id||program.manifest.apps.len()>64{return false}
+    if !draw_roster_identity_matches(pin,plugin_id,program.package_id.as_deref(),program.component_sha256.as_deref(),&program.manifest.plugin_id,&program.manifest.version,&app.id,window_kind,body){return false}
+    let role=if app.id.ends_with("#editor"){"editor"}else{"viewer"};
+    app.role.as_str()==role&&app.controller_id==app.id&&app.dialect.artifact_kind=="s.draw.drawing"&&app.dialect.standard=="1"&&app.dialect.subset=="*"&&program.manifest.apps.iter().filter(|candidate|candidate.id==app.id&&candidate.role==app.role&&candidate.dialect==app.dialect&&candidate.controller_id==app.id&&candidate.window_kinds.iter().take(17).count()<=16&&candidate.window_kinds.iter().any(|kind|kind.id==window_kind&&kind.body_key==body)).count()==1
+}
+fn set_draw_roster_instance(slots:&mut [Option<TrustedDrawRosterInstance>;64],instance:u32,digest:Option<[u8;32]>)->bool {
+    if instance==0{return false}
+    if let Some(slot)=slots.iter_mut().find(|slot|slot.as_ref().is_some_and(|entry|entry.instance==instance)){*slot=digest.map(|component|TrustedDrawRosterInstance{instance,component});return true}
+    let Some(component)=digest else{return true};let Some(slot)=slots.iter_mut().find(|slot|slot.is_none())else{return false};*slot=Some(TrustedDrawRosterInstance{instance,component});true
+}
+fn draw_roster_digest(slots:&[Option<TrustedDrawRosterInstance>;64],instance:u32)->Option<[u8;32]> { slots.iter().flatten().find(|entry|entry.instance==instance).map(|entry|entry.component) }
+impl PluginState {
+    /// 🔐️ Grants one verified immutable instance, or revokes it before replacement or close.
+    pub fn set_trusted_draw_roster_instance(&mut self, instance:u32, digest:Option<[u8;32]>)->bool { set_draw_roster_instance(&mut self.trusted_draw_roster_instances,instance,digest) }
+    /// 🔐 Admits only a live instance whose consumed bytes and canonical window match the operator pin.
+    pub fn admit_verified_draw_roster_instance(&mut self,program:&ProgramBridgeEntry,plugin_id:&str,instance:u32,app:&AppDefinition,kind:&str,body:&str)->bool {
+        for slot in &mut self.trusted_draw_roster_instances {
+            if slot.as_ref().is_some_and(|grant| program.verified_instance_component(grant.instance)!=Some(grant.component)) {*slot=None;}
+        }
+        let Some(pin)=self.trusted_draw_roster_policy else{return false};
+        if program.verified_instance_component(instance)!=Some(pin)||!trusted_draw_program(Some(&pin),program,plugin_id,app,kind,body){return false}
+        self.set_trusted_draw_roster_instance(instance,Some(pin))
+    }
+    /// 🔎️ Borrows the host grant for one live instance.
+    pub fn trusted_draw_roster_digest(&self,instance:u32)->Option<[u8;32]> { draw_roster_digest(&self.trusted_draw_roster_instances,instance) }
+    /// 🧾️ Requires the session's exact app to belong to the pinned mounted Draw component.
+    pub fn permits_draw_authored_raster_roster(&self, plugin_id:&str, instance_id:u32, app:&AppDefinition, window_kind:&str, body:&str)->bool {
+        if instance_id==0||self.plugins.len()>64{return false}
+        let mut programs=self.plugins.iter().filter(|program|program.plugin_id==plugin_id);let Some(program)=programs.next() else{return false};if programs.next().is_some(){return false}
+        self.trusted_draw_roster_digest(instance_id).is_some_and(|pin| program.verified_instance_component(instance_id)==Some(pin)) &&
+        trusted_draw_program(self.trusted_draw_roster_digest(instance_id).as_ref(),program,plugin_id,app,window_kind,body)
+    }
+    /// 🪪️ Also checks the exact bridge used to produce this document.
+    pub fn permits_draw_authored_raster_render(&self, rendered:&ProgramBridgeEntry, plugin_id:&str, instance_id:u32, app:&AppDefinition, window_kind:&str, body:&str)->bool {
+        self.permits_draw_authored_raster_roster(plugin_id,instance_id,app,window_kind,body)&&trusted_draw_program(self.trusted_draw_roster_digest(instance_id).as_ref(),rendered,plugin_id,app,window_kind,body)
+    }
+}
+
+#[cfg(test)]
+mod roster_scope_tests {
+    use super::*;
+    #[test]
+    fn operator_policy_requires_exact_lowercase_sha256() {
+        assert_eq!(parse_draw_roster_policy(&"ab".repeat(32)), Some([0xab; 32]));
+        assert_eq!(parse_draw_roster_policy(&"AB".repeat(32)), None);
+        assert_eq!(parse_draw_roster_policy("ab"), None);
+        let fixture:serde_json::Value=serde_json::from_str(include_str!("🔣️roster.json")).unwrap();
+        for case in fixture["policyCases"].as_array().unwrap(){assert_eq!(parse_draw_roster_policy(case["value"].as_str().unwrap()).is_some(),case["valid"].as_bool().unwrap());}
+    }
+    #[test]
+    fn only_a_pinned_draw_component_and_its_own_canvas_receive_scope() {
+        let pin=[0x11;32];let hash="11".repeat(32);
+        let mut slots=[None;64];assert!(!set_draw_roster_instance(&mut slots,0,Some(pin)));assert!(set_draw_roster_instance(&mut slots,7,Some(pin)));assert_eq!(draw_roster_digest(&slots,7),Some(pin));assert_eq!(draw_roster_digest(&slots,8),None);assert!(set_draw_roster_instance(&mut slots,7,None));assert_eq!(draw_roster_digest(&slots,7),None);
+        assert!(draw_roster_identity_matches(Some(&pin),"draw",Some("semio:draw"),Some(&hash),"draw","0.1.0","s.draw.drawing@1/*#editor","drawing-composite","drawing.play.composite"));
+        assert!(draw_roster_identity_matches(Some(&pin),"draw",Some("semio:draw"),Some(&hash),"draw","0.1.0","s.draw.drawing@1/*#viewer","drawing-view-canvas","drawing.view.canvas"));
+        assert!(!draw_roster_identity_matches(None,"draw",Some("semio:draw"),Some(&hash),"draw","0.1.0","s.draw.drawing@1/*#editor","drawing-composite","drawing.play.composite"));
+        assert!(!draw_roster_identity_matches(Some(&[0x22;32]),"draw",Some("semio:draw"),Some(&hash),"draw","0.1.0","s.draw.drawing@1/*#editor","drawing-composite","drawing.play.composite"));
+        assert!(!draw_roster_identity_matches(Some(&pin),"other",Some("semio:draw"),Some(&hash),"draw","0.1.0","s.draw.drawing@1/*#editor","drawing-composite","drawing.play.composite"));
+        assert!(!draw_roster_identity_matches(Some(&pin),"draw",Some("semio:draw"),Some(&hash),"draw","0.1.0","s.draw.drawing@1/*#viewer","drawing-composite","drawing.play.composite"));
+        let fixture:serde_json::Value=serde_json::from_str(include_str!("🔣️roster.json")).unwrap();for case in fixture["cases"].as_array().unwrap(){let selected=match case["pin"].as_str(){None=>None,Some(value) if value.starts_with("11")=>Some([0x11;32]),Some(_)=>Some([0x22;32])};let actual=draw_roster_identity_matches(selected.as_ref(),case["plugin"].as_str().unwrap(),case["package"].as_str(),case["hash"].as_str(),case["manifest"].as_str().unwrap(),case["version"].as_str().unwrap(),case["app"].as_str().unwrap(),case["kind"].as_str().unwrap(),case["body"].as_str().unwrap());assert_eq!(actual,case["allowed"].as_bool().unwrap(),"{}",case["name"]);}
+    }
 }

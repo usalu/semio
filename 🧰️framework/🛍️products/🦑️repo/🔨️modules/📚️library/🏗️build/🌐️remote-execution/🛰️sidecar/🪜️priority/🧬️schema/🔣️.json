@@ -10,7 +10,7 @@
       "const": {"cache": "interactive", "scheduler": "interactive", "graph": "interactive", "graph-read": "background", "agent": "standard", "pool": "background", "ready": "background", "health": "background", "spool": "standard"}
     },
     "Services": {
-      "const": {"replica": "interactive", "cache": "interactive", "relay": "standard", "compact": "background"}
+      "const": {"replica": "interactive", "cache": "interactive", "relay": "standard", "compact": "background", "status": "interactive"}
     },
     "Texts": {
       "const": {

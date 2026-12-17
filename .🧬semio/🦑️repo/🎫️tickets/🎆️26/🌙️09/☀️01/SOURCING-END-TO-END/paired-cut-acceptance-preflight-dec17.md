@@ -1,0 +1,7 @@
+# Paired-Cut Acceptance Preflight
+
+The current supervisor passes the exact c121 product digest to the continuation and the independent ddb cut to the scheduler. Before acceptance, the continuation checks the owner's PID and birth, log identity and prefix, native listener ancestry and executable, the retained product session record and the matching `/readyz` run ID. It then verifies the selected catalog and served module bytes, provisions two users, and runs the English and German collaboration journeys sequentially. The acceptance verifier imported successfully in `20261217T010023706Z-31174-rk93h5`; no user provisioning or browser was started by this preflight.
+
+The observer allows six hours for readiness and one authenticated renewal within a twelve-hour absolute readiness budget. Once ready, the catalog, user and bilingual journey stages have their own 150-second, 120-second and 3610-second limits. The relay host and each sequential browser journey each request 3072 MiB while the host remains active, so their actual admission remains to be observed.
+
+The observer refuses an owner log above 32 MiB, even when checking only its original prefix. The active log was 6,275,716 bytes at the check; the largest existing owner log found was 12,633,006 bytes. A breach is possible but not established by these observations. A future observer could verify the original prefix with a streaming digest and scan appended lines with a per-line bound while retaining device/inode, birth and marker checks. No change was made to the already-running observer or owner.

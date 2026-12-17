@@ -16,6 +16,9 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-job = { workspace = true }
+semio-s-artifact-procedural-3d-mode-generate = { workspace = true }
+semio-s-artifact-procedural-3d-export-document = { workspace = true }
 semio-framework-artifact-flow-flow = { workspace = true }
 semio-os-flow = { workspace = true }
 semio-framework-pack-json = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }

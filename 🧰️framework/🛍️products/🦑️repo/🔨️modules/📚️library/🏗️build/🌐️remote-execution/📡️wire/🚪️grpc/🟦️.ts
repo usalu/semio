@@ -23,7 +23,7 @@ export type GrpcHandlersV1=Readonly<Record<string,(input:any,call:GrpcCallV1)=>a
 export type GrpcCallEventV1=Readonly<{stage:"call";method:string;code:number;milliseconds:number}>;
 
 /** ⚙️ Authors one gRPC listener. */
-export type GrpcServerOptionsV1=Readonly<{host:string;port:number;handlers:GrpcHandlersV1;authorize?:(call:Readonly<{method:string;metadata:Readonly<Record<string,string>>;peer:string}>)=>void|Readonly<{principal:string;content?:string}>|Promise<void|Readonly<{principal:string;content?:string}>>;tls?:Readonly<{certificate:string;key:string}>|undefined;maximumMessageBytes?:number;onCall?:(event:GrpcCallEventV1)=>void}>;
+export type GrpcServerOptionsV1=Readonly<{host:string;port:number;handlers:GrpcHandlersV1;authorize?:(call:Readonly<{method:string;metadata:Readonly<Record<string,string>>;peer:string}>)=>void|Readonly<{principal:string;content?:string}>|Promise<void|Readonly<{principal:string;content?:string}>>;tls?:Readonly<{certificate:string;key:string}>|undefined;maximumMessageBytes?:number;reusePort?:boolean;onCall?:(event:GrpcCallEventV1)=>void}>;
 
 /** 🛰️ A listening gRPC server. */
 export interface GrpcServerV1{readonly url:string;readonly port:number;stop():Promise<void>}
@@ -162,7 +162,7 @@ export async function startGrpcServerV1(options:GrpcServerOptionsV1):Promise<Grp
   server=options.tls?http2.createSecureServer({cert:readFileSync(options.tls.certificate),key:readFileSync(options.tls.key),settings}):http2.createServer({settings});
  server.on("stream",(stream,headers)=>{void serve(stream,headers,options,limit).catch(()=>{stream.destroy();});});
  server.on("sessionError",()=>{});
- await new Promise<void>((resolve,reject)=>{server.once("error",reject);server.listen(options.port,options.host,()=>{server.off("error",reject);resolve();});});
+ await new Promise<void>((resolve,reject)=>{server.once("error",reject);server.listen({port:options.port,host:options.host,...options.reusePort===true?{reusePort:true}:{}},()=>{server.off("error",reject);resolve();});});
  const port=(server.address() as {port:number}).port,host=options.host.includes(":")&&!options.host.startsWith("[")?`[${options.host}]`:options.host,sessions=new Set<http2.ServerHttp2Session>();
  server.on("session",session=>{session.settings({initialWindowSize:1048576});sessions.add(session);session.once("close",()=>{sessions.delete(session);});});
  let closing:Promise<void>|undefined;

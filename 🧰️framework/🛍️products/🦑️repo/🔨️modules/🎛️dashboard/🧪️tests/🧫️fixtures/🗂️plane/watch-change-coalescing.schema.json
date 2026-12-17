@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "definitions": {
+    "domain": {
+      "enum": [
+        "work",
+        "claims",
+        "agents"
+      ]
+    },
+    "burst": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": [
+          {
+            "$ref": "#/definitions/domain"
+          },
+          {
+            "type": "integer",
+            "minimum": 1
+          }
+        ]
+      }
+    }
+  },
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "case",
+      "turns"
+    ],
+    "properties": {
+      "case": {
+        "type": "string",
+        "pattern": "^[a-z_]+$"
+      },
+      "turns": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "events",
+            "duringMark",
+            "expected"
+          ],
+          "properties": {
+            "events": {
+              "$ref": "#/definitions/burst"
+            },
+            "duringMark": {
+              "$ref": "#/definitions/burst"
+            },
+            "expected": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/domain"
+                  }
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

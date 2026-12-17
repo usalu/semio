@@ -6,11 +6,38 @@
 #[path = "🧬️schema/👁️result-mode/🦀️.rs"]
 mod result_mode;
 pub use result_mode::{ResultMode, supported_mode_index};
+#[path = "🧬️schema/🎨️contour-scalar/🦀️.rs"]
+mod contour_scalar;
+pub use contour_scalar::ContourScalar;
 #[path = "🧬️schema/🔣️results-animation/🦀️.rs"]
 mod results_animation;
 pub use results_animation::FemLoopMode;
-pub use results_animation::FemResultsAnimation;
+pub use results_animation::FemPlaybackSettings;
+pub use results_animation::FemPlaybackPatch;
 pub use results_animation::FemWaveform;
+#[path = "🧬️schema/🎚️window-settings-reset/🦀️.rs"]
+mod window_settings_reset;
+pub use window_settings_reset::{ResetWindowSettings, window_reset_fault_notices, window_reset_label};
+#[path = "🎯️boundary-target/🦀️.rs"]
+mod boundary_target;
+pub use boundary_target::boundary_target_options;
+#[path = "🤝️analysis-observer/observer.rs"]
+mod analysis_observer;
+#[path = "🤝️analysis-observer/subscription.rs"]
+mod analysis_subscription;
+pub use analysis_observer::FemAnalysisToolJob;
+pub use analysis_subscription::{FemMountedWorker, MountedToolSubscription};
+#[path = "🕸️mesh-panel/🗣️labels/🦀️.rs"]
+mod mesh_panel_labels;
+#[path = "🕸️mesh-panel/📊️model/🦀️.rs"]
+mod mesh_panel_model;
+#[path = "🕸️mesh-panel/🖼️render/🦀️.rs"]
+mod mesh_panel_render;
+#[path = "🕸️mesh-panel/🔢️spec/🦀️.rs"]
+pub mod mesh_panel_spec;
+pub use mesh_panel_labels::{FEM_MESH_LABELS_IDENTICAL_BY_DESIGN, FemMeshLabels, fem_mesh_labels};
+pub use mesh_panel_model::{AdaptiveHistoryView, AdaptivePassView, AdaptiveStopView, MeshPanelModel, MeshReportView, MeshSettingsView, MeshSizeView, MeshTargetChoices, MeshTargetKind, SingularityKindView, SingularityView, SolverSettingsView};
+pub use mesh_panel_render::{MeshPanelContext, MintAction, SolverRowLayout, mesh_size_create_on_entity, mesh_size_inspection_rows, render_mesh_panel, solver_rows};
 #[path = "♻️preview-parking/🦀️.rs"]
 mod preview_parking;
 pub use preview_parking::{ParkedPreviews, PARKED_PREVIEW_CAPACITY};
@@ -45,8 +72,13 @@ pub fn canvas_2d_surface(id: impl Into<String>, scene: &semio_ui_scene::Canvas2d
 /// 🌍️ Encodes one World3d scene into the semantic UI contract: the meshes/instances lanes ride as
 /// paged carriers, so a meshed solid with per-vertex stress is bounded by carrier pages rather than
 /// refused by the 32 KiB surface doc (`ui.scene.encode: World3d scene admission failed`).
-pub fn world_3d_surface(id: impl Into<String>, scene: &semio_ui_scene::World3dScene, name: &str) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    semio_plugin::scene_surface(&id.into(), semio_ui_contract::SurfaceKind::World3d, scene, name, None)
+pub fn world_3d_surface(id: impl Into<String>, scene: &semio_ui_scene::World3dScene, name: &str, resources: Option<&semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    let id = id.into();
+    let kind = semio_ui_contract::SurfaceKind::World3d;
+    match resources {
+        Some(requests) => semio_plugin::scene_surface_with_resources(&id, kind, scene, name, None, requests),
+        None => semio_plugin::scene_surface(&id, kind, scene, name, None),
+    }
 }
 
 /// 🏷️ The caption a read-only viewer carries above its model: the load case its loads belong to, `∅` when the document has none.
@@ -109,6 +141,12 @@ pub fn von_mises_color(value: f64, min: f64, max: f64) -> &'static str {
 pub fn diff_guard_fault(message: &str) -> semio_plugin::Fault {
     semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("mutation.invariant"), message.to_string())
 }
+
+/// 🔢️ Declares a command count with the same portable range as its editor control.
+pub fn count_arg(id: &str, label: LocalizedLabel, spec: mesh_panel_spec::NumberSpec) -> ActionArgDef {
+    let bounds = spec.authoring();
+    ActionArgDef::with_schema(id, label, semio_framework::ArgSchema::number(Some(bounds.min), Some(bounds.max), Some(1.0), true))
+}
 //#endregion 🔖️Shared
 
 //#region ⏯️Playback
@@ -129,16 +167,45 @@ pub const ANIMATION_SPEED_MAXIMUM: f64 = 4.0;
 /// ⏭️ One transport step — a twenty-fourth of a cycle, the classic film frame.
 pub const ANIMATION_PHASE_STEP: f64 = 1.0 / 24.0;
 
-impl Default for FemResultsAnimation {
-    /// 🎞️ A still results window sits at phase 1 — the FULL deformed shape, exactly what the window
-    /// drew before playback existed. Phase 0 would open every results window on an undeformed
-    /// structure, so the resting pose is the end of the ramp, not its start.
+impl Default for FemPlaybackSettings {
     fn default() -> Self {
-        Self { phase: 1.0, playing: false, speed: 0.5, loop_mode: FemLoopMode::Loop, waveform: FemWaveform::Ramp, reverse: false }
+        Self { speed: 0.5, loop_mode: FemLoopMode::Loop, waveform: FemWaveform::Ramp }
+    }
+}
+
+/// 🎞️ What a results window draws this frame, from its durable settings and ephemeral playback clock.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FemResultsAnimation {
+    pub phase: f64,
+    pub playing: bool,
+    pub speed: f64,
+    pub loop_mode: FemLoopMode,
+    pub waveform: FemWaveform,
+    pub reverse: bool,
+}
+
+impl Default for FemResultsAnimation {
+    fn default() -> Self {
+        Self::resting(FemPlaybackSettings::default())
     }
 }
 
 impl FemResultsAnimation {
+    /// 🌅️ Draws the full deformation with the clock stopped.
+    pub const fn resting(settings: FemPlaybackSettings) -> Self {
+        Self::compose(settings, 1.0, false, false)
+    }
+
+    /// 🧩️ Combines the settings with one frame from the window clock.
+    pub const fn compose(settings: FemPlaybackSettings, phase: f64, playing: bool, reverse: bool) -> Self {
+        Self { phase, playing, speed: settings.speed, loop_mode: settings.loop_mode, waveform: settings.waveform, reverse }
+    }
+
+    /// 💾️ Extracts the fields that belong to the durable window configuration.
+    pub const fn settings(&self) -> FemPlaybackSettings {
+        FemPlaybackSettings { speed: self.speed, loop_mode: self.loop_mode, waveform: self.waveform }
+    }
+
     /// 〰️ The signed factor the solved displacement field is scaled by this frame. `Sine` returns
     /// negative values on purpose: the structure swings through both signs instead of only growing.
     pub fn amplitude(&self) -> f64 {
@@ -186,6 +253,7 @@ impl FemWaveform {
 pub struct ResultDisplay {
     pub source_id: Option<String>,
     pub mode: DisplayMode,
+    pub contour_scalar: ContourScalar,
 }
 
 /// 👁️ Which analysis result the results window renders: the static solve, or the `n`-th modal/buckling
@@ -254,6 +322,11 @@ pub fn result_display_action_args() -> Vec<ActionArgDef> {
             vec![ActionArgOption::new("static", LocalizedLabel::data("Static")), ActionArgOption::new("modal", LocalizedLabel::data("Modal")), ActionArgOption::new("buckling", LocalizedLabel::data("Buckling"))],
         ),
         ActionArgDef::number("modeIndex", LocalizedLabel::data("Mode Index")),
+        ActionArgDef::select(
+            "contourScalar",
+            LocalizedLabel::native("Contour scalar", "Konturgröße"),
+            ContourScalar::ALL.into_iter().map(|scalar| ActionArgOption::new(scalar.key(), scalar.label())).collect(),
+        ),
     ]
 }
 /// 🔢️ The stored zero-based mode index of the 1-based mode number a control or the palette enters (below 1 clamps to the first mode).
@@ -290,4 +363,12 @@ mod tests;
 #[cfg(test)]
 #[path = "🧪️tests/👁️result-projection/🦀️.rs"]
 mod result_projection_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🎨️contour-scalar/🦀️.rs"]
+mod contour_scalar_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🕸️mesh-panel/🦀️.rs"]
+mod mesh_panel_tests;
 //#endregion 🧪️Tests

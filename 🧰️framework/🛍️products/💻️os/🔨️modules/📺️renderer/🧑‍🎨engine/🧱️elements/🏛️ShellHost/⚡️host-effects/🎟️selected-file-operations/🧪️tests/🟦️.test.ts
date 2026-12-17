@@ -1,7 +1,13 @@
 import { expect, test } from "bun:test";
-import { SelectedFileRegistryV1 } from "../🟦️.ts";
+import { SelectedFileRegistryV1, selectedFileDispatchV1 } from "../🟦️.ts";
 
 const tick = () => Promise.resolve();
+test("selected-file completion accepts a string sync effect", async () => {
+  const plugin = { subscribeOperationCompletions: (_receiver: number, listener: (completion: unknown) => void) => { listener({ operation: 1n, requestedEffects: ["requestSync"] }); return () => {}; } };
+  const owner = { plugin, session: { instanceId: 3 }, persistenceBindings: [{ kind: "folder" }] };
+  const dispatch = selectedFileDispatchV1(new SelectedFileRegistryV1(), new Map([["file", owner]]) as never, plugin as never, 3, () => false, [{}, {}, async () => {}, () => false, () => ({})] as never);
+  await expect(dispatch("open")).resolves.toBeUndefined();
+});
 test("early loads wait for admission; only exact operation and generation claims once", async () => {
   const registry = new SelectedFileRegistryV1<object, object>(); const plugin = {}; const owner = {};
   const lease = registry.begin(plugin, 3, owner, () => true); expect(lease).toBeDefined();

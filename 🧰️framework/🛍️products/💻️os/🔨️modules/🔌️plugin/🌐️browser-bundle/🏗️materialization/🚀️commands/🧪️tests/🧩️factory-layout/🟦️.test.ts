@@ -2,13 +2,14 @@ import {expect,test} from "bun:test";
 import {createHash} from "node:crypto";
 import {Database} from "bun:sqlite";
 import {readFileSync} from "node:fs";
+import {join} from "node:path";
 import ts from "typescript";
 import {factoryBrowserLayoutV1} from "../../🟦️.ts";
 
 test("factory intermediate paths are distinct, cut-rooted and never final module paths",()=>{
  const root="/products/cut/browser",manifests=["a/Cargo.toml","b/Cargo.toml"],db=new Database(":memory:");
  try{const rows=manifests.map(manifest=>factoryBrowserLayoutV1(root,manifest));
-  for(let i=0;i<rows.length;i++){const hash=createHash("sha256").update(manifests[i]!).digest("hex").slice(0,24),row=rows[i]!;expect(row.directory).toBe(root+"/.f/"+hash);expect(row.receiptDirectory).toBe(root+"/.r/.f/"+hash);expect(row.owner).toBe(manifests[i]+":browser");}
+  for(let i=0;i<rows.length;i++){const hash=createHash("sha256").update(manifests[i]!).digest("hex").slice(0,24),row=rows[i]!;expect(row.directory).toBe(join(root,".f",hash));expect(row.receiptDirectory).toBe(join(root,".r",".f",hash));expect(row.owner).toBe(manifests[i]+":browser");}
   const count=db.query("select count(distinct value) n from json_each(?)").get(JSON.stringify(rows.map(row=>row.directory))) as {n:number};expect(count.n).toBe(rows.length);
   for(const manifest of ["../escape/Cargo.toml","/absolute/Cargo.toml","a/other.toml","a//Cargo.toml"])expect(()=>factoryBrowserLayoutV1(root,manifest)).toThrow();
  }finally{db.close();}

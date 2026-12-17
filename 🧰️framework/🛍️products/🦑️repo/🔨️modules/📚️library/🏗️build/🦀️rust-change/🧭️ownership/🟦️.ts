@@ -1,4 +1,4 @@
-import {existsSync,readFileSync,readdirSync} from "node:fs";
+import {closeSync,constants,fstatSync,openSync,opendirSync,readSync,type Stats} from "node:fs";
 import {join,posix} from "node:path";
 import {runtimeParseTomlV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import policy from "../🔣️.json" with {type:"json"};
@@ -28,13 +28,67 @@ export function rustReadManifestV1(text:string):RustManifestV1{
  return {...typeof pkg.name==="string"?{name:pkg.name}:{},isWorkspace:doc.workspace!==undefined,...typeof pkg.workspace==="string"?{workspace:pkg.workspace}:{},targets,dependencies,workspaceDependencies:shared};
 }
 
-type RustLimitsV1=Readonly<{roots:readonly string[];excludedSegments:readonly string[];manifestName:string}>;
+type RustLimitsV1=Readonly<{roots:readonly string[];excludedSegments:readonly string[];manifestName:string;limits?:Readonly<typeof policy.limits>}>;
+const absent=(error:unknown):boolean=>["ENOENT","ENOTDIR"].includes((error as NodeJS.ErrnoException).code??"");
+const stamp=(stat:Stats):string=>`${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}`;
 const reader=(root:string,limits:RustLimitsV1)=>{
- const read=new Map<string,RustManifestV1|null>();
+ const bound=limits.limits??policy.limits,read=new Map<string,RustManifestV1|null>();
+ const buffer=Buffer.allocUnsafe(bound.maximumFileBytes+1),mounts=new Map<string,{stamp:string;targets:readonly string[]}>();
+ let readBytes=0,manifestBytes=0,cacheBytes=0;
+ const source=<T>(file:string,observe:(stat:Stats,text:()=>string)=>T,manifest=false):T|undefined=>{
+  let fd;
+  try{fd=openSync(join(root,file),constants.O_RDONLY|(constants.O_NONBLOCK??0));}
+  catch(error){if(absent(error))return undefined;throw error;}
+  try{
+   const stat=fstatSync(fd);
+   if(!stat.isFile())return undefined;
+   return observe(stat,()=>{
+    if(stat.size>bound.maximumFileBytes)throw Error("rust-graph-file-bytes");
+    readBytes+=stat.size;
+    if(readBytes>bound.maximumReadBytes)throw Error("rust-graph-read-bytes:"+file);
+    if(manifest){
+     manifestBytes+=stat.size;
+     if(manifestBytes>bound.maximumManifestBytes)throw Error("rust-graph-manifest-bytes");
+    }
+    let size=0;
+    while(size<=stat.size){
+     const count=readSync(fd,buffer,size,stat.size+1-size,null);
+     if(count===0)break;
+     size+=count;
+    }
+    if(size!==stat.size||stamp(fstatSync(fd))!==stamp(stat))throw Error("rust-graph-file-changed:"+file);
+    return buffer.toString("utf8",0,size);
+   });
+  }finally{closeSync(fd);}
+ };
+ const mountedOf=(file:string):readonly string[]=>{
+  const cached=mounts.get(file);
+  const targets=source(file,(stat,text)=>{
+   const identity=stamp(stat);
+   if(cached){
+    if(identity!==cached.stamp)throw Error("rust-graph-file-changed:"+file);
+    return cached.targets;
+   }
+   const found=new Set<string>();
+   for(const match of text().matchAll(/#\[\s*path\s*=\s*"([^"]+)"\s*\]|\binclude!\(\s*"([^"]+\.rs)"\s*\)/gu)){
+    const path=(match[1]??match[2])!;
+    if(path===".")continue;
+    const target=flat(posix.join(posix.dirname(file),path));
+    if(target.length>bound.maximumMountedPathCharacters)throw Error("rust-graph-mounted-path:"+file);
+    found.add(target);
+    if(found.size>bound.maximumMountedFiles)throw Error("rust-graph-mounted-files:"+file);
+   }
+   const targets=[...found],bytes=128+(file.length+identity.length)*2+targets.reduce((sum,target)=>sum+32+target.length*2,0);
+   if(cacheBytes+bytes<=bound.maximumMountCacheBytes){mounts.set(file,{stamp:identity,targets});cacheBytes+=bytes;}
+   return targets;
+  });
+  if(cached&&targets===undefined)throw Error("rust-graph-file-changed:"+file);
+  return targets??[];
+ };
  const manifestOf=(directory:string):RustManifestV1|null=>{
   if(read.has(directory))return read.get(directory)!;
-  const file=join(root,directory,limits.manifestName);let value:RustManifestV1|null=null;
-  if(existsSync(file))try{value=rustReadManifestV1(readFileSync(file,"utf8"));}catch{value=null;}
+  if(read.size>=bound.maximumManifests)throw Error("rust-graph-manifests");
+  const value=source(posix.join(directory,limits.manifestName),(_stat,text)=>rustReadManifestV1(text()),true)??null;
   read.set(directory,value);return value;
  };
  const workspaceOf=(directory:string):string=>{
@@ -46,36 +100,49 @@ const reader=(root:string,limits:RustLimitsV1)=>{
    if(here==="")return posix.join(directory,limits.manifestName);
   }
  };
- return {manifestOf,workspaceOf};
+ return {manifestOf,workspaceOf,mountedOf};
 };
 
 /** 🔗️ The directories of the Rust files a crate mounts by `#[path = "..."]` or `include!("....rs")`, followed from its target files and `src/lib.rs` / `src/main.rs` through every mounted file (a bounded number of files, relative to the mounting file): a module of a crate that sits outside its manifest directory has no Cargo.toml above it, yet a change of it changes that crate. */
-function rustMountedDirectoriesV1(root:string,directory:string,targets:readonly string[]):readonly string[]{
- const queue=[...targets.map(path=>flat(posix.join(directory,path))),posix.join(directory,"src/lib.rs"),posix.join(directory,"src/main.rs")],seen=new Set<string>(),found=new Set<string>();
- for(const file of queue){
-  if(seen.has(file)||seen.size>=policy.limits.maximumMountedFiles)continue;seen.add(file);
-  let text:string;try{text=readFileSync(join(root,file),"utf8");}catch{continue;}
-  for(const match of text.matchAll(/#\[\s*path\s*=\s*"([^"]+)"\s*\]|\binclude!\(\s*"([^"]+\.rs)"\s*\)/gu)){const target=flat(posix.join(posix.dirname(file),(match[1]??match[2])!));found.add(posix.dirname(target));queue.push(target);}
+function rustMountedDirectoriesV1(directory:string,targets:readonly string[],mountedOf:(file:string)=>readonly string[],bound:Readonly<typeof policy.limits>):readonly string[]{
+ const queue=new Set<string>(),found=new Set<string>();
+ const enqueue=(file:string)=>{
+  if(file.length>bound.maximumMountedPathCharacters)throw Error("rust-graph-mounted-path:"+directory);
+  queue.add(file);
+  if(queue.size>bound.maximumMountedFiles)throw Error("rust-graph-mounted-files:"+directory);
+ };
+ for(const path of targets)enqueue(flat(posix.join(directory,path)));
+ enqueue(posix.join(directory,"src/lib.rs"));
+ enqueue(posix.join(directory,"src/main.rs"));
+ for(const file of queue)for(const target of mountedOf(file)){
+  enqueue(target);
+  found.add(posix.dirname(target));
  }
  return [...found];
 }
 
 /** 🗺️ The crates below the policy roots of a checkout: every manifest with a `[package]`, linked to its workspace (the explicit `workspace` key, else the nearest ancestor manifest with `[workspace]`, else itself), its mounted source roots and its dependencies. Folders of the policy exclusions and symbolic links are not entered. */
 export function rustReadCratesV1(root:string,limits:RustLimitsV1=policy):ReadonlyMap<string,RustCrateRowV1>{
- const excluded=new Set(limits.excludedSegments),{manifestOf,workspaceOf}=reader(root,limits),found:string[]=[];
- const walk=(directory:string):void=>{
-  let entries;try{entries=readdirSync(join(root,directory),{withFileTypes:true});}catch{return;}
-  for(const entry of entries){
-   if(excluded.has(entry.name))continue;
-   if(entry.isDirectory())walk(directory===""?entry.name:directory+"/"+entry.name);
-   else if(entry.name===limits.manifestName&&manifestOf(directory)?.name!==undefined)found.push(directory);
-  }
+ const bound=limits.limits??policy.limits,excluded=new Set(limits.excludedSegments),{manifestOf,workspaceOf,mountedOf}=reader(root,limits),found:string[]=[];
+ let entries=0;
+ const walk=(directory:string,depth:number):void=>{
+  if(depth>bound.maximumDepth)throw Error("rust-graph-depth");
+  let dir;
+  try{dir=opendirSync(join(root,directory));}catch(error){if(absent(error))return;throw error;}
+  try{
+   for(let entry=dir.readSync();entry!==null;entry=dir.readSync()){
+    if(++entries>bound.maximumEntries)throw Error("rust-graph-entries");
+    if(excluded.has(entry.name))continue;
+    if(entry.isDirectory())walk(posix.join(directory,entry.name),depth+1);
+    else if(entry.name===limits.manifestName&&manifestOf(directory)?.name!==undefined)found.push(directory);
+   }
+  }finally{dir.closeSync();}
  };
- for(const name of limits.roots)walk(name);
+ for(const name of limits.roots)walk(name,0);
  const byDirectory=new Map(found.map(directory=>[directory,manifestOf(directory)!.name!] as const)),crates=new Map<string,RustCrateRowV1>();
  for(const directory of [...found].sort()){
   const manifest=manifestOf(directory)!,workspace=workspaceOf(directory),home=posix.dirname(workspace),shared=manifestOf(home==="."?"":home)?.workspaceDependencies??new Map<string,string>();
-  const roots=[...new Set([...manifest.targets.map(path=>posix.dirname(flat(posix.join(directory,path)))),...rustMountedDirectoriesV1(root,directory,manifest.targets)].filter(path=>path!==directory&&!path.startsWith(directory+"/")))].sort();
+  const roots=[...new Set([...manifest.targets.map(path=>posix.dirname(flat(posix.join(directory,path)))),...rustMountedDirectoriesV1(directory,manifest.targets,mountedOf,bound)].filter(path=>path!==directory&&!path.startsWith(directory+"/")))].sort();
   const needs=new Set<string>();
   for(const row of manifest.dependencies){
    const byPath=row.path===undefined?undefined:byDirectory.get(flat(posix.join(directory,row.path)));

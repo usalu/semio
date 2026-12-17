@@ -193,16 +193,22 @@ impl Supervisor {
         std::fs::create_dir_all(&log_dir)?;
         let mut sessions = BTreeMap::new();
         let now = ipc::now_ms();
-        for mut info in restored {
+        let mut restored = restored;
+        for info in &mut restored {
             info.incarnation = ipc::fresh_id("instance");
             if info.status.live() {
-                journal::interrupt(&mut info, Some(now));
+                journal::interrupt(info, Some(now));
                 journal.append(&ServerMsg::SessionChanged { session: Box::new(info.clone()) })?;
             }
-            let log = SessionLog::restore(&log_dir, &info.session_id);
+        }
+        let keep = restored.iter().map(|info| replay::log_stem(&info.session_id)).collect();
+        let latest = replay::sweep_logs(&log_dir, &keep);
+        for info in restored {
+            let stem = replay::log_stem(&info.session_id);
+            let last = latest.get(stem.as_str()).copied();
+            let log = SessionLog::restore_scanned(&log_dir, stem, last);
             sessions.insert(info.session_id.clone(), Live::new(info, log));
         }
-        replay::sweep_logs(&log_dir, &sessions.keys().map(|id| replay::log_stem(id)).collect());
         let poller = Poller::new()?;
         let waker = poller.waker();
         let (probe_send, probe_results) = mpsc::channel();
@@ -334,8 +340,8 @@ impl Supervisor {
     }
 
     fn broadcast(&mut self, message: &ServerMsg) {
-        let Ok(frame) = ipc::control_frame(message) else { return };
-        for client in self.clients.values_mut() { client.push(frame.clone()); }
+        let Ok(frame) = ipc::control_frame(message).map(Arc::new) else { return };
+        for client in self.clients.values_mut() { client.push_shared(Arc::clone(&frame)); }
     }
 
     fn handle(&mut self, id: u64, message: ClientMsg) {
@@ -530,10 +536,10 @@ impl Supervisor {
         let Some(live) = self.sessions.get_mut(session_id) else { return };
         let message = ServerMsg::SessionChanged { session: Box::new(live.info.clone()) };
         let _ = self.journal.append(&message);
-        let Ok(frame) = ipc::control_frame(&message) else { return };
+        let Ok(frame) = ipc::control_frame(&message).map(Arc::new) else { return };
         for client in self.clients.values_mut() {
             if client.attached && !client.follows(session_id) { client.follow(session_id, &mut live.log); }
-            if client.watching || client.follows(session_id) { client.push(frame.clone()); }
+            if client.watching || client.follows(session_id) { client.push_shared(Arc::clone(&frame)); }
         }
     }
 
@@ -917,8 +923,7 @@ impl Supervisor {
             SessionStatus::Exited if gate && live.info.code == Some(0) => Some(true),
             SessionStatus::Exited | SessionStatus::Failed | SessionStatus::Interrupted | SessionStatus::TimedOut => None,
             _ if gate => Some(false),
-            _ if live.info.ready_url.is_some() => Some(true),
-            SessionStatus::Running if live.info.command.ready.is_none() => Some(true),
+            SessionStatus::Running if live.info.ready_url.is_some() || live.info.command.ready.is_none() => Some(true),
             _ => Some(false),
         }
     }

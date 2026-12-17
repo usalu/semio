@@ -1,0 +1,74 @@
+[
+  {
+    "kind": "node",
+    "requestKind": "prescribed",
+    "key": "add-prescribed",
+    "id": "n1",
+    "caseId": "live",
+    "dialog": "addPrescribedOnSelectedNode",
+    "command": "addPrescribedDisplacement",
+    "seedField": "nodeId",
+    "values": {
+      "dof": "ty",
+      "value": -0.01
+    },
+    "label": {
+      "en": "Add prescribed displacement in load case",
+      "de": "Vorgegebene Verschiebung in Lastfall hinzufügen"
+    }
+  },
+  {
+    "kind": "element",
+    "requestKind": "member-thermal",
+    "key": "add-thermal",
+    "id": "e3",
+    "caseId": "dead",
+    "dialog": "addThermalOnSelectedMember",
+    "command": "addThermalLoad",
+    "seedField": "elementId",
+    "values": {
+      "deltaT": 30
+    },
+    "label": {
+      "en": "Add member thermal load in load case",
+      "de": "Temperatur-Stablast in Lastfall hinzufügen"
+    }
+  },
+  {
+    "kind": "region",
+    "requestKind": "region-thermal",
+    "key": "add-thermal",
+    "id": "r1",
+    "caseId": "live",
+    "dialog": "addThermalOnSelectedRegion",
+    "command": "addThermalLoad",
+    "seedField": "regionId",
+    "values": {
+      "deltaT": 20
+    },
+    "label": {
+      "en": "Add region thermal load in load case",
+      "de": "Temperatur-Flächenlast in Lastfall hinzufügen"
+    }
+  },
+  {
+    "kind": "region",
+    "requestKind": "point",
+    "key": "add-point",
+    "id": "r1",
+    "caseId": "dead",
+    "dialog": "addPointLoadOnSelectedRegion",
+    "command": "addPointLoad",
+    "seedField": "regionId",
+    "values": {
+      "x": 11,
+      "y": 2.8,
+      "fx": 100,
+      "fy": -2500
+    },
+    "label": {
+      "en": "Add point load in load case",
+      "de": "Punktlast in Lastfall hinzufügen"
+    }
+  }
+]

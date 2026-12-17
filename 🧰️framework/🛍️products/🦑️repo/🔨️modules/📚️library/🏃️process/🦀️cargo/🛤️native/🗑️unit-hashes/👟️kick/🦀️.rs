@@ -213,7 +213,7 @@ impl Port for Darwin<'_> {
         let mount = self.mount_point.to_string_lossy().into_owned();
         let info = plist(&(self.run)(self.program(), &words("darwin", "infoArguments", &[("mountPoint", &mount)]))?);
         let container = info.get(text("darwin", "containerKey")).and_then(Value::as_str).filter(|name| name.strip_prefix("disk").is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|byte| byte.is_ascii_digit()))).ok_or_else(|| format!("storage.apfs-container-of-required {mount}"))?.to_owned();
-        let owners = plist(&(self.run)(text("darwin", "ownerProgram"), &words("darwin", "ownerArguments", &[]))?);
+        let owners = plist(&(self.run)(&semio_framework_native_image_attach::program(text("darwin", "ownerProgram")), &words("darwin", "ownerArguments", &[]))?);
         let image = self.image.to_string_lossy().into_owned();
         let belongs = rows(find(&owners, text("darwin", "imagesKey"))).into_iter().find(|row| row.get(text("darwin", "imagePathKey")).and_then(Value::as_str) == Some(image.as_str())).is_some_and(|row| rows(row.get(text("darwin", "entitiesKey"))).iter().any(|entity| entity.get(text("darwin", "entryKey")).and_then(Value::as_str) == Some(format!("/dev/{container}").as_str())));
         if !belongs { return Err(format!("storage.apfs-container-does-not-belong-to-the {container} {image}")); }

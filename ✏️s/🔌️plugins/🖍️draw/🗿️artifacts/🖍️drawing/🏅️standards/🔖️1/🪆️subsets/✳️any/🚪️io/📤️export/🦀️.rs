@@ -108,11 +108,11 @@ pub fn semio_drawing_node_from_plan_node(node: &DocumentSceneNode, styles: &mut 
         return None;
     }
     match &node.content {
-        DocumentSceneContent::Glyphs { content, x, y, size, fill, stroke, .. } => {
+        DocumentSceneContent::Glyphs { content, x, y, size, font_family, fill, stroke, .. } => {
+            let family_metadata = semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawingNamedFamily::new(font_family.catalog_family().into()).ok()?;
+            let size_metadata = semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawingSourceTextSize::unitless(*size).ok()?;
             let style = intern_semio_style(styles, fill.as_ref(), stroke.as_ref(), node.opacity);
-            let children = semio_framework_2d::text::drawing_text_lines(content).enumerate().filter(|(_, line)| !line.is_empty()).map(|(index, line)| {
-                SemioDrawNode::Text { value: line.to_owned(), at: SemioPoint2 { x: 0.0, y: size + index as f64 * size * semio_framework_2d::text::DRAWING_TEXT_LINE_HEIGHT }, style: style.clone() }
-            }).collect();
+            let children = vec![SemioDrawNode::Text { value: content.clone(), at: SemioPoint2 { x: 0.0, y: *size }, style, metadata: Some(semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawingSourceTextMetadata { family: Some(family_metadata), size: Some(size_metadata), transform: None }) }];
             Some(SemioDrawNode::Group { transform: matrix_to_semio_transform(semio_s_artifact_draw_drawing_geometry::multiply(node.transform, [1.0, 0.0, 0.0, 1.0, *x, *y])), children })
         }
         DocumentSceneContent::Path { segments, fill, stroke, .. } if !segments.is_empty() => {

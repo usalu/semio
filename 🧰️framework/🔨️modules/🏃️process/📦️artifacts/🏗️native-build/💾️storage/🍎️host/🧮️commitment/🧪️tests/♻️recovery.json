@@ -1,0 +1,10 @@
+[
+  {"id":"exact","mounted":true,"container":true,"target":true,"amount":true,"backing":true,"count":1,"expected":true},
+  {"id":"not-mounted","mounted":false,"container":true,"target":true,"amount":true,"backing":true,"count":1,"expected":false},
+  {"id":"foreign-container","mounted":true,"container":false,"target":true,"amount":true,"backing":true,"count":1,"expected":false},
+  {"id":"foreign-target","mounted":true,"container":true,"target":false,"amount":true,"backing":true,"count":1,"expected":false},
+  {"id":"wrong-amount","mounted":true,"container":true,"target":true,"amount":false,"backing":true,"count":1,"expected":false},
+  {"id":"changed-backing","mounted":true,"container":true,"target":true,"amount":true,"backing":false,"count":1,"expected":false},
+  {"id":"unbound","mounted":true,"container":true,"target":true,"amount":true,"backing":false,"count":0,"expected":false},
+  {"id":"duplicate","mounted":true,"container":true,"target":true,"amount":true,"backing":true,"count":2,"expected":false}
+]

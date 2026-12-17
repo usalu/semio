@@ -7,3 +7,5 @@ export type { ArtifactPackageProviderV1, ArtifactRustPackageOptions, ArtifactTwi
 export type { CargoArtifactPlanV1 } from "../../../../📦️artifacts/🏗️native-build/🟦️.ts";
 export { NATIVE_CARGO_COMMAND_V1, captureNativeCargoWordsV1, nativeCargoArgumentsV1, runNativeCargoLintV1, runNativeCargoTestsV1, runNativeCargoWordsV1 } from "../../../../🧪️testing/🦀️cargo/🛤️native/🟦️.ts";
 export type { NativeCargoCaptureV1, NativeCargoRequestV1 } from "../../../../🧪️testing/🦀️cargo/🛤️native/🟦️.ts";
+
+export type { PublishedCargoExecutableV1, PublishedCargoExecutableReceiptV1 } from "../../../../🧪️testing/🦀️cargo/🔌️provider/🟦️.ts";

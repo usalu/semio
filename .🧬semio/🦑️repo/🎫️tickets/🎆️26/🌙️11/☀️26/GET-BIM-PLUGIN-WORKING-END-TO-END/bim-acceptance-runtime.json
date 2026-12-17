@@ -1,0 +1,77 @@
+[
+  {
+    "id": "browser-keeps-its-budget",
+    "args": [
+      "capacity",
+      "run",
+      "--memory=3072",
+      "--cpu=1",
+      "--",
+      "repo",
+      "tools",
+      "exec",
+      "--light",
+      "bun",
+      "--",
+      "browser.ts"
+    ],
+    "tool": "bun",
+    "absolute": true,
+    "payload": [
+      "browser.ts"
+    ],
+    "budget": "--memory=3072"
+  },
+  {
+    "id": "installed-oracle-has-one-grant",
+    "args": [
+      "tools",
+      "exec",
+      "--light",
+      "python",
+      "--",
+      "oracle.py"
+    ],
+    "tool": "python",
+    "absolute": true,
+    "payload": [
+      "oracle.py"
+    ],
+    "budget": "--memory=1024"
+  },
+  {
+    "id": "unbound-tool-keeps-the-repo-route",
+    "args": [
+      "tools",
+      "exec",
+      "--light",
+      "bun",
+      "--",
+      "browser.ts"
+    ],
+    "tool": "bun",
+    "absolute": false,
+    "payload": [
+      "browser.ts"
+    ],
+    "budget": null
+  },
+  {
+    "id": "configured-uv-is-not-a-direct-oracle",
+    "args": [
+      "tools",
+      "exec",
+      "uv",
+      "--",
+      "run",
+      "--offline",
+      "oracle.py"
+    ],
+    "tool": "uv",
+    "absolute": true,
+    "payload": [
+      "oracle.py"
+    ],
+    "budget": null
+  }
+]

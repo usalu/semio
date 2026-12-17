@@ -25,6 +25,7 @@ path = "../../🦀️.rs"
 artifact-app-testing = []
 
 [dependencies]
+semio-plugin-decl-tool-records = { path = "../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
 semio-plugin-scrub-host = { path = "../../../../🛠️tool-machine/🫧️host/📦️packages/🦀️rust" }
 semio-plugin-abi = { path = "../../../../🚪️io/📦️packages/🦀️rust" }
 semio-plugin-actor-host = { path = "../../../../🌐host/📦️packages/🦀️rust" }

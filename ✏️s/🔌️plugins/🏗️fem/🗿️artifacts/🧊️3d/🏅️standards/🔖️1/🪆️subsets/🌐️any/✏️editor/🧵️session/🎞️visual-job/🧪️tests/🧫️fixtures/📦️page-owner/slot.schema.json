@@ -1,0 +1,1 @@
+{"type":"array","minItems":2,"items":{"type":"object","additionalProperties":false,"required":["case","short"],"properties":{"case":{"type":"string","minLength":1},"short":{"type":"boolean"}}}}

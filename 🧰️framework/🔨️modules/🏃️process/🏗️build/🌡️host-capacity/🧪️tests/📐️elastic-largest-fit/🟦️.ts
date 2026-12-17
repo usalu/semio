@@ -11,21 +11,22 @@ import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {evaluateHostCapacityV1,readHostCapacityPolicyV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 import {newHostCapacityIdV1,withHostCapacityV1} from "../../🟦️.ts";
+import {fullLaneHostPolicyV1} from "../📌️policy/🟦️.ts";
 import shipped from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 
 const python=testPythonV1()??Bun.which("python3")??"python3",oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
 const expected=(()=>{const done=Bun.spawnSync([python,"-I",oracle]);if(done.exitCode!==0)throw Error(new TextDecoder().decode(done.stderr));return JSON.parse(new TextDecoder().decode(done.stdout)) as number[][];})();
-const now=1_000_000_000,policy=readHostCapacityPolicyV1(shipped.hostCapacity);
+const now=1_000_000_000,policy=readHostCapacityPolicyV1(fullLaneHostPolicyV1);
 
 const decide=(row:(typeof fixture.cases)[number])=>{
- const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,compressedMegabytes:fixture.compressedMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0};
+ const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,compressedMegabytes:fixture.compressedMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760};
  const queue:HostWaiterV1[]=row.waiters.map((entry,index)=>({request:{id:entry.id,operation:"command",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:entry.megabytes,perJobMegabytes:0,cpuPerJob:1,...("minimumMegabytes" in entry?{minimumMegabytes:entry.minimumMegabytes}:{})},arrivedAtMs:now-entry.waitedSeconds*1000,pid:10+index,startMs:1}));
  return evaluateHostCapacityV1(policy,host,[],queue,now).decisions;
 };
 
 test("the shipped policy declares the lane that admits the elastic request and the charge ceiling the vectors rely on",()=>{
- expect(shipped.hostCapacity.lightLane).toEqual({megabytes:2048,maximumRequestMegabytes:1024});
+ expect(fullLaneHostPolicyV1.lightLane).toEqual({megabytes:2048,maximumRequestMegabytes:1024});
  expect(shipped.hostCapacity.memory.pressureCharge.maximumBasisPoints).toBe(750);
 });
 
@@ -58,7 +59,7 @@ test("two elastic roots in one round: the earlier takes the spare, the later sta
 test("the gate books the sized amount in the grant, the plan and the bilingual shrunk line, not the ask",async()=>{
  const directory=mkdtempSync(join(realpathSync(tmpdir()),"semio-elastic-")),lines:string[]=[];
  try{
-  const host:HostSampleV1={version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:7037,compressedMegabytes:fixture.compressedMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0};
+  const host:HostSampleV1={version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:7037,compressedMegabytes:fixture.compressedMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760};
   const request:HostRequestV1={id:newHostCapacityIdV1(),operation:"command",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:3978,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:768};
   const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
   const seen=await withHostCapacityV1({directory,policy,request,control,environment:{LANG:"en_US.UTF-8"},sample:async()=>({host:{...host,atMs:Date.now()},swappedOutMegabytes:0}),observe:()=>Promise.resolve(600),write:line=>lines.push(line)},async handle=>({reserved:handle.reservedMegabytes,fixed:handle.plan.fixedMegabytes}));

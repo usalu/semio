@@ -5,6 +5,9 @@
 pub use semio_os_flow_host_core::*;
 pub use semio_os_flow_host_read::*;
 pub use semio_os_flow_host_session::*;
+pub use semio_os_flow_host_preview_status::*;
+pub use semio_os_flow_host_receiving::*;
+pub use semio_os_flow_host_invocation::{FlowInvocationIdentity, FlowInvocationOrigin, FlowInvocationOriginLease};
 pub use semio_os_flow_host_source::{seeds::FlowEvaluationSeeds, work::FlowEvaluationWork, FlowEvaluationSource};
 
 #[cfg(test)] use semio_os_infinite::board::ports::directed_dag as dag;
@@ -64,7 +67,7 @@ mod publication_work_tests;
 
 
 #[cfg(test)] use neural::ColdRetire;
-#[cfg(test)] use semio_os_flow_host_session::invocation_publication::{FlowInferenceDependencyWork,FlowInvocationRequestWork,FlowInvocationOriginWork};
+#[cfg(test)] use semio_os_flow_host_invocation::{FlowInferenceDependencyWork,FlowInvocationRequestWork,FlowInvocationOriginWork};
 #[cfg(test)]
 #[path="../📤️publication/📡️invocation/🌳️dependency-work/🧪️laws/🦀️.rs"]
 mod dependency_work_tests;
@@ -86,7 +89,7 @@ mod original_json_field_laws;
 #[path="../📥️evaluation-source/🧵️work/🧪️tests/⏱️opportunity/🦀️.rs"]
 mod original_work_opportunity_laws;
 
-#[cfg(test)] use semio_os_flow_host_session::invocation_publication::FlowInvocationDispatchWork;
+#[cfg(test)] use semio_os_flow_host_invocation::FlowInvocationDispatchWork;
 #[cfg(test)] use semio_os_flow_operators::registry::catalogue_work::FlowOperatorCatalogueWork;
 #[cfg(test)] use neural::{SharedRegistry,RegistryIdentity};
 #[cfg(test)] type Infos=HistoryFoldIndex<String,OperatorInfo>;

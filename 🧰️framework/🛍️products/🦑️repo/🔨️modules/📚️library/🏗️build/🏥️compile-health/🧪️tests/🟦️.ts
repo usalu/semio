@@ -75,6 +75,16 @@ test("the jobs of a round are shared like the oracle: the idle machine with the 
  expect(healthShareV1(plan,new Set(),"g1-m03",peers,{startedAtMs:1000,nowMs:1000+policy.schedule.takeoverSeconds*1000}).mine.length).toBe(plan.length);
 });
 
+test("a job refused because the installed repo is older than the checkout's Cargo contract blocks its crates with the refusal and never breaks them",()=>{
+ const job={id:"tests:Cargo.toml:y",family:"tests",workspace:"Cargo.toml",crates:["a","b"]},revision={id:"L10",atMs:10000,landings:10};
+ const refusal="Repository Cargo ingress unavailable: the installed repo is older than the checkout's Cargo contract; reinstall it with `repo run repo-mcp:install`.";
+ const merged=healthMergeV1({before:[],covered:{},revision,outcomes:[{job,state:"failed",seconds:1,code:1,errors:new Map(),built:new Set(),fault:refusal}],landings,graph},wide(8));
+ expect(merged.rows.map(row=>[row.crate,row.status])).toEqual([["a","blocked"],["b","blocked"]]);
+ expect(merged.rows[0]!.firstError!.message).toContain("Cargo ingress unavailable");
+ const real=healthMergeV1({before:[],covered:{},revision,outcomes:[{job,state:"failed",seconds:1,code:1,errors:new Map(),built:new Set(),fault:"rustc crashed"}],landings,graph},wide(8));
+ expect(real.rows.map(row=>[row.crate,row.status])).toEqual([["(cargo)","broken"]]);
+});
+
 test("a merge keeps the since and the blame of a crate that stays broken, gives a new break the landings after the last covered time of its job, marks a skipped crate blocked and a job that failed without a crate as one broken (cargo) row, and leaves a yielded job uncovered",()=>{
  const job={id:"tests:Cargo.toml:x",family:"tests",workspace:"Cargo.toml",crates:["a","b","c"]},revision={id:"L10",atMs:10000,landings:10};
  const outcome=(state:"done"|"yielded"|"failed",errors:[string,{message:string}][],built:string[],fault?:string)=>({job,state,seconds:1,code:state==="done"?101:-1,errors:new Map(errors),built:new Set(built),...fault===undefined?{}:{fault}});

@@ -1,0 +1,7 @@
+{
+  "maxEvents": 4,
+  "initializeId": 1,
+  "requestId": "request <7>",
+  "errorCode": -32603,
+  "message": "request outcome unavailable because the event log commit failed"
+}

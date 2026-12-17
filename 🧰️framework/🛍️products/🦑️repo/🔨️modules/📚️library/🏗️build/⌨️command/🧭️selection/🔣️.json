@@ -41,7 +41,8 @@
     ]
   },
   "nesting": {
-    "kinds": ["runtime", "task", "utility"]
+    "kinds": ["runtime", "task", "utility"],
+    "namedFleetRun": {"command": "fleet", "subcommand": "run", "kernel": "runtime", "targetOption": "--on", "automaticTarget": "any", "options": ["--on", "--platform", "--capability", "--headroom", "--memory", "--seconds", "--language"]}
   },
   "nestingCases": [
     {"args": ["test-file", "x/🥒️.feature"], "nests": true},
@@ -49,6 +50,18 @@
     {"args": ["run", "example:test"], "nests": true},
     {"args": ["exec", "--", "cargo", "check"], "nests": true},
     {"args": ["units", "plan"], "nests": true},
+    {"args": ["fleet", "run", "tools", "verify", "rust", "--on=g1-m17"], "nests": false},
+    {"args": ["fleet", "run", "--on", "g1-m17", "doctor"], "nests": false},
+    {"args": ["fleet", "run", "--on=any", "--on=g1-m17", "doctor"], "nests": false},
+    {"args": ["fleet", "run", "--on=g1-m17", "--on", "any", "doctor"], "nests": true},
+    {"args": ["fleet", "run", "--on=g1-m17", "tools", "verify", "--", "--on=any"], "nests": false},
+    {"args": ["fleet", "run", "--on=any", "tools", "verify", "--", "--on=g1-m17"], "nests": true},
+    {"args": ["fleet", "run", "doctor", "--language", "--on=g1-m17"], "nests": true},
+    {"args": ["fleet", "run", "doctor", "--on=g1-m17", "--capability", "--on=any"], "nests": false},
+    {"args": ["fleet", "run", "doctor", "--on=g1-m17", "--on"], "nests": true},
+    {"args": ["fleet", "run", "doctor", "--on=not/a/worker"], "nests": false},
+    {"args": ["fleet", "run", "doctor"], "nests": true},
+    {"args": ["fleet", "status"], "nests": true},
     {"args": ["cargo", "--", "check"], "nests": true},
     {"args": ["graph"], "nests": false},
     {"args": ["show", "projects"], "nests": false},

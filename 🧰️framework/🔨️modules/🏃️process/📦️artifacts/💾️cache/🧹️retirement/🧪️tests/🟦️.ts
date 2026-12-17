@@ -1,7 +1,7 @@
 import{test,expect}from"bun:test";
 import{Database}from"bun:sqlite";
 import Ajv from"ajv";
-import{existsSync,readFileSync,mkdtempSync,writeFileSync,rmSync,lstatSync,symlinkSync,renameSync,mkdirSync,chmodSync,fstatSync}from"node:fs";
+import{existsSync,readFileSync,mkdtempSync,writeFileSync,rmSync,lstatSync,symlinkSync,renameSync,mkdirSync,chmodSync,fstatSync,utimesSync}from"node:fs";
 import{resolve,join,dirname}from"node:path";
 import{createHash}from"node:crypto";
 import{open}from"node:fs/promises";
@@ -125,6 +125,251 @@ test("neutral compiler cache retirement captures complete funded factory DATA",a
 
 /** 🔃️ Actual sequencing keeps original creator proof, closed reader and joined parent journal on one enrollment. */
 test("neutral compiler cache retirement orders the actual funded transaction",async()=>{const ts=await import("typescript"),root=resolve(import.meta.dir,"../../../🏗️native-build/💾️storage"),checks=[{path:"🧹️cleanup/♻️retirement/📋️contract/🟦️.ts",name:"runNativeFundedImageV1",before:"port.prepare",after:"withNativeStorageFundedChildReservationV1"},{path:"🧹️cleanup/♻️retirement/📋️contract/🟦️.ts",name:"runNativeFundedImageV1",before:"opened.close",after:"beginAcceptedPhysicalCleanupV1"},{path:"🧹️cleanup/♻️retirement/📋️contract/🟦️.ts",name:"runNativeFundedImageV1",before:"port.settle",after:"retainNativeStorageFundedChildV1"},{path:"🧱️fixed/🟦️.ts",name:"withFixedNativeFundedChildStorageV1",before:"captureResourceLeaseWriterProofV1",after:"acceptResourceLeaseCleanupV1"},{path:"🧱️fixed/🟦️.ts",name:"openPreparedNativeFixedPlatformV1",before:"createNativeCreatorDirectoriesV1",after:"withNativePreparationObservationV1"}];for(const row of checks){const tree=ts.createSourceFile(row.path,readFileSync(join(root,row.path),"utf8"),ts.ScriptTarget.ES2022,true),owner=tree.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text===row.name);if(!owner)throw Error("Actual funding owner required: "+row.name);const calls:string[]=[];function walk(node:import("typescript").Node):void{if(ts.isCallExpression(node))calls.push(node.expression.getText(tree));ts.forEachChild(node,walk);}walk(owner);expect(calls,row.name).toContain(row.before);expect(calls,row.name).toContain(row.after);expect(calls.indexOf(row.before),row.name).toBeLessThan(calls.indexOf(row.after));}const storage=readFileSync(join(root,"🟦️.ts"),"utf8"),tree=ts.createSourceFile("storage",storage,ts.ScriptTarget.ES2022,true),retain=tree.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==="retainNativeStorageFundedChildV1");if(!retain)throw Error("Actual retained charge owner required");expect(retain.getText(tree)).toContain("scope.source.accepting=false");expect(retain.getText(tree)).not.toContain("source.settle()");expect(retain.getText(tree)).not.toContain('append({type:"retired"');const claim=readFileSync(join(root,"🌱️birth/🧾️claim/🟦️.ts"),"utf8");expect(claim).toContain('scope.record.root?["m"]:[]');expect(claim).toContain('inventory(root,[],scope.check)');});
+
+/** 🧱️ Confirms the actual funded creator and its cleanup follow the neutral staging order. */
+test("neutral compiler cache retirement stages the original funded sibling before handoff",async()=>{
+ const ts=await import("typescript"),root=resolve(import.meta.dir,"../../../🏗️native-build/💾️storage"),db=new Database(":memory:");
+ try{
+  for(const row of corpus.fundedStaging){
+   const path=join(root,row.source),tree=ts.createSourceFile(path,readFileSync(path,"utf8"),ts.ScriptTarget.ES2022,true);
+   const owner=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===row.owner);
+   if(!owner)throw Error("Actual staged Native owner required");
+   const calls:string[]=[];
+   function visit(node:import("typescript").Node):void{
+    if(ts.isCallExpression(node))calls.push(node.expression.getText(tree));
+    ts.forEachChild(node,visit);
+   }
+   visit(owner);
+   const roster=new Set(row.calls);
+   const selected=calls.filter(call=>roster.has(call));
+   const observed=selected.filter((call,index)=>call!=="port.open"||selected[index-1]!=="port.open");
+   const oracle=db.query<{matches:number},[string,string]>("with actual as (select key,value from json_each(?1)), expected as (select key,value from json_each(?2)) select (select count(*) from actual)=(select count(*) from expected) and not exists(select key,value from actual except select key,value from expected) as matches");
+   expect(oracle.get(JSON.stringify(observed),JSON.stringify(row.calls))?.matches,row.owner).toBe(1);
+   expect(oracle.get(JSON.stringify([...observed].reverse()),JSON.stringify(row.calls))?.matches,row.owner).toBe(0);
+   expect(observed,row.owner).toEqual(row.calls);
+   if(row.owner==="runNativeFundedImageV1"){
+    const text=owner.getText(tree);
+    expect(text).toContain("finally{live=false;}");
+    expect(text.indexOf("await staging")).toBeLessThan(text.indexOf("await body(opened"));
+   }
+  }
+ }finally{db.close();}
+});
+
+
+/** 🪙️ Exact staged content inherits one funded child's cleanup eligibility. */
+test("neutral compiler cache retirement verifies funded staged receipt ownership",async()=>{
+ const {requireNativeFundedStageReceiptV1}=await import("../../../🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧾️funded-receipt/🟦️.ts");
+ const schema=(await import("../../../🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧬️schema/🔣️.json")).default;
+ const validate=new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/FundedStageReceipt"});
+ const request={version:1 as const,allocation:"a".repeat(32),parentIdentity:"original-parent",policySha256:"b".repeat(64),directory:"sibling",filesystemBytes:4096,maximumPhysicalBytes:8192};
+ const db=new Database(":memory:");
+ try{
+  for(const row of corpus.fundedStageReceipts){
+   const original={selection:{version:1,purpose:"darwin-rust-compiler-substrate",backend:"darwin-compiler-apfsx",caseMode:"sensitive",
+    allocation:request.allocation,parentIdentity:request.parentIdentity,policySha256:request.policySha256,totalChargeBytes:73728},
+    birth:{version:1,state:"staged",intent:"c".repeat(64),backing:{format:"UDRW",identity:"1:2",filesystemBytes:4096,allocatedBytes:2048}}};
+   let receipt=JSON.stringify(original);
+   for(const [path,value] of Object.entries(row.fields)){
+    const adjusted=db.query<{value:string},[string,string,string]>("select json_set(?1,?2,json(?3)) as value").get(receipt,"$."+path,JSON.stringify(value));
+    if(!adjusted)throw Error("Actual receipt mutation required");
+    receipt=adjusted.value;
+   }
+   const binding={request,totalChargeBytes:73728,owner:"repository:darwin-rust-substrate",backingIdentity:"1:2",allocatedBytes:2048,...row.binding};
+   const value:unknown=JSON.parse(receipt);
+   const authority=db.query<{allowed:number},[string,string]>([
+    "select json_extract(?1,'$.selection.allocation')=json_extract(?2,'$.request.allocation')",
+    "and json_extract(?1,'$.selection.parentIdentity')=json_extract(?2,'$.request.parentIdentity')",
+    "and json_extract(?1,'$.selection.policySha256')=json_extract(?2,'$.request.policySha256')",
+    "and json_extract(?1,'$.selection.totalChargeBytes')=json_extract(?2,'$.totalChargeBytes')",
+    "and json_extract(?2,'$.owner')='repository:darwin-rust-substrate'",
+    "and json_extract(?1,'$.birth.backing.identity')=json_extract(?2,'$.backingIdentity')",
+    "and json_extract(?1,'$.birth.backing.filesystemBytes')=json_extract(?2,'$.request.filesystemBytes')",
+    "and json_extract(?1,'$.birth.backing.allocatedBytes')=json_extract(?2,'$.allocatedBytes')",
+    "and json_extract(?2,'$.allocatedBytes')<=json_extract(?2,'$.request.maximumPhysicalBytes') as allowed",
+   ].join(" ")).get(receipt,JSON.stringify(binding));
+   expect(validate(value)&&Boolean(authority?.allowed),row.name).toBe(row.accepted);
+   if(row.accepted)expect(()=>requireNativeFundedStageReceiptV1(value,binding),row.name).not.toThrow();
+   else expect(()=>requireNativeFundedStageReceiptV1(value,binding),row.name).toThrow();
+  }
+ }finally{db.close();}
+});
+
+
+/** 💾️ Durable stage custody survives creation-state loss and still requires the original cleanup allocation. */
+test("neutral compiler cache retirement recovers a durable staged receipt without adopting foreign bytes",async()=>{
+ const api=await import("../../../🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧾️funded-receipt/🟦️.ts");
+ const sink=process.env.SEMIO_TEST_ARTIFACT_DIR;
+ if(!sink)throw Error("Actual ticket DATA sink required");
+ const root=mkdtempSync(join(sink,"stage-restart-")),db=new Database(":memory:");
+ try{
+  for(const row of corpus.fundedStageRestarts){
+   const directory=join(root,row.name),image=join(directory,"fixed.dmg"),receiptPath=join(directory,"substrate-birth.json");
+   mkdirSync(directory);
+   writeFileSync(image,Buffer.alloc(4096,29));
+   const file=lstatSync(image,{bigint:true}),backingIdentity=file.dev+":"+file.ino,allocatedBytes=Math.max(1,Number(file.blocks)*512);
+   const request={version:1 as const,allocation:"a".repeat(32),parentIdentity:"original-parent",policySha256:"b".repeat(64),directory,filesystemBytes:4096,maximumPhysicalBytes:65536};
+   const selection={version:1,purpose:"darwin-rust-compiler-substrate",backend:"darwin-compiler-apfsx",caseMode:"sensitive",
+    allocation:row.sidecar==="foreign"?"d".repeat(32):request.allocation,parentIdentity:request.parentIdentity,policySha256:request.policySha256,totalChargeBytes:131072};
+   const birth={version:1,state:"staged",intent:"c".repeat(64),backing:{format:"UDRW",identity:backingIdentity,filesystemBytes:4096,allocatedBytes}};
+   const original=JSON.stringify({selection,birth}),differing=JSON.stringify({selection,birth:{...birth,intent:"e".repeat(64)}});
+   const bytes=row.sidecar==="changed"?differing:original,receiptSha256=createHash("sha256").update(original).digest("hex");
+   if(row.sidecar!=="missing")writeFileSync(receiptPath,bytes);
+   const record=lstatSync(receiptPath,{throwIfNoEntry:false}),receiptStamp=record?[record.dev,record.ino,record.nlink,record.size,record.mtimeMs,record.ctimeMs].join(":"):"missing";
+   if(row.sidecar==="rewritten")utimesSync(receiptPath,new Date(1e9),new Date(1e9));
+   const published={version:1 as const,receiptSha256,receiptStamp,backingIdentity,allocatedBytes,allocation:selection.allocation,parentIdentity:selection.parentIdentity,
+    policySha256:selection.policySha256,totalChargeBytes:selection.totalChargeBytes};
+   const receipt={filesystemBytes:request.filesystemBytes,maximumPhysicalBytes:request.maximumPhysicalBytes,fundedStageReceipt:row.bound?published:undefined};
+   const read=()=>api.readPublishedNativeFundedStageReceiptV1(directory,image,receipt);
+   const immediate=db.query<{allowed:number},[number,number,number,number]>(
+    "select (not ?1 and not ?2) or (?1 and ?2 and ?3 and ?4) as allowed"
+   ).get(Number(row.bound),Number(row.sidecar!=="missing"),Number(row.sidecar!=="changed"),Number(row.sidecar!=="rewritten"));
+   expect(Boolean(immediate?.allowed),row.name).toBe(row.open);
+   if(!row.open){expect(read,row.name).toThrow();continue;}
+   const observed=read();
+   if(!row.bound){expect(observed,row.name).toBeUndefined();continue;}
+   if(!observed)throw Error("Actual durable staged receipt required");
+   const allocation={id:request.allocation,child:request,owner:"repository:darwin-rust-substrate",phase:"committed" as const,kind:"compiler-state" as const,bytes:131072};
+   const terminal=db.query<{allowed:number},[string,string]>("select ?1=?2 as allowed").get(observed.publication.allocation,allocation.id);
+   expect(Boolean(terminal?.allowed),row.name).toBe(row.retire);
+   const check=()=>api.requirePublishedNativeFundedStageAllocationV1(observed.publication,request,allocation);
+   if(row.retire)expect(check,row.name).not.toThrow();
+   else expect(check,row.name).toThrow();
+  }
+ }finally{db.close();rmSync(root,{recursive:true,force:true});}
+});
+
+
+/** 🎯 A mounted observer receives one matching digest and a proof that expires with its callback. */
+test("neutral compiler cache retirement bounds mounted funded verification before reader handoff",async()=>{
+ const ts=await import("typescript"),root=resolve(import.meta.dir,"../../../🏗️native-build/💾️storage");
+ const protocol=(await import("../../../🏗️native-build/💾️storage/🧹️cleanup/♻️retirement/🧬️schema/🔣️.json")).default.definitions.Protocol.const;
+ const read=(relative:string)=>{const path=join(root,relative);return ts.createSourceFile(path,readFileSync(path,"utf8"),ts.ScriptTarget.ES2022,true);};
+ const find=(tree:import("typescript").SourceFile,name:string)=>{
+  const declaration=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name);
+  if(!declaration)throw Error("Actual mounted verification owner required");
+  return declaration;
+ };
+ const retirement=read("🧹️cleanup/♻️retirement/📋️contract/🟦️.ts"),commands=read("🧹️cleanup/🎛️command/🟦️.ts");
+ const helper=find(retirement,"verifyNativeFundedMountedObservationV1").getText(retirement);
+ const compiled=ts.transpileModule(helper,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const invoke=Function("protocol","join","resolve",compiled+"\nreturn verifyNativeFundedMountedObservationV1;")(protocol,join,resolve) as (input:Readonly<{
+  reservation:object;request:{directory:string};issuance:object;control:object;writer:object;staging:Promise<void|Readonly<{receiptSha256:string}>>;
+  observed:Readonly<{receiptSha256:string;root:string;image:string}>;
+  verifyMounted(authority:Readonly<{issuance:object;control:object;observation:Readonly<{receiptSha256:string;root:string}>;check():void}>):Promise<void>;
+  check():void;recheckParent():Promise<void>;
+ }>)=>Promise<void>;
+ const db=new Database(":memory:");
+ try{
+  for(const row of corpus.fundedMountedVerification){
+   let callbacks=0,parentChecks=0,accepted=true,checkAfter:(()=>void)|undefined;
+   const digest="a".repeat(64),staged=row.staged==="missing"?undefined:{receiptSha256:row.staged==="match"?digest:"b".repeat(64)};
+   const issuance={},control={},directory=resolve("funded-candidate");
+   const work=invoke({
+    reservation:{},request:{directory},issuance,control,writer:{},staging:Promise.resolve(staged),observed:{receiptSha256:digest,root:row.failure==="foreign-root"?join(directory,"other"):join(directory,"m"),image:row.failure==="foreign-image"?join(directory,"other.dmg"):join(directory,"fixed.dmg")},
+    async verifyMounted(authority){
+     callbacks++;checkAfter=authority.check;
+     expect(authority.issuance,row.name).toBe(issuance);
+     expect(authority.control,row.name).toBe(control);
+     expect(Object.isFrozen(authority.observation),row.name).toBe(true);
+     expect(authority.observation.root,row.name).toBe(join(directory,"m"));
+     if(row.failure==="callback")throw Error("Mounted verifier rejected candidate");
+     if(row.failure==="budget")for(let i=0;i<protocol.mountedVerificationMaximumChecks;i++)authority.check();
+     authority.check();
+    },
+    check(){if(row.failure==="mount-changed"&&callbacks===1)throw Error("Original mounted observation changed");},
+    async recheckParent(){parentChecks++;if(row.failure==="parent-lost"&&parentChecks===2)throw Error("Original parent changed");},
+   });
+   try{await work;}catch{accepted=false;}
+   const oracle=db.query<{accepted:number;callbacks:number},[string,string]>(
+    "select ?1='match' and ?2='none' as accepted, ?1='match' and ?2 not in ('foreign-root','foreign-image') as callbacks"
+   ).get(row.staged,row.failure);
+   expect(accepted,row.name).toBe(row.accepted);
+   expect(Boolean(oracle?.accepted),row.name).toBe(row.accepted);
+   expect(callbacks,row.name).toBe(oracle?.callbacks);
+   if(checkAfter)expect(checkAfter,row.name).toThrow("ended");
+  }
+  const owner=find(commands,"openPersistentNativeImageBodyV1").getText(commands);
+  const selected=[
+   'if(carried?.stage&&current!=="absent")',
+   'if(carried?.stage&&!scope.staged)',
+   'captureNativeImageBodyCommandV1(owner,"activate")',
+   'captureNativeImageBodyCommandV1(owner,"inspect")',
+   'await verifyPersistentFundedMountedV1(scope,carried,creatorControl)',
+   'writePersistentReceipt(scope)',
+   'acknowledgePersistentReceiver(receiver,scope)',
+  ];
+  const offsets=selected.map(label=>owner.indexOf(label));
+  expect(offsets.every((offset,index)=>offset>=0&&(index===0||offset>offsets[index-1]!))).toBe(true);
+  const verifier=find(commands,"verifyPersistentFundedMountedV1").getText(commands);
+  expect(verifier).toContain("const mounted=carried?.verifyMounted");
+  expect(verifier).toContain("await mounted(carried.proof,creatorControl");
+  const runner=find(retirement,"runNativeFundedImageV1").getText(retirement);
+  expect(runner).toContain("if(!accepting||mounting||!staging)");
+  expect(runner.indexOf("await mounting")).toBeLessThan(runner.indexOf("await body(opened"));
+ }finally{db.close();}
+});
+
+
+/** 🔑 The funded callbacks keep exact issuance for reservation reads and a usable expiring writer loan for effects. */
+test("neutral compiler cache retirement issues an exact scoped funded writer control",async()=>{
+ const ts=await import("typescript");
+ const routing=await import("../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts"),lease=await import("../../../../🔒️leases/🟦️.ts");
+ const path=resolve(import.meta.dir,"../../../🏗️native-build/💾️storage/🧹️cleanup/♻️retirement/📋️contract/🟦️.ts"),tree=ts.createSourceFile(path,readFileSync(path,"utf8"),ts.ScriptTarget.ES2022,true);
+ const helper=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="withNativeFundedImageWriterControlV1");
+ if(!helper)throw Error("Actual scoped funded writer control required");
+ const compiled=ts.transpileModule(helper.getText(tree),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const names=["requireIssuedResourceControlDescendantV1","requireIssuedResourceControlRefinementV1","withRequestedIssuedResourceControlV1"] as const;
+ type Control=import("../../../../🔒️leases/🟦️.ts").ResourceLeaseControl;
+ const invoke=Function(...names,compiled+"\nreturn withNativeFundedImageWriterControlV1;")(...names.map(name=>routing[name])) as
+  (issuance:Control,writer:Control,body:(control:Control)=>Promise<void>)=>Promise<void>;
+ const sink=process.env.SEMIO_TEST_ARTIFACT_DIR;
+ if(!sink)throw Error("Actual ticket DATA sink required");
+ const root=mkdtempSync(join(sink,"stage-writer-")),db=new Database(":memory:");
+ try{
+  await routing.receiveOrOpenScriptProcessInvocationV1(process.env,"cache:funded-writer-fixtures",async original=>{
+   for(const row of corpus.fundedWriterControls){
+    const base=routing.createIssuedResourceControlV1(original,"cache:funded-writer",0);
+    const issuance=row.issuance==="base"?base:routing.createRequestedIssuedResourceControlV1(base,row.issuance==="restricted"?2000:0);
+    const writerControl=row.writer==="base"?base:row.writer==="issuance-child"
+     ?routing.createRequestedIssuedResourceControlV1(issuance,2000):routing.createRequestedIssuedResourceControlV1(base,0);
+    const resource="native-fixed-image:"+row.name,writer=await lease.acquireResourceLease({directory:root,resource,mode:"exclusive",
+     control:writerControl,signal:writerControl.signal,maximumDatabaseBytes:1048576});
+    const proof=lease.captureResourceLeaseWriterProofV1(writer,root,resource,writerControl),binding={directory:root,resource,path:lease.resourceLeasePathV1(root,resource)};
+    try{
+     const checkOriginal=()=>lease.requireResourceLeaseWriterProofV1(proof,binding,issuance);
+     if(row.issuanceAccepted)expect(checkOriginal,row.name).not.toThrow();
+     else expect(checkOriginal,row.name).toThrow("writer proof");
+     const sql=db.query<{allowed:number;ancestor:number},[string,string]>(
+      "select (?1='base' or ?2 in ('base','issuance-child') or ?1='equivalent') as allowed, (?2='base') as ancestor"
+     ).get(row.issuance,row.writer);
+     expect(Boolean(sql?.allowed),row.name).toBe(row.callbackAccepted);
+     expect(Boolean(sql?.ancestor),row.name).toBe(row.issuanceAccepted);
+     let escaped:Control|undefined;
+     const work=async()=>invoke(issuance,writerControl,async control=>{
+      escaped=control;
+      expect(control,row.name).not.toBe(issuance);
+      expect(control,row.name).not.toBe(writerControl);
+      routing.requireIssuedResourceControlInvocationV1(control,original);
+      routing.requireIssuedResourceControlRefinementV1(issuance,control);
+      lease.requireResourceLeaseWriterProofV1(proof,binding,control);
+      const probe=new Database(binding.path);
+      try{probe.exec("PRAGMA busy_timeout=0");expect(()=>probe.exec("BEGIN EXCLUSIVE"),row.name).toThrow();}finally{probe.close();}
+     });
+     if(row.callbackAccepted){
+      await work();
+      expect(escaped,row.name).toBeDefined();
+      expect(()=>lease.requireResourceLeaseWriterProofV1(proof,binding,escaped!),row.name).toThrow();
+     }else{
+      await expect(work(),row.name).rejects.toThrow("restriction");
+      expect(escaped,row.name).toBeUndefined();
+     }
+     lease.requireResourceLeaseWriterProofV1(proof,binding,writerControl);
+    }finally{writer.release();}
+   }
+  });
+ }finally{db.close();rmSync(root,{recursive:true,force:true});}
+});
 
 /** 🧾️ Neutral private-proof obligations are DATA and independently agree with SQLite; they grant no physical authority. */
 test("neutral compiler cache retirement requires actual entered physical completion",async()=>{const api=await import("../../../🏗️native-build/💾️storage/🌱️birth/🟦️.ts"),decision=(api as unknown as{nativeStorageEnteredCleanupDecisionV1(value:unknown):boolean}).nativeStorageEnteredCleanupDecisionV1,shape=(await import("../../../🏗️native-build/💾️storage/🌱️birth/🧬️schema/🔣️.json")).default,validate=new Ajv({strict:true}).compile(shape.definitions.EnteredCleanup),db=new Database(":memory:");expect(typeof decision).toBe("function");try{for(const row of corpus.enteredRetirements){expect(validate(row.input)).toBe(true);const oracle=db.query<{allowed:number},[string]>("select json_extract(?1,'$.known') and json_extract(?1,'$.entered') and json_extract(?1,'$.ordinaryJoined') and json_extract(?1,'$.failed') and json_extract(?1,'$.physicalRetired') and json_extract(?1,'$.claimRetired') and json_extract(?1,'$.phase')='cleanup' as allowed").get(JSON.stringify(row.input));expect(Boolean(oracle?.allowed),row.name).toBe(row.expected);expect(decision(row.input),row.name).toBe(row.expected);}}finally{db.close();}});

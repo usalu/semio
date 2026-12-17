@@ -48,6 +48,12 @@ test("the environment of a job is an allow-list: a variable named like a token, 
   expect(plistOracle(text).EnvironmentVariables).toEqual(allowed);
 });
 
+test("the independent plist reader preserves the service seal but never a client's partition pin",()=>{
+ const digest="c".repeat(64),root=`${home}/Documents/semio`,environment={HOME:home,SEMIO_HOST_SEAL:digest,SEMIO_HOST_SEAL_ROOT:root,SEMIO_SEALED_PARTITION_PIN:"client-pin",SEMIO_SEALED_PARTITION_ROOT:root,SEMIO_SEALED_PARTITION_DIGEST:digest,SEMIO_SEALED_DOOR_DIGEST:"d".repeat(64)};
+ const text=launchAgentPlistV1({label:"tech.semio.repo.service.abc",program:identity,arguments:command.slice(1),workingDirectory:root,environment,log:"/l"});
+ expect(plistOracle(text).EnvironmentVariables).toEqual({HOME:home,SEMIO_HOST_SEAL:digest,SEMIO_HOST_SEAL_ROOT:root});
+});
+
 test("the variables of one client run never reach a job that outlives it: its capacity requester, grant, plan, handover, phase marks and re-exec channel are absent, the machine settings stay",()=>{
   const perRun={SEMIO_HOST_CAPACITY_REQUESTER:"88810:1796874117444",SEMIO_HOST_CAPACITY_GRANT:"/g",SEMIO_HOST_CAPACITY_PLAN:"/p",SEMIO_HOST_CAPACITY_HANDOVER:"/h",SEMIO_HOST_CAPACITY_PHASE_MARKS:"/m",SEMIO_STALE_REEXEC_CHANNEL:"/c.json"};
   const allowed=allowedEnvironmentV1({HOME:home,SEMIO_LANGUAGE:"de",SEMIO_GRAPH_MEMORY_MB:"2048",...perRun});

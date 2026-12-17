@@ -3,7 +3,6 @@ import { cargoRepositoryPackages, cargoWorkspaceForManifest, prepareCargoWorkspa
 import { prepareCargoCapabilityLinksV1 } from "../../../🗂️workspaces/🦀️cargo/🧩️capabilities/🟦️.ts";
 import { runCargoCapabilityContributionChecks } from "../../../🗂️workspaces/🦀️cargo/🧩️capabilities/✅️contribution/🟦️.ts";
 import { completeCargoPreparationObservationV1, observeCargoPreparationInputV1, observeCargoPreparationOutputV1, observeCargoPreparationSourceV1 } from "../../../🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🟦️.ts";
-import { repositoryCargoPreparationStorageV1 } from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
 
 /** 🔌️ Implements the framework Cargo workspace port with the repository's workspace discovery, preparation storage and custody observations. */
 export const provider: CargoWorkspaceProviderV1 = {
@@ -15,5 +14,8 @@ export const provider: CargoWorkspaceProviderV1 = {
   runCapabilityContributionChecks: runCargoCapabilityContributionChecks,
   repositoryPackages: cargoRepositoryPackages,
   workspaceForManifest: cargoWorkspaceForManifest,
-  prepareInvocation: (root, args, cwd, environment, control) => prepareCargoWorkspaceInvocation(repositoryCargoPreparationStorageV1(root), root, args, cwd, environment, control),
+  prepareInvocation: async (root, args, cwd, environment, control) => {
+    const { repositoryCargoPreparationStorageV1 } = await import("../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts");
+    await prepareCargoWorkspaceInvocation(repositoryCargoPreparationStorageV1(root), root, args, cwd, environment, control);
+  },
 };

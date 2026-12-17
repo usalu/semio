@@ -1,0 +1,58 @@
+[
+  {
+    "name": "mac existing sensitive",
+    "platform": "darwin",
+    "existing": "/state/rust",
+    "sensitive": true,
+    "accepted": true,
+    "backend": "directory-partition"
+  },
+  {
+    "name": "mac unborn sensitive",
+    "platform": "darwin",
+    "existing": "/state",
+    "sensitive": true,
+    "accepted": true,
+    "backend": "directory-partition"
+  },
+  {
+    "name": "mac existing folding",
+    "platform": "darwin",
+    "existing": "/state/rust",
+    "sensitive": false,
+    "accepted": false,
+    "backend": "directory-partition"
+  },
+  {
+    "name": "mac unborn folding",
+    "platform": "darwin",
+    "existing": "/state",
+    "sensitive": false,
+    "accepted": false,
+    "backend": "directory-partition"
+  },
+  {
+    "name": "mac mounted defers to issued volume proof",
+    "platform": "darwin",
+    "backend": "mounted-image",
+    "existing": "/state/rust",
+    "sensitive": false,
+    "accepted": true
+  },
+  {
+    "name": "linux skips probe",
+    "platform": "linux",
+    "existing": "/state",
+    "sensitive": false,
+    "accepted": true,
+    "backend": "directory-partition"
+  },
+  {
+    "name": "windows skips probe",
+    "platform": "win32",
+    "existing": "/state",
+    "sensitive": false,
+    "accepted": true,
+    "backend": "directory-partition"
+  }
+]

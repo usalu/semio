@@ -1,4 +1,5 @@
 //! 🧪️ A real decoder Source funds the complete fixed read-registry birth and original cancellation.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 #[path="../../../🛬️decode/🏭️construction/🧪️tests/source-bank.rs"]mod source_bank;
 use semio_framework_value_control_contract::*;
 use semio_framework_value_native_decoding::{NativeDecodeControl,NativeDecodeRetirementRecipient,NativeReceivingEffect,NativeReceivingEffectPoll};

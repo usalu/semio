@@ -1,10 +1,15 @@
 import {test,expect} from "bun:test";
 import Ajv from "ajv";
+import {Database} from "bun:sqlite";
+import formats from "./♻️retirement-format.json" with {type:"json"};
 import schema from "../../../🧬️schema/🔣️.json";
 import cases from "./♻️retirement-identity.json";
 import {readNativeImageRetirementRequestV1} from "../🟦️.ts";
 import {nativeImageRetirementExpectationV1} from "../../../🧹️whole/🟦️.ts";
-import {captureNativeImageRetirementExpectationV1} from "../../../🧱️fixed/🟦️.ts";
+import {captureNativeImageRetirementExpectationV1,requireNativeImageRetirementExpectationV1} from "../../../🧱️fixed/🟦️.ts";
+import {testScratchRootV1} from "../../../../../../🧪️testing/🏖️sandbox/🟦️.ts";
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
+import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {readFileSync,lstatSync} from "node:fs";
 import {fileURLToPath} from "node:url";
@@ -38,4 +43,15 @@ test("ordinary retirement refuses a backing replaced while awaiting custody",asy
   const retire=new Function(...Object.keys(ports),code)(...Object.values(ports));
   await expect(retire({directory:"image",leaseDirectory:"leases",control:{},filesystemBytes:1,maximumPhysicalBytes:1},{version:1,wait:true})).rejects.toThrow("Expected original image retirement identity changed");expect(released).toBe(true);expect(removed).toBe(false);
  }
+});
+
+
+test("ASIF retirement proves its descriptor magic, blocks and receipt without accepting raw size",()=>{
+ const base=testScratchRootV1("retirement-asif");mkdirSync(base,{recursive:true});const root=mkdtempSync(join(base,"asif-")),image=join(root,"image"),receipt=join(root,"receipt"),control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:()=>{},yieldContinuation:async()=>{}};
+ try{writeFileSync(image,Buffer.from("shdw payload"));writeFileSync(receipt,"receipt");const expected=captureNativeImageRetirementExpectationV1(image,receipt);expect(expected.format).toBe("asif");expect(expected.size).toBeUndefined();requireNativeImageRetirementExpectationV1(image,receipt,expected,control);expect(()=>requireNativeImageRetirementExpectationV1(image,receipt,{...expected,allocatedBytes:expected.allocatedBytes+512},control)).toThrow("identity changed");writeFileSync(image,Buffer.from("raw! payload"));expect(()=>requireNativeImageRetirementExpectationV1(image,receipt,expected,control)).toThrow("identity changed");}finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test("closed raw and ASIF expectations agree with Ajv and SQLite",()=>{
+ const validate=new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/ImageRetirementRequest"}),db=new Database(":memory:");try{for(const row of formats){const request={version:1,wait:false,expectedImage:{receiptSha256:"a".repeat(64),dev:"1",ino:"2",allocatedBytes:2048,...row.shape}},text=JSON.stringify(row.shape),oracle=db.query("select coalesce((json_type(?1, char(36,46,115,105,122,101)) is not null and json_type(?1, char(36,46,102,111,114,109,97,116)) is null) or (json_type(?1, char(36,46,115,105,122,101)) is null and json_extract(?1, char(36,46,102,111,114,109,97,116)) = char(97,115,105,102)),0) as accepted").get(text) as {accepted:number|null};const valid=validate(request);expect(valid,row.id).toBe(row.accepted);expect(Boolean(oracle.accepted),row.id).toBe(row.accepted);if(valid)expect(readNativeImageRetirementRequestV1(request).expectedImage).toEqual(request.expectedImage);else expect(()=>readNativeImageRetirementRequestV1(request)).toThrow();}}finally{db.close();}
 });

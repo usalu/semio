@@ -935,7 +935,10 @@
       "budgetBytes": 21474836480,
       "swapOutBytesPerSecond": 1048576,
       "frozen": false
-    }
+    },
+    {"wasFrozen":true,"actualBytes":0,"budgetBytes":0,"swapOutBytesPerSecond":0,"frozen":false},
+    {"wasFrozen":true,"actualBytes":1,"budgetBytes":0,"swapOutBytesPerSecond":0,"frozen":true},
+    {"wasFrozen":true,"actualBytes":0,"budgetBytes":0,"swapOutBytesPerSecond":104857600,"frozen":true}
   ],
   "store": {
     "rows": [

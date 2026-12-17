@@ -46,7 +46,7 @@ function runner(name:string,store:string,extra:Partial<ReplicaOptionsV1>={}):Run
 function start(who:Runner):void{who.done=runV1(who.options,who.controller.signal,event=>who.events.push(event));}
 async function stop(who:Runner):Promise<void>{who.controller.abort();await who.done;}
 async function fleet(names:readonly string[],extra:(name:string)=>Partial<ReplicaOptionsV1>=()=>({})){
- const store=temp("store"),runners=names.map(name=>runner(name,store,{storageKit:async()=>"healthy",...extra(name)}));
+ const store=temp("store"),runners=names.map(name=>runner(name,store,{...extra(name)}));
  writeFileSync(join(runners[0]!.options.worktree,".gitignore"),"ignored\n");
  writeFileSync(join(runners[0]!.options.worktree,"a.txt"),"alpha\n");
  await seedV1(runners[0]!.options);
@@ -411,6 +411,14 @@ test("AppleDouble names next to origin directories are not origins",async()=>{
  expect(readdirSync(origins).sort()).toEqual([".DS_Store","._a1","._b1","a1","b1"]);
  await writeAttestationV1(store,{version:1,originId:"a1",groupId:"g1",platform:"linux",wallMs:1,hlc:"0000000000001-000000-a1",sync:true,code:"d".repeat(64),cursors:{},files:0,manifest:"0".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:silent,queue:{incoming:0}});
  expect(Object.keys(await readAttestationsV1(store))).toEqual(["a1"]);
+});
+
+test("an attestation carries the top faults of the daemon in both languages and the schema refuses more than five or a message without a language",async()=>{
+ const store=temp("faults"),fault=(kind:string)=>({kind,count:3,sinceMs:1,lastMs:2,en:"a fault",de:"ein Fehler"}),base={version:1 as const,originId:"a1",groupId:"g1",platform:"linux",wallMs:1_700_000_000_000,hlc:"1700000000000-000000-a1",sync:true,code:"d".repeat(64),cursors:{},files:1,manifest:"1".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:null,queue:{incoming:0}};
+ await writeAttestationV1(store,{...base,faults:[fault("bad-line"),fault("torn")]} as never);
+ expect((await readAttestationV1(store,"a1"))?.faults?.map(item=>item.kind)).toEqual(["bad-line","torn"]);
+ expect(validator("Attestation")({...base,faults:Array.from({length:6},(_,index)=>fault(`k${index}`))})).toBe(false);
+ expect(validator("Attestation")({...base,faults:[{kind:"x",count:1,sinceMs:1,lastMs:1,en:"a"}]})).toBe(false);
 });
 
 test("a replica that cannot read blobs is named by a blobs warning while the failure is recent, and the verdict stays ok",async()=>{
@@ -1292,15 +1300,6 @@ test("a replica whose apply loop stalled and restarted is named by an apply-stal
  await writeAttestationV1(store,{...common,originId:"a2",failures:[{kind:"apply-stalled",count:1,lastMs:now-22_000_000}]});
  const report=await fleetReportV1(store,now);
  expect(report.warnings.filter(item=>item.kind==="apply-stalled")).toEqual([{originId:"a1",kind:"apply-stalled",detail:"1"}]);
- expect(validator("Report")(report)).toBe(true);
-});
-
-test("a replica whose StorageKit daemon did not answer is named by a storagekit-wedged warning for twenty minutes",async()=>{
- const store=temp("store"),now=1_700_000_000_000,common={version:1 as const,groupId:"g1",platform:"linux",wallMs:now,hlc:"1700000000000-000000-a1",sync:true,code:"d".repeat(64),cursors:{},files:1,manifest:"1".repeat(64),head:null,indexTree:null,view:null,queue:{incoming:0},guards:null,latency:silent};
- await writeAttestationV1(store,{...common,originId:"a1",failures:[{kind:"storagekit-wedged",count:1,lastMs:now-600_000}]});
- await writeAttestationV1(store,{...common,originId:"a2",failures:[{kind:"storagekit-wedged",count:1,lastMs:now-1_300_000}]});
- const report=await fleetReportV1(store,now);
- expect(report.warnings.filter(item=>item.kind==="storagekit-wedged")).toEqual([{originId:"a1",kind:"storagekit-wedged",detail:"1"}]);
  expect(validator("Report")(report)).toBe(true);
 });
 

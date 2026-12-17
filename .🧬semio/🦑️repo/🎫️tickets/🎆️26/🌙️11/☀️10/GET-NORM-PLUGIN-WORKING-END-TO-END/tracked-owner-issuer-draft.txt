@@ -1,0 +1,15 @@
+use semio_framework_value_native_receiver_protocol::NativeTrackedReceiving;
+// Draft for retained-outcome.rs. The tracked actor's close and polling APIs are intentionally absent.
+struct TrackedContext<'turn,'source>{turn:&'turn OriginalSourceTurn,control:&'turn mut NativeDecodeControl<'source>,proof:&'turn OriginalConstructionEffectProof,actor:&'turn mut NativeTrackedReceiving<ValueError>}
+struct TrackedArm{source:Arc<OriginalSourceTurnIssuer>}
+impl OriginalEffectProducer for TrackedArm{
+ type Output=RetainedCloneStep;type Failure=ValueError;type Context<'turn,'source>=TrackedContext<'turn,'source> where 'source:'turn;
+ fn validate_context<'turn,'source>(&self,c:&Self::Context<'turn,'source>)->Result<(),ValueError>where 'source:'turn{self.source.validate(c.turn).map_err(Into::into)}
+ fn source_turn<'turn,'source>(&self,c:&Self::Context<'turn,'source>)->Option<OriginalSourceTurnIdentity>where 'source:'turn{Some(c.turn.identity())}
+ fn receive<'a,'turn,'source>(&mut self,c:&mut Self::Context<'turn,'source>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,ValueError>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,ValueError>,ValueError>where 'source:'turn{c.actor.arm(c.control,c.proof,effect,reply)}
+ fn recover<'a,'turn,'source>(&mut self,c:&mut Self::Context<'turn,'source>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,ValueError>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,ValueError>,ValueError>where 'source:'turn{self.receive(c,effect,reply)}
+}
+fn arm_tracked_fixture(bank:&mut Bank,native:&mut NativeDecodeControl<'_>,actor:&mut NativeTrackedReceiving<ValueError>,frame:&mut NativeReceivingEffect<ValueError>,authority:&mut OriginalEffectAuthority<TrackedArm>,binding:&mut Option<NativeReceivingConstructionBinding>)->NativeReceivingEffectState{
+ bank.run_with_turn(native,|turn,native|native.receive_original_effect_preserving_proof_with(NativeTrackedReceiving::<ValueError>::quote(),1,frame,authority,|control,effect,owner,action,actual,proof|{*binding=Some(*actual);let mut context=TrackedContext{turn,control,proof,actor};owner.drive(&mut context,effect,action)})).unwrap()
+}
+// Caller must retain bank, actor, frame and binding until an accepted paid close exists.

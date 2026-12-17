@@ -1,0 +1,5 @@
+# C121 ZIP and XLSX progress
+
+At 01:49:38 UTC on 17 December the current c121 owner had emitted 786 Cargo compiler-artifact frames. ZIP inferences, schema partition 2, mutations and schema appeared as frames 783–786, each nonfresh. No OPC, XLSX or `reference_work` target had appeared in the parsed stream. These are frame observations, not proof of native Hub publication.
+
+The earlier scoped Cargo metadata failure established that the real stdio dependency chain reaches XLSX base and its reference-work crate; the c121 manifests independently retain the base-to-reference-work and reference-work-to-workbook-formulas edges. Earlier c121 source inspection confirmed that the repaired reference-work caller uses the owner's existing `has_pending_storage` method. Those checks do not prove the reference-work crate compiles: the earlier c121 owner stopped at 1,707 frames before that target, and the active owner has not reached it. The exact crate's successful compiler artifact and subsequent Hub producer remain the needed live witnesses. No compilation or process action was performed in this review.

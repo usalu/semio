@@ -1,0 +1,6 @@
+[
+  { "scenario": "fresh", "sameScope": true, "published": true, "cancel": false, "peak": 1, "reservations": 1 },
+  { "scenario": "stale", "sameScope": true, "published": false, "cancel": false, "peak": 1, "reservations": 2 },
+  { "scenario": "cancelled", "sameScope": true, "published": false, "cancel": true, "peak": 1, "reservations": 1 },
+  { "scenario": "distinct", "sameScope": false, "published": false, "cancel": false, "peak": 2, "reservations": 2 }
+]

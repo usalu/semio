@@ -9,7 +9,7 @@ import {applyServicePriorityV1,applyServiceUnitPriorityV1,launchdPriorityKeysV1,
 import {isRepoErrorV1,renderRepoErrorV1,type RepoErrorV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 const refused=(run:()=>unknown):RepoErrorV1=>{try{run();}catch(error){if(isRepoErrorV1(error))return error;throw error;}throw Error("the call was not refused");};
 const sharedSchemaPath=fileURLToPath(new URL("../../../../../../../../../🔨️modules/🏃️process/🪜️priority/🧬️schema/🔣️.json",import.meta.url)),schemaPath=fileURLToPath(new URL("../../🪜️priority/🧬️schema/🔣️.json",import.meta.url)),oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
-const ROLES=["agent","scheduler","cache","graph","graph-read","pool","ready","spool","health"],SERVICES=["replica","cache","relay","compact"];
+const ROLES=["agent","scheduler","cache","graph","graph-read","pool","ready","spool","health"],SERVICES=["replica","cache","relay","compact","status"];
 const children:{kill():void}[]=[];
 afterAll(()=>{for(const child of children)child.kill();});
 
@@ -30,7 +30,7 @@ test("every sidecar role and every service declares a class, and the latency-cri
 });
 
 test("the host of an interactive role is itself interactive, because a process never raises itself above its parent",()=>{
- const rank={interactive:0,standard:1,background:2};
+ const rank={interactive:0,standard:1,batch:2,background:3};
  const best=Math.min(...Object.values(servicePriorityV1.roles).map(name=>rank[name]));
  expect(rank[servicePriorityOfServiceV1("replica")]).toBeLessThanOrEqual(best);
 });

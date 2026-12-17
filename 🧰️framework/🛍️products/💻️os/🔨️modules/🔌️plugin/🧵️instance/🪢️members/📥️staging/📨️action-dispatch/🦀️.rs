@@ -34,7 +34,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         if !self.ingress.action_source_capture_ready(&address.action_id, cx){cx.note_silent_gate("action-invocation#source-capture-pending",None);return Ok(None)}
         let log_generation_before = self.history.log_generation;
         let previous_kind = self.host_events.invocation_kind.replace(kind);
-        let result = self.as_command().dispatch_action(&address.action_id, source_args, original_fault, meta, identity, cx).await;
+        let result = self.as_command().dispatch_action(&address.action_id, source_args, original_fault, false, meta, identity, cx).await;
         self.host_events.invocation_kind = previous_kind;
         let Some(result) = result? else{cx.note_silent_gate("action-invocation#dispatch-pending",None);return Ok(None)};
         Ok(Some(self.as_render().finish_recorded(log_generation_before, &address.action_id, result).await))

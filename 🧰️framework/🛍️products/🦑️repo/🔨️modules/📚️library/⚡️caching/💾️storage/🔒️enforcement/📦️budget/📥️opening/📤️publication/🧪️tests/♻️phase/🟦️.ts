@@ -35,7 +35,12 @@ test.each([false,true])("the producer qualifies completed inputs before the inst
  const api=actual(["createRepositoryDependencyProducerArtifactPhaseV1","runRepositoryDependencyProducerCompletionV1"],{
   dependencyMaintenanceNative:native,
   readJavascriptDependencyProducerMaterializationV1:()=>({scopes:[{scope:"scope",generation:plan.generation,root:0}],group:{batches:[{roots:["j/fresh"]}]}}),
-  prepareRepositoryDependencyProducerEnvironmentV1:async()=>{throw stop;},console:{error:()=>{}},
+  prepareRepositoryDependencyProducerEnvironmentV1:async()=>{throw stop;},
+  sayCachingV1:(key:string,values:{detail:string},level:string)=>{
+   expect(key).toBe("storage.data-dependency-sync-incomplete");
+   expect(level).toBe("error");
+   expect(JSON.parse(values.detail).completedBindingsChanged).toBe(0);
+  },
   basename:path.basename,relative:path.relative,join:path.join,createHash,
   dependencyInstallSchema:{$defs:{ManagerProtocol:{const:{scopeConfig:"bunfig.toml"}}}},
   javascriptDependencyProducerConfigurationV1:(bytes:Buffer)=>bytes,
@@ -79,7 +84,7 @@ test("bootstrap qualifies fresh funding across the installed scope before any bi
    };
    const api=actual(["createRepositoryDependencyProducerArtifactPhaseV1","createRepositoryDependencyBootstrapFundingV1"],{dependencyMaintenanceNative:native});
    const artifact=api.createRepositoryDependencyProducerArtifactPhaseV1(token,control,()=>{});artifact.accept(receipt);
-   const qualify=api.createRepositoryDependencyBootstrapFundingV1(artifact,async()=>{trace.push("retire");return row.eligible;},row.maximum);
+   const qualify=api.createRepositoryDependencyBootstrapFundingV1(artifact,async()=>{trace.push("retire");return row.eligible;},row.maximum,new AbortController().signal);
    let rejected:unknown;
    try{await qualify();}catch(error){rejected=error;}
    const expected=oracle.get(JSON.stringify(row.used),row.limit,row.eligible?row.maximum:0) as {refuse:number};
@@ -87,4 +92,20 @@ test("bootstrap qualifies fresh funding across the installed scope before any bi
    expect(trace,row.name).toEqual(row.operations);
   }
  }finally{db.close();}
+});
+
+test("bootstrap does not retire a capsule after its funding observation was cancelled",async()=>{
+ const row=pressureCases.cancelAfterObservation;
+ const {createRepositoryDependencyBootstrapFundingV1}=actual(["createRepositoryDependencyBootstrapFundingV1"],{});
+ const controller=new AbortController(),reason=Error("fixture cancellation"),operations:string[]=[];
+ const qualify=createRepositoryDependencyBootstrapFundingV1({
+  async observe(){operations.push("observe");controller.abort(reason);return{bytes:row.used,maximumBytes:row.limit};},
+  async measure(){operations.push("measure");},
+ },async()=>{operations.push("retire");return true;},row.maximum,controller.signal);
+ using db=new Database(":memory:");
+ const oracle=db.query("SELECT CASE WHEN ?1 THEN json_array('observe') WHEN ?2>?3 THEN json_array('observe','retire') ELSE json_array('observe') END AS operations")
+  .get(1,row.used,row.limit) as {operations:string};
+ await expect(qualify()).rejects.toBe(reason);
+ expect(operations).toEqual(row.operations);
+ expect(operations).toEqual(JSON.parse(oracle.operations));
 });

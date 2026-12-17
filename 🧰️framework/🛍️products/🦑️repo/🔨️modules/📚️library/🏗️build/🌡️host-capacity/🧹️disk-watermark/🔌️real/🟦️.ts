@@ -127,8 +127,12 @@ export function runDiskWatermarkReclaimV1(input:Readonly<{workspace:string;envir
   note(`start ${request.scope} ${request.level} pid ${child.pid??"?"}: repo ${request.arguments.join(" ")}`);
   for(const stream of[child.stdout,child.stderr])if(stream!==null)createInterface({input:stream}).on("line",line=>{note(line);request.progress(line);});
   request.spawned(child.pid??0);
-  child.on("error",error=>{note("error "+error.message);reject(error);});
-  child.on("close",(code,signal)=>{note(`end exit ${code} signal ${signal}`);accept({exitCode:code});});
+   let failure:Error|undefined;
+   child.on("error",error=>{failure=error;note("error "+error.message);});
+   child.on("close",(code,signal)=>{
+    note(`end exit ${code} signal ${signal}`);
+    if(failure!==undefined)reject(failure);else accept({exitCode:code});
+   });
  });
 }
 

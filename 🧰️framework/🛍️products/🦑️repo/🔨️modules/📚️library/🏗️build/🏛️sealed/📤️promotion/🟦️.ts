@@ -22,10 +22,10 @@ export function captureFailureRowV1(error:unknown):Readonly<{path:string;line:nu
  const message=request===undefined?text:`${String(lineage?.code??"error")} ${request}${via}: ${text}`;
  return Object.freeze({path:importer??"(capture)",line:0,column:0,message:message.slice(0,300)});
 }
-export interface SealedCandidateV1{readonly snapshot:Readonly<{version:1;root:string;entry:string;files:readonly Readonly<{path:string;sha256:string;base64:string;imports:Readonly<Record<string,string>>}>[]}>;readonly structure?:SealedStructureV1}
+export interface SealedCandidateV1{readonly snapshot:Readonly<{version:1;root:string;entry:string;files:readonly Readonly<{path:string;sha256:string;base64:string;imports:Readonly<Record<string,string>>}>[]}>;readonly structure?:SealedStructureV1;readonly held?:readonly Readonly<{path:string;base64:string}>[]}
 /** 🔌️ Everything a promotion needs from its environment; a test replaces any of it. */
 export interface SealedDepsV1{
- readonly capture:(signal:AbortSignal)=>Promise<SealedCandidateV1>;
+ readonly capture:(signal:AbortSignal,proven?:(path:string)=>Uint8Array|undefined)=>Promise<SealedCandidateV1>;
  /** 🔒️ The candidate is one generation shared with other captures of the same promotion: it is not compared with the live tree, which may have moved since the generation was read. */
  readonly generation?:boolean;
  /** 🕰️ When that generation began to read files: a file whose live content differs from the generation's and that changed after this time keeps no live stamp in the receipt, so the entry reads as drifted and is promoted again instead of looking fresh with stale bytes. */
@@ -39,6 +39,8 @@ export interface SealedDepsV1{
  readonly sleep?:(milliseconds:number,signal:AbortSignal)=>Promise<void>;
  readonly write?:(text:string)=>void;
  readonly step?:(name:string)=>void|Promise<void>;
+ /** 🔔️ Called under the lock of the entry once a promotion is really due (no peer served it, the tree is not known to be blocked) and before the first capture: the place where the caller pays for the memory the capture, the checks and the publication need, so a start that finds nothing to promote never held it. */
+ readonly due?:()=>Promise<void>;
  readonly pid?:number;
  readonly stage?:boolean;
  /** 🔏️ The promotion serves a command that runs only an implementation sealed from the current live tree: it never joins a promotion in flight and never takes a snapshot that is not fresh against the live tree as served; it waits for the lock and promotes again when the tree drifted meanwhile. */
@@ -52,6 +54,11 @@ export type SealedLoadResultV1=Readonly<{ok:true;milliseconds:number;loader?:str
 export type SealedStatusV1="fresh"|"refreshed"|"promoted"|"served"|"drifted-served"|"blocked"|"unstable"|"load-timeout"|"busy"|"staged"|"moved"|"unstaged"|"no-lock";
 /** 🏁️ What one resolution decided: the snapshot to run, why, and the notices it printed. */
 export interface SealedResolutionV1{readonly status:SealedStatusV1;readonly pointer:SealedPointerV1;readonly text:string;readonly loader:string;readonly rows:readonly SealedRowV1[];readonly captures:number;readonly notices:readonly string[];readonly basedOn?:string|null;readonly moved?:Readonly<{reason:SealedMovedRefusalV1;paths:readonly string[]}>;readonly changes?:SealedReceiptV1["changes"]}
+
+/** 📦️ Staged custody metadata without serialized snapshot or loader bodies. */
+export type SealedStagedV1=Omit<SealedResolutionV1,"text"|"loader">;
+/** 🪪️ A commit may replace the status and pointer while preserving its staged payload fields. */
+export type SealedCommittedV1<T extends SealedStagedV1>=Omit<T,"status"|"pointer">&Pick<SealedStagedV1,"status"|"pointer">;
 
 const never=new AbortController().signal;
 const naps=(milliseconds:number,signal:AbortSignal):Promise<void>=>new Promise((accept,reject)=>{if(signal.aborted){reject(signal.reason);return;}const timer=setTimeout(()=>{signal.removeEventListener("abort",stop);accept();},milliseconds),stop=()=>{clearTimeout(timer);reject(signal.reason);};signal.addEventListener("abort",stop,{once:true});});
@@ -147,15 +154,15 @@ export function affectedFilesOfSnapshotV1(files:readonly Readonly<{path:string;i
 /** 🔭️ The files of a snapshot whose relative NAMED imports name an export the target of the snapshot does not have: the proof that a file cut short by an editor or a half-written save cannot be promoted although it parses and its paths resolve, which the boot check (it loads only what the entry evaluates) never meets. Type-only imports are erased and not checked; a target with `export *` has an unknown table and is not checked. At most `maximumBlockedRows` rows.
  * @see ../🧪️tests/🔭️named-exports/🟦️.ts */
 export function missingExportRowsOfSnapshotV1(files:readonly Readonly<{path:string;base64:string}>[],policy:SealedPolicyV1=sealedPolicyV1,checked:readonly Readonly<{path:string}>[]=files):readonly SealedRowV1[]{
- const languages=sealedLanguagesV1(process.env,policy),rows:SealedRowV1[]=[],code=/\.(?:ts|tsx|mts|cts|mjs|js)$/u,texts=new Map<string,string>(),tables=new Map<string,Readonly<{names:ReadonlySet<string>;star:boolean}>|undefined>();
- for(const file of files)if(code.test(file.path))texts.set(file.path,Buffer.from(file.base64,"base64").toString("utf8"));
+ const languages=sealedLanguagesV1(process.env,policy),rows:SealedRowV1[]=[],code=/\.(?:ts|tsx|mts|cts|mjs|js)$/u,sources=new Map(files.filter(file=>code.test(file.path)).map(file=>[file.path,file] as const)),tables=new Map<string,Readonly<{names:ReadonlySet<string>;star:boolean}>|undefined>();
+ const textOf=(path:string)=>{const file=sources.get(path);return file===undefined?undefined:Buffer.from(file.base64,"base64").toString("utf8");};
  exportScanner??=new TranspilerV1({loader:"ts"});
- const tableOf=(path:string)=>{if(!tables.has(path)){const text=texts.get(path)!;try{const names=new Set(exportScanner!.scan(text).exports);for(const hit of text.matchAll(/^\s*export\s+(?:declare\s+)?(?:abstract\s+)?(?:const\s+)?(?:interface|type|enum|namespace)\s+([A-Za-z_$][\w$]*)/gmu))names.add(hit[1]!);tables.set(path,{names,star:/^\s*export\s*\*\s*from/mu.test(text)});}catch{tables.set(path,undefined);}}return tables.get(path);};
+ const tableOf=(path:string)=>{if(!tables.has(path)){const text=textOf(path)!;try{const names=new Set(exportScanner!.scan(text).exports);for(const hit of text.matchAll(/^\s*export\s+(?:declare\s+)?(?:abstract\s+)?(?:const\s+)?(?:interface|type|enum|namespace)\s+([A-Za-z_$][\w$]*)/gmu))names.add(hit[1]!);tables.set(path,{names,star:/^\s*export\s*\*\s*from/mu.test(text)});}catch{tables.set(path,undefined);}}return tables.get(path);};
  for(const{path}of checked){
-  const text=texts.get(path);if(text===undefined||!text.includes("import"))continue;
+  const text=textOf(path);if(text===undefined||!text.includes("import"))continue;
   let specs:string[];try{specs=[...new Set(exportScanner.scanImports(text).filter(record=>record.kind==="import-statement"&&/^\.{1,2}\//u.test(record.path)).map(record=>record.path))];}catch{continue;}
   for(const spec of specs){
-   const target=posix.normalize(posix.join(posix.dirname(path),spec));if(!texts.has(target))continue;
+   const target=posix.normalize(posix.join(posix.dirname(path),spec));if(!sources.has(target))continue;
    const table=tableOf(target);if(table===undefined||table.star)continue;
    const clause=new RegExp("(?:^|[;}])\\s*import\\s*(?:type\\s+)?([\\w$\\s,{}*]*?)\\s*from\\s*[\"']"+spec.replace(/[.*+?^${}()|[\]\\\/]/gu,"\\$&")+"[\"']","mu").exec(text);
    if(!clause||/^\s*type\b/u.test(clause[1]!)||/import\s*type\b/u.test(clause[0]))continue;
@@ -180,6 +187,8 @@ export function syntaxRowsOfPathsV1(workspace:string,paths:readonly string[],pol
 
 /** 🥾️ Boots a candidate in a loader child and lets its own entry answer the check argument: the entry imports everything it can run (door and every kernel), reports whether the loader it was started with is the loader it was built for and, when it is not, the loader text it needs. A skewed loader is repeated once under the candidate's own. Answers the first place the load failed. */
 export async function loadCheckOfSnapshotV1(workspace:string,text:string,digest:string,loader:string,environment:Readonly<Record<string,string|undefined>>,policy:SealedPolicyV1,signal:AbortSignal,baselineMilliseconds:number|null=null,file?:string):Promise<SealedLoadResultV1>{
+ const cancelled=():SealedLoadResultV1=>({ok:false,rows:[rowOfLoadFailureV1(workspace,"cancelled")],transient:true});
+ if(signal.aborted)return cancelled();
  const started=Date.now(),host={load:loadavg()[0]??null,cores:availableParallelism()},budget=sealedLoadBudgetMillisecondsV1({baselineMilliseconds,...host},policy),commandBudget=sealedCommandBudgetMillisecondsV1(host,policy);let used=loader;
  for(let attempt=1;attempt<=2;attempt++){
   let ran=await runCanaryV1(workspace,text,digest,used,environment,policy,signal,budget,file),deadline=budget,tries=1;
@@ -188,8 +197,12 @@ export async function loadCheckOfSnapshotV1(workspace:string,text:string,digest:
   const answer=lastJsonV1(ran.output) as{check?:string;role?:string;matches?:boolean;loaderSha256?:string;loader?:string}|undefined;
   if(answer?.check!=="loaded")return{ok:false,rows:[rowOfLoadFailureV1(workspace,ran.output)]};
   if(answer.matches!==false){
-   const failed=answer.role==="kernel"?undefined:(await Promise.all(policy.check.commands.map(command=>runSelfCheckV1(workspace,text,digest,used,command,environment,policy,signal,commandBudget,file)))).find(row=>row!==undefined);
-   return failed?{ok:false,rows:[failed.row],...failed.transient?{transient:true as const}:{}}:{ok:true,milliseconds:Date.now()-started,...(used!==loader?{loader:used}:{})};
+   if(answer.role!=="kernel")for(const command of policy.check.commands){
+    if(signal.aborted)return cancelled();
+    const failed=await runSelfCheckV1(workspace,text,digest,used,command,environment,policy,signal,commandBudget,file);
+    if(failed)return{ok:false,rows:[failed.row],...failed.transient?{transient:true as const}:{}};
+   }
+   return{ok:true,milliseconds:Date.now()-started,...(used!==loader?{loader:used}:{})};
   }
   if(attempt===2||typeof answer.loader!=="string"||sealedHashV1(answer.loader)!==answer.loaderSha256)return{ok:false,rows:[{path:"(load)",line:0,column:0,message:sealedTextV1(sealedLanguagesV1(environment,policy),"candidateLoader",{},policy)}]};
   used=answer.loader;
@@ -232,7 +245,7 @@ function runSelfCheckV1(workspace:string,text:string,digest:string,loader:string
 const lastJsonV1=(output:string):unknown=>{for(const line of output.trim().split("\n").reverse()){try{return JSON.parse(line);}catch{}}return undefined;};
 /** 🔁️ Whether a failed candidate boot may heal by itself, so its refusal is retried and never remembered against the tree: the child was killed or said nothing, or it refused because a package the capture recorded as absent is installed (the capture resolved it wrongly once, the next capture sees it).
  * @see ../../../📥️source/🔏️closure/🍞️bun/🟦️.ts the drift guard that prints `... -> installed` */
-export function sealedCanaryTransientV1(code:number|null,signal:string|null,printed:string):boolean{return code!==0&&(signal!==null||printed===""||printed.includes("@absent -> installed)"));}
+export function sealedCanaryTransientV1(code:number|null,signal:string|null,printed:string):boolean{return code!==0&&(signal!==null||printed===""||printed.includes("@absent -> installed)")||printed.includes('"why":"vanished"'));}
 function runCanaryV1(workspace:string,text:string,digest:string,loader:string,environment:Readonly<Record<string,string|undefined>>,policy:SealedPolicyV1,signal:AbortSignal,budget:number,file?:string):Promise<Readonly<{ok:boolean;output:string;transient?:true;unloaded?:true}>>{
  return new Promise(accept=>{
   const child=spawn(process.execPath,capturedLoaderArgumentsV1(loader,[digest,policy.check.argument+digest]),{cwd:workspace,env:{...promotionChildEnvironmentV1(environment),BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",...file===undefined?{}:{SEMIO_CAPTURED_SOURCE_FILE:file}} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe",file===undefined?"pipe":"ignore"],windowsHide:true});
@@ -278,7 +291,7 @@ export const promotionWaitVerdictV1=(input:Readonly<{waitedMilliseconds:number;d
 export const promotionAgeTextV1=(milliseconds:number):string=>{const seconds=Math.max(0,Math.round(milliseconds/1000));return seconds<60?seconds+" s":seconds<3600?Math.floor(seconds/60)+" min "+seconds%60+" s":Math.floor(seconds/3600)+" h "+Math.floor(seconds%3600/60)+" min";};
 
 /** 🔒️ Holds the exclusive promotion lock of an entry while `body` runs: a SQLite exclusive transaction on the lock file, which the operating system releases when the process ends in any way (no heartbeat, no expiry, no takeover race). `undefined` when the lock was not obtained within the bound of {@link promotionWaitVerdictV1} (measured from `since`, the begin of the command, else of this call) or `served()` said another process finished the work. `demanding` selects the longer bound. */
-export async function withPromotionLockV1<T>(entry:SealedEntryV1,options:Readonly<{policy:SealedPolicyV1;signal:AbortSignal;sleep:(milliseconds:number,signal:AbortSignal)=>Promise<void>;now:()=>number;step:(name:string)=>void|Promise<void>;served:()=>boolean;waiting:(pid:number|undefined,seconds:number)=>void;demanding:boolean;since?:number}>,body:()=>Promise<T>):Promise<T|undefined>{
+export async function withPromotionLockV1<T>(entry:Pick<SealedEntryV1,"directory"|"lock">,options:Readonly<{policy:SealedPolicyV1;signal:AbortSignal;sleep:(milliseconds:number,signal:AbortSignal)=>Promise<void>;now:()=>number;step:(name:string)=>void|Promise<void>;served:()=>boolean;waiting:(pid:number|undefined,seconds:number)=>void;demanding:boolean;since?:number}>,body:()=>Promise<T>):Promise<T|undefined>{
  mkdirSync(entry.directory,{recursive:true});
  const database=new SqliteDatabaseV1(entry.lock),started=options.since??options.now();
  try{
@@ -299,7 +312,7 @@ export async function withPromotionLockV1<T>(entry:SealedEntryV1,options:Readonl
  }finally{try{database.close();}catch{}}
 }
 /** 👑️ Whether a leader is promoting this entry right now: the holder record names a live process and is younger than the longest a leader may take; a follower of such a leader keeps waiting for its result (and adopts it) instead of giving up after the short wait, which a promotion of minutes on a loaded host always outlasts. A record left by a process that ended is no leader. */
-const leaderLivesV1=(entry:SealedEntryV1,now:number,policy:SealedPolicyV1):boolean=>{try{const value=JSON.parse(readFileSync(join(entry.directory,"holder.json"),"utf8")) as{pid?:unknown;startedAtMs?:unknown};return Number.isSafeInteger(value.pid)&&typeof value.startedAtMs==="number"&&now-value.startedAtMs<policy.lock.leaderMaximumMilliseconds&&processAliveV1(value.pid as number);}catch{return false;}};
+const leaderLivesV1=(entry:Pick<SealedEntryV1,"directory">,now:number,policy:SealedPolicyV1):boolean=>{try{const value=JSON.parse(readFileSync(join(entry.directory,"holder.json"),"utf8")) as{pid?:unknown;startedAtMs?:unknown};return Number.isSafeInteger(value.pid)&&typeof value.startedAtMs==="number"&&now-value.startedAtMs<policy.lock.leaderMaximumMilliseconds&&processAliveV1(value.pid as number);}catch{return false;}};
 /** 🛫️ Claims the one background promotion of an entry (single flight): the process that already runs it when a live one holds the claim (the caller joins it and runs what is promoted), else nothing after writing its own claim, which `pid` replaces once the promoter has started. The claim of an ended process or one older than the longest a leader may take is void.
  * @see ../🚦️trampoline/🟦️.ts who starts the promotion, ../🧪️tests/🛫️single-flight/🟦️.ts */
 export function claimBackgroundPromotionV1(entry:SealedEntryV1,now:number,policy:SealedPolicyV1=sealedPolicyV1,pid=process.pid):number|undefined{
@@ -315,7 +328,7 @@ export function claimBackgroundPromotionV1(entry:SealedEntryV1,now:number,policy
 export function nameBackgroundPromotionV1(entry:SealedEntryV1,pid:number,now:number):boolean{try{const file=join(entry.directory,"background.json");writeFileSync(file,JSON.stringify({pid,atMs:now}));const row=JSON.parse(readFileSync(file,"utf8")) as {pid?:unknown;atMs?:unknown};return row.pid===pid&&row.atMs===now;}catch{return false;}}
 /** 👑️ Whether a promotion is in flight for this entry (a live leader holds the lock). */
 export const promotionLeaderLivesV1=(entry:SealedEntryV1,now:number,policy:SealedPolicyV1=sealedPolicyV1):boolean=>leaderLivesV1(entry,now,policy);
-const holderPidV1=(entry:SealedEntryV1):number|undefined=>{try{const value=JSON.parse(readFileSync(join(entry.directory,"holder.json"),"utf8")) as{pid?:unknown};return Number.isSafeInteger(value.pid)?value.pid as number:undefined;}catch{return undefined;}};
+const holderPidV1=(entry:Pick<SealedEntryV1,"directory">):number|undefined=>{try{const value=JSON.parse(readFileSync(join(entry.directory,"holder.json"),"utf8")) as{pid?:unknown};return Number.isSafeInteger(value.pid)?value.pid as number:undefined;}catch{return undefined;}};
 
 /** 🎫️ Stages a lease for a candidate that waits for its commit: a file beside the snapshots naming the candidate, its loader and the snapshot it was staged against, owned by this process. The collection keeps what a live lease names; the lease expires with the process (a dead owner) or after `stageLeaseMilliseconds`, whichever comes first. */
 export function leaseStagedSealedV1(entry:SealedEntryV1,digest:string,loader:string,basedOn:string|null,now:number,pid=process.pid):void{
@@ -426,7 +439,7 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
  const commandStartedMs=dependencies.commandStartedMs??now(),demanding=dependencies.current===true||dependencies.stage===true,bound=demanding?policy.lock.currentMaximumMilliseconds:policy.lock.followerMaximumMilliseconds;
  const adopts=(value:{receipt:SealedReceiptV1|undefined}|undefined)=>promotionAdoptsV1({fresh:fresh(value)?.fresh===true,capturedAtMs:dependencies.stage===true?undefined:value?.receipt?.capturedAtMs,startedAtMs:commandStartedMs});
  const served=()=>{const value=usable();return value!==undefined&&adopts(value);};
- const outcome=await withPromotionLockV1<SealedResolutionV1>(entry,{policy,signal,sleep,now,step,served,demanding,since:commandStartedMs,waiting:(pid,seconds)=>{if(seconds===0||seconds%10===0)say("waiting",{pid:pid??0,seconds,limit:Math.round(bound/1000)});}},async()=>{for(let round=1;;round++){const done=await(async():Promise<SealedResolutionV1|typeof promotionRetryV1>=>{
+ const outcome=await withPromotionLockV1<SealedStagedV1>(entry,{policy,signal,sleep,now,step,served,demanding,since:commandStartedMs,waiting:(pid,seconds)=>{if(seconds===0||seconds%10===0)say("waiting",{pid:pid??0,seconds,limit:Math.round(bound/1000)});}},async()=>{for(let round=1;;round++){const done=await(async():Promise<SealedResolutionV1|typeof promotionRetryV1>=>{
   await step("reread");
   current=usable();drift=fresh(current);
   if(current&&adopts(current))return result("served",current);
@@ -434,19 +447,23 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
   if(blockedNow&&holds(blockedNow))return refusedOrBehind(blockedNow.rows,captures,"blocked",current);
   const started=now();say("promoting",{entry:sealedRelativeV1(workspace,entry.entry).split("/").slice(-2).join("/")});
   const block=async(rows:readonly SealedRowV1[],tree:SealedTreeV1|null,transient=false)=>{const record:SealedBlockedV1={version:1,entry:entry.entry,atMs:now(),rows:rows.slice(0,policy.maximumBlockedRows).map(row=>compactBlockedRowV1(row,policy)),tree,transient};if(!sealedBlockedOfV1(record))throw Error(sealedTextV1(sealedLanguagesV1(environment,policy),"blockedRecordInvalid",{},policy));writeSealedFileV1(entry.blocked,JSON.stringify(record));return refusedOrBehind(rows,captures,"blocked",current);};
+  await dependencies.due?.();signal.throwIfAborted();
   await step("capture");
   let candidate:SealedCandidateV1|undefined,capturedAtMs=0,tree:SealedTreeV1|null=null,text="",digest="",stable=false,moving:readonly string[]=[];
-  let best=Infinity,stalls=0;
+  let stagedLease=false,best=Infinity,stalls=0,provenIndex:Map<string,Uint8Array>|undefined;
+  const provenBytes=current===undefined?undefined:(path:string)=>{if(provenIndex===undefined){provenIndex=new Map();try{for(const file of (JSON.parse(current!.text) as SealedCandidateV1["snapshot"]).files)provenIndex.set(file.path,Buffer.from(file.base64,"base64"));}catch{}}return provenIndex.get(path);};
+  const stillMoved=(...input:Parameters<typeof mismatchedV1>)=>{const kept=new Set((candidate?.held??[]).map(file=>file.path));return mismatchedV1(...input).filter(path=>!kept.has(path));};
   for(let attempt=1;attempt<=policy.captureRounds&&!stable;attempt++){
    signal.throwIfAborted();const begun=now();
-   try{candidate=await dependencies.capture(signal);}catch(error){if(signal.aborted)throw error;const vanished=/\b(ENOENT|ENOTDIR)\b/u.test(String((error as NodeJS.ErrnoException).code??"")+" "+String((error as Error).message??error));if(vanished&&attempt<policy.captureRounds){await sleep(policy.settleMilliseconds,signal);continue;}const swept=current?.receipt?.tree?syntaxRowsOfPathsV1(workspace,current.receipt.tree.files.map(row=>row[0]),policy):[];return block(swept.length?swept:[captureFailureRowV1(error)],swept.length&&current?.receipt?.tree?sealedRestampV1(workspace,current.receipt.tree):null,vanished);}
+   try{candidate=await dependencies.capture(signal,provenBytes);}catch(error){if(signal.aborted)throw error;const vanished=/\b(ENOENT|ENOTDIR)\b/u.test(String((error as NodeJS.ErrnoException).code??"")+" "+String((error as Error).message??error));if(vanished&&attempt<policy.captureRounds){await sleep(policy.settleMilliseconds,signal);continue;}const swept=current?.receipt?.tree?syntaxRowsOfPathsV1(workspace,current.receipt.tree.files.map(row=>row[0]),policy):[];return block(swept.length?swept:[captureFailureRowV1(error)],swept.length&&current?.receipt?.tree?sealedRestampV1(workspace,current.receipt.tree):null,vanished);}
+   signal.throwIfAborted();
    captures++;capturedAtMs=dependencies.generation===true&&dependencies.generationStartedMs!==undefined?Math.min(begun,dependencies.generationStartedMs):begun;
    text=JSON.stringify(candidate.snapshot);digest=sealedHashV1(text);
    tree=sealedTreeOfCaptureV1(workspace,candidate.snapshot.files,candidate.structure,policy)??null;
    if(!tree){stable=true;break;}
-   if(dependencies.generation!==true){const moved=mismatchedV1(workspace,tree,candidate.snapshot,begun),reread=new Map<string,Readonly<{bytes:Buffer;sha256:string}>>();const held=new Map(candidate.snapshot.files.map(file=>[file.path,file.base64]));for(const path of moved){const found=stableLiveFileV1(join(resolve(workspace),...path.split("/")),policy.captureAttempts);if(found===undefined||specifiersOfV1(path,found.bytes.toString("utf8"),policy)!==specifiersOfV1(path,Buffer.from(held.get(path)??"","base64").toString("utf8"),policy)){reread.clear();break;}reread.set(path,found);}if(moved.length>0&&reread.size===moved.length){candidate={...candidate,snapshot:{...candidate.snapshot,files:candidate.snapshot.files.map(file=>{const row=reread.get(file.path);return row===undefined?file:{...file,sha256:row.sha256,base64:row.bytes.toString("base64")};})}};text=JSON.stringify(candidate.snapshot);digest=sealedHashV1(text);tree=sealedTreeOfCaptureV1(workspace,candidate.snapshot.files,candidate.structure,policy)??null;if(!tree){stable=true;break;}}}
-   if(dependencies.generation===true&&dependencies.generationStartedMs!==undefined){const stale=new Set(mismatchedV1(workspace,tree,candidate.snapshot,dependencies.generationStartedMs));if(stale.size>0)tree=Object.freeze({...tree,files:tree.files.map(row=>stale.has(row[0])?[row[0],row[1],sealedStaleStampV1] as const:row)});}
-   const changed=dependencies.generation===true?[]:mismatchedV1(workspace,tree,candidate.snapshot,begun);moving=[...changed,...emptyJsonPathsV1(candidate.snapshot.files)];
+   if(dependencies.generation!==true){const moved=stillMoved(workspace,tree,candidate.snapshot,begun),reread=new Map<string,Readonly<{bytes:Buffer;sha256:string}>>();const held=new Map(candidate.snapshot.files.map(file=>[file.path,file.base64]));for(const path of moved){const found=stableLiveFileV1(join(resolve(workspace),...path.split("/")),policy.captureAttempts);if(found===undefined||specifiersOfV1(path,found.bytes.toString("utf8"),policy)!==specifiersOfV1(path,Buffer.from(held.get(path)??"","base64").toString("utf8"),policy)){reread.clear();break;}reread.set(path,found);}if(moved.length>0&&reread.size===moved.length){candidate={...candidate,snapshot:{...candidate.snapshot,files:candidate.snapshot.files.map(file=>{const row=reread.get(file.path);return row===undefined?file:{...file,sha256:row.sha256,base64:row.bytes.toString("base64")};})}};text=JSON.stringify(candidate.snapshot);digest=sealedHashV1(text);tree=sealedTreeOfCaptureV1(workspace,candidate.snapshot.files,candidate.structure,policy)??null;if(!tree){stable=true;break;}}}
+   if(dependencies.generation===true&&dependencies.generationStartedMs!==undefined){const stale=new Set(stillMoved(workspace,tree,candidate.snapshot,dependencies.generationStartedMs));if(stale.size>0)tree=Object.freeze({...tree,files:tree.files.map(row=>stale.has(row[0])?[row[0],row[1],sealedStaleStampV1] as const:row)});}
+   const changed=dependencies.generation===true?[]:stillMoved(workspace,tree,candidate.snapshot,begun);moving=[...changed,...emptyJsonPathsV1(candidate.snapshot.files)];
    if(moving.length===0){stable=true;break;}
    if(changed.length===0&&attempt===policy.captureRounds){stable=true;break;}
    if(moving.length<best){best=moving.length;stalls=0;}else if(++stalls>=policy.captureAttempts)break;
@@ -458,9 +475,14 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
   let loaderText=dependencies.loader??"";
   let syntaxMilliseconds=receiptOfDigest?.validation.syntaxMilliseconds??0,syntaxFiles=receiptOfDigest?.validation.syntaxFiles??0,loadMilliseconds:number|null=receiptOfDigest?.validation.loadMilliseconds??null;
   if(!same&&!stored){
-   await step("validate");
+   await step("validate");signal.throwIfAborted();
    const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256),nothingRemoved=current?.receipt?.tree!==undefined&&current.receipt.tree!==null&&candidate.snapshot.files.length>=proven.size&&[...proven.keys()].every(path=>candidate!.snapshot.files.some(file=>file.path===path)),parsed=now(),rows=syntaxRowsOfSnapshotV1(fresher,policy);syntaxMilliseconds=now()-parsed;syntaxFiles=candidate.snapshot.files.length;
    const refused=rows.length>0?rows:[...unresolvedImportRowsOfSnapshotV1(workspace,candidate.snapshot.files,policy,nothingRemoved?fresher:candidate.snapshot.files),...schemaRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files),...missingExportRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files)];
+   const heldByCapture=candidate.held??[],heldCaptureRows=heldByCapture.length>0?syntaxRowsOfSnapshotV1(heldByCapture,policy):[];
+   if(heldByCapture.length>0){
+    say("heldBack",{files:heldByCapture.slice(0,policy.shownBlockedRows).map(file=>file.path).join(", ")+(heldByCapture.length>policy.shownBlockedRows?" +"+(heldByCapture.length-policy.shownBlockedRows):""),count:heldByCapture.length});
+    for(const line of heldBackDiagnosticLinesV1(heldCaptureRows,policy)){notices.push(line);dependencies.write?.(line+"\n");}
+   }
    if(refused.length){
     let provenFiles:SealedCandidateV1["snapshot"]["files"]|undefined;try{provenFiles=current?(JSON.parse(current.text) as SealedCandidateV1["snapshot"]).files:undefined;}catch{}
     const settled=provenFiles&&tree?lastProvenFallbackV1(candidate.snapshot.files,provenFiles,(files,changed)=>{
@@ -477,17 +499,17 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
     say("heldBack",{files:settled.held.slice(0,policy.shownBlockedRows).join(", ")+(settled.held.length>policy.shownBlockedRows?" +"+(settled.held.length-policy.shownBlockedRows):""),count:settled.held.length});
     for(const line of heldBackDiagnosticLinesV1(refused,policy)){notices.push(line);dependencies.write?.(line+"\n");}
    }
-   if(!same&&!stored&&(dependencies.loader!==undefined||dependencies.load!==undefined)){await step("load");const verdictKey=loadVerdictKeyV1(digest,dependencies.loader??"",policy),known=readLoadVerdictV1(entry,verdictKey),placed=dependencies.load===undefined&&!known&&!snapshotIntactV1(entry.snapshot(digest),digest),candidateFile=dependencies.load===undefined&&!known?entry.snapshot(digest):undefined;if(placed)writeSealedFileV1(entry.snapshot(digest),text,0o444);const loaded=known?{ok:true as const,milliseconds:0}:await(dependencies.load?.(text,digest,signal)??loadCheckOfSnapshotV1(workspace,text,digest,dependencies.loader!,environment,policy,signal,current?.receipt?.validation.loadMilliseconds??null,candidateFile));if(!loaded.ok&&placed&&!stored)try{rmSync(entry.snapshot(digest),{force:true});}catch{}if(!loaded.ok){if(loaded.loadTimeout!==undefined&&current){say("loadTimeout",{milliseconds:loaded.loadTimeout.milliseconds,attempts:loaded.loadTimeout.attempts,digest:shortDigest(current.pointer.digest)});return result("load-timeout",current,[],captures);}if(round<policy.captureRounds&&tree!==null&&!sealedTreeDriftV1(workspace,tree).fresh)return promotionRetryV1;return block(loaded.rows,tree,loaded.transient===true);}if(!known&&loaded.loader===undefined)writeLoadVerdictV1(entry,verdictKey,loaded.milliseconds,policy);loadMilliseconds=loaded.milliseconds;loaderText=loaded.loader??loaderText;}
+   if(!same&&!stored&&(dependencies.loader!==undefined||dependencies.load!==undefined)){await step("load");signal.throwIfAborted();const verdictKey=loadVerdictKeyV1(digest,dependencies.loader??"",policy),known=readLoadVerdictV1(entry,verdictKey),placed=dependencies.load===undefined&&!known&&!snapshotIntactV1(entry.snapshot(digest),digest),candidateFile=dependencies.load===undefined&&!known?entry.snapshot(digest):undefined;const leased=candidateFile!==undefined&&!dependencies.stage&&!known;if(candidateFile!==undefined){leaseStagedSealedV1(entry,digest,dependencies.loader??"",current?.pointer.digest??null,now());stagedLease=dependencies.stage===true;}if(placed)writeSealedFileV1(entry.snapshot(digest),text,0o444);const loaded=known?{ok:true as const,milliseconds:0}:await Promise.resolve(dependencies.load?.(text,digest,signal)??loadCheckOfSnapshotV1(workspace,text,digest,dependencies.loader!,environment,policy,signal,current?.receipt?.validation.loadMilliseconds??null,candidateFile)).finally(()=>{if(candidateFile!==undefined&&(leased||signal.aborted)){releaseStagedSealedV1(entry,digest);stagedLease=false;}});if(!loaded.ok&&placed&&!stored)try{rmSync(entry.snapshot(digest),{force:true});}catch{}if(!loaded.ok){if(loaded.loadTimeout!==undefined&&current){say("loadTimeout",{milliseconds:loaded.loadTimeout.milliseconds,attempts:loaded.loadTimeout.attempts,digest:shortDigest(current.pointer.digest)});return result("load-timeout",current,[],captures);}if(round<policy.captureRounds&&tree!==null&&!sealedTreeDriftV1(workspace,tree).fresh)return promotionRetryV1;return block(loaded.rows,tree,loaded.transient===true);}if(!known&&loaded.loader===undefined)writeLoadVerdictV1(entry,verdictKey,loaded.milliseconds,policy);loadMilliseconds=loaded.milliseconds;loaderText=loaded.loader??loaderText;}
   }
-  await step("publish-snapshot");
+  try{await step("publish-snapshot");signal.throwIfAborted();}catch(error){if(stagedLease)releaseStagedSealedV1(entry,digest);throw error;}
   const loaderDigest=stored&&receiptOfDigest?receiptOfDigest.loader:sealedHashV1(loaderText);
-  if(dependencies.stage&&!same)leaseStagedSealedV1(entry,digest,loaderDigest,current?.pointer.digest??null,now());
+  if(dependencies.stage&&!same){leaseStagedSealedV1(entry,digest,loaderDigest,current?.pointer.digest??null,now());stagedLease=true;}
   if(!existsSync(entry.loader(loaderDigest)))writeSealedFileV1(entry.loader(loaderDigest),loaderText,0o444);
   loaderText=readFileSync(entry.loader(loaderDigest),"utf8");
   if(!stored&&!same&&!snapshotIntactV1(entry.snapshot(digest),digest))writeSealedFileV1(entry.snapshot(digest),text,0o444);
   const previousReceipt=current?.receipt,changes=sealedChangesV1(previousReceipt?.tree&&current?{digest:current.pointer.digest,files:previousReceipt.tree.files.map(row=>[row[0],row[1]] as const)}:current?{digest:current.pointer.digest,files:[]}:undefined,(tree?tree.files.map(row=>[row[0],row[1]] as const):candidate.snapshot.files.map(file=>[file.path,file.sha256] as const))),receipt:SealedReceiptV1=receiptOfDigest&&same?{...receiptOfDigest,tree,capturedAtMs}:{version:1,entry:entry.entry,digest,loader:loaderDigest,createdAtMs:now(),capturedAtMs,changes:same&&receiptOfDigest?receiptOfDigest.changes:changes,validation:{syntaxFiles,syntaxMilliseconds,loadMilliseconds},tree};
   writeSealedFileV1(entry.receipt(digest),JSON.stringify(receipt));
-  await step("publish-pointer");
+  try{await step("publish-pointer");signal.throwIfAborted();}catch(error){if(stagedLease)releaseStagedSealedV1(entry,digest);throw error;}
   const pointer:SealedPointerV1={version:1,entry:entry.entry,digest,loader:loaderDigest,bytes:Buffer.byteLength(text),files:candidate.snapshot.files.length,promotedAtMs:same&&current?current.pointer.promotedAtMs:now(),previous:same&&current?current.pointer.previous:[...(current&&current.pointer.digest!==digest?[current.pointer.digest]:[]),...(current?.pointer.previous??[])].filter((value,index,list)=>value!==digest&&list.indexOf(value)===index).slice(0,policy.keepPrevious)};
   if(dependencies.stage&&!same)return Object.freeze({status:"staged" as const,pointer,text,loader:loaderText,rows:[],captures,notices,basedOn:current?.pointer.digest??null,changes:receipt.changes});
   writeSealedFileV1(entry.pointer,JSON.stringify(pointer));
@@ -509,7 +531,7 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
 
 /** 🧪️ Moves the pointer of a staged candidate: under the lock of the entry, only while the pointer still names the snapshot the candidate was staged against (a peer that promoted meanwhile wins: `moved`) and the staged snapshot and loader are still stored (`unstaged` when they are gone, a reason of its own: the staging lease keeps the collection away from them); then pointer, promotion record (with what was tested), the cleared block and the collection, as an ordinary promotion does. The pointer rename is the commit point.
  * @see ../✅️verification/🟦️.ts */
-export async function commitStagedSealedV1(workspace:string,entry:SealedEntryV1,staged:SealedResolutionV1,dependencies:Pick<SealedDepsV1,"policy"|"environment"|"signal"|"now"|"sleep"|"write"|"step"|"pid">&Readonly<{tested?:Readonly<Record<string,unknown>>|null}>={}):Promise<SealedResolutionV1>{
+export async function commitStagedSealedV1<T extends SealedStagedV1>(workspace:string,entry:SealedEntryV1,staged:T,dependencies:Pick<SealedDepsV1,"policy"|"environment"|"signal"|"now"|"sleep"|"write"|"step"|"pid">&Readonly<{tested?:Readonly<Record<string,unknown>>|null}>={}):Promise<SealedCommittedV1<T>>{
  const policy=dependencies.policy??sealedPolicyV1,environment=dependencies.environment??process.env,languages=sealedLanguagesV1(environment,policy),signal=dependencies.signal??never,now=dependencies.now??Date.now,step=dependencies.step??(()=>{});
  const outcome=await withPromotionLockV1<SealedResolutionV1>(entry,{policy,signal,sleep:dependencies.sleep??naps,now,step,served:()=>false,waiting:()=>{},demanding:true},async()=>{
   const current=readSealedPointerV1(entry),loaderStored=existsSync(entry.loader(staged.pointer.loader)),snapshotStored=snapshotIntactV1(entry.snapshot(staged.pointer.digest),staged.pointer.digest);
@@ -531,7 +553,7 @@ export async function commitStagedSealedV1(workspace:string,entry:SealedEntryV1,
    if(action==="rebase")dependencies.write?.(sealedTextV1(languages,"rebased",{digest:staged.pointer.digest.slice(0,12),subsumed:peer!.subsumed,outside:peer!.outside},policy)+"\n");
    pointer={...pointer,previous:[current!.digest,...current!.previous].filter((value,index,list)=>value!==pointer.digest&&list.indexOf(value)===index).slice(0,policy.keepPrevious)};
   }
-  await step("publish-pointer");
+  await step("publish-pointer");signal.throwIfAborted();
   writeSealedFileV1(entry.pointer,JSON.stringify(pointer));
   try{appendFileSync(eventLog(entry),JSON.stringify({atMs:now(),digest:pointer.digest,pid:dependencies.pid??process.pid,...(staged.changes??{}),tested:dependencies.tested??null})+"\n");}catch{}
   rmSync(entry.blocked,{force:true});
@@ -542,11 +564,11 @@ export async function commitStagedSealedV1(workspace:string,entry:SealedEntryV1,
   return Object.freeze({...staged,status:"promoted" as const,pointer,notices:[...staged.notices,line]});
  });
  if(outcome?.status==="promoted"||outcome?.status==="unstaged")releaseStagedSealedV1(entry,staged.pointer.digest);
- return outcome??Object.freeze({...staged,status:"no-lock" as const});
+ return (outcome??Object.freeze({...staged,status:"no-lock" as const})) as SealedCommittedV1<T>;
 }
 
 /** 🧹️ Rolls a staged candidate back: releases its lease and removes its snapshot and receipt unless the pointer, a kept previous snapshot or the live lease of another promoter names the same digest (snapshots are content-addressed, so two promoters of one tree share one file: the one that rolls back must not take the receipt away from the one that still tests it; a candidate nobody committed is never referenced, so nothing else changes); the pointer is untouched. The loader text is content-addressed and left to the collection. */
-export function discardStagedSealedV1(entry:SealedEntryV1,staged:SealedResolutionV1):boolean{
+export function discardStagedSealedV1(entry:SealedEntryV1,staged:SealedStagedV1):boolean{
  const current=readSealedPointerV1(entry);releaseStagedSealedV1(entry,staged.pointer.digest);
  if(current&&(current.digest===staged.pointer.digest||current.previous.includes(staged.pointer.digest)))return false;
  if(liveStageLeasesV1(entry.directory,Date.now()).digests.has(staged.pointer.digest))return false;

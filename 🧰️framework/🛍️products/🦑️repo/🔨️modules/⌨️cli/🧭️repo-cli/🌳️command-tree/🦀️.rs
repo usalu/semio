@@ -1,5 +1,6 @@
 //! 🏠️ The declared repo command tree, twin of `NewRootWithConfig`: the flag builders, the command builders and the root.
 
+use semio_framework_repo_blockers as blockers;
 use semio_framework_repo_cli_replica_verbs as replica_verbs;
 use semio_framework_replica_conflict_verbs as replica_conflict_verbs;
 use semio_framework_replica_join_verbs as replica_join_verbs;
@@ -95,6 +96,7 @@ pub fn root(mcp: Action) -> Command {
             ticket_command(),
             todo_command(),
             goal_command(),
+            blocker_command(),
             contributor_command(),
             folder_command(),
             file_command(),
@@ -444,6 +446,75 @@ fn todo_command() -> Command {
         child_command("todo", "search").args(Arity::AtMost(1)).run(verbs::todo_search),
         child_command("todo", "watch").run(verbs::todo_watch),
         list_command("todo", verbs::todo_list),
+    ])
+}
+
+/// 🧾️ A bilingual flag help text, English first.
+fn bilingual(english: &str, german: &str) -> String {
+    format!("{english} | {german}")
+}
+
+/// 🔢️ A closed set as a help list in one language: `a, b or c`.
+fn closed_set(names: &[&str], or: &str) -> String {
+    match names.split_last() {
+        Some((last, rest)) if !rest.is_empty() => format!("{} {or} {last}", rest.join(", ")),
+        _ => names.join(", "),
+    }
+}
+
+/// 🚧️ The `repo blocker` command group, reaching the fleet blocker log through GraphQL.
+fn blocker_command() -> Command {
+    let text = |name: &str, english: &str, german: &str| Flag::text(name, "", &bilingual(english, german));
+    let vocabulary = |name: &str, names: &[&str]| Flag::text(name, "", &bilingual(&closed_set(names, "or"), &closed_set(names, "oder")));
+    let identity = |flags: Vec<Flag>| -> Vec<Flag> {
+        let mut flags = flags;
+        flags.extend([text("client", "Agent client", "Agent-Client"), text("llm", "Model", "Modell"), text("agent", "Acting agent (default: the agent session)", "Handelnder Agent (Standard: die Agenten-Sitzung)"), text("ticket", "Ticket YY/MM/DD/SLUG (default: SEMIO_TICKET_DIR)", "Ticket YY/MM/DD/SLUG (Standard: SEMIO_TICKET_DIR)")]);
+        flags.extend(vocabulary_flags(true, false, true));
+        flags
+    };
+    root_command("blocker").children(vec![
+        child_command("blocker", "report")
+            .args(Arity::AtMost(1))
+            .flags(identity(vec![
+                text("summary", "One line: what blocks", "Eine Zeile: was blockiert"),
+                vocabulary("severity", blockers::Severity::NAMES),
+                vocabulary("category", blockers::Category::NAMES),
+                text("suggestion", "One line: the long-term fix, not the workaround", "Eine Zeile: die langfristige Lösung, nicht die Umgehung"),
+                vocabulary("suggestion-kind", blockers::SuggestionKind::NAMES),
+                text("scope", &format!("{} (local: this machine or task, fleet: every worker profits)", closed_set(blockers::SuggestionScope::NAMES, "or")), &format!("{} (local: diese Maschine oder Aufgabe, fleet: jeder Worker profitiert)", closed_set(blockers::SuggestionScope::NAMES, "oder"))),
+                text("area", "Path or module", "Pfad oder Modul"),
+                text("detail", "Longer description", "Längere Beschreibung"),
+                Flag::texts("evidence", &[], &bilingual("Path or command that shows it (repeatable)", "Pfad oder Befehl, der es zeigt (wiederholbar)")),
+                text("goal", "Goal id", "Ziel-ID"),
+            ]))
+            .run(verbs::blocker_report),
+        child_command("blocker", "confirm")
+            .args(Arity::AtMost(1))
+            .flags(identity(vec![text("note", "What happened this time", "Was diesmal passiert ist")]))
+            .run(verbs::blocker_confirm),
+        child_command("blocker", "triage")
+            .args(Arity::AtMost(1))
+            .flags(identity(vec![
+                vocabulary("decision", blockers::Decision::NAMES),
+                text("priority", &format!("{} (required for accepted)", closed_set(blockers::Priority::NAMES, "or")), &format!("{} (für accepted erforderlich)", closed_set(blockers::Priority::NAMES, "oder"))),
+                text("duplicate-of", "Blocker id this one duplicates", "Blocker-ID, die dieser dupliziert"),
+                text("note", "Why", "Warum"),
+            ]))
+            .run(verbs::blocker_triage),
+        child_command("blocker", "resolve")
+            .args(Arity::AtMost(1))
+            .flags(identity(vec![text("resolution", "What fixed it", "Was es behoben hat")]))
+            .run(verbs::blocker_resolve),
+        child_command("blocker", "list")
+            .flags(vec![
+                text("status", &format!("Only this status: {}", closed_set(blockers::Status::NAMES, "or")), &format!("Nur dieser Status: {}", closed_set(blockers::Status::NAMES, "oder"))),
+                vocabulary("category", blockers::Category::NAMES),
+                text("origin", "Only blockers seen on this origin", "Nur auf diesem Ursprung gesehene Blocker"),
+                Flag::int("limit", 0, &bilingual("Maximum number of blockers (0 = unlimited)", "Höchstzahl der Blocker (0 = unbegrenzt)")),
+                Flag::boolean("all", &bilingual("Include rejected, duplicate and resolved blockers", "Auch abgelehnte, doppelte und gelöste Blocker einbeziehen")),
+            ])
+            .run(verbs::blocker_list),
+        child_command("blocker", "show").args(Arity::AtMost(1)).run(verbs::blocker_show),
     ])
 }
 

@@ -1,0 +1,29 @@
+[
+  {
+    "id": "unowned-pending",
+    "owned": false,
+    "progress": false,
+    "before": "PENDING",
+    "after": "CANCELLED",
+    "offer": false,
+    "finish": "CANCELLED"
+  },
+  {
+    "id": "owned-pending",
+    "owned": true,
+    "progress": false,
+    "before": "PENDING",
+    "after": "PENDING",
+    "offer": false,
+    "finish": "CANCELLED"
+  },
+  {
+    "id": "owned-running",
+    "owned": true,
+    "progress": true,
+    "before": "RUNNING",
+    "after": "RUNNING",
+    "offer": false,
+    "finish": "CANCELLED"
+  }
+]

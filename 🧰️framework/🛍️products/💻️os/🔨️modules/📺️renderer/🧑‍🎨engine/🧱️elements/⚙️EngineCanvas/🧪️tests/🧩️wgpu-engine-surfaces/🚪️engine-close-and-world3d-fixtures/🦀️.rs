@@ -59,7 +59,7 @@ fn paint_scene(scene: &UiComponentSceneNode, bounds: Rect, states: semio_rendere
         let mut hosts = semio_renderer_wgpu_scene_state::SceneEngineHosts { chrome_labels: semio_renderer_wgpu_scene_state::SceneChromeLabels::english(), world3d_states: &mut world3d_states, world_resources: &mut world_resources, window_id: "law-window" };
         let mut cursor = semio_ui_wgpu_hosting::scene_slots::ScenePaintCursor::default();
         for _ in 0..4096 {
-            match semio_renderer_wgpu_scene_render::render_component_scene_step(scene, bounds, &mut ctx, &mut cursor, &mut hosts, semio_ui_wgpu_layout::chrome::UiDriverDrag::Handle, 1) {
+            match semio_renderer_wgpu_scene_render::render_component_scene_step(scene, bounds, &mut ctx, &mut cursor, &mut hosts, semio_ui_wgpu_layout::chrome::UiDriverDrag::Handle, 1, None) {
                 semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Pending => continue,
                 semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Complete => break,
                 semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault => panic!("engine surface scene paint faulted"),

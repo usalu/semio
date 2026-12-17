@@ -16,7 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-testing = ["dep:pack", "dep:serde_json"]
+testing = ["dep:pack", "dep:serde_json", "dep:semio-framework-test-original-snapshot-owners"]
 
 [dependencies]
 semio-os-kernel = { workspace = true }
@@ -24,7 +24,7 @@ semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️m
 semio-framework-value-native-owned = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 pack = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust", package = "semio-framework-pack", optional = true }
 serde_json = { workspace = true, optional = true }
-semio-framework-test-original-snapshot-owners = { path = "../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
+semio-framework-test-original-snapshot-owners = { path = "../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust", optional = true }
 
 [dev-dependencies]
 semio-framework-test-original-snapshot-owners = { path = "../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }

@@ -6,9 +6,13 @@ import ts from "typescript";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { PassThrough } from "node:stream";
+import { serveWarmMcpGateway } from "../../../🚪️gateway/🟦️.ts";
+import { InitializeResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import { join, posix, win32 } from "node:path";
 import { mcpStagingTargetV1 } from "../../../../📦️binary/🎯️staging/🟦️.ts";
 import vectors from "./🧫️fixtures/🔣️.json";
+import componentAdmission from "./🧫️fixtures/component-admission.json";
 import componentCustody from "../🧫️fixtures/component-custody.json";
 import stagingSchema from "../../🧬️schema/🔣️.json";
 import componentSchema from "../../../📦️component-models/🔣️.json";
@@ -83,7 +87,7 @@ for(const row of vectors.cases)test("actual launcher builds before acquiring its
   expect(trace).toEqual(["build"]);expect(path.resolve(root,manifest)).toBe(row.manifest);expect(name).toBe(row.binary);expect(mode).toBe(row.mode);expect(invocation).toBe(original);trace.push("reader-enter");try{return await consume({path:path.join(row.publication,row.binary)});}finally{expect(phase.signal.aborted).toBe(false);trace.push("reader-leave");}
  };
  const gateway=async(launch:{stage:(progress:(line:string)=>void,signal:AbortSignal)=>Promise<number>;command:()=>string;onStop:()=>void})=>{expect(await launch.stage(()=>{},controller.signal)).toBe(0);trace.push("serve");expect(launch.command()).toBe(path.join(row.publication,row.binary));trace.push("served");launch.onStop();return 0;};
- const actual=evaluateGeneratedSourceV1(compile(source), "servePublishedMcpStdioV1", { mcpStagingTargetV1, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode:string)=>mode, createRequestedIssuedResourceControlV1: (_parent:unknown,_time:number,signal:AbortSignal)=>({signal}), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args:string[])=>args, MCP_MANIFEST_REL: "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🦀️rust/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: row.target, MCP_STDIO_BUILD_MODE_V1: "prototype", process: {platform:row.platform,stdin:undefined,stdout:undefined}, withMcpComponentEnvironmentV1: noModels });
+ const actual=evaluateGeneratedSourceV1(compile(source), "servePublishedMcpStdioV1", { awaitMcpServiceCapacityV1: async () => {}, mcpStagingTargetV1, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode:string)=>mode, createRequestedIssuedResourceControlV1: (_parent:unknown,_time:number,signal:AbortSignal)=>({signal}), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args:string[])=>args, MCP_MANIFEST_REL: "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🦀️rust/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: row.target, MCP_STDIO_BUILD_MODE_V1: "prototype", process: {platform:row.platform,stdin:undefined,stdout:undefined}, withMcpComponentEnvironmentV1: noModels });
  expect(await actual(row.repoRoot,[],original,control,row.mode==="prototype"?{}:{SEMIO_BUILD_MODE:row.mode},undefined,async(target:string)=>{expect(target).toBe(mcpStagingTargetV1(row.target,row.mode));trace.push("build");return 0;})).toBe(0);expect(trace).toEqual(["build","reader-enter","serve","served","reader-leave"]);
  await expect(actual(row.repoRoot,[],original,control,{SEMIO_BUILD_MODE:row.mode==="prototype"?"release":"prototype"})).rejects.toThrow("MCP launch mode differs from the issued invocation");
 });
@@ -138,7 +142,7 @@ test("catalog component custody stays live through native stdio with either bina
         launch.onStop();
         return 0;
       };
-      const actual = evaluateGeneratedSourceV1(compile(source) , "servePublishedMcpStdioV1", { mcpStagingTargetV1, withAdmittedPublishedCargoExecutableV1: native, withMcpComponentEnvironmentV1: components, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, requireMcpBinary: () => row.binaryOverride, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" } });
+      const actual = evaluateGeneratedSourceV1(compile(source) , "servePublishedMcpStdioV1", { awaitMcpServiceCapacityV1: async () => {}, mcpStagingTargetV1, withAdmittedPublishedCargoExecutableV1: native, withMcpComponentEnvironmentV1: components, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, requireMcpBinary: () => row.binaryOverride, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" } });
       const env = { SEMIO_OS_MCP_BIN: row.binaryOverride ?? undefined, SEMIO_PLUGIN_CATALOG: row.catalog ?? undefined, [modelEnv]: "ambient" };
       expect(await actual("repo", [], original, {}, env, row.catalog ? "catalog:generate" : undefined, async (target: string) => { staged.push(target); return 0; })).toBe(0);
       expect(readers.size).toBe(0);
@@ -147,7 +151,7 @@ test("catalog component custody stays live through native stdio with either bina
   } finally { db.close(); }
 });
 
-for (const row of componentModels.warmBuilds) test("a warm launch admits " + row.name, async () => {
+for (const row of componentAdmission.warmBuilds) test("a warm launch admits " + row.name, async () => {
   const owner = declarations(["servePublishedMcpStdioV1"])[0]!;
   const source = [declarations(["mcpModelCompanionsV1"])[0]!, owner].map(node => node.getText(ast)).join("\n").replace(/^\s*const \{[^\n]+await import\([^\n]+$/gmu, "");
   const modelEnv = componentSchema.definitions.Protocol.const.environment;
@@ -181,7 +185,7 @@ for (const row of componentModels.warmBuilds) test("a warm launch admits " + row
     }
     return 0;
   };
-  const actual = evaluateGeneratedSourceV1(compile(source), "servePublishedMcpStdioV1", { mcpStagingTargetV1, mcpComponentModelClosureV1, join, readFile: async () => JSON.stringify(row.registry), withAdmittedPublishedCargoExecutableV1: undefined, withMcpComponentEnvironmentV1: components, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, requireMcpBinary: () => "independent/semio-os-mcp", MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" }, MCP_COMPONENT_MODELS_ENV: modelEnv });
+  const actual = evaluateGeneratedSourceV1(compile(source), "servePublishedMcpStdioV1", { awaitMcpServiceCapacityV1: async () => {}, mcpStagingTargetV1, mcpComponentModelClosureV1, join, readFile: async () => JSON.stringify(row.registry), withAdmittedPublishedCargoExecutableV1: undefined, withMcpComponentEnvironmentV1: components, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, requireMcpBinary: () => "independent/semio-os-mcp", MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" }, MCP_COMPONENT_MODELS_ENV: modelEnv });
   const env = { SEMIO_OS_MCP_BIN: "independent/semio-os-mcp", SEMIO_PLUGIN_CATALOG: "generated-catalog" };
   expect(await actual("repo", [], {}, {}, env, "catalog:generate", async () => {
     await refresh.promise;
@@ -206,7 +210,7 @@ test("an explicit MCP executable serves without models when the products store c
   const modelEnv = componentSchema.definitions.Protocol.const.environment;
   const oracle = new Database(":memory:");
   try {
-    for (const row of componentModels.storeAdmissions) {
+    for (const row of componentAdmission.storeAdmissions) {
       const cancellation = new AbortController();
       const control = { signal: cancellation.signal };
       const unavailable = Error("published products backing is missing");
@@ -220,7 +224,11 @@ test("an explicit MCP executable serves without models when the products store c
         sameCallerCheckoutV1: () => true,
         join, readFile: async () => "[]", readNativeCatalogV1: () => ({ plugins: [] }),
         repositoryCachePartitionDirectoryV1: () => "products",
-        lstat: async () => ({ isDirectory: () => true }),
+        lstat: async () => {
+          if (row.partitionExists) return { isDirectory: () => true };
+          if (row.cancelled) cancellation.abort(unavailable);
+          throw Object.assign(Error("products partition is absent"), { code: "ENOENT" });
+        },
         withRepositoryCacheStoreV1: async (_root: unknown, _partition: unknown, _invocation: unknown, _phase: unknown, open: Function) => {
           if (row.opened) return open({ root: "products" }, control);
           if (row.cancelled) cancellation.abort(unavailable);
@@ -238,18 +246,18 @@ test("an explicit MCP executable serves without models when the products store c
         if (row.opened) throw childFailure;
         return "started";
       });
-      expect(oracle.query<{ serves: number }, [number, number, number]>("select (?1 and not ?2 and not ?3) as serves")
-        .get(+row.override, +row.opened, +row.cancelled)?.serves).toBe(+row.serves);
+      expect(oracle.query<{ serves: number }, [number, number, number, number]>("select (not ?4 and (not ?1 or (?2 and not ?3))) as serves")
+        .get(+row.partitionExists, +row.override, +row.opened, +row.cancelled)?.serves).toBe(+row.serves);
       if (row.serves) await expect(result).resolves.toBe("started");
       else await expect(result).rejects.toBe(row.opened ? childFailure : unavailable);
       expect(childCalls).toBe(Number(row.serves || row.opened));
-      expect(faults).toHaveLength(Number(row.serves));
+      expect(faults).toHaveLength(Number(row.serves && row.partitionExists));
     }
   } finally { oracle.close(); }
 });
 
 test("MCP admits the other plugins when a component head cannot be read", async () => {
-  const fixtures = componentModels.headAdmissions;
+  const fixtures = componentAdmission.headAdmissions;
   const source = readFileSync(new URL("../../../📦️component-models/🟦️.ts", import.meta.url), "utf8");
   const ownerAst = ts.createSourceFile("models.ts", source, ts.ScriptTarget.Latest, true);
   const owner = ownerAst.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === "withMcpComponentEnvironmentV1")!;
@@ -275,18 +283,20 @@ test("MCP admits the other plugins when a component head cannot be read", async 
     resolveComponentModelRequestV1: async (_root: unknown, intent: { pluginId: string }) => {
       const row = fixtures.find(candidate => candidate.pluginId === intent.pluginId)!;
       if (row.head === "missing") throw missing();
-      if (row.head === "invalid-json") JSON.parse("{");
       return { path: intent.pluginId };
     },
     withRepositoryArtifactGroupV1: (request: unknown, read: Function) => read(request),
     withRepositoryArtifactGroupTaskV1: (group: { requests: { path: string }[] }, _invocation: unknown, read: Function) => read({ artifacts: group.requests, control }),
-    readRetainedComponentModelV1: async (_intent: unknown, artifact: { path: string }) => ({ root: artifact.path }),
+    readRetainedComponentModelV1: async (_intent: unknown, artifact: { path: string }) => {
+      if (!fixtures.find(row => row.pluginId === artifact.path)?.modelValid) throw Error("malformed fixture model");
+      return { root: artifact.path };
+    },
     encodeMcpComponentModelManifestV1: ({models}: { models: unknown[] }) => models,
     process: { stderr: { write: (line: string) => faults.push(line) } },
   })("workspace", {}, control, { SEMIO_PLUGIN_CATALOG: "generated-catalog" }, (env: Record<string, unknown>) => env[componentSchema.definitions.Protocol.const.environment]);
   const db = new Database(":memory:");
   try {
-    const expected = db.query("select json_extract(value, '$.pluginId') pluginId from json_each(?1) where json_extract(value, '$.head') = 'valid' and json_extract(value, '$.generationExists')").all(JSON.stringify(fixtures));
+    const expected = db.query("select json_extract(value, '$.pluginId') pluginId from json_each(?1) where json_extract(value, '$.head') = 'valid' and json_extract(value, '$.generationExists') and json_extract(value, '$.modelValid')").all(JSON.stringify(fixtures));
     expect((result as { pluginId: string }[]).map(({pluginId}) => ({pluginId}))).toEqual(expected);
   } finally { db.close(); }
   expect(faults).toHaveLength(1);
@@ -319,11 +329,39 @@ for (const row of componentModels.launches) test("actual launcher admits models 
       released.push(admissions === 3);
       return 0;
     };
-    const actual = evaluateGeneratedSourceV1(compile(source) , "servePublishedMcpStdioV1", { mcpStagingTargetV1, withAdmittedPublishedCargoExecutableV1: undefined, withMcpComponentEnvironmentV1: components, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, requireMcpBinary: () => "independent/semio-os-mcp", MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" }, MCP_COMPONENT_MODELS_ENV: modelEnv });
+    const actual = evaluateGeneratedSourceV1(compile(source) , "servePublishedMcpStdioV1", { awaitMcpServiceCapacityV1: async () => {}, mcpStagingTargetV1, withAdmittedPublishedCargoExecutableV1: undefined, withMcpComponentEnvironmentV1: components, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, requireMcpBinary: () => "independent/semio-os-mcp", MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" }, MCP_COMPONENT_MODELS_ENV: modelEnv });
     const env = { SEMIO_OS_MCP_BIN: "independent/semio-os-mcp" };
     expect(await actual("repo", [], {}, {}, env, undefined, async () => 0, undefined, probe, async (missing: { pluginId: string; cratePath: string }) => { builds.push(missing.pluginId); })).toBe(0);
     expect(released).toEqual([true]);
   } finally { db.close(); }
+});
+
+
+test("queued service keeps warm initialize available and drains on EOF", async()=>{
+ const fixture=JSON.parse(readFileSync(new URL("../🧫️fixtures/capacity.json",import.meta.url),"utf8"));
+ const schema=JSON.parse(readFileSync(new URL("../🧫️fixtures/capacity.schema.json",import.meta.url),"utf8"));
+ expect(new Ajv({strict:false}).validate(schema,fixture)).toBe(true);
+ const db=new Database(":memory:");try{expect(db.query("select 0 publication,0 stage").get()).toEqual(fixture.beforeGrant);expect(db.query("select 1 publication,1 stage").get()).toEqual(fixture.afterGrant);}finally{db.close();}
+ const owner=declarations(["servePublishedMcpStdioV1"])[0],gate=declarations(["awaitMcpServiceCapacityV1"])[0];if(!owner||!gate)throw Error("Actual admission and publication owners required");
+ const source=owner.getText(ast).replace(/^\s*const \{[^\n]+await import\([^\n]+$/gmu,"");
+ for(const admit of [false,true]){
+  const input=new PassThrough(),output=new PassThrough(),frames:any[]=[];let buffer="",publication=0,stages=0,release!:()=>void;
+  output.on("data",chunk=>{buffer+=chunk.toString();for(let at=buffer.indexOf("\n");at>=0;at=buffer.indexOf("\n")){frames.push(JSON.parse(buffer.slice(0,at)));buffer=buffer.slice(at+1);}});
+  const ready=new Promise<void>(resolve=>{release=resolve;});
+  const handled=async(_invocation:unknown,signal:AbortSignal,run:(child:{signal:AbortSignal})=>Promise<void>)=>{
+   if(signal.aborted)return {status:"cancelled"};
+   return Promise.race([run({signal}).then(()=>({status:"completed"})),new Promise<{status:string}>(resolve=>signal.addEventListener("abort",()=>resolve({status:"cancelled"}),{once:true}))]);
+  };
+  const capacity=evaluateGeneratedSourceV1(compile(gate.getText(ast)),"awaitMcpServiceCapacityV1",{withHandledScriptInvocationSignalV1:handled,withScriptInvocationCapacityReadyV1:async(child:{signal:AbortSignal},run:()=>Promise<void>)=>{await Promise.race([ready,new Promise((_,reject)=>child.signal.addEventListener("abort",()=>reject(child.signal.reason),{once:true}))]);return run();}});
+  const actual=evaluateGeneratedSourceV1(compile(source),"servePublishedMcpStdioV1",{awaitMcpServiceCapacityV1:capacity,mcpStagingTargetV1,withAdmittedPublishedCargoExecutableV1:async()=>{publication++;throw Error("unavailable fixture publication");},withMcpComponentEnvironmentV1:noModels,readBuildMode:(mode:string)=>mode,createRequestedIssuedResourceControlV1:(_parent:unknown,_time:number,signal:AbortSignal)=>({signal}),serveWarmMcpGateway,withMcpHostDriverPolicy:(args:string[])=>args,MCP_MANIFEST_REL:"owner/Cargo.toml",MCP_BINARY_NAME:"semio-os-mcp",MCP_BINARY_TARGET:"mcp:build",MCP_STDIO_BUILD_MODE_V1:"prototype",process:{platform:"linux",stdin:input,stdout:output}});
+  const probe={usable:()=>true,discard:()=>{}};
+  const served=actual("repo",[],{},{},{},undefined,async()=>{stages++;return 1;},undefined,probe);
+  input.write(JSON.stringify({jsonrpc:"2.0",id:1,method:"initialize",params:{protocolVersion:"2025-06-18",capabilities:{},clientInfo:{name:"test",version:"1"}}})+"\n");
+  const until=async(predicate:()=>boolean)=>{const end=Date.now()+1500;while(!predicate()){if(Date.now()>end)throw Error("Queued service did not progress");await new Promise(resolve=>setTimeout(resolve,5));}};
+  await until(()=>frames.some(frame=>frame.id===1));expect(InitializeResultSchema.safeParse(frames.find(frame=>frame.id===1).result).success).toBe(fixture.warmInitialize);expect({publication,stage:stages}).toEqual(fixture.beforeGrant);
+  if(admit){release();await until(()=>stages===1);expect({publication,stage:stages}).toEqual(fixture.afterGrant);}
+  input.end();expect(await Promise.race([served,new Promise((_,reject)=>setTimeout(()=>reject(Error("Queued EOF did not drain")),1500))])).toBe(fixture.eofExit);
+ }
 });
 
 test("client EOF cancels blocked publication admission and drains its owner",async()=>{
@@ -333,7 +371,7 @@ test("client EOF cancels blocked publication admission and drains its owner",asy
  let cancelled=false,drained=false,entered!:()=>void;const admitted=new Promise<void>(resolve=>{entered=resolve;});
  const reader=async(_manifest:unknown,_name:unknown,_root:unknown,_mode:unknown,_original:unknown,control:{signal:AbortSignal})=>{entered();try{await new Promise((_,reject)=>control.signal.addEventListener("abort",()=>{cancelled=true;reject(control.signal.reason);},{once:true}));}finally{drained=true;}};
  const gateway=async(launch:{stage:(progress:(line:string)=>void,signal:AbortSignal)=>Promise<number>;onStop:()=>void})=>{const pending=launch.stage(()=>{},new AbortController().signal);await admitted;launch.onStop();await pending.catch(()=>{});return vector.exitCode;};
- const actual=evaluateGeneratedSourceV1(compile(source), "servePublishedMcpStdioV1", { mcpStagingTargetV1, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode:string)=>mode, createRequestedIssuedResourceControlV1: (_parent:unknown,_time:number,signal:AbortSignal)=>({signal}), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args:string[])=>args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: {platform:"linux",stdin:undefined,stdout:undefined}, withMcpComponentEnvironmentV1: noModels });
+ const actual=evaluateGeneratedSourceV1(compile(source), "servePublishedMcpStdioV1", { awaitMcpServiceCapacityV1: async () => {}, mcpStagingTargetV1, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode:string)=>mode, createRequestedIssuedResourceControlV1: (_parent:unknown,_time:number,signal:AbortSignal)=>({signal}), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args:string[])=>args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: {platform:"linux",stdin:undefined,stdout:undefined}, withMcpComponentEnvironmentV1: noModels });
  expect(await actual("repo",[],{},{},{},undefined,async()=>0)).toBe(vector.exitCode);expect(cancelled).toBe(vector.cancelled);expect(drained).toBe(true);
 });
 

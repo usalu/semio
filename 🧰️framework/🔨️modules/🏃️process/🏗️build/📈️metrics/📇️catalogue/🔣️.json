@@ -1021,6 +1021,50 @@
       }
     },
     {
+      "id": "exec.decline.path-mapped",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload: a path of this machine mapped to a virtual root",
+        "de": "Auslagerung: ein Pfad dieser Maschine auf eine virtuelle Wurzel abgebildet"
+      }
+    },
+    {
+      "id": "exec.decline.path-mapped.module-dir",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload path mapped: module directory",
+        "de": "Auslagerung Pfad abgebildet: Modulverzeichnis"
+      }
+    },
+    {
+      "id": "exec.decline.path-mapped.working-dir",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload path mapped: working directory",
+        "de": "Auslagerung Pfad abgebildet: Arbeitsverzeichnis"
+      }
+    },
+    {
+      "id": "exec.decline.path-mapped.environment",
+      "kind": "counter",
+      "unit": "count",
+      "scope": "origin",
+      "source": "offload-reasons",
+      "label": {
+        "en": "Offload path mapped: environment variable",
+        "de": "Auslagerung Pfad abgebildet: Umgebungsvariable"
+      }
+    },
+    {
       "id": "exec.decline.local-slot.fleet-idle",
       "kind": "counter",
       "unit": "count",

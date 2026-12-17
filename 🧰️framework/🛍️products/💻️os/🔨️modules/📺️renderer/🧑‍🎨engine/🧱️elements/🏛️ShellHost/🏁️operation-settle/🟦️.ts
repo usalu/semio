@@ -135,3 +135,43 @@ export function typedOperationCancellationOwnerIsCurrentV1(admitted: ShellDialog
 //#endregion FrameworkOsShell
 
 export function operationSettleKeyV1(instanceId: number, operation: bigint): string { return `${instanceId}:${operation}`; }
+
+/** 🏁️ Bounded completions and waiters retain the exact emitting plugin handle. */
+export function createOperationSettleV1() {
+  type Handle = import("../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts").PluginWasmHandle;
+  type Completion = import("../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts").PluginOperationCompletion;
+  type Waiter = { resolve: (value: Completion | null) => void };
+  const handles = new WeakMap<Handle, number>();
+  let nextHandle = 0;
+  const keyOf = (handle: Handle, instanceId: number, operation: bigint) => {
+    let id = handles.get(handle);
+    if (id === undefined) { id = ++nextHandle; handles.set(handle, id); }
+    return `${id}:${operationSettleKeyV1(instanceId, operation)}`;
+  };
+  const waiters = new Map<string, Waiter>();
+  const settled = new Map<string, Completion>();
+  return {
+    settle(handle: Handle, completion: Completion): void {
+      const key = keyOf(handle, completion.instanceId, completion.operation);
+      const waiter = waiters.get(key);
+      if (waiter) { waiter.resolve(completion); return; }
+      settled.delete(key);
+      settled.set(key, completion);
+      if (settled.size > OPERATION_SETTLE_RING_SLOTS) settled.delete(settled.keys().next().value!);
+    },
+    wait(handle: Handle, instanceId: number, operation: bigint | undefined, signal?: AbortSignal): Promise<Completion | null> {
+      if (operation === undefined) return Promise.resolve(null);
+      const key = keyOf(handle, instanceId, operation);
+      const existing = settled.get(key);
+      if (existing !== undefined) { settled.delete(key); return Promise.resolve(existing); }
+      if (signal?.aborted || waiters.size >= OPERATION_SETTLE_WAITER_SLOTS || waiters.has(key)) return Promise.resolve(null);
+      return new Promise(resolve => {
+        const finish = (value: Completion | null) => { waiters.delete(key); clearTimeout(timer); signal?.removeEventListener("abort", abort); resolve(value); };
+        const abort = () => finish(null);
+        const timer = setTimeout(abort, OPERATION_SETTLE_WATCHDOG_MS);
+        waiters.set(key, { resolve: finish });
+        signal?.addEventListener("abort", abort, { once: true });
+      });
+    },
+  };
+}

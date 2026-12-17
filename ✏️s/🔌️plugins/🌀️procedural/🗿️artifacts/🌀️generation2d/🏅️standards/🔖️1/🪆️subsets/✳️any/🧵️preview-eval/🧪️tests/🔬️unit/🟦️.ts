@@ -71,7 +71,8 @@ function replay(tables: LatchTables, windows: readonly Window[], step: Step): vo
   }
 }
 
-function nextHop(tables: LatchTables, windows: readonly Window[]): { hop: string; window?: string } {
+function nextHop(tables: LatchTables, windows: readonly Window[], cancelling: readonly Target[] = []): { hop: string; window?: string } {
+  if (cancelling.length > 0) return { hop: "wait" };
   const owed = windows.find((window) => tables.owes(window));
   if (owed !== undefined) return { hop: "dispatch", window: owed.id };
   return windows.some((window) => tables.at(window).armed || tables.at(window).inFlight > 0) ? { hop: "wait" } : { hop: "settled" };
@@ -119,7 +120,7 @@ function observe(targets: readonly unknown[]): { nodes: Record<string, string>; 
  * run and what a moved document owes — nothing shared with Rust but the fixture. */
 export function testGeneration2dPreviewEvalRunContract(): void {
   const here = fileURLToPath(new URL(".", import.meta.url));
-  const fixture = JSON.parse(readFileSync(`${here}/../../../🧫️fixtures/⏯️preview-eval-run.json`, "utf8"));
+  const fixture = JSON.parse(readFileSync(`${here}/../../../🧪️tests/🧫️fixtures/⏯️preview-eval-run.json`, "utf8"));
   assert.equal(fixture.format, "semio.generation2d.preview-eval-run");
   assert.equal(fixture.version, 1);
   const record = JSON.parse(readFileSync(`${here}/../../🔣️.json`, "utf8"));
@@ -134,6 +135,9 @@ export function testGeneration2dPreviewEvalRunContract(): void {
     const tables = new LatchTables();
     for (const step of row.steps as Step[]) replay(tables, row.windows, step);
     assert.deepEqual(nextHop(tables, row.windows), row.expected, `${row.id}: hop`);
+  }
+  for (const target of fixture.cancellationGate.targets as Target[]) {
+    assert.equal(nextHop(new LatchTables(), [{ id: "preview", target }], [target]).hop, fixture.cancellationGate.whileDraining);
   }
   for (const row of fixture.runEffects) {
     const servable = row.servable ?? true;

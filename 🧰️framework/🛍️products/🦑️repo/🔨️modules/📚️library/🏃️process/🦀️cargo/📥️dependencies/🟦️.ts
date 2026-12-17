@@ -15,8 +15,9 @@ const cargoLaunchPolicy=cargoLaunchSchema.definitions.Configuration.const;
 import{readCargoProfileConsumptionV1,type CargoProfileConsumptionV1}from"../../../🏗️build/🎚️mode/🦀️profile/🟦️.ts";
 import{requireIssuedResourceControlInvocationV1,withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{withCompilerWorkspaceSharedWriteV1}from"../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts";
-import {withRepositoryCargoConfigurationV1,admitRepositoryCargoConfigurationEnvironmentV1,repositoryCargoConfigurationArgumentsV1,repositoryCargoConfigurationStepArgumentsV1,type RepositoryCargoConfigurationViewV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🟦️.ts";
-import {withRepositoryCargoRegistryReadyV1} from "./🟢️ready/💾️storage/🟦️.ts";
+import {withRepositoryCargoConfigurationV1,admitRepositoryCargoConfigurationEnvironmentV1,repositoryCargoConfigurationArgumentsV1,repositoryCargoConfigurationStepArgumentsV1,repositoryCargoConfigurationLaneArgumentsV1,type RepositoryCargoConfigurationViewV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🟦️.ts";
+import {withRepositoryCargoRegistryReadyV1,recheckRepositoryCargoRegistryReadyV1} from "./🟢️ready/💾️storage/🟦️.ts";
+import {recheckRepositoryCompilerStoreLaneV1,type RepositoryCompilerStoreV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import type {CargoDependencyNetworkV1,RepositoryCargoInputsV1} from "./📋️contract/🟦️.ts";
 import {admitRepositoryCompilerEnvironmentV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/🌍️environment/🟦️.ts";
 import {admitRepositoryCargoStorageArgumentsV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/📥️arguments/🟦️.ts";
@@ -160,6 +161,16 @@ export function withRepositoryCargoPassInputsV1<T>(options:Pick<RepositoryCargoI
   groups.set(options.storage,adopted);
   try{return await adoptedCargoSelections.run(groups,async()=>{const result=await body(input.control);await input.recheck();return result;});}finally{adopted.clear();}
  });
+}
+
+/** 🎟️ Borrows one exact preauthorized pass selection in its original live compiler lane. */
+export async function withRepositoryCargoLaneSelectionV1<T>(options:Pick<RepositoryCargoInputsV1,"workspace"|"sourceRoot"|"invocation"|"control"|"storage"|"network">,base:RepositoryCompilerStoreV1,lane:RepositoryCompilerStoreV1,request:CargoCompilerInputsRequestV1,body:(input:Readonly<{arguments:readonly string[];environment:Readonly<Record<string,string|undefined>>;control:ResourceLeaseControl}>)=>Promise<T>):Promise<T>{
+ requireIssuedResourceControlInvocationV1(options.control,options.invocation);requireIssuedResourceControlRefinementV1(options.control,request.control);if(options.storage!==base.storage||base.storage!==lane.storage)throw Error("Original Cargo pass storage required");await recheckRepositoryCompilerStoreLaneV1(base,lane,options.invocation,request.control);
+ const build=base.environment.CARGO_BUILD_BUILD_DIR;if(!build)throw Error("Original Cargo base writer required");const args=repositoryCargoManifestArgumentsV1(options,request.manifest,request.arguments,build),consumption=repositoryCargoConsumptionV1(request.arguments,"artifact"),key=adoptedCargoSelectionKeyV1(request.manifest,request.cwd,args,consumption,request.environment),entry=adoptedCargoSelections.getStore()?.get(options.storage)?.get(key);if(!entry)throw Error("Original live declared Cargo pass selection required");
+ const environment:Record<string,string|undefined>={...entry.environment};for(const name of new Set([...Object.keys(base.environment),...Object.keys(lane.environment)])){const before=base.environment[name],after=lane.environment[name];if(before===after)continue;if(environment[name]!==before)throw Error("Cargo lane cannot replace selected configuration environment");if(after===undefined)delete environment[name];else environment[name]=after;}
+ const registry={...options,manifest:request.manifest,cwd:request.cwd,args,consumption,control:request.control,environment:entry.environment,requests:[{manifest:request.manifest,cwd:request.cwd,args:cargoDependencyFetchArgumentsV1(request.manifest,options.network)}],home:entry.environment.CARGO_HOME!};
+ const recheck=async()=>{await recheckRepositoryCompilerStoreLaneV1(base,lane,options.invocation,request.control);await entry.selection.configuration.recheck();await recheckRepositoryCargoRegistryReadyV1(registry);await recheckRepositoryCompilerStoreLaneV1(base,lane,options.invocation,request.control);};
+ await recheck();const arguments_=await repositoryCargoConfigurationLaneArgumentsV1(entry.selection.configuration,base,lane,options.invocation,request.control);await recheck();const value=await body(Object.freeze({arguments:arguments_,environment:Object.freeze(environment),control:request.control}));await recheck();return value;
 }
 
 /** 👓️ Holds actual current configuration and registry SH for observed bytes, without fetching or granting historical custody. */

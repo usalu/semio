@@ -449,7 +449,7 @@ describe("the path law over the checked-in tree and its snapshot roots",()=>{
  });
  test("the longest checked-in path fits below every snapshot root of the platform budgets",()=>{
   const longest=tracked.reduce((best,path)=>path.length>best.length?path:best,"a");
-  const roots={darwin:"/Users/"+"u".repeat(16)+"/.lv/o/0000/s/repo-99",linux:"/home/"+"u".repeat(16)+"/.l/0000/s/repo-99",win32:"C:\\Users\\"+"u".repeat(16)+"\\.l\\0000\\s\\repo-99"};
+  const roots={darwin:"/Users/"+"u".repeat(16)+"/.l/0000/s/repo-99",linux:"/home/"+"u".repeat(16)+"/.l/0000/s/repo-99",win32:"C:\\Users\\"+"u".repeat(16)+"\\.l\\0000\\s\\repo-99"};
   for(const [platform,root] of Object.entries(roots)){
    const budget=pathBudgetV1(platform as NodeJS.Platform,true);
    expect(absoluteUnitsV1(budget,root,longest),platform).toBeLessThanOrEqual(budget.limit);

@@ -132,7 +132,7 @@ impl Policy {
         let mut request = Request { id: id.into(), operation: operation.into(), priority, minimum_jobs: fixed_jobs,
             preferred_jobs: fixed_jobs, fixed_megabytes: unsigned(row, "fixedMegabytes"), per_job_megabytes: 0,
             cpu_per_job: unsigned(row, "cpu"), minimum_megabytes: row["minimumMegabytes"].as_u64(),
-            prerequisite: row["prerequisite"] == true, retain_reservation: false, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false };
+            prerequisite: row["prerequisite"] == true, retain_reservation: false, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false, elastic:false };
         if row["shape"] == "fixed" { return Ok(request); }
         let base = &self.0["kinds"]["build"];
         let kind = row["kind"].as_str().map_or(base, |kind| &self.0["kinds"][kind]);
@@ -180,6 +180,7 @@ pub struct Request {
     graph_plan:Option<GraphPlanSizing>,
     floor:Option<u64>,
     pausable:bool,
+    elastic:bool,
 }
 
 impl Request {
@@ -197,7 +198,7 @@ impl Request {
         let request = Self { id:id.into(), operation:"cargo-growth".into(), priority:Priority::Batch,
             minimum_jobs:1, preferred_jobs:1, fixed_megabytes:extra, per_job_megabytes:0, cpu_per_job:1,
             minimum_megabytes:floor.map(|_| extra), prerequisite:false, retain_reservation:false,
-            envelope_per_job_megabytes:None, ramp:None, supplemental:Some((label,floor)), queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false };
+            envelope_per_job_megabytes:None, ramp:None, supplemental:Some((label,floor)), queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false, elastic:false };
         request.verify()?;
         Ok(request)
     }
@@ -211,7 +212,7 @@ impl Request {
         let jobs = number("fixedJobs");
         let request = Self { id: id.into(), operation: "graph-plan".into(), priority: Priority::Interactive, minimum_jobs: jobs, preferred_jobs: jobs,
             fixed_megabytes: wanted_megabytes, per_job_megabytes: 0, cpu_per_job: 1, minimum_megabytes, prerequisite: false, retain_reservation: true,
-            envelope_per_job_megabytes: None, ramp: None, supplemental: None, queued_since: queued_since_ms, graph_plan: Some(sizing), floor: None, unit_peak_megabytes: None, pausable: false };
+            envelope_per_job_megabytes: None, ramp: None, supplemental: None, queued_since: queued_since_ms, graph_plan: Some(sizing), floor: None, unit_peak_megabytes: None, pausable: false, elastic: false };
         request.verify()?;
         Ok(request)
     }
@@ -238,11 +239,14 @@ impl Request {
     /// ⏸️ Declares that the job may be paused with SIGSTOP and continued with SIGCONT for a higher class (`Request.pausable`).
     pub(super) fn pausable(mut self, pausable: bool) -> Self { self.pausable = pausable; self }
 
+    /// 🪶 Marks optional capacity that must queue after ordinary requests without reducing the exact memory floor.
+    pub(super) fn elastic(mut self, elastic: bool) -> Self { self.elastic = elastic; self }
+
     pub(super) fn exact(id: &str, operation: &str, priority: Priority, memory: u64, cpu: u64) -> Self {
         let jobs = number("fixedJobs");
         Self { id: id.into(), operation: operation.into(), priority, minimum_jobs: jobs, preferred_jobs: jobs,
             fixed_megabytes: 0, per_job_megabytes: memory, cpu_per_job: cpu, minimum_megabytes: Some(memory),
-            prerequisite: false, retain_reservation: true, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false }
+            prerequisite: false, retain_reservation: true, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, unit_peak_megabytes:None, pausable:false, elastic:false }
     }
 
     fn document(&self) -> Value {
@@ -266,6 +270,7 @@ impl Request {
         if self.retain_reservation { wire["retainReservation"] = true.into(); }
         if let Some(since) = self.queued_since { wire["queuedSinceMs"] = since.into(); }
         if self.pausable { wire["pausable"] = true.into(); }
+        if self.elastic { wire["elastic"] = true.into(); }
         if let Some(sizing) = &self.graph_plan {
             wire["label"] = self.operation.as_str().into();
             if let Some(floor) = sizing.floor_megabytes { wire["floorMegabytes"] = floor.into(); }

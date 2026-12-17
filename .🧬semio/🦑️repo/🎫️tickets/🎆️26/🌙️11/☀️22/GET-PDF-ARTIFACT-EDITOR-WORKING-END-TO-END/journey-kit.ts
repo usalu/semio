@@ -20,7 +20,9 @@ const osDev = "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍
 export const fixture = join(root, "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/✏️edit-existing-pdf/2️⃣two-pages.pdf");
 const url = process.env.PDF_PANE_URL ?? "http://127.0.0.1:6260/";
 export const fixtures = process.env.PDF_JOURNEY_FIXTURES ?? join(import.meta.dir, "🗑️generated", "fixtures");
-export const out = resolve(import.meta.dir, "🗑️generated", process.env.PDF_JOURNEY_OUT ?? "pdf-journey");
+export let out = resolve(import.meta.dir, "🗑️generated", process.env.PDF_CONNECTED_HUB_URL ? "pdf-journey" : process.env.PDF_JOURNEY_OUT ?? "pdf-journey");
+/** 🧷️ Selects a received connected journey's admitted evidence directory. */
+export async function selectConnectedOutputV1(output: string): Promise<void> { out = output; await mkdir(out, { recursive: true }); }
 const OPEN_BOUND_MS = Number(process.env.PDF_OPEN_BOUND_MS ?? 120_000);
 const OPENED = /^shell\.(?:documentTransfer\.(?:file-opened|file-open-failed|open-cancelled|transfer-busy)|openFile\.[^|]+)\|/u;
 
@@ -33,7 +35,7 @@ export const { chromium } = playwright;
 const deviceName = process.env.PDF_JOURNEY_DEVICE;
 const device = deviceName ? playwright.devices[deviceName] : undefined;
 if (deviceName && !device) throw new Error(`Unknown Playwright device ${deviceName}`);
-await mkdir(out, { recursive: true });
+if (!process.env.PDF_CONNECTED_HUB_URL) await mkdir(out, { recursive: true });
 
 export type Verdict = { step: string; pass: boolean; evidence: Record<string, unknown> };
 export const verdicts: Verdict[] = [];

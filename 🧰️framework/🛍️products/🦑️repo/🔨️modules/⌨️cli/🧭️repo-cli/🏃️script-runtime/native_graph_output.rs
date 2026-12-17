@@ -4,15 +4,32 @@ use semio_framework_repo_library_build_graph::{public_catalogue, registered_defa
 use serde_json::Value;
 use std::io::{self, BufWriter, Write};
 
+/// 🧭️ The native destination after an admitted graph seal.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FreshRoute { Graph, Query }
+
+/// 🛤️ Preserves the runtime, promotion and inherited capacity owners before native production.
+pub(crate) fn fresh_route(owner: Option<&str>, args: &[String], environment: &dyn Fn(&str) -> Option<String>,
+    selected_runtime: bool, promotion_requested: impl FnOnce() -> bool, has_tail: bool,
+) -> Option<FreshRoute> {
+    if selected_runtime || has_tail { return None; }
+    let route = match owner? {
+        "graph" => FreshRoute::Graph,
+        "show" | "inputs" => FreshRoute::Query,
+        _ => return None,
+    };
+    (!promotion_requested() && accepts(args, environment)).then_some(route)
+}
+
 /// 🚪 Admits the declared fresh query to the direct native graph stream.
-pub(super) fn accepts(args: &[String], environment: &dyn Fn(&str) -> Option<String>) -> bool {
+fn accepts(args: &[String], environment: &dyn Fn(&str) -> Option<String>) -> bool {
     !reports_to_file(args)
         && matches!(public_catalogue::CapacityContext::from_environment(environment), Some(public_catalogue::CapacityContext::Direct))
         && public_catalogue::seals_first(args, environment, registered_default_tool())
 }
 
 /// 📄 Recognizes a named report before graph publication.
-pub(super) fn reports_to_file(args: &[String]) -> bool {
+fn reports_to_file(args: &[String]) -> bool {
     args.iter().map(String::as_str).take_while(|word| *word != "--")
         .any(|word| matches!(word, "--file" | "-file") || word.starts_with("--file=") || word.starts_with("-file="))
 }
@@ -49,6 +66,18 @@ pub(super) fn exit(result: io::Result<()>, cancelled: bool) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fresh_destinations_respect_the_original_owners() {
+        let rows: Value = serde_json::from_str(include_str!("🧪️tests/graph-fresh-route.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let args = serde_json::from_value::<Vec<String>>(row["args"].clone()).unwrap();
+            let env = |name: &str| row["environment"][name].as_str().map(str::to_owned);
+            let route = fresh_route(row["owner"].as_str(), &args, &env, row["runtime"] == true, || row["promotion"] == true, row["tail"] == true);
+            let route = route.map(|selected| match selected { FreshRoute::Graph => "graph", FreshRoute::Query => "query" });
+            assert_eq!(route, row["route"].as_str(), "{row}");
+        }
+    }
 
     struct Closed;
     impl Write for Closed {

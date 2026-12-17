@@ -434,7 +434,7 @@ fn apply_node_diff(node: &DrawNode, diff: &DrawNodeDiff) -> DrawNode {
             other => other.clone(),
         },
         DrawNodeDiff::Text(td) => match node {
-            DrawNode::Text { value, at, style } => DrawNode::Text { value: td.value.clone().unwrap_or_else(|| value.clone()), at: td.at.unwrap_or(*at), style: td.style.clone().unwrap_or_else(|| style.clone()) },
+            DrawNode::Text { value, at, style, metadata } => DrawNode::Text { value: td.value.clone().unwrap_or_else(|| value.clone()), at: td.at.unwrap_or(*at), style: td.style.clone().unwrap_or_else(|| style.clone()), metadata: metadata.clone() },
             other => other.clone(),
         },
         DrawNodeDiff::Group(gd) => match node {
@@ -465,7 +465,7 @@ fn inverse_node_diff(current: &DrawNode, diff: &DrawNodeDiff) -> DrawNodeDiff {
             other => DrawNodeDiff::Replace { node: other.clone() },
         },
         DrawNodeDiff::Text(td) => match current {
-            DrawNode::Text { value, at, style } => DrawNodeDiff::Text(DrawTextDiff { value: td.value.as_ref().map(|_| value.clone()), at: td.at.as_ref().map(|_| *at), style: td.style.as_ref().map(|_| style.clone()) }),
+            DrawNode::Text { value, at, style, .. } => DrawNodeDiff::Text(DrawTextDiff { value: td.value.as_ref().map(|_| value.clone()), at: td.at.as_ref().map(|_| *at), style: td.style.as_ref().map(|_| style.clone()) }),
             other => DrawNodeDiff::Replace { node: other.clone() },
         },
         DrawNodeDiff::Group(gd) => match current {
@@ -789,7 +789,7 @@ pub fn sweep_a() -> SemioDrawingSnapshot {
                     transform: SemioTransform::identity(),
                     children: vec![
                         DrawNode::Path { segments: vec![PathSegment::MoveTo { to: SemioPoint2 { x: 0.0, y: 0.0 } }, PathSegment::Close], style: Some("keep".into()) },
-                        DrawNode::Text { value: "old".into(), at: SemioPoint2 { x: 1.0, y: 1.0 }, style: None },
+                        DrawNode::Text { value: "old".into(), at: SemioPoint2 { x: 1.0, y: 1.0 }, style: None, metadata: None },
                     ],
                 },
             },
@@ -819,7 +819,7 @@ pub fn sweep_b() -> SemioDrawingSnapshot {
                     transform: transform(5.0),
                     children: vec![
                         DrawNode::Path { segments: vec![PathSegment::MoveTo { to: SemioPoint2 { x: 9.0, y: 9.0 } }, PathSegment::LineTo { to: SemioPoint2 { x: 1.0, y: 1.0 } }, PathSegment::Close], style: None },
-                        DrawNode::Text { value: "old".into(), at: SemioPoint2 { x: 1.0, y: 1.0 }, style: None },
+                        DrawNode::Text { value: "old".into(), at: SemioPoint2 { x: 1.0, y: 1.0 }, style: None, metadata: None },
                         DrawNode::Group { transform: SemioTransform::identity(), children: Vec::new() },
                     ],
                 },

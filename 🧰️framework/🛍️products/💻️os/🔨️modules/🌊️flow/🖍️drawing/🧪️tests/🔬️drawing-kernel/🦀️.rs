@@ -176,26 +176,75 @@ fn apply_clip_stores_clip_segments_on_flatten() {
 
 // #region Text
 #[test]
+fn text_refuses_unbounded_synchronous_input_and_invalid_size() {
+    let mut store = DrawingStore::new();
+    assert!(store.text(0.0, 0.0, &"x".repeat(4097), 12.0, DrawingFontFamily::Anta).is_err());
+    assert!(store.text(0.0, 0.0, "x", 0.0, DrawingFontFamily::Anta).is_err());
+    assert!(DrawingFontFamily::parse("Unknown").is_none());
+}
+
+#[test]
+fn text_svg_retains_catalog_family_and_affine() {
+    let mut store = DrawingStore::new();
+    let text = store.text(1.0, 2.0, "Maß & <قطعة>", 12.0, DrawingFontFamily::KellySlab).unwrap();
+    let stroked = store.set_stroke(&text, StrokeStyle { color: [1.0, 0.0, 0.0, 1.0], width: 2.0, cap: LineCap::Round, join: LineJoin::Bevel, dash: vec![3.0, 2.0] }).unwrap();
+    let moved = store.translate(&stroked, 5.0, 6.0).unwrap();
+    let scaled = store.scale(&moved, 2.0, 3.0).unwrap();
+    let svg = store.export_svg_sync(&scaled).unwrap();
+    assert!(usvg::Tree::from_str(&svg, &usvg::Options::default()).is_ok());
+    assert!(svg.contains("font-family=\"Kelly Slab\""));
+    assert!(svg.contains("transform=\"matrix(2 0 0 3 5 6)\""));
+    assert!(svg.contains("stroke=\"#ff0000\" stroke-width=\"2\""));
+    assert!(svg.contains("stroke-linecap=\"round\" stroke-linejoin=\"bevel\" stroke-dasharray=\"3 2\""));
+    assert!(svg.contains("Maß &amp; &lt;قطعة&gt;"));
+}
+
+#[test]
+fn text_svg_uses_canvas_line_baselines_and_preserves_line_breaks() {
+    let mut store = DrawingStore::new();
+    let text = store.text(1.0, 2.0, "Hello\r\nWelt & <Maß>", 10.0, DrawingFontFamily::Anta).unwrap();
+    let svg = store.export_svg_sync(&text).unwrap();
+    assert!(usvg::Tree::from_str(&svg, &usvg::Options::default()).is_ok());
+    assert!(svg.contains("<tspan x=\"1\" y=\"2\">Hello</tspan>&#13;\n<tspan x=\"1\" y=\"14\">Welt &amp; &lt;Maß&gt;</tspan>"));
+}
+#[test]
 fn text_with_fill_renders_colored_text_element() {
     let mut store = DrawingStore::new();
-    let text = store.text(1.0, 2.0, "hi", 12.0).unwrap();
+    let text = store.text(1.0, 2.0, "hi", 12.0, DrawingFontFamily::Anta).unwrap();
     let colored = store.set_fill(&text, FillStyle::Solid { color: [0.0, 0.0, 1.0, 1.0] }).unwrap();
     let svg = store.export_svg_sync(&colored).expect("svg");
-    assert!(svg.contains(r##"<text x="1" y="2" font-size="12" fill="#0000ff">hi</text>"##));
+    assert!(svg.contains(r##"<text x="1" y="2" font-size="12" font-family="Anta" transform="matrix(1 0 0 1 0 0)" fill="#0000ff">hi</text>"##));
 }
 
 #[test]
 fn text_without_fill_defaults_to_black() {
     let mut store = DrawingStore::new();
-    let text = store.text(0.0, 0.0, "plain", 10.0).unwrap();
+    let text = store.text(0.0, 0.0, "plain", 10.0, DrawingFontFamily::Anta).unwrap();
     let svg = store.export_svg_sync(&text).expect("svg");
     assert!(svg.contains(r#"fill="black">plain"#));
 }
 
 #[test]
+fn svg_export_preserves_authored_text_as_xml_character_data() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/svg-export.json")).unwrap();
+    let mut store = DrawingStore::new();
+    for row in fixture["textCases"].as_array().unwrap() {
+        let text = store.text(1.0, 2.0, row["content"].as_str().unwrap(), 12.0, DrawingFontFamily::Anta).unwrap();
+        let svg = store.export_svg_sync(&text).unwrap();
+        assert!(usvg::Tree::from_str(&svg, &usvg::Options::default()).is_ok(), "{svg}");
+        if row["content"].as_str().unwrap().contains('\r') {
+            assert!(svg.contains("line</tspan>&#13;<tspan"), "{svg}");
+        } else {
+            let expected = format!(">{}</text>", row["xml"].as_str().unwrap());
+            assert!(svg.contains(&expected), "{svg}");
+        }
+    }
+}
+
+#[test]
 fn text_with_gradient_fill_falls_back_to_black_in_svg() {
     let mut store = DrawingStore::new();
-    let text = store.text(0.0, 0.0, "grad", 10.0).unwrap();
+    let text = store.text(0.0, 0.0, "grad", 10.0, DrawingFontFamily::Anta).unwrap();
     let stops = vec![GradientStop { offset: 0.0, color: [1.0, 1.0, 1.0, 1.0] }];
     let gradient = store.linear_gradient_fill(&text, 0.0, 0.0, 1.0, 1.0, &stops).unwrap();
     let svg = store.export_svg_sync(&gradient).expect("svg");
@@ -363,7 +412,7 @@ fn group_of_a_missing_child_is_refused_at_creation() {
 fn scene_bounds_grows_to_fit_text_and_shapes() {
     let mut store = DrawingStore::new();
     let rect = store.rect(600.0, 0.0, 10.0, 10.0).unwrap();
-    let text = store.text(0.0, 700.0, "wide label", 20.0).unwrap();
+    let text = store.text(0.0, 700.0, "wide label", 20.0, DrawingFontFamily::Anta).unwrap();
     let group = store.group(&[rect, text]).unwrap();
     let scene = store.flatten_scene_sync(&group).unwrap();
     assert!(scene.width >= 610.0);

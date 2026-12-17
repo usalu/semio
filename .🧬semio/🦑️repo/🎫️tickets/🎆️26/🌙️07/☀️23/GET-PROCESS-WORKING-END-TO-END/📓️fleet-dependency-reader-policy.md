@@ -1,0 +1,21 @@
+# Fleet dependency reader policy
+
+The current first-party JavaScript dependency producer has no documented reader-only fleet-install selector. It builds a `fleetFetchContextV1` from the process environment and calls `fleetInstallAcquireV1` for fresh generations that could not be adopted locally. An authenticated, matching fleet restore returns an acquisition whose `publish` is a no-op; on a miss or unusable pack the acquisition instead exposes `fleetInstallPublishV1`, and the producer awaits that publication after the installed-path proof and adoption seal. A publication failure is best effort, but the packing work is synchronous in the producer's path. An already current local sync returns early, and a successfully adopted local generation skips this fleet acquisition altogether.
+
+The supported `SEMIO_FLEET_FETCH=off` switch disables both the group store and remote fleet tiers, so it avoids fleet packing but also forgoes fleet reads. The remote-cache adapter's separate read-only token discussion concerns Nx and does not provide a fleet-install read-only policy. Merely making a shared store unwritable is not an authored reader-only mode and does not guarantee avoidance of scanning or packing.
+
+Fleet install reuse is conditional: the requested lock package count and digest must match; the fleet publisher's `cache-write` signature is verified against the registered origin; the index, archive counts, path/link bounds, inode capacity, restored fingerprint and tree shape are checked. The producer subsequently applies its own installed-path and source-binding receipt checks. The review preceded the implementation below; the active writer was not touched.
+
+## Implemented install reader mode
+
+`SEMIO_FLEET_FETCH=read` now opts the fleet **install-pack** owner into reader-only behavior. It performs the same authenticated restore on a hit; a missing or invalid pack returns without taking a fleet claim or packing an installed generation, and direct install-pack publication also returns without writing. Unset and other values retain the existing default, and `off` still disables the fleet tiers. This option is scoped to install packs: independent pinned-blob, mirror, uv and other fleet publishers are not disabled by it, so it is not a general no-upload guarantee.
+
+The focused Bun fixture passed five language-neutral cases with Ajv validation and an independent SQLite decision oracle: authenticated hit, tampered signature, miss, off, and default publication. It also checked that read-mode install acquisition makes no remote request on a miss and direct replacement publication is withheld. The active writer was not altered, and no cold install was launched.
+
+## Matrix preparation and the sealed build door
+
+The matrix source preflight calls `ensureRootDependenciesV1` with a caller-provided environment. The provisioner strips inherited script envelopes and passes the remaining environment to the build door's `dependencies ensure` child. A matrix-only default can be selected at that call without changing independent fleet workers or an explicitly supplied value. The provisioner coalesces in-flight ensures by root and port, so an already running provisioning request retains its own environment.
+
+This child runs a sealed implementation: the build-door entry starts the sealed trampoline, whose default store is `.🧬semio/🦑️repo/⚡️cache/implementation`, default mode is `sealed`, and authored promotion rule is `explicit`. `dependencies ensure` is not among the configured current commands. Passing `read` therefore does not prove that an older stored implementation includes the reader guard.
+
+The existing private candidate owner `withIsolatedSealedCandidateV1` stages the door and kernels in a temporary `semio-seal-*` store, proves captured closure, pins the coherent group and lends its partition environment for the callback, then releases custody. Its real invocation requires issued resource control and admitted source bytes; those cannot be manufactured by the earlier unadmitted provision call. A caller that actually holds that authority could use this owner for a private candidate; otherwise a legitimately promoted coherent generation containing the change is required. No isolated capture or promotion was performed here.

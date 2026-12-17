@@ -1,4 +1,6 @@
 //! 🔐️ Detached local receipts require the genuine original recipient in both native directions.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding::NativeDecodePauseWithRetirement;
 use semio_framework_value_native_decoding::*;
 use retirement::controlled::ControlledRetirement;
 use semio_framework_value_testing_allocator::observe_retirement_allocations as observe;

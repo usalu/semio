@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-xlsx-base-workbook-physical-commit = { path = "../../🔺️diff/🪡️worksheet-edit/🧳️workbook-commit/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-xlsx-base-shared-formula = { path = "../../🧮️calculation/📋️shared-formula/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-xlsx-base-workbook-selection = { path = "../../📘️workbook-selection/📦️packages/🦀️rust" }

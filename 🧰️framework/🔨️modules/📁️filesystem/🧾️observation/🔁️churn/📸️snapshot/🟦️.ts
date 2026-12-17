@@ -172,17 +172,18 @@ export async function observeStableTreeV1<T>(roots:readonly string[]|(()=>Promis
  },options);
 }
 
-/** 🌊️ A churn-tolerant observation: every file is consumed on its own (the consumer clones and hashes it, so the value is a point in time of that file) and kept only while its stamp is unchanged around the consumption; the tree is then listed again and only the entries that appeared, vanished or changed since are consumed again, for a bounded number of rounds. It never restarts the whole capture and demands no global quiescence; `settled` tells whether the last listing agreed with what was kept, otherwise the rest differs from the returned state only by edits made during the final round. */
+/** 🌊️ A churn-tolerant observation: a failed inventory is retried under the snapshot policy before using its roster. Each file is consumed and checked against its own stamp, and later rounds reuse values whose stamps still match. The capture needs no global quiescence. `settled` records whether the last complete inventory agreed with the values already kept. */
 export async function observeChurningTreeV1<T>(roots:readonly string[]|(()=>Promise<readonly string[]>),consume:(path:string)=>Promise<T>,options:StableTreeOptionsV1&Readonly<{leaf?:(path:string)=>boolean;prepareRetry?:(roster:StableTreeRosterV1)=>Promise<void>;rounds?:number}>={}):Promise<StableTreeV1<T>&Readonly<{settled:boolean;recaptured:number}>>{
  const concurrency=options.concurrency??protocol.concurrency,rounds=options.rounds??protocol.churnRounds;
  const kept=new Map<string,Readonly<{stamp:string;value:T}>>();
  let recaptured=0,settled=false,last:WalkV1|undefined,round=0;
  while(round<rounds&&!settled){
   options.signal?.throwIfAborted();
+  last=undefined;
   round++;
-  const walked=await walk(typeof roots==="function"?await roots():roots,options,concurrency,options.leaf);
+  const walked=await retryOnConcurrentEditV1("snapshot",async()=>walk(typeof roots==="function"?await roots():roots,options,concurrency,options.leaf),options);
   if(round>1)await options.prepareRetry?.({entries:walked.files,directories:new Set(walked.directories.keys())});
-  for(const path of [...kept.keys()])if(!walked.files.has(path))kept.delete(path);
+  for(const path of kept.keys())if(!walked.files.has(path))kept.delete(path);
   const stale=[...walked.files.keys()].filter(path=>kept.get(path)?.stamp!==walked.files.get(path)!.stamp).sort();
   last=walked;
   if(stale.length===0){settled=true;break;}
@@ -201,7 +202,12 @@ export async function observeChurningTreeV1<T>(roots:readonly string[]|(()=>Prom
    }
   }));
  }
+ const directories=Object.freeze([...(last?.directories.keys()??[])].sort());
+ last=undefined;
  const ordered=new Map<string,T>();
- for(const path of [...kept.keys()].sort())ordered.set(path,kept.get(path)!.value);
- return Object.freeze({files:ordered,directories:Object.freeze([...(last?.directories.keys()??[])].sort()),attempts:round,settled,recaptured});
+ for(const path of [...kept.keys()].sort()){
+  ordered.set(path,kept.get(path)!.value);
+  kept.delete(path);
+ }
+ return Object.freeze({files:ordered,directories,attempts:round,settled,recaptured});
 }

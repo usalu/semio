@@ -35,7 +35,7 @@ async function attempt(row:(typeof fixture.cases)[number]):Promise<"completes"|"
   const loan=control();let release:()=>void=()=>{};
   const blocker=row.queue==="ticket"?runScheduledV1(store,request("blocker"),async()=>{await pause(row.queueMilliseconds);return{exit:"ok"};}):undefined;
   const holder=physicalLockBackendV1();
-  if(row.queue==="lock"){writeFileSync(join(root,"lock"),"",{flag:"a"});holder.retain(join(root,"lock"));expect(holder.tryLock()).toBe(true);release=()=>holder.close();setTimeout(release,row.queueMilliseconds);}
+  if(row.queue==="lock"){writeFileSync(join(root,"lock"),"",{flag:"a"});holder.retain(join(root,"lock"));expect(holder.tryLock("exclusive")).toBe(true);release=()=>holder.close();setTimeout(release,row.queueMilliseconds);}
   if(blocker)await pause(40);
   try{
    const outcome=await runScheduledV1(store,request("subject"),async()=>{try{await burn(loan,row.executionMilliseconds);loan.remainingMilliseconds();return{exit:"ok"};}catch(error){if(error instanceof api.ResourceLoanDeadlineExhaustedV1)return{exit:"failed",reason:"expired"};throw error;}});

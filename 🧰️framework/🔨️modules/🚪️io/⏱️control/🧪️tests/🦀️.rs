@@ -1,4 +1,5 @@
 //! 🧭️ Foreign IO phases never create or observe an inactive native ledger.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 #[test]
 fn original_snapshot_body_wallet_preserves_exact_authored_span_currencies(){
  use semio_framework_value::{RetainedCloneGrant,retained_clone::RetainedCloneProgress};

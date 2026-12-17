@@ -1,6 +1,6 @@
 import {renderBuildTaskTemplateV1} from "../../../📤️arguments/🧩️interpolation/🟦️.ts";
 import {spawn} from "node:child_process";
-import {resolve} from "node:path";
+import {isAbsolute,join,relative,resolve,sep} from "node:path";
 import {issueStoreReceiptV1,settleStoreReceiptV1} from "../../../🧾️store-receipt/🟨️.mjs";
 import {SEMIO_POLICY_V1 as policy} from "../🟦️.ts";
 import type {BuildTaskV1} from "../../../🧮️task-model/🟦️.ts";
@@ -13,6 +13,8 @@ export type SemioExecutionV1=Readonly<{exitCode:number}>;
 export type SemioExecutorV1=(task:BuildTaskV1,signal:AbortSignal,write:(chunk:string)=>void,started?:()=>void)=>Promise<SemioExecutionV1>;
 /** 🧪️ Runs a body with the environment a task runs in; a scope may hold resources open around it (orchestration authority) and may add its own cancellation. */
 export type SemioEnvironmentScopeV1=<T>(task:BuildTaskV1,body:(environment:NodeJS.ProcessEnv,extra?:AbortSignal)=>Promise<T>)=>Promise<T>;
+/** 🔏️ Holds a task-specific command projection around its actual process lifetime. */
+export type SemioCommandProjectionV1=<T>(task:BuildTaskV1,command:string,args:readonly string[],body:(args:readonly string[],executionRoot?:string,environment?:Readonly<Record<string,string>>)=>Promise<T>)=>Promise<T>;
 
 /** 🧾️ Issues one task-owned receipt and settles it before the scheduler captures declared outputs. */
 export async function withSemioTaskStoreReceiptV1<T extends SemioExecutionV1>(workspace:string,task:BuildTaskV1,body:(issued:Record<string,string|undefined>)=>Promise<T>):Promise<T>{
@@ -53,7 +55,7 @@ function terminate(child:ReturnType<typeof spawn>):void{
 }
 
 /** 🏃️ The local executor: runs the commands of a task in the workspace with the given environment, forwards output, reports when the first process started, and kills the process tree on abort. A scope replaces the plain environment function when the environment must be issued under held authority. */
-export function semioLocalExecutorV1(workspace:string,environment:(task:BuildTaskV1)=>NodeJS.ProcessEnv,runtime:string=process.execPath,scope?:SemioEnvironmentScopeV1,sourcePath:(path:string)=>string=path=>path):SemioExecutorV1{
+export function semioLocalExecutorV1(workspace:string,environment:(task:BuildTaskV1)=>NodeJS.ProcessEnv,runtime:string=process.execPath,scope?:SemioEnvironmentScopeV1,sourcePath:(path:string)=>string=path=>path,project?:SemioCommandProjectionV1):SemioExecutorV1{
  const run=async(task:BuildTaskV1,signal:AbortSignal,write:(chunk:string)=>void,started:(()=>void)|undefined,env:NodeJS.ProcessEnv):Promise<SemioExecutionV1>=>{
   const execution=task.definition.execution,cwd=sourcePath(execution.cwd?resolve(workspace,execution.program===undefined?semioInterpolateV1(execution.cwd,workspace,task):execution.cwd):workspace),sourceWorkspace=sourcePath(workspace);
   if(env.SEMIO_WORKSPACE_ROOT!==undefined)env.SEMIO_WORKSPACE_ROOT=sourcePath(env.SEMIO_WORKSPACE_ROOT);
@@ -61,15 +63,17 @@ export function semioLocalExecutorV1(workspace:string,environment:(task:BuildTas
   delete env[NATIVE_REPO_TASK_EXECUTABLE_V1];
   const commands=native?[native]:semioCommandsV1(task,workspace,runtime);
   let announced=false;const announce=()=>{if(!announced){announced=true;started?.();}};
-  const launch=(entry:{command:string;args:readonly string[]},stopper:AbortSignal):Promise<number>=>new Promise(accept=>{
+  const launchRaw=(entry:{command:string;args:readonly string[]},stopper:AbortSignal,executionRoot?:string,projectionEnvironment?:Readonly<Record<string,string>>):Promise<number>=>new Promise(accept=>{
    if(stopper.aborted){accept(1);return;}
-   const child=spawn(entry.command,[...entry.args],{cwd,env,stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32",windowsHide:true}),stop=()=>terminate(child);
+   const part=relative(resolve(workspace),resolve(cwd));if(executionRoot&&(part===".."||part.startsWith(".."+sep)||isAbsolute(part)))throw Error("Projected exec cwd must belong to its workspace");
+   const child=spawn(entry.command,[...entry.args],{cwd:executionRoot?join(executionRoot,part):cwd,env:projectionEnvironment?{...env,...projectionEnvironment}:env,stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32",windowsHide:true}),stop=()=>terminate(child);
    stopper.addEventListener("abort",stop,{once:true});
    child.once("spawn",()=>{if(entry===native)repoProfileV1().mark("semio.task.launch",native.profile);announce();});
    child.stdout!.setEncoding("utf8").on("data",write);child.stderr!.setEncoding("utf8").on("data",write);
    child.once("error",error=>{stopper.removeEventListener("abort",stop);write(`[semio] ${task.id}: ${error.message}\n`);accept(127);});
    child.once("close",code=>{stopper.removeEventListener("abort",stop);accept(code??1);});
   });
+  const launch=(entry:{command:string;args:readonly string[]},stopper:AbortSignal):Promise<number>=>project?project(task,entry.command,entry.args,(args,executionRoot,environment)=>launchRaw({...entry,args},stopper,executionRoot,environment)):launchRaw(entry,stopper);
   const cancelled=()=>signal.reason??Error("Cancelled");
   if(!commands.length){announce();return {exitCode:0};}
   if(execution.parallel===false||commands.length<2){for(const entry of commands){const code=await launch(entry,signal);if(signal.aborted)throw cancelled();if(code!==0)return {exitCode:code};}return {exitCode:0};}

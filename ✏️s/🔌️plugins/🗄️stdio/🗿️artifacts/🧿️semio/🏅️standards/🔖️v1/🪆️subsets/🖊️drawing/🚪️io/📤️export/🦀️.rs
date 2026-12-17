@@ -19,9 +19,7 @@ mod png_raster_oracle;
                 pub mod v1_1 {
                     #[path = "."]
                     pub mod any {
-                        #[path = "🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs"]
-                        mod component;
-                        pub use component::*;
+                        pub use semio_s_artifact_stdio_semio_drawing_svg_export::SemioDrawingToSvg;
                     }
                 }
             }
@@ -88,10 +86,10 @@ fn register() {
 /// into a drawing makes, so each standard format has exactly one writer in the repository.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn encode_drawing(drawing: &semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot, format: SemioDrawingFormat) -> Result<Vec<u8>, String> {
-    use {crate::serializers::artifacts::dwg::v_ac1024::any::SemioDrawingToDwg, crate::serializers::artifacts::dxf::v_r12::any::SemioDrawingToDxf, semio_s_artifact_stdio_semio_drawing_png_export::SemioDrawingToPng, crate::serializers::artifacts::svg::v1_1::any::SemioDrawingToSvg};
+    use {crate::serializers::artifacts::dwg::v_ac1024::any::SemioDrawingToDwg, crate::serializers::artifacts::dxf::v_r12::any::SemioDrawingToDxf, semio_s_artifact_stdio_semio_drawing_png_export::SemioDrawingToPng};
     use semio_plugin::{ ArtifactSerializer};
     match format {
-        SemioDrawingFormat::Svg => ::semio_framework_async::poll::resolve_ready(SemioDrawingToSvg::serialize(drawing)).map_err(|e| e.to_string())?.export_utf8(),
+        SemioDrawingFormat::Svg => semio_s_artifact_stdio_semio_drawing_svg_export::encode_svg(drawing),
         SemioDrawingFormat::Dxf => Ok(semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::print_dxf_document(&::semio_framework_async::poll::resolve_ready(SemioDrawingToDxf::serialize(drawing)).map_err(|e| e.to_string())?).into_bytes()),
         SemioDrawingFormat::Dwg => semio_s_artifact_stdio_dwg_write::standards::v_ac1024::subsets::any::io::export::dwg_to_bytes(&::semio_framework_async::poll::resolve_ready(SemioDrawingToDwg::serialize(drawing)).map_err(|e| e.to_string())?.drawing.to_native()?),
         SemioDrawingFormat::Png => semio_s_artifact_stdio_png::standards::v1_2::subsets::any::io::encode_png(&::semio_framework_async::poll::resolve_ready(SemioDrawingToPng::serialize(drawing)).map_err(|e| e.to_string())?),

@@ -128,5 +128,18 @@
     ],
     "calls": 3,
     "paced": true
+  },
+  {
+    "id": "repeated-immediate-wake",
+    "replies": [
+      {"status":409,"body":{"state":"held","by":"other","untilMilliseconds":9999999999999}},
+      {"status":200,"body":{"state":"timeout"}},
+      {"status":409,"body":{"state":"held","by":"other","untilMilliseconds":9999999999999}},
+      {"status":200,"body":{"state":"lapsed"}},
+      {"status":409,"body":{"state":"held","by":"other","untilMilliseconds":9999999999999}},
+      {"status":200,"body":{"state":"timeout"}}
+    ],
+    "calls": 6,
+    "paced": true
   }
 ]

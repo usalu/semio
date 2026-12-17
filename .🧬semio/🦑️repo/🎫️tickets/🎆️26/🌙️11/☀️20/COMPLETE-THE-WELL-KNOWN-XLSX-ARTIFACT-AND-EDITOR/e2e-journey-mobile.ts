@@ -33,14 +33,14 @@ if (import.meta.main) {
       const saved = await s.download(() => s.clickAction("saveArtifactFile"), savedPath);
       assert.ok(saved.ok, JSON.stringify(saved.notes));
       assert.deepEqual(s.faults, []);
+      const officeDigest = await s.verifyOfficePublication();
+      if (officeDigest) console.log(`XLSX mobile browser ${locale} Office core SHA-256 ${officeDigest}`);
     } catch (error) {
       await s.shot("journey-mobile-failed");
       throw error;
     } finally {
       await s.browser.close();
     }
-    const officeDigest = await s.verifyOfficePublication();
-    if (officeDigest) console.log(`XLSX mobile browser ${locale} Office core SHA-256 ${officeDigest}`);
     const savedWorkbook = oracle(savedPath);
     const cells = savedWorkbook.sheets.Data.cells;
     assert.equal(cells.B3.value, 400);

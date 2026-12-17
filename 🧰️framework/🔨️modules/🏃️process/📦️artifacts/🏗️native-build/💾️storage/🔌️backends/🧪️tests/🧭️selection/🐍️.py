@@ -1,7 +1,8 @@
 """🧮️ Independent oracle of the native storage backend selection: reads only the schema JSON and the language-agnostic rows, shares no code with the TypeScript implementation, prints one JSON object per row id -> chosen backend id or refusal key."""
 import json, sys
 schema = json.load(open(sys.argv[1]))
-rows = json.load(open(sys.argv[2]))["rows"]
+fixture = json.load(open(sys.argv[2]))
+rows = fixture["rows"]
 protocol = schema["definitions"]["Protocol"]["const"]
 platforms = schema["definitions"]["Platform"]["enum"]
 capabilities = schema["definitions"]["Capability"]["enum"]
@@ -29,4 +30,14 @@ def choose(selection):
     return pool[ranked[0]]["id"]
 
 
-print(json.dumps({row["id"]: choose(row["selection"]) for row in rows}, sort_keys=True))
+answers = {row["id"]: choose(row["selection"]) for row in rows}
+policy = protocol["rustCaseSelection"]
+for row in fixture["caseRows"]:
+    selection = {"platform": row["platform"]}
+    if row["partition"] == policy["partition"] and row["platform"] == policy["platform"] and not row["caseSensitive"]:
+        selection["require"] = policy["require"]
+    answers[row["id"]] = choose(selection)
+for row in fixture["existingRows"]:
+    files = row["files"]
+    answers[row["id"]] = files[0] if len(files) == 1 and files[0] in {"directory-partition", "mounted-image"} else "refused"
+print(json.dumps(answers, sort_keys=True))

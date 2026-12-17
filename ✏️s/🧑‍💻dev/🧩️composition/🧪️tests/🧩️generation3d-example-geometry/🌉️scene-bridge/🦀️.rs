@@ -58,7 +58,7 @@ fn hexagonal_mushroom_column_preview_payload_matches_the_scene_bridge_fixture() 
     resolve_preview_geometry(&eval_json, &host.host_snapshot, &cfg.lod_mode, &mut session);
     let payload = semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_payload(&semio_s_artifact_procedural_3d_preview_eval::PreviewEvaluation::from_json(&eval_json), &host.host_snapshot, &cfg, Some(&session), &Default::default());
     let (meshes_json, instances_json) = (payload.meshes_json, payload.instances_json);
-    retire_eval_session(session);
+    session.retire_cold();
     let camera_json = semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_camera_json(&cfg);
     retire_host(host);
     let meshes: Vec<SceneBridgeMesh> = serde_json::from_str(&meshes_json).expect("live meshes json");

@@ -47,10 +47,53 @@ pub struct ShellSyncChannel {
     pub actor_uri: String,
     pub instance_id: u32,
     pub plugin_id: String,
+    pub hub_owner: Option<ShellSeededDocument>,
     pub binding_generation: u64,
     pub cmd_tx: ArtifactMailboxSender,
     pub events: tokio::sync::broadcast::Receiver<ArtifactEvent>,
     pub connected_at_ms: i64,
+}
+
+#[derive(Clone, Debug)]
+pub struct ShellSeededDocument {
+    pub scope: semio_os_kernel::os_directory::DocumentScope,
+    pub plugin_id: String,
+    pub app_id: String,
+    pub instance_id: u32,
+}
+
+impl ShellSeededDocument {
+    pub fn matches(&self, plugin: &str, app: &str, instance: u32, document: &str) -> bool {
+        self.plugin_id == plugin && self.app_id == app && self.instance_id == instance && self.scope.document_id == document
+    }
+
+    pub fn matches_guest(&self, instance: u32, document: Option<&str>) -> bool {
+        self.instance_id == instance && document == Some(self.scope.document_id.as_str())
+    }
+}
+
+#[cfg(test)]
+mod hub_owner_tests {
+    use super::*;
+
+    #[test]
+    fn guest_identity_must_confirm_the_seeded_document() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/hub-guest-identity-cases.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let proof = ShellSeededDocument { scope: semio_os_kernel::os_directory::DocumentScope::new("space", case["document"].as_str().unwrap()), plugin_id: "plugin".into(), app_id: "app".into(), instance_id: case["instance"].as_u64().unwrap() as u32 };
+            assert_eq!(proof.matches_guest(case["guestInstance"].as_u64().unwrap() as u32, case["guestDocument"].as_str()), case["accepted"].as_bool().unwrap());
+        }
+    }
+
+    #[test]
+    fn document_and_instance_replacement_retire_proof() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/hub-owner-cases.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let field = |key| case[key].as_str().unwrap();
+            let proof = ShellSeededDocument { scope: semio_os_kernel::os_directory::DocumentScope::new(field("space"), field("document")), plugin_id: field("plugin").into(), app_id: field("app").into(), instance_id: case["instance"].as_u64().unwrap() as u32 };
+            assert_eq!(proof.matches(field("livePlugin"), field("liveApp"), case["liveInstance"].as_u64().unwrap() as u32, field("liveDocument")), case["accepted"].as_bool().unwrap());
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -1,0 +1,37 @@
+[
+  {
+    "name": "both endpoints",
+    "args": {
+      "support": "scope:1:7:support2:s2",
+      "startNode": "scope:1:4:node5:p0_l1",
+      "endNode": "scope:1:4:node5:p0_l2"
+    },
+    "accepted": true
+  },
+  {
+    "name": "same endpoint",
+    "args": {
+      "support": "scope:1:7:support2:s2",
+      "startNode": "scope:1:4:node5:p0_l1",
+      "endNode": "scope:1:4:node5:p0_l1"
+    },
+    "accepted": false
+  },
+  {
+    "name": "wrong support granularity",
+    "args": {
+      "support": "scope:1:4:node2:s2",
+      "startNode": "scope:1:4:node5:p0_l1",
+      "endNode": "scope:1:4:node5:p0_l2"
+    },
+    "accepted": false
+  },
+  {
+    "name": "omitted endpoint",
+    "args": {
+      "support": "scope:1:7:support2:s2",
+      "startNode": "scope:1:4:node5:p0_l1"
+    },
+    "accepted": false
+  }
+]

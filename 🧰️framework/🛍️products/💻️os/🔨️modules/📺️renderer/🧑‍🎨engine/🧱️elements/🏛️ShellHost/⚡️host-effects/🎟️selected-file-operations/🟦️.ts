@@ -61,7 +61,7 @@ export function selectedFileDispatchV1(registry: SelectedFileRegistryV1<OpenDocu
     const lease = registry.begin(plugin, receiver, owner, exact);
     if (!lease) throw new Error("selected-file.admission-busy");
     try {
-      lease.subscribe(plugin.subscribeOperationCompletions(receiver, completion => lease.terminal(completion.operation, completion.requestedEffects.some(effect => "loadDocument" in effect && effect.operationOrigin?.receiver === receiver && effect.operationOrigin.operation === completion.operation))));
+      lease.subscribe(plugin.subscribeOperationCompletions(receiver, completion => lease.terminal(completion.operation, completion.requestedEffects.some(effect => typeof effect === "object" && "loadDocument" in effect && effect.operationOrigin?.receiver === receiver && effect.operationOrigin.operation === completion.operation))));
       const [entry, session, apply, live, resolve, provenance] = args;
       const dispatch = makeEffectDispatchOne(entry, session, async (response, target) => {
         const started = startedTypedOperationV1(response.output);

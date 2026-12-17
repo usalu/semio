@@ -112,7 +112,7 @@ fn physical_command_passes_and_refuses_with_real_cargo() {
         "bases":{"Cargo.toml":sha256_hex(original.as_bytes())},"deletes":[]})).unwrap();
     fs::write(stage.join("stage.json"), &record).unwrap();
     let args = ["metadata", "--no-deps", "--format-version=1", "--offline"].map(str::to_owned);
-    let query = crate::ingress::Operation::Cargo { kind: crate::ingress::CargoKind::Metadata, store: "shared", configuration: "prototype", manifest: "Cargo.toml", args: &args };
+    let query = crate::ingress::Operation::Cargo { kind: crate::ingress::CargoKind::Metadata, store: "shared", configuration: "prototype", manifest: "Cargo.toml", args: &args, targets: Vec::new() };
     let result = command::run_selected(&root, &stage, &placement, "de", &query, &|| false, |_| {}, invoke)
         .expect("Native staged metadata");
     assert_eq!(result.status, "passed", "{}", result.render("de", false));
@@ -163,6 +163,27 @@ fn physical_command_passes_and_refuses_with_real_cargo() {
         assert_eq!(fs::read(&staged_lock).ok(), staged_before);
         assert_eq!(fs::read(root.join("Cargo.lock")).unwrap(), prior);
     }
+
+    let library_stage = private.0.join("library-only");
+    fs::create_dir_all(library_stage.join("tree")).unwrap();
+    fs::write(library_stage.join("stage.json"), serde_json::to_vec(&serde_json::json!({
+        "version":1,"id":"stage","title":"","lane":"a","bases":{},"deletes":[]
+    })).unwrap()).unwrap();
+    let src = root.join("src");
+    fs::create_dir(&src).unwrap();
+    fs::write(src.join("main.rs"), "compile_error!(\"default target must stay excluded\");").unwrap();
+    let out = invoke(&root, &["test", "--frozen"]);
+    assert_eq!(out.status, Some(101));
+    assert!(out.output.contains("default target must stay excluded"));
+    let words = ["stage", "cargo", "library-only", "--", "test", "--frozen", "--lib"].map(str::to_owned);
+    let operation = crate::ingress::parse(&words).unwrap().operation;
+    let answer = command::run_selected(&root, &library_stage, &placement, "en", &operation, &|| false, |_| {}, |overlay, argv| {
+        let manifest = overlay.join("Cargo.toml");
+        assert_eq!(argv, ["test", "--frozen", "--lib", "--manifest-path", manifest.to_str().unwrap()]);
+        invoke(&root, argv)
+    }).unwrap();
+    assert_eq!(answer.status, "passed", "{}", answer.render("en", false));
+    fs::remove_dir_all(&src).unwrap();
 
     let rust_cases: serde_json::Value = serde_json::from_str(include_str!("compiler-source.json")).unwrap();
     let live_rust = fs::read(root.join("lib.rs")).unwrap();
@@ -250,7 +271,7 @@ fn physical_command_passes_and_refuses_with_real_cargo() {
         panic!("An implicit root manifest cannot select a nested stage")
     }).is_none());
     let args = ["metadata", "--no-deps", "--format-version=1", "--frozen", "--manifest-path", path].map(str::to_owned);
-    let query = crate::ingress::Operation::Cargo { kind: crate::ingress::CargoKind::Metadata, store: "shared", configuration: "prototype", manifest: path, args: &args };
+    let query = crate::ingress::Operation::Cargo { kind: crate::ingress::CargoKind::Metadata, store: "shared", configuration: "prototype", manifest: path, args: &args, targets: Vec::new() };
     let result = command::run_selected(&root, &stage, &placement, "en", &query, &|| false, |_| {}, invoke)
         .expect("Explicit nested staged metadata");
     assert_eq!(result.status, "passed", "{}", result.render("en", false));

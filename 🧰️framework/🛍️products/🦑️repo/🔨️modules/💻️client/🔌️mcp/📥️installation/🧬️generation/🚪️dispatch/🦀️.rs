@@ -237,7 +237,7 @@ fn install_generation(layout: &Layout, store: &Store, directory: &Path, source: 
     }
     if let Some((id, digest)) = dispatcher(&store, "pendingDispatch")? {
         let pending = store.pair(&id, source.frontend.to_path_buf(), "release".into())?;
-        if pending.release_digest.is_none() || pending.frontend_digest != digest { return Err(refused("Managed pending dispatcher required")); }
+        if pending.release_digest.is_none() || pending.dispatch_digest() != digest { return Err(refused("Managed pending dispatcher required")); }
         if digest_matches(&layout.executable, platform, &digest) {
             write_dispatch(&store, "nativeDispatch", &id, &digest)?;
             marker = Some((id, digest));
@@ -257,18 +257,18 @@ fn install_generation(layout: &Layout, store: &Store, directory: &Path, source: 
     let random = RandomState::new().hash_one(std::process::id());
     let (binary, expected, promotes) = if let Some((id, digest)) = marker {
         let first = store.pair(&id, next.source.clone(), next.mode.clone())?;
-        if first.frontend_digest != digest {
+        if first.dispatch_digest() != digest {
             return Err(refused("Dispatcher differs from its stored native generation"));
         }
-        if next.release_digest.is_some() && (first.release_digest.is_none() || (stable_identity(&next.frontend) && !stable_identity(&first.frontend))) {
-            write_dispatch(&store, "pendingDispatch", &next.id, &next.frontend_digest)?;
-            (next.frontend.clone(), next.frontend_digest.clone(), true)
+        if next.release_digest.is_some() && (first.release_digest.is_none() || (stable_identity(&next.dispatch_binary()) && !stable_identity(&first.dispatch_binary()))) {
+            write_dispatch(&store, "pendingDispatch", &next.id, next.dispatch_digest())?;
+            (next.dispatch_binary(), next.dispatch_digest().to_owned(), true)
         } else {
-            (first.frontend, digest, false)
+            (first.dispatch_binary(), digest, false)
         }
     } else {
-        write_dispatch(&store, "nativeDispatch", &next.id, &next.frontend_digest)?;
-        (next.frontend.clone(), next.frontend_digest.clone(), false)
+        write_dispatch(&store, "nativeDispatch", &next.id, next.dispatch_digest())?;
+        (next.dispatch_binary(), next.dispatch_digest().to_owned(), false)
     };
     if installed && !promotes { return store.activate(&next, prior.as_ref(), check); }
     if prior.is_none() { store.activate(&next, None, check)?; }
@@ -290,7 +290,7 @@ fn install_generation(layout: &Layout, store: &Store, directory: &Path, source: 
     sync_dir(directory)?;
     if promotes {
         check(Progress::Activating)?;
-        write_dispatch(&store, "nativeDispatch", &next.id, &next.frontend_digest)?;
+        write_dispatch(&store, "nativeDispatch", &next.id, next.dispatch_digest())?;
         fs::remove_file(store.root.join(name("pendingDispatch")))?;
         sync_dir(&store.root)?;
     }
@@ -354,8 +354,8 @@ pub fn active_installation() -> Option<(String, PathBuf)> {
 }
 
 /// 🚀️ Returns the immutable frontend for a stable installed invocation.
-pub fn dispatch_installed() -> io::Result<Option<PathBuf>> {
-    InstalledDispatch::current().map(|plan| plan.map(|plan| plan.frontend().to_path_buf()))
+pub fn dispatch_installed(executable: &Path) -> io::Result<Option<PathBuf>> {
+    InstalledDispatch::for_executable(executable.to_path_buf()).map(|plan| plan.map(|plan| plan.frontend().to_path_buf()))
 }
 
 #[cfg(test)]

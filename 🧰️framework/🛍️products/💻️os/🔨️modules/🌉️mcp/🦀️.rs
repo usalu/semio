@@ -28,7 +28,7 @@ use semio_os_mcp_tools_gateway::artifact::register_artifact_tools;
 use semio_os_mcp_tools_gateway::discovery_tools::{capabilities_describe_handler, capabilities_search_handler};
 use semio_os_mcp_tools_gateway::context::WorkspaceResourceRegistry;
 use semio_os_mcp_tools_gateway::prompts::build_prompt_registry;
-use semio_os_mcp_tools_gateway::ui::{register_conversation_tools, register_ui_tools};
+use semio_os_mcp_tools_gateway::ui::{register_conversation_tools, register_ui_tools, JobAccess};
 use semio_os_mcp_tools_inference::inference::{register_inference_job_tools, register_inference_tools};
 use semio_os_mcp_wire::notify::notification_slot;
 use semio_os_mcp_wire::protocol::{CallToolResult, ContentBlock, GatewayBackend, InMemoryToolRegistry, NullBackend, PromptRegistry, ResourceRegistry, Tool, ToolRegistry};
@@ -107,8 +107,11 @@ pub(crate) fn default_session() -> SessionHandle {
     SessionHandle::new(DEFAULT_SESSION_ID)
 }
 
-fn parse_revision_stamp(value: &serde_json::Value) -> Option<RevisionStamp> {
-    serde_json::from_value(value.clone()).ok()
+fn parse_optional_action_revision(arguments: &serde_json::Value) -> Result<Option<RevisionStamp>, GatewayError> {
+    let Some(value) = arguments.get("expectedRevision") else { return Ok(None) };
+    let valid_fields = value.as_object().is_some_and(|object| object.len() == 3 && ["artifactId", "headEditId", "cursor"].iter().all(|field| object.get(*field).is_some_and(serde_json::Value::is_string)));
+    if !valid_fields { return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "expectedRevision must be a complete action revision stamp")); }
+    serde_json::from_value(value.clone()).map(Some).map_err(|_| GatewayError::new(GatewayErrorCode::InputInvalid, "expectedRevision must be a complete action revision stamp"))
 }
 
 /// 🎯️ Decodes the capability owner's catalog route before a capability-less history read.
@@ -125,10 +128,15 @@ fn action_instance_slot(_catalog: &Catalog, _capability_id: Option<&str>) -> u32
 fn action_caller_context(arguments: &serde_json::Value) -> Result<Option<semio_framework::ViewModel>, GatewayError> {
     let context: Option<semio_framework::ViewModel> = arguments.get("context").cloned().map(serde_json::from_value).transpose().map_err(|error| GatewayError::new(GatewayErrorCode::InputInvalid, format!("invalid caller context: {error}")))?;
     if let Some(target) = arguments.get("target") {
-        for (selector, actual) in [("windowId", context.as_ref().and_then(|context| context.window_id.as_deref())), ("modeId", context.as_ref().and_then(|context| context.active_mode_id.as_deref()))] {
-            if target.get(selector).and_then(serde_json::Value::as_str).is_some_and(|requested| Some(requested) != actual) {
-                return Err(GatewayError::new(GatewayErrorCode::InputInvalid, format!("target {selector} requires the identical explicit caller context")));
-            }
+        let target_window = target.get("windowId").and_then(serde_json::Value::as_str);
+        let context_window = context.as_ref().and_then(|context| context.window_id.as_deref());
+        if target_window.zip(context_window).is_some_and(|(target, actual)| target != actual) {
+            return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "target windowId conflicts with the explicit caller context"));
+        }
+        let target_mode = target.get("modeId").and_then(serde_json::Value::as_str);
+        let context_mode = context.as_ref().and_then(|context| context.active_mode_id.as_deref());
+        if target_mode.is_some_and(|target| Some(target) != context_mode) {
+            return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "target modeId requires the identical explicit caller context"));
         }
     }
     Ok(context)
@@ -162,13 +170,14 @@ fn action_invoke_handler(catalog: &Catalog, actions: &ActionAdapter, principal: 
     if arguments.get("preparedActionHandle").is_some() && ["target", "context", "capabilityId", "input"].iter().any(|key| arguments.get(key).is_some()) {
         return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::InputInvalid, "prepared actions retain their target, input and context; invoke the handle without overrides"));
     }
+    let expected_revision = match parse_optional_action_revision(&arguments) { Ok(revision) => revision, Err(error) => return CallToolResult::tool_error(&error) };
     let context = match action_caller_context(&arguments) { Ok(context) => context, Err(error) => return CallToolResult::tool_error(&error) };
     let request = InvokeRequest {
         context,
         prepared_handle: arguments.get("preparedActionHandle").and_then(serde_json::Value::as_str).map(str::to_string),
         capability_id: arguments.get("capabilityId").and_then(serde_json::Value::as_str).map(str::to_string),
         input: arguments.get("input").cloned(),
-        expected_revision: arguments.get("expectedRevision").and_then(parse_revision_stamp),
+        expected_revision,
         idempotency_key: arguments.get("idempotencyKey").and_then(serde_json::Value::as_str).map(str::to_string),
         approval_handle: arguments.get("approvalHandle").and_then(serde_json::Value::as_str).map(str::to_string),
     };
@@ -325,11 +334,11 @@ pub fn build_tool_registry(
     let a = actions.clone();
     registry.register(history_redo, move |arguments| history_redo_handler(&a, arguments)).expect("history_redo is a valid tool name");
 
-    register_artifact_tools(&mut registry, workspace.clone(), principal.clone());
+    register_artifact_tools(&mut registry, workspace.clone(), principal.clone(), actions.handles().clone(), default_session());
     register_inference_tools(&mut registry, workspace.clone());
     register_inference_job_tools(&mut registry, catalog.clone(), workspace.clone(), actions.clone(), principal.clone(), default_session());
     register_conversation_tools(&mut registry, bridge.clone(), conversation_actions, conversation_principal);
-    register_ui_tools(&mut registry, bridge, workspace, principal);
+    register_ui_tools(&mut registry, bridge, workspace, principal, JobAccess::new(actions.handles().clone(), default_session()));
 
     registry
 }
@@ -371,19 +380,19 @@ pub fn build_server_from_catalog(catalog: std::sync::Arc<Catalog>, principal: Ag
     let handles = std::sync::Arc::new(HandleTable::new());
     let idempotency = std::sync::Arc::new(IdempotencyStore::new());
     let client = ClientInfo { name: "semio-os-mcp".to_string(), version: env!("CARGO_PKG_VERSION").to_string() };
-    let actions = std::sync::Arc::new(ActionAdapter::new(channel, handles, idempotency, audit, runtime.auto_approve, client));
+    let actions = std::sync::Arc::new(ActionAdapter::new(channel, handles.clone(), idempotency, audit, runtime.auto_approve, client));
     actions.bind_approval_coordinator(runtime.approval_coordinator());
     let label = principal.label.clone();
     let tools = build_tool_registry(catalog.clone(), actions, principal, None, runtime.bridge.clone());
-    let resources = WorkspaceResourceRegistry::new(catalog).with_bridge(runtime.bridge.clone());
+    let resources = WorkspaceResourceRegistry::new(catalog).with_bridge(runtime.bridge.clone()).with_jobs(JobAccess::new(handles.clone(), default_session()));
     let server = McpServer::new(Box::new(tools), Box::new(resources), Box::new(build_prompt_registry()), Box::new(GatewayBackends::Null(NullBackend)));
-    publishing_agent_conversation(server, runtime.bridge, &label)
+    publishing_agent_conversation(server, runtime.bridge, &label, handles)
 }
 
 /// 💬️ Publishes actual tool traffic to the attached shell bridge.
-fn publishing_agent_conversation(server: McpServer, bridge: Option<BridgeSlot>, label: &str) -> McpServer {
+fn publishing_agent_conversation(server: McpServer, bridge: Option<BridgeSlot>, label: &str, handles: std::sync::Arc<HandleTable>) -> McpServer {
     match bridge {
-        Some(slot) => server.publishing_conversation_to(std::sync::Arc::new(AgentConversation::new(slot, label))),
+        Some(slot) => server.publishing_conversation_to(std::sync::Arc::new(AgentConversation::new(slot, label, handles, default_session()))),
         None => server,
     }
 }
@@ -394,7 +403,7 @@ pub fn build_server_with_workspace(principal: AgentPrincipal, audit: std::sync::
     let handles = std::sync::Arc::new(HandleTable::new());
     let idempotency = std::sync::Arc::new(IdempotencyStore::new());
     let client = ClientInfo { name: "semio-os-mcp".to_string(), version: env!("CARGO_PKG_VERSION").to_string() };
-    let actions = std::sync::Arc::new(ActionAdapter::new(channel, handles, idempotency, audit, runtime.auto_approve, client));
+    let actions = std::sync::Arc::new(ActionAdapter::new(channel, handles.clone(), idempotency, audit, runtime.auto_approve, client));
     actions.bind_history_undo_port(workspace.clone());
     workspace.bind_root_action_adapter(actions.clone());
     #[cfg(not(target_arch = "wasm32"))]
@@ -405,9 +414,9 @@ pub fn build_server_with_workspace(principal: AgentPrincipal, audit: std::sync::
     actions.bind_approval_coordinator(runtime.approval_coordinator());
     let label = principal.label.clone();
     let tools = WorkspaceToolRegistry { workspace: workspace.clone(), actions, principal, bridge: runtime.bridge.clone(), channel_binding: runtime.channel_binding() };
-    let resources = WorkspaceResourceRegistry::with_workspace(catalog, workspace.clone()).with_bridge(runtime.bridge.clone());
+    let resources = WorkspaceResourceRegistry::with_workspace(catalog, workspace.clone()).with_bridge(runtime.bridge.clone()).with_jobs(JobAccess::new(handles.clone(), default_session()));
     let server = McpServer::new(Box::new(tools), Box::new(resources), Box::new(build_prompt_registry()), Box::new(GatewayBackends::WorkspaceArc(SharedWorkspace(workspace))));
-    publishing_agent_conversation(server, runtime.bridge, &label)
+    publishing_agent_conversation(server, runtime.bridge, &label, handles)
 }
 
 /// 🔄️ Refreshes discovery from current authorized descriptors for every observation.
@@ -614,7 +623,7 @@ fn start_stdio_bridge(options: &StdioOptions, bridge_slot: &BridgeSlot) -> Optio
     let proof = mint_admission_proof();
     let mut transport = HttpTransport::new(HttpTransportOptions::with_local_proof(&proof)).publishing_bridge_into(bridge_slot.clone());
     match transport.start_bridge_only() {
-        Ok(run) => Some(StdioBridgeListener { run, proof }),
+        Ok(run) => Some(StdioBridgeListener { run: PendingBridgeRun::new(run, HttpTransportRun::cancel), proof }),
         Err(error) => {
             eprintln!("[semio-os-mcp] the loopback bridge listener could not bind ({}) — continuing over stdio with no live-shell surface", error.message);
             None
@@ -622,22 +631,52 @@ fn start_stdio_bridge(options: &StdioOptions, bridge_slot: &BridgeSlot) -> Optio
     }
 }
 
+/// 🪢️ Cancels an admitted listener unless its exact run moves to the serving owner.
+struct PendingBridgeRun<T> { run: Option<T>, cancel: fn(&T) }
+impl<T> PendingBridgeRun<T> {
+    fn new(run: T, cancel: fn(&T)) -> Self { Self { run: Some(run), cancel } }
+    fn get(&self) -> &T { self.run.as_ref().expect("pending bridge run required") }
+    fn take(&mut self) -> Option<T> { self.run.take() }
+}
+impl<T> Drop for PendingBridgeRun<T> {
+    fn drop(&mut self) { if let Some(run) = self.run.take() { (self.cancel)(&run); } }
+}
+
+#[cfg(test)]
+#[test]
+fn pending_stdio_bridge_owns_cancel_until_exact_transfer() {
+    use std::sync::{Arc, atomic::{AtomicUsize, Ordering}};
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("🧪️tests/🔬️bin-quick/pending-bridge.json")).unwrap();
+    for row in rows {
+        let cancellations = Arc::new(AtomicUsize::new(0));
+        let mut pending = PendingBridgeRun::new(Arc::clone(&cancellations), |run: &Arc<AtomicUsize>| { run.fetch_add(1, Ordering::SeqCst); });
+        assert!(Arc::ptr_eq(pending.get(), &cancellations));
+        let transferred = if row["transfer"].as_bool().unwrap() { pending.take() } else { None };
+        if transferred.is_some() { assert!(pending.take().is_none()); }
+        drop(pending);
+        assert_eq!(cancellations.load(Ordering::SeqCst), row["cancels"].as_u64().unwrap() as usize, "{}", row["id"]);
+        if let Some(run) = transferred { run.fetch_add(1, Ordering::SeqCst); }
+        assert_eq!(cancellations.load(Ordering::SeqCst), 1);
+    }
+}
+
 /// 🌉️ A started, not yet offered bridge listener.
 struct StdioBridgeListener {
-    run: HttpTransportRun,
+    run: PendingBridgeRun<HttpTransportRun>,
     proof: String,
 }
 
 /// 📤️ Publishes the listener's principal-scoped authenticated bridge offer.
-fn publish_stdio_bridge_offer(listener: StdioBridgeListener, principal_id: String, scope: BridgeOfferScope) -> Option<StdioBridgeAttachment> {
-    let StdioBridgeListener { run, proof } = listener;
+fn publish_stdio_bridge_offer(mut listener: StdioBridgeListener, principal_id: String, scope: BridgeOfferScope) -> Option<StdioBridgeAttachment> {
+    let address = listener.run.get().local_addr();
+    let proof = std::mem::take(&mut listener.proof);
     let offered_to = match &scope {
         BridgeOfferScope::Hub { hub_origin, space_id } => format!("the shell of the human who delegated {principal_id} on {hub_origin} space {space_id}"),
         BridgeOfferScope::Local => format!("this user's local os sessions ({} live)", live_os_sessions().len()),
     };
     let offer = BridgeOffer {
         schema_version: RENDEZVOUS_SCHEMA_VERSION,
-        url: format!("ws://{}/bridge", run.local_addr()),
+        url: format!("ws://{address}/bridge"),
         admission_proof: proof,
         principal: principal_id,
         pid: std::process::id(),
@@ -646,19 +685,18 @@ fn publish_stdio_bridge_offer(listener: StdioBridgeListener, principal_id: Strin
     };
     match publish_offer(offer) {
         Ok(published) => {
-            eprintln!("[semio-os-mcp] bridge listening on ws://{}/bridge — offered to {offered_to} via {}", run.local_addr(), published.path().display());
+            eprintln!("[semio-os-mcp] bridge listening on ws://{address}/bridge — offered to {offered_to} via {}", published.path().display());
             let offer = std::sync::Arc::new(std::sync::Mutex::new(Some(published)));
             let withdrawn = std::sync::Arc::clone(&offer);
-            let completion = run.completion();
+            let completion = listener.run.get().completion();
             std::thread::spawn(move || {
                 completion.wait();
                 withdrawn.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
             });
-            Some(StdioBridgeAttachment { run, offer })
+            Some(StdioBridgeAttachment { run: listener.run.take().expect("pending bridge run required"), offer })
         }
         Err(error) => {
             eprintln!("[semio-os-mcp] the bridge offer could not be published ({}) — cancelling the listener rather than leaving an unreachable socket open", error.message);
-            run.cancel();
             None
         }
     }
@@ -747,3 +785,18 @@ fn run_http_serving(options: HttpOptions) -> Result<(), GatewayError> {
 
 
 
+
+#[cfg(test)]
+mod action_revision_input_laws {
+    use super::*;
+
+    #[test]
+    fn explicitly_supplied_guard_never_falls_back_to_omitted() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("🧬️schema/🧭️core-and-mutation-tool-schemas/guard-cases.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let parsed = parse_optional_action_revision(&row["arguments"]);
+            assert_eq!(parsed.is_ok(), row["accepted"].as_bool().unwrap(), "{}", row["id"]);
+            if row["id"] == "omitted" { assert!(parsed.unwrap().is_none()); }
+        }
+    }
+}

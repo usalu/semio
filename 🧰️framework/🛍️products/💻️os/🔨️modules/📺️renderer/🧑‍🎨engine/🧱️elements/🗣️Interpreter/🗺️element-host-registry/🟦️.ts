@@ -83,3 +83,49 @@ export function leftoverItemSelectedV1(itemId: string, leftoverIds: readonly str
   return leftoverSelectionPort.itemSelected(itemId, leftoverIds);
 }
 //#endregion LeftoverSelectionPort
+
+//#region InteractionSelectionPort
+/** 🕹️ The shell's own per domain interaction selection, as far as a retained pick tree reads it: its subscription and the ids one domain holds, `null` while nothing has been observed yet. */
+export type InteractionSelectionPortV1 = {
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly selection: (domainId: string) => readonly string[] | null;
+};
+
+const NO_INTERACTION_SELECTION: InteractionSelectionPortV1 = { subscribe: () => () => {}, selection: () => null };
+const interactionSelectionListeners = new Set<() => void>();
+let interactionSelectionPort: InteractionSelectionPortV1 = NO_INTERACTION_SELECTION;
+let retireInteractionSelectionSubscription: () => void = () => {};
+
+const notifyInteractionSelection = (): void => {
+  for (const listener of [...interactionSelectionListeners]) listener();
+};
+
+/** 🕹️ Supplies the shell's interaction selection every pick tree reads and tells the trees that already subscribed; the returned function retires exactly this port. */
+export function registerInteractionSelectionPortV1(port: InteractionSelectionPortV1): () => void {
+  retireInteractionSelectionSubscription();
+  interactionSelectionPort = port;
+  retireInteractionSelectionSubscription = port.subscribe(notifyInteractionSelection);
+  notifyInteractionSelection();
+  return () => {
+    if (interactionSelectionPort !== port) return;
+    retireInteractionSelectionSubscription();
+    retireInteractionSelectionSubscription = () => {};
+    interactionSelectionPort = NO_INTERACTION_SELECTION;
+    notifyInteractionSelection();
+  };
+}
+
+/** 🕹️ Subscribes to the registered interaction selection, whichever port is registered now or later; a stable function, so a store hook never resubscribes. */
+export function subscribeInteractionSelectionV1(listener: () => void): () => void {
+  interactionSelectionListeners.add(listener);
+  return () => {
+    interactionSelectionListeners.delete(listener);
+  };
+}
+
+/** 🕹️ The ids `domainId` currently selects, `null` while the registered port has observed nothing: the authority a pick tree paints, since a row mark the guest never retired and a selection another domain mirrors must not read as this domain's. */
+export function interactionDomainSelectionV1(domainId: string): readonly string[] | null {
+  return interactionSelectionPort.selection(domainId);
+}
+//#endregion InteractionSelectionPort
+

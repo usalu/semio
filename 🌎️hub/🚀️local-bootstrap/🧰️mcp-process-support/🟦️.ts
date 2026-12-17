@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 import { requireMcpBinary } from "@semio-tech/framework-os-mcp";
 import { cargoTargetDirectory, runCmd, orchestratorBudgetOpts } from "@semio-tech/process/execution";
-import { deliverCredentialEnvelopeToChild } from "../../🔐️auth/📤️credential-delivery/🟦️.ts";
+import { deliverCredentialEnvelopeToChild, type CredentialChildOperations } from "../../🔐️auth/📤️credential-delivery/🟦️.ts";
 import { LOCAL_READINESS_STALL_BOUND_MS, type LocalHubRun } from "../🏃️execution/🟦️.ts";
 
 export async function waitForUiReadiness(origin: string, child: ChildProcess): Promise<void> {
@@ -83,11 +83,12 @@ export async function startMcpWorkspaceChild(
   run: LocalHubRun,
   envelope: Record<string, any>,
   environmentSource: NodeJS.ProcessEnv = process.env,
+  operations?: CredentialChildOperations,
 ): Promise<{ readonly child: ChildProcess; readonly spaceId: string; readonly documentId: string }> {
   const executable = mcpExecutable(repoRoot);
   if (!existsSync(executable)) throw new Error("owned MCP binary missing after build");
   const { spaceId, documentId } = await createMcpProbeWorkspace(run, envelope);
-  const child = await deliverCredentialEnvelopeToChild(executable, ["stdio", "--hub", `http://127.0.0.1:${run.port}`, "--space", spaceId], structuredClone(envelope), "mcp", `http://127.0.0.1:${run.port}`, environmentSource);
+  const child = await deliverCredentialEnvelopeToChild(executable, ["stdio", "--hub", `http://127.0.0.1:${run.port}`, "--space", spaceId], structuredClone(envelope), "mcp", `http://127.0.0.1:${run.port}`, environmentSource, operations);
   return { child, spaceId, documentId };
 }
 
@@ -114,10 +115,10 @@ export type CheckInProcessFixtureV1 = {
 };
 
 
-export async function startMcpBoundWorkspaceChild(repoRoot: string, run: LocalHubRun, envelope: Record<string, any>, spaceId: string, environmentSource: NodeJS.ProcessEnv): Promise<ChildProcess> {
+export async function startMcpBoundWorkspaceChild(repoRoot: string, run: LocalHubRun, envelope: Record<string, any>, spaceId: string, environmentSource: NodeJS.ProcessEnv, operations?: CredentialChildOperations): Promise<ChildProcess> {
   const executable = requireMcpBinary(repoRoot, environmentSource);
   if (!existsSync(executable)) throw new Error("owned MCP binary missing after build");
-  return deliverCredentialEnvelopeToChild(executable, ["stdio", "--hub", `http://127.0.0.1:${run.port}`, "--space", spaceId], structuredClone(envelope), "mcp", `http://127.0.0.1:${run.port}`, environmentSource);
+  return deliverCredentialEnvelopeToChild(executable, ["stdio", "--hub", `http://127.0.0.1:${run.port}`, "--space", spaceId], structuredClone(envelope), "mcp", `http://127.0.0.1:${run.port}`, environmentSource, operations);
 }
 
 export async function waitForDocumentSocketFrame<T>(socket: WebSocket, frames: readonly Record<string, any>[], select: (frame: Record<string, any>) => T | undefined, label: string, after = 0): Promise<T> {

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "required": [
+    "withRepositoryCacheStoreV1",
+    "withRepositoryCacheStoreFundedChildStorageV1",
+    "retireRepositoryCacheStoreFundedChildStorageV1"
+  ]
+}

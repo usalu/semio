@@ -1,0 +1,5 @@
+[
+  {"kind":"queued","admitted":false,"progress":0},
+  {"kind":"growing","admitted":false,"growing":true},
+  {"kind":"admitted","admitted":true}
+]

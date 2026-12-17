@@ -1,0 +1,6 @@
+{
+  "line": "αβγ",
+  "repeat": 600000,
+  "tail": "last",
+  "maximumReadBytes": 65536
+}

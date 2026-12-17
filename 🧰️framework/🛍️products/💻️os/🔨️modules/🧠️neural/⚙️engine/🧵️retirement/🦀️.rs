@@ -470,6 +470,8 @@ impl RetainedDictionaryInput {
     pub fn next_close_capacity_byte_demand(&self,copy:usize)->Result<usize,ValueError> {if self.retirement.terminal_is_empty(){Ok(0)}else{self.retirement.next_capacity_byte_demand(copy)}}
     pub fn next_close_release_byte_demand(&self)->Result<usize,ValueError> {if self.retirement.terminal_is_empty(){Ok(0)}else{self.retirement.next_release_byte_demand()}}
     pub fn next_close_depth_demand(&self)->Result<usize,ValueError> {if self.retirement.terminal_is_empty(){Ok(usize::from(!self.terminal_is_empty()))}else{self.retirement.next_depth_demand()}}
+    /// 🪙️ Quotes the work of the next original input retirement turn.
+    pub fn next_close_work_demand(&self,body:usize)->Result<u64,ValueError> {if !self.retirement.terminal_is_empty(){self.retirement.next_computational_work(body)}else{Ok(u64::from(!self.terminal_is_empty()))}}
     /// ♻️ Moves each original inline frontier before closing its genuine payload and backing.
     pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll {
         self.cancelled=true;let grant=effect.grant();
@@ -478,6 +480,8 @@ impl RetainedDictionaryInput {
             if self.terminal_is_empty() {self.done=true;return Ok(RetainedCloneStep::Complete(Default::default()));}
             if grant.maximum_items==0 {return Ok(RetainedCloneStep::Progress(Default::default()));}
             if grant.maximum_depth==0 {return Err(ValueError::literal(ValueRefusalKind::DepthLimit,"typed input handoff requires admitted depth").into());}
+            if effect.remaining_work_units()?==0 {return Ok(RetainedCloneStep::Progress(Default::default()));}
+            if !effect.performed(1)? {return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"typed input handoff exceeds its work ceiling").into());}
             self.retirement=if let Some(update)=self.update.take() {self.closing_update=false;ValueRetirement::from_update(update)}
             else if let Some(value)=self.pending.take() {ValueRetirement::from_input(value)}
             else if let Some(value)=self.value.take() {ValueRetirement::from_value(value)}

@@ -25,7 +25,7 @@ fn fixture() -> SemioDrawingSnapshot {
                     DrawNode::Path { segments: vec![PathSegment::MoveTo { to: SemioPoint2 { x: 0.0, y: 0.0 } }], style: Some("s1".into()) },
                     DrawNode::Group {
                         transform: SemioTransform { translation: SemioPoint3 { x: 5.0, y: 0.0, z: 0.0 }, rotation: SemioQuaternion::default(), scale: SemioPoint3 { x: 1.0, y: 1.0, z: 1.0 } },
-                        children: vec![DrawNode::Text { value: "hi".into(), at: SemioPoint2 { x: 0.0, y: 0.0 }, style: None }],
+                        children: vec![DrawNode::Text { metadata: None, value: "hi".into(), at: SemioPoint2 { x: 0.0, y: 0.0 }, style: None }],
                     },
                 ],
             },

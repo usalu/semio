@@ -65,7 +65,7 @@ export function requireWithinAdoptedDirectoryV1(directory: string, path: string)
 /** 📏️ Checks the complete resolved materialized path in both portable string measures and refuses one inside a fenced directory. */
 export function requireMaterializedPathV1(path: string): string {
   const absolute = resolve(path);
-  if (absolute.includes("\0") || absolute.length > 256 || [...absolute].length > 256) throw refuseProcessV1("invalid","leases.materialized-absolute-path-exceeds-256-characters");
+  if (absolute.includes("\0") || absolute.length > 256 || [...absolute].length > 256) throw refuseProcessV1("invalid","leases.materialized-absolute-path-exceeds-256-characters",{path:JSON.stringify(absolute)});
   for (const [directory, reason] of fencedDirectories) if ((absolute === directory || absolute.startsWith(directory + sep)) && ![...adoptedDirectories].some(adopted => absolute === adopted || absolute.startsWith(adopted + sep))) throw Error(reason + ": " + absolute);
   return absolute;
 }

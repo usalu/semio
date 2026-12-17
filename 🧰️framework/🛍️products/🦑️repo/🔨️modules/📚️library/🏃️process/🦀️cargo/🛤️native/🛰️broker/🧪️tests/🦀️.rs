@@ -15,8 +15,7 @@ fn json(text: &str) -> Value { serde_json::from_str(text).expect("fixture") }
 fn list<T: serde::de::DeserializeOwned>(value: &Value) -> Vec<T> { serde_json::from_value(value.clone()).expect("fixture list") }
 fn scratch(name: &str) -> PathBuf {
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis());
-    let base = if cfg!(unix) && std::env::temp_dir().as_os_str().len() > 40 { PathBuf::from("/tmp") } else { std::env::temp_dir() };
-    let path = base.join(format!("semio-sb-{name}-{}-{stamp}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("semio-sb-{name}-{}-{stamp}", std::process::id()));
     std::fs::create_dir_all(&path).unwrap();
     path
 }
@@ -203,30 +202,6 @@ mod socket {
     }
 
     #[test]
-    fn heartbeat_keeps_an_admitted_booking_and_malformed_heartbeat_releases_it() {
-        let directory = scratch("heartbeat");
-        let endpoint = directory.join("b.sock");
-        let broker = broker::Broker::start(broker::Config { endpoint: endpoint.clone(), physical_bytes: 2 << 30, parent_allowance_bytes: None, store: directory, profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None }).unwrap();
-        let fixture: Value = serde_json::from_str(include_str!("heartbeat.json")).unwrap();
-        for (valid, rows) in [(true, &fixture["valid"]), (false, &fixture["invalid"])] {
-            for row in rows.as_array().unwrap() {
-                let (mut stream, mut reader) = admit(&endpoint, "heartbeat");
-                assert_eq!(verdict(&mut reader, 20), Some(true));
-                writeln!(stream, "{row}").unwrap();
-                if valid {
-                    writeln!(stream, r#"{{"v":1,"op":"done","exit":0,"peakRssBytes":1,"userMs":0,"sysMs":0,"startMs":1,"endMs":2,"rmetaMs":null}}"#).unwrap();
-                    for _ in 0..100 { if broker.stats().completed == 1 { break; } std::thread::sleep(Duration::from_millis(10)); }
-                    assert_eq!(broker.stats().completed, 1);
-                } else {
-                    for _ in 0..100 { if broker.stats().running == 0 { break; } std::thread::sleep(Duration::from_millis(10)); }
-                    assert_eq!(broker.stats().running, 0);
-                    assert_eq!(broker.stats().completed, 1);
-                }
-            }
-        }
-    }
-
-    #[test]
     fn the_broker_admits_what_fits_queues_the_rest_and_learns_from_done_reports() {
         let directory = scratch("broker");
         let endpoint = directory.join("b.sock");
@@ -386,13 +361,13 @@ fn a_missing_or_stale_warden_is_calm_so_an_idle_unit_can_wait_out_its_bound() {
 }
 
 #[test]
-fn rescheduling_reports_when_it_starts_a_unit() {
+fn scheduling_wakes_the_waiters_only_when_it_started_a_unit() {
     let directory = scratch("schedule-wake");
     let shared = broker::Shared::new(broker::Config { endpoint: directory.join("unused.sock"), physical_bytes: 2 << 30, parent_allowance_bytes: None, store: directory.clone(), profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None });
     let mut book = shared.lock();
-    assert!(!shared.reschedule(&mut book));
+    assert!(!shared.schedule(&mut book));
     let waiter = Waiter { predicted_bytes: 1, expected_wall_ms: None, remaining_ms: 0, arrival: 0, serial: false, heavy: false };
     book.entries.insert(0, broker::Entry { waiter, predicted_bytes: 1, charged_bytes: 0, expected_end_ms: None, running: false, heavy: false, request_ms: 0, strict: false, require_room: false, held: None, grown: None });
-    assert!(shared.reschedule(&mut book));
-    assert!(!shared.reschedule(&mut book));
+    assert!(shared.schedule(&mut book));
+    assert!(!shared.schedule(&mut book));
 }

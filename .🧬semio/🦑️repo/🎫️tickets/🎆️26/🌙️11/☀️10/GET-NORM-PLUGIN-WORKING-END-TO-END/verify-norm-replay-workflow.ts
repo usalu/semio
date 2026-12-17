@@ -1,9 +1,7 @@
 #!/usr/bin/env repo
-import { join } from "node:path";
-import { guardedPlay, publishedModules, replayCapacity, root, runPlayPlan } from "./guarded-play.ts";
+import { guardedPlay, publishedModules, replayCapacity, runPlayPlan } from "./guarded-play.ts";
 import { standardsPlan } from "./verify-standards-publication.ts";
-import { normReplayProfile } from "./stage-norm-play-replay.ts";
-import { holdNormSourceSnapshot, inspectNormSourceCohort } from "./verify-norm-source-cohort.ts";
+import { holdNormSourceSnapshot, inspectNormSourceCohort, normReplayBrowserRoot, normReplayProfile } from "./verify-norm-source-cohort.ts";
 import { selectNormReplayCohortV1 } from "./norm-replay-cohort.ts";
 
 const cohort = process.env.NORM_PLAY_REPLAY_COHORT;
@@ -38,7 +36,7 @@ await guardedPlay(import.meta.path, async ([source, mode, ...ids], signal) => {
 }, async ([source, mode, ...ids]) => {
   const { snapshot, required } = selectedReplay(source, mode, ids);
   await holdNormSourceSnapshot(snapshot);
-  const active = await publishedModules(join(root, ".cache/b/p/m/browser", normReplayProfile()));
+  const active = await publishedModules(normReplayBrowserRoot(normReplayProfile()));
   if ((await inspectNormSourceCohort(required, active, snapshot)).some(row => row.verdict?.kind !== "current")) {
     throw Error("The published Norm cohort does not attest the replay checkout");
   }

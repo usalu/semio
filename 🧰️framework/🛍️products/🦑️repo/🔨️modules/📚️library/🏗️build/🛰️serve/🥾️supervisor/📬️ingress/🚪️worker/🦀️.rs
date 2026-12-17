@@ -77,7 +77,7 @@ pub(in super::super::super) fn try_run(arguments: &[OsString], stop: &impl Fn() 
             Observed::Reaped { reason: None, observation } => i32::from(!observation.success()),
             Observed::Reaped { reason: Some(_), .. } => {
                 let current = super::super::super::journal::read(request.directory, u64::MAX, |_| false);
-                i32::from(current.is_none_or(|record| record.phase != super::super::super::journal::Phase::Stopped))
+                i32::from(current.is_none_or(|record| record.phase() != super::super::super::journal::Phase::Stopped))
             }
         };
         Ok(code)

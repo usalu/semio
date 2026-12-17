@@ -16,6 +16,6 @@ test("a larger explicit minimum reclaims only idle shards and reports an unsatis
   for(const[id,size]of[["held",20],["idle",10]]as const)appendNativeImageShardEventV1(directory,{type:"born",id,key:id,root:0,path:"u/l/"+id,capacityBytes:size*GiB,atMs:1});
   expect((await ensureLaneImageV1(root,"pnew0001",ports,world,7.5*GiB)).kind).toBe("birth");expect(calls).toEqual(["idle"]);
   const stuck={...ports,hostFreeBytes:()=>floor+6*GiB,holders:async()=>1};const refused=await ensureLaneImageV1(root,"pnew0002",stuck,world,7.5*GiB);
-  expect(refused.kind).toBe("refused");expect(refused.detail).toContain("host-free (9.0 GiB > 6.0 GiB; floor/Boden");
+  expect(refused.kind).toBe("refused");expect(refused.detail).toBe("host-free");
  }finally{rmSync(base,{recursive:true,force:true});}
 });

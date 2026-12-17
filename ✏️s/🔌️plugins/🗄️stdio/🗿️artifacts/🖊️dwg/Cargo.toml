@@ -180,6 +180,7 @@ path = "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸�
 path = "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️objects/🗃️tables/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-dwg-snapshot-objects-associativity]
+package = "semio-s-artifact-stdio-dwg-snapshot-objects-associativity"
 path = "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️objects/🔗️associativity/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-dwg-snapshot-objects-entities]
@@ -189,6 +190,7 @@ path = "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸�
 path = "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️objects/🖌️styles/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-dwg-snapshot-objects-constraints]
+package = "semio-s-artifact-stdio-dwg-snapshot-objects-constraints"
 path = "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️objects/📏️constraints/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-dwg-snapshot-objects-blocks]
@@ -237,6 +239,7 @@ path = "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📥️im
 path = "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📥️import/📦️objects/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-dwg-read-objects-dynamic-blocks]
+package = "semio-s-artifact-stdio-dwg-read-objects-dynamic-blocks"
 path = "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📥️import/📦️objects/🎛️dynamic-blocks/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-dwg-write]

@@ -88,6 +88,7 @@ async function runOwnedBuildInLeasesV1(root:string,args:readonly string[],parent
     if(preparing){
       role=(await import("../../🧰️tool-setup/🎯️role-scope/🟦️.ts")).parseToolsSetupAllV1(resolved.args).role;
       await (await import("../../🧰️tool-setup/🧷️store-stamp/🟦️.ts")).setupDependencyStoreSealedV1(invocation,phaseControl,root);
+      if(process.platform==="darwin")await (await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🛠️setup.ts")).provisionDarwinCompilerSubstrateV1(invocation,phaseControl);
     }
     const {withRepositoryCacheStoreV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts");
     profileMarkV1("dependencies.opening");await withRepositoryCacheStoreV1(root,"dependencies",parent,phaseControl,async(_dependencies,phaseControl)=>{profileMarkV1("dependencies.opened");prepare?.finish();

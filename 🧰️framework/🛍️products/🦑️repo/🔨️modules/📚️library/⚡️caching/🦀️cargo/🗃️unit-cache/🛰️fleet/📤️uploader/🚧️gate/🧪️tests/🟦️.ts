@@ -4,7 +4,7 @@ import {mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,statS
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {startRemoteCacheServerV1,type RemoteCacheServerV1} from "../../../../../../../🏗️build/🌐️remote-cache/🖥️server/🟦️.ts";
-import {readFleetSettingsV1} from "../../../📡️client/🟦️.ts";
+import {createFleetClientV1,readFleetSettingsV1} from "../../../📡️client/🟦️.ts";
 import {FLEET_POLICY_V1} from "../../../🪪️identity/🟦️.ts";
 import schema from "../../../🧬️schema/🔣️.json" with {type:"json"};
 import {drainUploadsV1,enqueueUploadV1,type SpoolJobV1} from "../../🟦️.ts";
@@ -74,3 +74,19 @@ test("a refused queue stays bounded: jobs older than the denied age go through t
  expect(names.some(name=>Number(name.slice(0,15))<now-policy.deniedJobAgeMilliseconds),"expired jobs are gone").toBe(false);
  expect(readGateV1(root)?.reasons.denied?.attempts).toBe(1);
 },120000);
+
+test("an uploader persists a new denial observed during a live pass",async()=>{
+ const server=await startRemoteCacheServerV1({directory:directory("live-srv"),host:"127.0.0.1",port:0,maximumBytes:2**30,maximumEntryBytes:2**28,maximumAgeDays:30,defaultInstance:"main",tokens:{write:"w-token"}});servers.push(server);
+ const root=directory("live-cache"),environment={SEMIO_REMOTE_CACHE_ENDPOINT:server.url,SEMIO_REMOTE_CACHE_INSTANCE:"main",SEMIO_REMOTE_CACHE_ACCESS:"read-write",SEMIO_REMOTE_CACHE_TOKEN:"wrong-token",SEMIO_CAS_ROOT:directory("live-cas")};
+ for(let index=0;index<10;index++)expect(enqueueUploadV1(root,job(index,{offer:true}))).toBe(true);
+ await drainUploadsV1(root,environment,{idleMilliseconds:0});
+ expect(uploadDeniedV1(root,environment,readFleetSettingsV1(root,environment)!.identity)).toBe(true);
+ expect(readGateV1(root)?.reasons.denied?.attempts).toBe(1);
+},120000);
+
+test("a forbidden upload marks the credential denied",async()=>{
+ const root=directory("forbidden"),environment={SEMIO_REMOTE_CACHE_ENDPOINT:"http://127.0.0.1:9",SEMIO_REMOTE_CACHE_ACCESS:"read-write"};
+ const client=createFleetClientV1(readFleetSettingsV1(root,environment)!,{fetch:async()=>new Response(null,{status:403})});
+ await client.hasResult("1".repeat(64));
+ expect(client.state()).toBe("denied");
+});

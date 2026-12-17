@@ -1,0 +1,15 @@
+{
+  "opens": 3,
+  "rows": [
+    {"root": "alpha", "argv": ["session", "open", "--json", "--client=codex"], "session": "alpha-codex"},
+    {"root": "alpha", "argv": ["session", "open", "--json", "--client=codex"], "session": "alpha-codex"},
+    {"root": "beta", "argv": ["session", "open", "--json", "--client=codex"], "session": "beta-codex"},
+    {"root": "alpha", "argv": ["session", "open", "--json", "--agent=secondary"], "session": "alpha-secondary"},
+    {"root": "beta", "argv": ["session", "open", "--json", "--client=codex"], "session": "beta-codex"}
+  ],
+  "flights": [
+    {"leader": "success", "opens": 1, "follower": "opened"},
+    {"leader": "failure", "opens": 1, "follower": "refused"},
+    {"leader": "cancelled", "opens": 2, "follower": "reopened"}
+  ]
+}

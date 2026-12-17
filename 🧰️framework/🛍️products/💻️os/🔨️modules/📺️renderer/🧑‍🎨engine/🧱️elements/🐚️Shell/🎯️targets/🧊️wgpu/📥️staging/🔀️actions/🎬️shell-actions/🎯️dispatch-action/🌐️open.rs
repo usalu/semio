@@ -6,12 +6,20 @@ use semio_renderer_wgpu_shell_doc_open::{admit_local_catalog_document, retire_lo
 impl<'ctx> ActionsCtx<'ctx> {
     pub(super) async fn start_browser_open(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         let source = self.opening.dropped_files.pop_front();
-        let current = self.docs.action_session(action, &self.plugins).ok_or("open-file.no-owning-application")?;
+        let Some(current) = self.docs.action_session(action, &self.plugins) else {
+            if let Some(file) = source {
+                release_browser_picked_file(file.token).await;
+            }
+            return Err("open-file.no-owning-application".into());
+        };
         if self.docs.session.as_ref().is_none_or(|session| session.instance_id != current.instance_id || session.plugin_id != current.plugin_id) {
+            if let Some(file) = source {
+                release_browser_picked_file(file.token).await;
+            }
             return Err("open-file.requires-current-editor".into());
         }
         let label = shell_chrome_string("document.open.fileLabel", self.prefs.locale_id == "de").to_owned();
-                let catalog = browser_catalog(&self.plugins.plugins).await;
+        let catalog = browser_catalog(&self.plugins.plugins).await;
         if !self.opening.start_browser_file_open(label, source.clone(), catalog, current.plugin_id.clone(), current.app.id.clone()) {
             if let Some(file) = source { self.opening.dropped_files.push_front(file); }
             return Err("document.open-busy".into());

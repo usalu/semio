@@ -7,6 +7,29 @@ import {UiI18nProvider} from "../../📚️I18n/⚛️context/🟦️.ts";
 import {createShellI18nInstance,disposeShellI18nInstance} from "../../../🌐️i18n/🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
 afterEach(cleanup);
+
+test("the selected example exposes its latest committed input", () => {
+  const instance = createShellI18nInstance("en");
+  const renderExample = (commitSequence?: number) => (
+    <UiI18nProvider instance={instance}>
+      <NavbarExampleSelect id="capability.fixture" value="demo" commitSequence={commitSequence}
+        options={[{ id: "demo", label: "Demo", icon: "file" }]} onValueChange={() => {}} />
+    </UiI18nProvider>
+  );
+  const view = render(renderExample());
+  try {
+    const trigger = view.getByRole("combobox");
+    expect(trigger.getAttribute("data-example-commit-sequence")).toBeNull();
+    view.rerender(renderExample(4));
+    expect(trigger.getAttribute("data-example-commit-sequence")).toBe("4");
+    view.rerender(renderExample(8));
+    expect(trigger.getAttribute("data-example-commit-sequence")).toBe("8");
+  } finally {
+    view.unmount();
+    disposeShellI18nInstance(instance);
+  }
+});
+
 for(const row of fixture.cases)test(row.id+" offers only admitted source choices",async()=>{
  const instance=createShellI18nInstance(row.locale==="en"?"en":"de"),changed=vi.fn();const user=userEvent.setup();
  const view=render(<UiI18nProvider instance={instance}><NavbarExampleSelect id="capability.fixture" value={row.value} options={row.options.map(option=>({...option,icon:"file"as const}))} onValueChange={changed} {...("includeNoExample"in row?{includeNoExample:row.includeNoExample}:{})}/></UiI18nProvider>);

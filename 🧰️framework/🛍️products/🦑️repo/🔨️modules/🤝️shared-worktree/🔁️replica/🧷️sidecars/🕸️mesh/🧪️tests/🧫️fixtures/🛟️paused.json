@@ -1,0 +1,387 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "calm normal resumes every long stopped process but the warden's and the fresh one",
+   "nowMs": 1800000000000,
+   "pressure": "normal",
+   "calmSinceMs": 1799999975000,
+   "stopped": [
+    {
+     "pid": 101,
+     "ppid": 1,
+     "comm": "Codex",
+     "stoppedForMs": 120000,
+     "heldByWarden": false
+    },
+    {
+     "pid": 102,
+     "ppid": 1,
+     "comm": "Codex Helper",
+     "stoppedForMs": 40000,
+     "heldByWarden": false
+    },
+    {
+     "pid": 103,
+     "ppid": 1,
+     "comm": "bun",
+     "stoppedForMs": 500000,
+     "heldByWarden": true
+    },
+    {
+     "pid": 104,
+     "ppid": 1,
+     "comm": "Terminal",
+     "stoppedForMs": 5000,
+     "heldByWarden": false
+    }
+   ],
+   "attempts": {},
+   "expected": {
+    "calm": true,
+    "resume": [
+     101,
+     102
+    ],
+    "held": [
+     103
+    ],
+    "waiting": [],
+    "exhausted": []
+   }
+  },
+  {
+   "name": "critical pressure resumes nothing",
+   "nowMs": 1800000000000,
+   "pressure": "critical",
+   "calmSinceMs": 1799999400000,
+   "stopped": [
+    {
+     "pid": 101,
+     "ppid": 1,
+     "comm": "Codex",
+     "stoppedForMs": 120000,
+     "heldByWarden": false
+    }
+   ],
+   "attempts": {},
+   "expected": {
+    "calm": false,
+    "resume": [],
+    "held": [],
+    "waiting": [
+     101
+    ],
+    "exhausted": []
+   }
+  },
+  {
+   "name": "pressure calm for too short a window waits",
+   "nowMs": 1800000000000,
+   "pressure": "warn",
+   "calmSinceMs": 1799999995000,
+   "stopped": [
+    {
+     "pid": 101,
+     "ppid": 1,
+     "comm": "Claude",
+     "stoppedForMs": 120000,
+     "heldByWarden": false
+    }
+   ],
+   "attempts": {},
+   "expected": {
+    "calm": false,
+    "resume": [],
+    "held": [],
+    "waiting": [
+     101
+    ],
+    "exhausted": []
+   }
+  },
+  {
+   "name": "warn pressure calm long enough resumes",
+   "nowMs": 1800000000000,
+   "pressure": "warn",
+   "calmSinceMs": 1799999980000,
+   "stopped": [
+    {
+     "pid": 101,
+     "ppid": 1,
+     "comm": "Claude",
+     "stoppedForMs": 120000,
+     "heldByWarden": false
+    }
+   ],
+   "attempts": {},
+   "expected": {
+    "calm": true,
+    "resume": [
+     101
+    ],
+    "held": [],
+    "waiting": [],
+    "exhausted": []
+   }
+  },
+  {
+   "name": "unknown pressure resumes nothing",
+   "nowMs": 1800000000000,
+   "pressure": "unknown",
+   "calmSinceMs": 1799999400000,
+   "stopped": [
+    {
+     "pid": 101,
+     "ppid": 1,
+     "comm": "Claude",
+     "stoppedForMs": 120000,
+     "heldByWarden": false
+    }
+   ],
+   "attempts": {},
+   "expected": {
+    "calm": false,
+    "resume": [],
+    "held": [],
+    "waiting": [
+     101
+    ],
+    "exhausted": []
+   }
+  },
+  {
+   "name": "no calm start resumes nothing",
+   "nowMs": 1800000000000,
+   "pressure": "normal",
+   "calmSinceMs": null,
+   "stopped": [
+    {
+     "pid": 101,
+     "ppid": 1,
+     "comm": "Claude",
+     "stoppedForMs": 120000,
+     "heldByWarden": false
+    }
+   ],
+   "attempts": {},
+   "expected": {
+    "calm": false,
+    "resume": [],
+    "held": [],
+    "waiting": [
+     101
+    ],
+    "exhausted": []
+   }
+  },
+  {
+   "name": "second attempt waits for the doubled back-off",
+   "nowMs": 1800000000000,
+   "pressure": "normal",
+   "calmSinceMs": 1799999400000,
+   "stopped": [
+    {
+     "pid": 101,
+     "ppid": 1,
+     "comm": "Codex",
+     "stoppedForMs": 300000,
+     "heldByWarden": false
+    },
+    {
+     "pid": 102,
+     "ppid": 1,
+     "comm": "Codex Helper",
+     "stoppedForMs": 300000,
+     "heldByWarden": false
+    }
+   ],
+   "attempts": {
+    "101:Codex": {
+     "count": 2,
+     "atMs": 1799999970000
+    },
+    "102:Codex Helper": {
+     "count": 2,
+     "atMs": 1799999950000
+    }
+   },
+   "expected": {
+    "calm": true,
+    "resume": [
+     102
+    ],
+    "held": [],
+    "waiting": [
+     101
+    ],
+    "exhausted": []
+   }
+  },
+  {
+   "name": "back-off is capped at five minutes",
+   "nowMs": 1800000000000,
+   "pressure": "normal",
+   "calmSinceMs": 1799999400000,
+   "stopped": [
+    {
+     "pid": 101,
+     "ppid": 1,
+     "comm": "Codex",
+     "stoppedForMs": 900000,
+     "heldByWarden": false
+    }
+   ],
+   "attempts": {
+    "101:Codex": {
+     "count": 7,
+     "atMs": 1799999690000
+    }
+   },
+   "expected": {
+    "calm": true,
+    "resume": [
+     101
+    ],
+    "held": [],
+    "waiting": [],
+    "exhausted": []
+   }
+  },
+  {
+   "name": "back-off below the cap still waits",
+   "nowMs": 1800000000000,
+   "pressure": "normal",
+   "calmSinceMs": 1799999400000,
+   "stopped": [
+    {
+     "pid": 101,
+     "ppid": 1,
+     "comm": "Codex",
+     "stoppedForMs": 900000,
+     "heldByWarden": false
+    }
+   ],
+   "attempts": {
+    "101:Codex": {
+     "count": 7,
+     "atMs": 1799999710000
+    }
+   },
+   "expected": {
+    "calm": true,
+    "resume": [],
+    "held": [],
+    "waiting": [
+     101
+    ],
+    "exhausted": []
+   }
+  },
+  {
+   "name": "a process resumed eight times is exhausted even when calm",
+   "nowMs": 1800000000000,
+   "pressure": "normal",
+   "calmSinceMs": 1799999400000,
+   "stopped": [
+    {
+     "pid": 101,
+     "ppid": 1,
+     "comm": "Codex",
+     "stoppedForMs": 900000,
+     "heldByWarden": false
+    }
+   ],
+   "attempts": {
+    "101:Codex": {
+     "count": 8,
+     "atMs": 1799999100000
+    }
+   },
+   "expected": {
+    "calm": true,
+    "resume": [],
+    "held": [],
+    "waiting": [],
+    "exhausted": [
+     101
+    ]
+   }
+  },
+  {
+   "name": "an attempt on another name of the same pid does not count",
+   "nowMs": 1800000000000,
+   "pressure": "normal",
+   "calmSinceMs": 1799999400000,
+   "stopped": [
+    {
+     "pid": 101,
+     "ppid": 1,
+     "comm": "Codex",
+     "stoppedForMs": 900000,
+     "heldByWarden": false
+    }
+   ],
+   "attempts": {
+    "101:Other": {
+     "count": 8,
+     "atMs": 1799999999000
+    }
+   },
+   "expected": {
+    "calm": true,
+    "resume": [
+     101
+    ],
+    "held": [],
+    "waiting": [],
+    "exhausted": []
+   }
+  },
+  {
+   "name": "the warden's process is held even when exhausted attempts exist",
+   "nowMs": 1800000000000,
+   "pressure": "critical",
+   "calmSinceMs": 1799999400000,
+   "stopped": [
+    {
+     "pid": 103,
+     "ppid": 1,
+     "comm": "bun",
+     "stoppedForMs": 900000,
+     "heldByWarden": true
+    }
+   ],
+   "attempts": {
+    "103:bun": {
+     "count": 9,
+     "atMs": 1799999999000
+    }
+   },
+   "expected": {
+    "calm": false,
+    "resume": [],
+    "held": [
+     103
+    ],
+    "waiting": [],
+    "exhausted": []
+   }
+  },
+  {
+   "name": "nothing stopped",
+   "nowMs": 1800000000000,
+   "pressure": "normal",
+   "calmSinceMs": 1799999400000,
+   "stopped": [],
+   "attempts": {},
+   "expected": {
+    "calm": true,
+    "resume": [],
+    "held": [],
+    "waiting": [],
+    "exhausted": []
+   }
+  }
+ ]
+}

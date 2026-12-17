@@ -31,7 +31,7 @@ fn segment_end(length: usize, start: usize) -> usize { start.saturating_add(MIN_
 impl OwnedLane{
  pub(super) fn admit(id:SceneIdentity,job:u64,lane:SceneLaneBytes,segments:Vec<LaneSegment>,grant:RetainedCloneGrant)->Result<(Self,RetainedCloneProgress),(SceneLaneBytes,Vec<LaneSegment>)>{
   let count=lane.len().div_ceil(MIN_SEGMENT_BYTES);let bytes=std::mem::size_of::<Self>();
-  if id.instance==0||job==0||lane.is_empty()||lane.len()>u32::MAX as usize||count>semio_plugin::canvas2d_borrowed_page_segment_limit(1)||!segments.is_empty()||segments.capacity()<count||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Err((lane,segments))}
+  if id.instance==0||job==0||lane.is_empty()||lane.len()>u32::MAX as usize||count>semio_plugin::canvas2d_borrowed_page_segment_limit()||!segments.is_empty()||segments.capacity()<count||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Err((lane,segments))}
   let [revision0,revision1,revision2,revision3]=revision(id);let end=segment_end(lane.len(),0);
   Ok((Self{instance:id.instance,base:id.base,generation:id.generation,revision0,revision1,revision2,revision3,job,lane,segments,position:0,start:0,end,digest:OFFSET,segment_digest:OFFSET,complete:false},RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
  }

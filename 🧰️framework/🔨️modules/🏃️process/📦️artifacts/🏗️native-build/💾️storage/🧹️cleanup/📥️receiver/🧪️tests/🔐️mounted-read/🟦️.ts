@@ -9,7 +9,7 @@ import {declareBuildTestEnvelopeV1,withBuildTestInvocationV1} from "../../../../
 import {acquireResourceLease} from "../../../../../../../🔒️leases/🟦️.ts";
 import {createIssuedResourceControlV1} from "../../../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import {acquireNativeStorageOwnerV1} from "../../../../🟦️.ts";
-import {openNativePlatformStorageV1,requireNativePlatformExistingImageReadV1,withNativePlatformExistingImageReadV1,type NativeExistingImageReadV1} from "../../../../🌐️platform/🟦️.ts";
+import {openNativePlatformStorageV1,requireNativePlatformExistingImageReadV1,withNativePlatformExistingImageReadV1,type NativeExistingImageReadV1,type NativeExistingJournalProofV1} from "../../../../🌐️platform/🟦️.ts";
 import {captureNativePersistentStateExistingBackingContentV1,streamNativePersistentStateExistingBackingV1,requireNativePersistentStateExistingBoundBackingV1,withNativePersistentStateExistingDataV1,withNativePersistentStateExistingMountedBoundBackingV1,withNativePersistentStateTaskV1,withNativePersistentStateV1} from "../../../../../../../💾️state/🟦️.ts";
 import {persistentStateLayoutV1} from "../../../../../../../💾️state/📋️layout/🟦️.ts";
 import fixture from "../📎️existing/🔣️.json" with {type:"json"};
@@ -42,12 +42,15 @@ test.skipIf(process.platform!=="darwin")("strict mounted read holds the real ima
    expect(read.root).toBe(root);
    expect(read).not.toHaveProperty("port");
    await expect(exclusive().then(lease=>lease.release())).rejects.toThrow();
+   let escaped:NativeExistingJournalProofV1|undefined;
    await read.withJournal(policy,control,async(proof,journal,actual)=>{
+    escaped=proof;
     const row=journal.state.allocations.find(item=>item.id===chargeId);
     expect(row).toMatchObject({id:chargeId,owner:fixture.owner,kind:"artifact-publication",bytes:fixture.bytes,phase:"committed"});
     for(let turn=0;turn<8;turn++)await read.recheckJournal(proof,actual);
     expect(readFileSync(join(root,"owned"),"utf8")).toBe(fixture.witness);
    });
+   await expect(read.recheckJournal(escaped!,control)).rejects.toThrow("Actual retained journal proof required");
    throw stop;
   })).rejects.toBe(stop);
   expect(reads).toHaveLength(1);

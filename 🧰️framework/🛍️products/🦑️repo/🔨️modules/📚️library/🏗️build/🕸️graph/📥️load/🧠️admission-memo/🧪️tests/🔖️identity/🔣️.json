@@ -1,0 +1,56 @@
+[
+  {
+    "name": "stale-admission-identical-observations-changed",
+    "remembered": false,
+    "selected": true,
+    "scope": true,
+    "captured": true,
+    "followUp": false,
+    "publish": true
+  },
+  {
+    "name": "validated-memo",
+    "remembered": true,
+    "selected": true,
+    "scope": true,
+    "captured": true,
+    "followUp": false,
+    "publish": false
+  },
+  {
+    "name": "no-selection",
+    "remembered": false,
+    "selected": false,
+    "scope": true,
+    "captured": true,
+    "followUp": false,
+    "publish": false
+  },
+  {
+    "name": "no-scope",
+    "remembered": false,
+    "selected": true,
+    "scope": false,
+    "captured": true,
+    "followUp": false,
+    "publish": false
+  },
+  {
+    "name": "no-capture",
+    "remembered": false,
+    "selected": true,
+    "scope": true,
+    "captured": false,
+    "followUp": false,
+    "publish": false
+  },
+  {
+    "name": "follow-up",
+    "remembered": false,
+    "selected": true,
+    "scope": true,
+    "captured": true,
+    "followUp": true,
+    "publish": false
+  }
+]

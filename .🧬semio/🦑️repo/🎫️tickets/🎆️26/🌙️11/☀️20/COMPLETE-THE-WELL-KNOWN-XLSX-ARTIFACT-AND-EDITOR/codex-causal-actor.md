@@ -1,0 +1,3 @@
+# Causal Actor Export
+
+Restored `canonical_envelope_actor` in the causal owner with the existing neutral fixture's metadata, lazy operation, edit and unknown precedence, and wired its two previously orphaned unit tests. The package's existing wildcard export satisfies the replication facade. Focused `repo test-rust` run 20261216T234327499Z-58254-9pn2eq did not execute: installed repo reported stale-binary-contract for cargo. Managed admission automatically reclaimed 441.7 MiB of stale unit hashes and 87 idle incremental sessions before the run was interrupted on low disk. No test pass is claimed.

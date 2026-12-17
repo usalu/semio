@@ -109,3 +109,28 @@ test("original turn effect span preserves last semantic receipt and cumulative a
 test("receiving projection retains independent nested allocation and receipt",()=>{const fixture=JSON.parse(readFileSync(resolve(import.meta.dirname,"🧫️fixtures/🔣️.json"),"utf8")),row=fixture.receivingComposite,db=new Database(":memory:");try{const oracle=db.query("select json_extract(?, '$.forwardedPost.message') allocation, json_extract(?, '$.message') receipt, json_extract(?, '$.actualCapacityBytes') actual").get(JSON.stringify(row.allocationFailure),JSON.stringify(row.receiptRefusal),JSON.stringify(row.allocationFailure.progress));assert.deepEqual(oracle,{allocation:row.allocationFailure.forwardedPost.message,receipt:row.receiptRefusal.message,actual:null})}finally{db.close()}});
 
 test("receiving fault projection keeps allocation, native outcome and receipt together",async()=>{const {faultFromOriginalTurnFailure}=await import("../🟦️.ts");const fixture=JSON.parse(readFileSync(resolve(import.meta.dirname,"🧫️fixtures/🔣️.json"),"utf8")),row=fixture.receivingComposite;const nativeAllocation={type:"decode" as const,request:null,admitted:true,primary:null,quoteRefusal:row.receiptRefusal,extentRefusal:null,settlementRefusal:null,actual:0};const allocationSchema=JSON.parse(readFileSync(resolve(import.meta.dirname,"../../../🌱️value/🎟️control/🧬️contract/🛂️allocation/🧬️schema/🔣️.json"),"utf8")),jobSchema=JSON.parse(readFileSync(resolve(import.meta.dirname,"../🧬️schema/🔣️.json"),"utf8"));const validate=new Ajv({strict:true}).addSchema(allocationSchema).addSchema(JSON.parse(readFileSync(cloneWireProgressSchemaUrl,"utf8")),"flow.original-retained-progress").addSchema(JSON.parse(readFileSync(valueOrderedRetirementSchemaUrl,"utf8"))).compile({...jobSchema.$defs.ReceivingPrimary,$defs:jobSchema.$defs});assert.equal(validate({...row,nativeAllocation}),true,JSON.stringify(validate.errors));const fault=faultFromOriginalTurnFailure({primary:{kind:"receiving",receiving:{...row,nativeAllocation}},effects:row.retainedProgress});const members=(fault.domain as Extract<IntrinsicValue,{kind:"object"}>).members;assert.deepEqual(members.map(member=>member.name),["allocationFailure","nativeAllocation","receiptRefusal","retainedProgress"]);const allocation=members[0]!.value as Extract<IntrinsicValue,{kind:"object"}>,native=members[1]!.value as Extract<IntrinsicValue,{kind:"object"}>;assert.deepEqual((allocation.members.find(member=>member.name==="forwardedPost")!.value as Extract<IntrinsicValue,{kind:"object"}>).members[1]!.value,{kind:"text",value:row.allocationFailure.forwardedPost.message});assert.deepEqual(native.members.find(member=>member.name==="actual")!.value,{kind:"unsigned",value:0n});assert.deepEqual((members[2]!.value as Extract<IntrinsicValue,{kind:"object"}>).members[1]!.value,{kind:"text",value:row.receiptRefusal.message});});
+
+/** 🛬️ A failed callback, source, observer and settlement retain their separate messages. */
+test("original native decoder source keeps every failure role",()=>{
+ const base=resolve(import.meta.dirname,".."), read=(path:string|URL)=>JSON.parse(readFileSync(path,"utf8"));
+ const schema=read(resolve(base,"🧬️schema/🔣️.json")), law=read(resolve(base,"🧪️fixtures/🛬️native-source/decoder-source.json"));
+ const ajv=new Ajv({strict:true});
+ ajv.addSchema(read(valueOrderedRetirementSchemaUrl));
+ ajv.addSchema(read(resolve(import.meta.dirname,"../../../🌱️value/🎟️control/🧬️contract/🛂️allocation/🧬️schema/🔣️.json")));
+ ajv.addSchema(read(cloneWireProgressSchemaUrl),"flow.original-retained-progress");
+ ajv.addSchema(schema);
+ const validate=ajv.getSchema(schema.$id+"#/$defs/NativeDecoderSource")!;
+ assert.equal(validate(law),true,JSON.stringify(validate.errors));
+ assert.equal(validate({...law,unidentifiedRefusal:law.sourceRefusal}),false);
+ const db=new Database(":memory:",{safeIntegers:true});
+ try {
+  const values=db.query("SELECT atom AS message FROM json_tree(?) WHERE key = 'message' ORDER BY id").all(JSON.stringify(law)) as {message:string}[];
+  const decoder=law.poll.failure;
+  assert.deepEqual(values.map(({message})=>message),[
+   law.operation.message,law.context.message,law.receiptRefusal.message,law.sourceRefusal.message,
+   law.observationRefusal.message,law.settlementRefusal.message,decoder.receiving.primary.message,
+   decoder.child.message,decoder.producerRefusal.message,decoder.workRefusal.message,
+  ]);
+  assert.equal(new Set(values.map(({message})=>message)).size,10);
+ } finally { db.close(); }
+});

@@ -647,6 +647,7 @@ check_toolchain() {
 native_consent() {
   say "NATIVE BUILD WAITS FOR THE macOS CONSENT: $ORIGIN_ID is a member of group $GROUP_ID and syncs, but the native build ended with code $EXIT_CONSENT: macOS keeps repo from reading $WORKTREE"
   say "click \"Allow\" on the dialog \"repo would like to access files in your Documents folder\" in the session of $WORKER_USER, or switch on Documents Folder for repo under System Settings > Privacy & Security > Files & Folders (or give repo Full Disk Access); macOS asks once per machine and gives the consent to the launcher $WORKER_HOME/.local/share/semio/launcher/bin/repo; then run this script again (preflight names the role that still lacks it)"
+  say "the fleet services are different: they run through the host app $WORKER_HOME/Library/Application Support/semio/fleet/host/SemioFleetHost.app, signed with the stable identity of this machine; give that app Full Disk Access once and no later rebuild or update asks again"
   [ ! -f "$BOOTSTRAP_LOG" ] || { say "log: $BOOTSTRAP_LOG (last lines below)"; tail -n 15 "$BOOTSTRAP_LOG" | sed 's/^/[fleet-provision]   | /'; }
   say "exit code $EXIT_CONSENT: fleet ready, the native build waits for the consent to read $WORKTREE"
   exit "$EXIT_CONSENT"
@@ -972,6 +973,15 @@ ensure_hygiene() {
     case "$state" in *"Indexing disabled"*) ;; *) if mdutil -i off "$volume" >/dev/null 2>&1; then say "hygiene: Spotlight indexing switched off on $volume"; else say "WARNING: mdutil -i off was refused on $volume (the marker .metadata_never_index keeps Spotlight out)"; fi ;; esac
   done
 }
+ensure_identity() {
+  local script result app
+  [ "$PLATFORM" = macos ] || return 0
+  script="$WORKTREE/$MODULES/📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/📜️script.ts"
+  result=$(cd "$WORKTREE" && run_as repo "$script" ensure 2>&1) || fail "the stable code identity and the host of the services could not be made: ${result:-no output}: the macOS services run through the signed host, so install the Xcode command line tools (xcode-select --install) and run this script again"
+  app=$(cd "$WORKTREE" && run_as repo "$script" host 2>/dev/null | sed -n 's/.*"app":"\([^"]*\)".*/\1/p' | head -n 1)
+  say "code identity: $result"
+  say "host of the services: ${app:-unknown}: the one grant per machine is Full Disk Access for this app (System Settings > Privacy & Security > Full Disk Access, plus button); it holds for every rebuild and update because the host is signed with the certificate of this machine"
+}
 say "step 4c: host availability (sleep, restart after power loss, launchd file limit)"
 ensure_power
 ensure_limits
@@ -1027,6 +1037,7 @@ ENTRY_RESULT=$(cd "$WORKTREE" && run_as env -u XDG_DATA_HOME -u SEMIO_FLEET_ENTR
 say "boot program: ${ENTRY_RESULT:-no result}"
 [ -f "$ENTRY_DIRECTORY/entry.json" ] || fail "the boot program could not be installed into $ENTRY_DIRECTORY (${ENTRY_RESULT:-no result}): the services would have nothing to run, fix the cause and run again"
 ensure_hygiene
+ensure_identity
 UNITS_CHANGED=0
 SERVICE_TARGET=$(fleet worker-service --group "$GROUP_ID" --platform "$PLATFORM" --part target | fill)
 COMPACT_TARGET=$(fleet worker-service --group "$GROUP_ID" --platform "$PLATFORM" --part compact-target | fill)

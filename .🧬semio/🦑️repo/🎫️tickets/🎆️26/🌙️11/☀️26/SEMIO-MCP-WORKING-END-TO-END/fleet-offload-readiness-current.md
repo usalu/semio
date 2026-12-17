@@ -1,0 +1,5 @@
+# Fleet Offload Readiness
+
+A read-only official `repo fleet status --json --section=workers` sample reported 2 ready, 7 working, 8 silent, 2 offline and 1 absent. The two ready rows were `g1-m15` and `g1-m20`, but their rows also carry earlier case-sensitivity faults; a generic ready status does not establish this exact gateway build's current source cut, credentials, capability, capacity or compiler admission. Other workers are working, stale or refused for distinct reasons. The `offload` section reported no active builds and accumulated historical infrastructure fallback counts, not a current authorization result.
+
+Official `repo remote-cache status` returned exit 2 with `Remote-cache observation failed` after its endpoint/authorization checks. It did not expose a successful authenticated cache probe, so the prior 503 cannot be declared recovered from this result. No offloaded build or remote worker operation was dispatched, and no service or state changed. Recheck the exact selected worker and signed source/toolchain readiness through the normal owner before offering work; do not infer admission from the aggregate ready count.

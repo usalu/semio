@@ -35,6 +35,7 @@
   "en": {
    "staged": "{origin} {liveness} in stage {stage} {index}/{count}",
    "plain": "{origin} {liveness}",
+   "withholds": "{origin} {liveness} but withholds {withheld}",
    "no-record": "{origin} has no readiness record",
    "fault": ": {fault}",
    "last-fault": ": its previous attempt failed with: {fault}",
@@ -43,6 +44,7 @@
   "de": {
    "staged": "{origin} {liveness} in Stufe {stage} {index}/{count}",
    "plain": "{origin} {liveness}",
+   "withholds": "{origin} {liveness}, hält aber {withheld} zurück",
    "no-record": "{origin} hat keinen Bereitschaftsdatensatz",
    "fault": ": {fault}",
    "last-fault": ": sein voriger Versuch scheiterte mit: {fault}",

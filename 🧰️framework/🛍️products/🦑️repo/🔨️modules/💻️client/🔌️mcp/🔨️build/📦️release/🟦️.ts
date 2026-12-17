@@ -12,15 +12,16 @@ import {decodeCargoProvenanceV1,type CargoProvenanceV1} from "../../../../../../
 import {machOSignatureDefectV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔏️signature/🟦️.ts";
 import {stageVerifiedArtifactsV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/📤️publication/🟦️.ts";
 import {requireIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {checkResourceLeaseControl,ExistingResourceLeaseAbsentErrorV1,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {withRepositoryCargoArtifactPlanV1} from "../../../../📚️library/⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts";
 import {runRepositoryRetainedCargoCheckV1} from "../../../../📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🟦️.ts";
 import {repositoryCargoNetworkV1} from "../../../../📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
 import {withExistingRepositoryLeaseNamespaceV1,withExistingRepositoryStrictCommandLeasesV1} from "../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import {repositoryLeaseDirectoryV1} from "../../../../📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
+import {preflightExistingRepositoryCompilerV1} from "../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📥️preflight.ts";
 import {projectRepoUiRustInputsV1,publishRepoUiRustInputsV1} from "../🎚️ui-inputs/🟦️.ts";
 import {nativeRepoExecutableEvidenceV1,verifyNativeReleaseReceiptV1,type NativeReleaseExecutableV1,type NativeReleaseReceiptV1} from "../../📥️installation/✅️verification/🟨️.mjs";
-import {captureFrozenRepoReleaseSourceV1,priorRepoReleaseForSourceVerificationV1} from "./checkout.ts";
+import {captureFrozenRepoReleaseSourceV1,priorRepoReleaseForSourceVerificationV1,releaseSnapshotLockScopeV1} from "./checkout.ts";
 import {selectNativeSourceFileReaderV1,SOURCE_DIGEST_WORKER_V1} from "../../../../📚️library/🏗️build/📥️source/🔬️observation/🟦️.ts";
 import {profileMarkV1} from "../../../../📚️library/🏗️build/⏱️profile/🟨️.mjs";
 import {builtArtifactsIdentityV1,shareBuiltArtifactsV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🟦️.ts";
@@ -28,6 +29,8 @@ import {fleetFetchContextV1} from "../../../../📚️library/⚡️caching/🚀
 import {GREEN_GENERATION_POLICY_V1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts";
 import {homedir} from "node:os";
 import {signedReleaseBinaryV1} from "./🔏️signed/🟦️.ts";
+import {nativeFallbackArgumentsV1,nativeFallbackBuildV1,nativeFallbackDecisionV1} from "./🛟️native-fallback/🟦️.ts";
+import {scopedSnapshotLockSettlerV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔒️lock-settle/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {runSealedPhaseV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🔒️sealed/🟦️.ts";
 import schema from "./🔣️.json" with {type:"json"};
@@ -58,6 +61,16 @@ export function observeFrozenRepoExecutablesV1(files:ReadonlyMap<string,string>,
  const binary=observe(name,frontend),thin=observe(dispatcherName,dispatcher);
  if(binary.sha256===thin.sha256)throw Error("The frontend and dispatcher require distinct compiler artifacts");
  return [binary,thin];
+}
+
+/** 🔏️ Refuses a captured release file that is not a single-link executable without a Mach-O signature defect. */
+async function requireExecutableCaptureV1(files:Iterable<readonly [string,string]>):Promise<void>{
+ for(const [name,path] of files){
+  const file=await lstat(path),defect=await machOSignatureDefectV1(path);
+  if(!file.isFile()||file.nlink!==1||process.platform!=="win32"&&(file.mode&0o111)===0||defect){
+   throw Error("Frozen release capture is not executable: "+name+(defect?": "+defect:""));
+  }
+ }
 }
 
 /** 🔏️ Binds the exact immutable lock, configuration and toolchain consumed by the compiler. */
@@ -161,44 +174,62 @@ export async function checkFrozenRepoReleaseV1(options:FrozenReleaseOptions&Read
  await runRepositoryRetainedCargoCheckV1(workspace,{version:1,root:replay.root,digest:replay.digest,manifest:tail},invocation,control);
 }
 
-/** 🔒️ Retains the exact existing lease namespace throughout one release operation. */
+/** 🔒️ Retains the exact existing lease namespace throughout one release operation; on a host where no lease database was ever provisioned and the native fallback applies, nothing can hold a lease in it, so the operation runs without it (only before its body started).
+ * @see ./🛟️native-fallback/🧬️schema/🔣️.json */
 export async function withReleaseLeaseNamespaceV1<T>(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,body:()=>Promise<T>):Promise<T>{
- const run=async()=>({value:await body()}),ambient=await withExistingRepositoryLeaseNamespaceV1(workspace,control,run);if(ambient!==undefined)return ambient.value;const strict=await withExistingRepositoryStrictCommandLeasesV1(workspace,invocation,control,run);if(strict===undefined)throw Error("Existing repository lease namespace required");return strict.value;
+ let started=false;
+ const run=async()=>{started=true;return {value:await body()};},ambient=await withExistingRepositoryLeaseNamespaceV1(workspace,control,run);if(ambient!==undefined)return ambient.value;
+ let strict:{value:T}|undefined;
+ try{strict=await withExistingRepositoryStrictCommandLeasesV1(workspace,invocation,control,run);}catch(error){if(started||!(error instanceof ExistingResourceLeaseAbsentErrorV1)||!nativeFallbackDecisionV1(process.platform,error,process.env))throw error;checkResourceLeaseControl(control);return body();}if(strict===undefined)throw Error("Existing repository lease namespace required");return strict.value;
 }
 
 /** 📌️ Captures the release's generated inputs and holds its immutable source in the calling process. */
-export async function prepareFrozenRepoReleaseCutV1(options:FrozenReleaseOptions,prior=priorRepoReleaseForSourceVerificationV1()){
+export async function prepareFrozenRepoReleaseCutV1(options:FrozenReleaseOptions,prior=priorRepoReleaseForSourceVerificationV1(),native=false){
  const {workspace,invocation,control}=options;
  const {tail}=repoReleasePlacementV1(workspace,invocation,control,options.destination);
  return withReleaseLeaseNamespaceV1(workspace,invocation,control,async()=>{
+  if(!native)await preflightExistingRepositoryCompilerV1(workspace,invocation,control);
   publishRepoUiRustInputsV1(workspace,projectRepoUiRustInputsV1(workspace),()=>checkResourceLeaseControl(control));
-  return captureFrozenRepoReleaseSourceV1(workspace,tail,invocation,control,prior);
+  return captureFrozenRepoReleaseSourceV1(workspace,tail,invocation,control,prior,undefined,native?scopedSnapshotLockSettlerV1(releaseSnapshotLockScopeV1(tail)):undefined);
  });
 }
 
 /** 🏭️ Produces a release through Cargo's admitted immutable source and retains its exact publication. */
 export async function buildFrozenRepoReleaseV1(options:FrozenReleaseOptions):Promise<void>{
  const {workspace,invocation,control,replay}=options;
- return withReleaseLeaseNamespaceV1(workspace,invocation,control,async()=>{
  const {binary,owner}=repoReleasePlacementV1(workspace,invocation,control,options.destination);
- const prior=priorRepoReleaseForSourceVerificationV1();
- if(replay){
-  await withExistingCheckoutSnapshotV1(workspace,replay.root,control.signal,async snapshot=>{
-   if(snapshot.digest!==replay.digest)throw Error("Frozen release replay requires its exact source digest");
-   const state=machinePathV1(workspace,checkoutSnapshotProtocolV1().stateDirectory);
-   await produceFrozenRepoReleaseV1(options,{...snapshot,state},prior);
-  });
-  return;
- }
- if([GREEN_GENERATION_POLICY_V1.sourceGreen,GREEN_GENERATION_POLICY_V1.sourceHeal].includes(process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]??"")){
-  const {adoptGreenRepoReleaseV1}=await import("../🟢️green/🟦️.ts");
-  if((await adoptGreenRepoReleaseV1({binary,publication:{owner,leaseDirectory:repositoryLeaseDirectoryV1(workspace),control},context:fleetFetchContextV1(process.env,workspace),home:homedir(),check:()=>checkResourceLeaseControl(control),stale:process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]===GREEN_GENERATION_POLICY_V1.sourceHeal})).state!=="build")return;
- }
- await produceFrozenRepoReleaseV1(options,await prepareFrozenRepoReleaseCutV1(options,prior),prior);
+ return withReleaseLeaseNamespaceV1(workspace,invocation,control,async()=>{
+  const prior=priorRepoReleaseForSourceVerificationV1();
+  if(replay){
+   await withExistingCheckoutSnapshotV1(workspace,replay.root,control.signal,async snapshot=>{
+    if(snapshot.digest!==replay.digest)throw Error("Frozen release replay requires its exact source digest");
+    const state=machinePathV1(workspace,checkoutSnapshotProtocolV1().stateDirectory);
+    await produceFrozenRepoReleaseV1(options,{...snapshot,state},prior);
+   });
+   return;
+  }
+  if([GREEN_GENERATION_POLICY_V1.sourceGreen,GREEN_GENERATION_POLICY_V1.sourceHeal].includes(process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]??"")){
+   const {adoptGreenRepoReleaseV1}=await import("../🟢️green/🟦️.ts");
+   if((await adoptGreenRepoReleaseV1({binary,publication:{owner,leaseDirectory:repositoryLeaseDirectoryV1(workspace),control},context:fleetFetchContextV1(process.env,workspace),home:homedir(),check:()=>checkResourceLeaseControl(control),stale:process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]===GREEN_GENERATION_POLICY_V1.sourceHeal})).state!=="build")return;
+  }
+  await produceReleaseWithFallbackV1(options,prior);
  });
 }
 
-async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:SourceCut,prior:PriorRelease|undefined):Promise<void>{
+/** 🛟️ Produces the release through the compiler partition; when it refuses on Darwin for case capability or for absent compiler custody (declared refusals, not switched off) the same frozen source is built by a native cargo build and continues through the same receipt, signing and publication.
+ * @see ./🛟️native-fallback/🧬️schema/🔣️.json */
+async function produceReleaseWithFallbackV1(options:FrozenReleaseOptions,prior:PriorRelease|undefined):Promise<void>{
+ let cut:SourceCut|undefined;
+ try{
+  cut=await prepareFrozenRepoReleaseCutV1(options,prior);
+  await produceFrozenRepoReleaseV1(options,cut,prior);
+ }catch(error){
+  if(!nativeFallbackDecisionV1(process.platform,error,process.env))throw error;
+  await produceFrozenRepoReleaseV1(options,cut??await prepareFrozenRepoReleaseCutV1(options,prior,true),prior,true);
+ }
+}
+
+async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:SourceCut,prior:PriorRelease|undefined,native=false):Promise<void>{
  const {workspace,invocation,control}=options;
  const {tail,binary,name,owner}=repoReleasePlacementV1(workspace,invocation,control,options.destination);
  const leaseDirectory=repositoryLeaseDirectoryV1(workspace);
@@ -217,12 +248,7 @@ async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:Sourc
     if(plan.facts.mode!=="release"||resolve(plan.facts.root)!==cut.root||plan.execution.manifest!==sourceManifest)throw Error("Release compilation must use the frozen checkout");
     consume=capture=>withCapturedCargoArtifactsTaskV1(capture,async view=>{
      const [binary,dispatcher]=observeFrozenRepoExecutablesV1(view.files,process.platform,()=>checkResourceLeaseControl(view.control));
-     for(const [name,path] of view.files){
-      const file=await lstat(path),defect=await machOSignatureDefectV1(path);
-      if(!file.isFile()||file.nlink!==1||process.platform!=="win32"&&(file.mode&0o111)===0||defect){
-       throw Error("Frozen release capture is not executable: "+name+(defect?": "+defect:""));
-      }
-     }
+     await requireExecutableCaptureV1(view.files);
      const [lock,configuration,toolchain]=await repoReleaseInputsV1(cut,sourceManifest,decodeCargoProvenanceV1(view.observation));
      await stageVerifiedArtifactsV1(retained,owner+":capture",view.files,new Map([[binary.name,binary.sha256],[dispatcher.name,dispatcher.sha256]]),{leaseDirectory,control:view.control});
      facts={version:1,source:cut.digest,lock,configuration,toolchain,toolchainIdentity:sha256(plan.facts.toolchain),recipe:plan.facts.configuration,plan:plan.identity,observation:view.observationSha256,binary,dispatcher};
@@ -233,6 +259,20 @@ async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:Sourc
    await stageFrozenRepoReleaseV1({cut,facts,source:join(retained,name),dispatcherSource:join(retained,dispatcherName),destination:dirname(binary),owner,leaseDirectory,control,...prior?{verification:{invocation,prior}}:{}});
   }finally{await rm(retained,{recursive:true,force:true});}
  };
- await shareBuiltArtifactsV1({kind:"native-repo",name:"repo-release",sourceClosure:cut.digest,identity:builtArtifactsIdentityV1(cut.root,["rust-toolchain.toml",".cargo/config.toml"]),base:dirname(binary),artifacts:[name,receiptName,dispatcherName],executables:[name,dispatcherName],publication:{owner,leaseDirectory,control},context:fleetFetchContextV1(process.env,workspace),say:line=>console.log(line)},()=>runSealedPhaseV1(compile,{signal:control.signal}));
+ const compileNative=async():Promise<void>=>{
+  await mkdir(cut.state,{recursive:true});
+  const retained=await mkdtemp(join(cut.state,"rp-"));
+  try{
+   const {toolchainIdentity}=await nativeFallbackBuildV1({root:cut.root,manifest:sourceManifest,digest:cut.digest,names:[name,dispatcherName],destination:retained,invocation,control,say:line=>console.log(line)});
+   const paths=new Map([[name,join(retained,name)],[dispatcherName,join(retained,dispatcherName)]]);
+   const [binary,dispatcher]=observeFrozenRepoExecutablesV1(paths,process.platform,()=>checkResourceLeaseControl(control));
+   await requireExecutableCaptureV1(paths);
+   const rows=await readCheckoutSnapshotRowsV1(cut.root),[lock,configuration,toolchain]=inputs.map(path=>{const row=rows.get(path);if(row===undefined)throw Error("Frozen release compiler input missing: "+path);return row;}) as [string,string,string];
+   const recipe=sha256(JSON.stringify(nativeFallbackArgumentsV1(tail)));
+   const facts:ReleaseFacts={version:1,source:cut.digest,lock,configuration,toolchain,toolchainIdentity,recipe,plan:sha256(JSON.stringify([cut.digest,toolchainIdentity,recipe])),observation:sha256(binary.sha256+":"+dispatcher.sha256),binary,dispatcher};
+   await stageFrozenRepoReleaseV1({cut,facts,source:join(retained,name),dispatcherSource:join(retained,dispatcherName),destination:dirname(binary),owner,leaseDirectory,control,...prior?{verification:{invocation,prior}}:{}});
+  }finally{await rm(retained,{recursive:true,force:true});}
+ };
+ await shareBuiltArtifactsV1({kind:"native-repo",name:"repo-release",sourceClosure:cut.digest,identity:builtArtifactsIdentityV1(cut.root,["rust-toolchain.toml",".cargo/config.toml"]),base:dirname(binary),artifacts:[name,receiptName,dispatcherName],executables:[name,dispatcherName],publication:{owner,leaseDirectory,control},context:fleetFetchContextV1(process.env,workspace),say:line=>console.log(line)},()=>runSealedPhaseV1(native?compileNative:compile,{signal:control.signal}));
  await (await import("../🟢️green/🟦️.ts")).recordGreenContractsV1({root:cut.root,binary});
 }

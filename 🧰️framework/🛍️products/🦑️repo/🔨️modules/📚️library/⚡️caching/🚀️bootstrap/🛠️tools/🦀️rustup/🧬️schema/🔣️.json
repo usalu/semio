@@ -192,7 +192,10 @@
         "observationEntryInterval": 64,
         "maximumTomlOutputBytes": 8388608,
         "maximumGenerationOperations": 32,
-        "archiveAcquisitionParallelism": 2
+        "archiveAcquisitionParallelism": 2,
+        "toolchainManifest": ["lib", "rustlib", "multirust-channel-manifest.toml"],
+        "brokenToolchainMarkers": ["Missing manifest in toolchain", "error reading rustc version", "is not installed", "does not contain component"],
+        "updateHashDirectory": "update-hashes"
       }
     },
     "BootstrapReceipt": {

@@ -1,0 +1,2 @@
+/** 🧭 Checks physical roots after the caller and retained source owners authenticate them. */
+export function assertNativeTrirootV1(authority: Readonly<{ repositoryRoot: string; codeRoot: string }>, retained: Readonly<{ workspace: string; sourceRoot: string; sourceDigest: string }>, requested: Readonly<{ workspace: string; codeRoot: string; sourceRoot: string; sourceDigest: string }>): Promise<Readonly<{ workspace: string; codeRoot: string; sourceRoot: string }>>;

@@ -1,0 +1,7 @@
+# Sealed Promotion Admission Plan
+
+The live trampoline invokes source promotion without the existing `withSealedPromotionCapacityV1` owner. Explicit verified promotion should acquire that owner once and use its admitted environment and cancellation for all serial stages. Ordinary partition promotion should acquire it per partition, so each concurrent stage is independently accounted for. A capacity-run bootstrap with an existing sealed pointer must defer drift to avoid attempting recursive admission before its own grant.
+
+Optional background refresh should only start for the authored status commands while the warden and admission ledger report idle, serialize claim and spawn through the existing physical claim, and run `📟️refresh.ts` so the detached process acquires its own capacity. Existing idle and capacity fixtures define these decisions. The implementation is applied as one edit to the trampoline after rereading the live file.
+
+Ordinary promotions sharing an inherited grant are serialized. The refresh-idle fixture now restores a zero exit status when Bun's prior status was undefined. A managed light run passed all seven focused tests and 126 assertions with exit 0 (`20261217T033426017Z-98683-29o4su`). This tests injected admission and refresh behavior, not an end-to-end live promotion. The installed binary reported a stale contract during the run. The final trampoline SHA-256 was `67c49637a855e13b7a524aa1c97f73a94f0e63a389982df35338c2dbaa507ee0`.

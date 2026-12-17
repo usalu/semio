@@ -185,6 +185,14 @@
       "en": "The cache server failed the status request (HTTP {status}).",
       "de": "Der Cache-Server ist bei der Statusanfrage fehlgeschlagen (HTTP {status})."
     },
+    "status.fault.server-key-unknown": {
+      "en": "The status request was not sent because this client has no verified key for the cache server.",
+      "de": "Die Statusanfrage wurde nicht gesendet, weil dieser Client keinen verifizierten Schlüssel für den Cache-Server hat."
+    },
+    "status.fault.sealed-refused": {
+      "en": "The endpoint refused the sealed status envelope (HTTP {status}).",
+      "de": "Der Endpunkt hat den versiegelten Statusumschlag abgelehnt (HTTP {status})."
+    },
     "status.fault.malformed": {
       "en": "The cache server answered the status request with a document that is not a server status.",
       "de": "Der Cache-Server hat die Statusanfrage mit einem Dokument beantwortet, das kein Serverstatus ist."

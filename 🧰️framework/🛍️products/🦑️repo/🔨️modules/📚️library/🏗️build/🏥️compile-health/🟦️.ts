@@ -9,6 +9,7 @@ import {brokenOwnerV1,type BrokenPeerV1} from "../💥️broken/🛰️shard/�
 import {readRustPolicyV1,rustArgumentsV1,type RustGraphV1,type RustPolicyV1} from "../🦀️rust-change/🟦️.ts";
 import {rustWasmCoversV1} from "../🦀️rust-change/🌗️families/🟦️.ts";
 import {healthTextV1} from "./📖️texts/🟦️.ts";
+import {healthFaultRetryableV1} from "./🚧️failures/🟦️.ts";
 
 /** 📐️ The closed policy of the compile health record: where it is published, how rounds are scheduled and when a round yields, and the limits of records and landing windows.
  * @see ./🧬️schema/🔣️.json */
@@ -152,14 +153,14 @@ export function healthBlameV1(input:Readonly<{crate:string;graph:RustGraphV1;lan
  return {fromMs:input.fromMs,toMs:input.toMs,windowExact:input.windowExact,candidates:ranked.slice(0,limits.limits.candidates).map(row=>({id:row.landing.id,lane:row.landing.lane,title:row.landing.title,atMs:row.landing.atMs,exact:row.landing.exact}))};
 }
 
-/** 🧩️ Merges what finished jobs said into the rows of a record. A crate with an error is `broken`, one that produced an artifact is ok (no row), one cargo skipped is `blocked`; a job that failed without naming a crate is a broken row of `(cargo)`. A crate that was already broken (or blocked the same way) in `before` keeps its `since` and its blame; a new break gets its blame from the landings after the last time its job was covered (the whole history when it never was). A yielded job changes nothing and stays uncovered. */
+/** 🧩️ Merges what finished jobs said into the rows of a record. A crate with an error is `broken`, one that produced an artifact is ok (no row), one cargo skipped is `blocked`; a job that failed without naming a crate is a broken row of `(cargo)`, unless the fault is a refusal that is tried again (admission, stale installed repo): then each crate of the job is `blocked` with the refusal, never broken. A crate that was already broken (or blocked the same way) in `before` keeps its `since` and its blame; a new break gets its blame from the landings after the last time its job was covered (the whole history when it never was). A yielded job changes nothing and stays uncovered. */
 export function healthMergeV1(input:Readonly<{before:readonly HealthRowV1[];covered:Readonly<Record<string,number>>;revision:HealthRevisionV1;outcomes:readonly HealthOutcomeV1[];landings:readonly HealthLandingV1[];graph:RustGraphV1}>,limits:HealthPolicyV1=rules):Readonly<{rows:readonly HealthRowV1[];covered:Readonly<Record<string,number>>}>{
  const before=new Map(input.before.map(row=>[key(row),row] as const)),covered={...input.covered},rows:HealthRowV1[]=[];
  for(const outcome of input.outcomes){
   if(outcome.state==="yielded")continue;
-  const crates=outcome.state==="failed"&&outcome.errors.size===0?["(cargo)"]:outcome.job.crates,previous=covered[outcome.job.id];
+  const faulted=outcome.state==="failed"&&outcome.errors.size===0,refused=faulted&&healthFaultRetryableV1(outcome.fault??"",limits.failures),crates=faulted&&!refused?["(cargo)"]:outcome.job.crates,previous=covered[outcome.job.id];
   for(const crate of crates){
-   const error=outcome.state==="failed"&&outcome.errors.size===0?{message:(outcome.fault??"job failed").slice(0,limits.limits.messageCharacters)}:outcome.errors.get(crate),status=error!==undefined?"broken":outcome.built.has(crate)?"ok":"blocked";
+   const error=faulted?{message:(outcome.fault??"job failed").slice(0,limits.limits.messageCharacters)}:outcome.errors.get(crate),status=refused?"blocked":error!==undefined?"broken":outcome.built.has(crate)?"ok":"blocked";
    if(status==="ok")continue;
    const old=before.get(key({crate,family:outcome.job.family}));
    const same=old!==undefined&&old.status===status,row:HealthRowV1={crate,family:outcome.job.family,workspace:outcome.job.workspace,status,...error===undefined?{}:{firstError:{...error,message:error.message.slice(0,limits.limits.messageCharacters)}},sinceMs:same?old.sinceMs:input.revision.atMs,sinceRevision:same?old.sinceRevision:input.revision.id};

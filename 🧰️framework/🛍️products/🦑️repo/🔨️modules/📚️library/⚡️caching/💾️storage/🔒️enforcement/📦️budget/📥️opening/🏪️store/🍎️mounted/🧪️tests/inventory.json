@@ -238,5 +238,19 @@
       ],
       "accept": false
     }
+  ],
+  "descendantBoundary": [
+    {
+      "count": 63,
+      "accept": true
+    },
+    {
+      "count": 64,
+      "accept": true
+    },
+    {
+      "count": 65,
+      "accept": false
+    }
   ]
 }

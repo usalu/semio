@@ -260,7 +260,7 @@ pub fn diagram_drawing(diagram: &SemioDiagram) -> crate::schema::snapshot::Semio
         segments: vec![PathSegment::MoveTo { to: at(x, y) }, PathSegment::LineTo { to: at(x + width, y) }, PathSegment::LineTo { to: at(x + width, y + height) }, PathSegment::LineTo { to: at(x, y + height) }, PathSegment::Close],
         style: Some(style.into()),
     };
-    let label = |text: &str, x: f64, y: f64| DrawNode::Text { value: text.to_string(), at: at(x - text.chars().count() as f64 * DIAGRAM_TEXT_ADVANCE / 2.0, y + 4.0), style: Some("diagram-label".into()) };
+    let label = |text: &str, x: f64, y: f64| DrawNode::Text { metadata: None, value: text.to_string(), at: at(x - text.chars().count() as f64 * DIAGRAM_TEXT_ADVANCE / 2.0, y + 4.0), style: Some("diagram-label".into()) };
     let mut children = Vec::new();
     for frame in &diagram.frames {
         children.push(rectangle(frame.x, frame.y, frame.width, frame.height, "diagram-frame"));

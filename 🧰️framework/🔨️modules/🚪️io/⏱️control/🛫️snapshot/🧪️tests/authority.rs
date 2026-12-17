@@ -1,4 +1,5 @@
 //! 🧭️ Original Work and construction producers lent to a decoder under finite fixture stock.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_value::{ValueError,ValueRefusalKind,RetainedCloneGrant,RetainedCloneProgress};
 use semio_framework_value_control_contract::*;
 use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;

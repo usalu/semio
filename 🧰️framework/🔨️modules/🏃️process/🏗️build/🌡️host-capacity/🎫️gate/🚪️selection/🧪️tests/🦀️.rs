@@ -26,7 +26,7 @@ fn warden_predicate_matches_the_neutral_cases() {
     let cases:Vec<Value>=serde_json::from_str(include_str!("🔣️.json")).unwrap();
     for row in cases {
         let warden=(!row["warden"].is_null()).then_some(&row["warden"]);
-        assert_eq!(policy::warden_holds(warden,row["need"].as_u64().unwrap(),row["operation"].as_str().unwrap(),row["now"].as_u64().unwrap()).unwrap(),
+        assert_eq!(policy::warden_holds(warden,row["need"].as_u64().unwrap(),row["operation"].as_str().unwrap(),row["now"].as_u64().unwrap(),row["pressure"].as_str().unwrap_or("normal")).unwrap(),
             row["hold"]==true,"{}",row["name"]);
     }
 }

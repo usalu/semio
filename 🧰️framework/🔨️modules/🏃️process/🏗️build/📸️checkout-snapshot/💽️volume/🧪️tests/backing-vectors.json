@@ -1,0 +1,20 @@
+[
+  {"id":"two-devices","mutate":"none","expected":"verified"},
+  {"id":"reordered-facts","mutate":"reordered","expected":"verified"},
+  {"id":"unrelated-image","mutate":"unrelated","expected":"verified"},
+  {"id":"missing-row","mutate":"missing","expected":"mapping"},
+  {"id":"competing-mount","mutate":"competing-mount","expected":"mapping"},
+  {"id":"duplicate-image","mutate":"duplicate-image","expected":"mapping"},
+  {"id":"competing-device","mutate":"competing-device","expected":"mapping"},
+  {"id":"missing-device","mutate":"missing-device","expected":"mapping"},
+  {"id":"wrong-node","mutate":"wrong-node","expected":"mapping"},
+  {"id":"wrong-rdev","mutate":"wrong-rdev","expected":"mount"},
+  {"id":"changed-listing","mutate":"changed-listing","expected":"changed"},
+  {"id":"changed-image","mutate":"changed-image","expected":"changed"},
+  {"id":"changed-mount","mutate":"changed-mount","expected":"changed"},
+  {"id":"same-device","mutate":"same-device","expected":"mount"},
+  {"id":"image-symlink","mutate":"image-symlink","expected":"image"},
+  {"id":"image-hardlink","mutate":"image-hardlink","expected":"image"},
+  {"id":"mount-symlink","mutate":"mount-symlink","expected":"mount"},
+  {"id":"markers","mutate":"markers","expected":"mount"}
+]

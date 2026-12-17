@@ -18,17 +18,17 @@ mod render;
 /// 📜️ The declaration used to recognize and account for directory partitions.
 pub const DIRECTORY_PARTITION_SCHEMA:&str=observe::DIRECTORY_SOURCE;
 
-#[cfg(target_os="linux")]
+#[cfg(any(target_os="linux",target_os="macos",windows))]
 /// 📊️ A verified directory partition's declared capacity and actually available bytes.
 pub struct DirectoryPartitionSpace {pub attached:bool,pub declared_bytes:u64,pub capacity_bytes:u64,pub free_bytes:u64}
 
-#[cfg(target_os="linux")]
+#[cfg(any(target_os="linux",target_os="macos",windows))]
 /// 📍️ Checks initial directory authority without walking the contents.
 pub fn supports_directory_partition(directory:&Path)->bool{
     observe::supports_directory_partition(directory)
 }
 
-#[cfg(target_os="linux")]
+#[cfg(any(target_os="linux",target_os="macos",windows))]
 /// 🧮️ Measures an existing attached or inactive directory partition under a bounded physical census.
 pub fn directory_partition_space(directory:&Path,until:std::time::Instant,cancelled:&dyn Fn()->bool,
     progress:&mut dyn FnMut(u64))->io::Result<DirectoryPartitionSpace>{

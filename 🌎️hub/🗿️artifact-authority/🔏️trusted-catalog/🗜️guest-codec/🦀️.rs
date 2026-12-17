@@ -3,6 +3,10 @@
 use super::*;
 use semio_plugin_host::GuestRuntime;
 
+#[path = "native-query.rs"]
+mod native_query;
+pub use native_query::{PreparedOriginalQuery, PreparedEdgeBinding, PreparedEdgeQuery};
+
 /// 🗜️ One verified package's actor, compiled when a document operation needs it and kept within the
 /// catalog's residency budget ([`GuestResidencyLedgerV1`]). Its codec rows that neither a linked native
 /// codec nor this engine's verification memory pinned at load (`rows`) are pinned against the component's
@@ -20,6 +24,17 @@ pub(super) struct GuestArtifactComponent {
     pub(super) verified: tokio::sync::OnceCell<Result<(), String>>,
     pub(super) verifications: Arc<GuestCodecVerificationCacheV1>,
     pub(super) progress: Arc<TrustedCatalogLoadProgressCellV1>,
+}
+
+struct GuestVerificationProgress<'a> {
+    component: &'a GuestArtifactComponent,
+    phase: TrustedCatalogPackagePhaseV1,
+}
+
+impl Drop for GuestVerificationProgress<'_> {
+    fn drop(&mut self) {
+        self.component.progress.phase(self.component.position, self.phase);
+    }
 }
 
 impl GuestArtifactComponent {
@@ -41,33 +56,33 @@ impl GuestArtifactComponent {
     /// caller that cancels or stalls leaves the rows for the next caller; a component that answers a row
     /// differently from its trust record, or does not compile, refuses every codec call of its package.
     pub(super) async fn verified(&self, context: &OperationContext<'_>) -> Result<(), AuthorityError> {
+        context.check_wait()?;
         if self.rows.is_empty() {
             return Ok(());
         }
-        let outcome = self.verified.get_or_try_init(|| self.verify_once(context)).await?;
+        if let Some(outcome) = self.verified.get() {
+            return outcome.clone().map_err(AuthorityError::Catalog);
+        }
+        let outcome = await_guest_bound(context, self.verified.get_or_try_init(|| self.verify_once(context))).await??;
         outcome.clone().map_err(AuthorityError::Catalog)
     }
 
-    /// 🔐️ One verification attempt: its phase in the catalog progress, and its terminal outcome — `Ok(Err(..))`
-    /// is a refusal the package keeps, `Err` a cancellation or stall the next caller retries.
+    /// 🔐️ Verifies the package once, leaving cancellation and deadline failures available for retry.
     async fn verify_once(&self, context: &OperationContext<'_>) -> Result<Result<(), String>, AuthorityError> {
         self.progress.phase(self.position, TrustedCatalogPackagePhaseV1::Verifying);
+        let mut progress = GuestVerificationProgress { component: self, phase: TrustedCatalogPackagePhaseV1::Staged };
         match self.verify_rows(context).await {
             Ok(()) => {
-                self.progress.phase(self.position, TrustedCatalogPackagePhaseV1::Ready);
+                progress.phase = TrustedCatalogPackagePhaseV1::Ready;
                 Ok(Ok(()))
             }
-            Err(error @ (AuthorityError::Cancelled | AuthorityError::Stalled | AuthorityError::DeadlineExceeded)) => {
-                self.progress.phase(self.position, TrustedCatalogPackagePhaseV1::Staged);
-                Err(error)
-            }
-            Err(AuthorityError::Catalog(refusal)) => {
-                self.progress.phase(self.position, TrustedCatalogPackagePhaseV1::Refused);
-                Ok(Err(refusal))
-            }
+            Err(error @ (AuthorityError::Cancelled | AuthorityError::Stalled | AuthorityError::DeadlineExceeded)) => Err(error),
             Err(error) => {
-                self.progress.phase(self.position, TrustedCatalogPackagePhaseV1::Refused);
-                Ok(Err(error.to_string()))
+                progress.phase = TrustedCatalogPackagePhaseV1::Refused;
+                Ok(Err(match error {
+                    AuthorityError::Catalog(refusal) => refusal,
+                    error => error.to_string(),
+                }))
             }
         }
     }
@@ -75,8 +90,7 @@ impl GuestArtifactComponent {
     /// 🔐️ Interprets every pending row on one compile, several at once ([`guest_verification_concurrency`]).
     async fn verify_rows(&self, context: &OperationContext<'_>) -> Result<(), AuthorityError> {
         use futures::StreamExt;
-        let schemas = self.rows.iter().map(|(schema, _)| schema.as_str()).collect::<Vec<_>>().join(", ");
-        let compiled = self.compiled(context).await.map_err(|error| catalog_error(format!("{schemas}: {error}")))?;
+        let compiled = self.compiled(context).await?;
         let pending: Vec<_> = self.rows.iter().map(|(schema, expected)| self.verify_row(Arc::clone(&compiled), schema, *expected, context)).collect();
         let mut running = futures::stream::iter(pending).buffer_unordered(guest_verification_concurrency());
         let mut verified = Ok(());
@@ -162,6 +176,30 @@ impl GuestArtifactCodecBinding {
         Ok(ArtifactPair { pack: next.pack, spr: next.spr })
     }
 
+    /// 🔍️ Queries one original from the verified codec's owned candidate.
+    pub(super) async fn query_original(&self, pair: ArtifactPair, document_id: &str, link_id: &str, context: &OperationContext<'_>) -> Result<Option<directory::os_store::serialization::ArtifactOriginalQueryResult>, AuthorityError> {
+        use directory::os_store::serialization::ArtifactOriginalQueryResult;
+        use semio_plugin_host::OwnedOriginalQueryResult;
+        let identity_bytes = pair.pack.len().checked_add(pair.spr.len()).and_then(|bytes| bytes.checked_add(document_id.len())).and_then(|bytes| bytes.checked_add(link_id.len())).and_then(|bytes| bytes.checked_mul(16)).ok_or(AuthorityError::ResourceLimit("original query identity source capacity"))?;
+        self.component.verified(context).await?;
+        let compiled = self.component.compiled(context).await?;
+        let (runtime, schema, document_id, link_id, guest) = (Arc::clone(&self.component.runtime), self.artifact_schema.clone(), document_id.to_owned(), link_id.to_owned(), Arc::clone(&compiled));
+        let answer = interpret_off_worker(context, move |handle, progress, cancellation| {
+            let mut observer = |_: semio_framework_value_native_encoding::native_encoding::NativeEncodeProgress| true;
+            let observer: &mut directory::os_vcs::io::binary::entity_identity::control::Observer<'_> = &mut observer;
+            let mut identity = directory::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(identity_bytes, observer).map_err(semio_plugin_guest_contract::identity_turn_fault)?;
+            handle.block_on(runtime.codec_query_original_observed(&guest, &schema, &pair.pack, &pair.spr, &document_id, &link_id, GUEST_CODEC_BUDGET, |fuel, _elapsed| progress(fuel), cancellation, &mut identity))
+        }).await?;
+        self.component.compiled.remeasure(&compiled, context).await;
+        context.checkpoint()?;
+        let result = answer.map_err(|error| AuthorityError::Codec { stage: ArtifactValidationStage::Input, message: bounded_message(error) })?;
+        Ok(match result {
+            OwnedOriginalQueryResult::Absent => None,
+            OwnedOriginalQueryResult::Missing => Some(ArtifactOriginalQueryResult::Missing),
+            OwnedOriginalQueryResult::Available { blake3 } => Some(ArtifactOriginalQueryResult::Available(blake3)),
+        })
+    }
+
     /// 📜️ The guest's own replica fold of a ledger stream; fuel progress reaches the caller's stall
     /// bound exactly as [`Self::genesis`]'s does.
     pub(super) async fn replay_envelopes(&self, pair: ArtifactPair, envelopes: &[u8], context: &OperationContext<'_>) -> Result<ArtifactPair, AuthorityError> {
@@ -210,8 +248,7 @@ where
         match tokio::time::timeout(GUEST_CALL_CANCELLATION_POLL, observations.recv()).await {
             Ok(Some(fuel)) => context.report(AuthorityProgress { stage: AuthorityProgressStage::GuestCodecExecuting, completed_units: fuel.min(GUEST_CODEC_BUDGET.fuel), total_units: GUEST_CODEC_BUDGET.fuel })?,
             Ok(None) => break,
-            Err(_) if context.is_cancelled() => return Err(AuthorityError::Cancelled),
-            Err(_) => {}
+            Err(_) => context.check_wait()?,
         }
     }
     Ok(joined.await.unwrap_or_else(|error| Err(semio_plugin_guest_contract::TurnFault::Trapped(format!("guest codec call ended abnormally: {error}")))))

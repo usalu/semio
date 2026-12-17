@@ -1,0 +1,42 @@
+[
+  {
+    "id": "full",
+    "fixed": 1536,
+    "memory": 6144,
+    "grant": 7680,
+    "expectedFixed": 1536,
+    "expectedMemory": 6144
+  },
+  {
+    "id": "small-worker",
+    "fixed": 1536,
+    "memory": 6144,
+    "grant": 6554,
+    "expectedFixed": 1536,
+    "expectedMemory": 5018
+  },
+  {
+    "id": "below-fixed",
+    "fixed": 1536,
+    "memory": 6144,
+    "grant": 1024,
+    "expectedFixed": 1024,
+    "expectedMemory": 0
+  },
+  {
+    "id": "quiet",
+    "fixed": 1536,
+    "memory": 6144,
+    "grant": 512,
+    "expectedFixed": 512,
+    "expectedMemory": 0
+  },
+  {
+    "id": "excess",
+    "fixed": 1536,
+    "memory": 6144,
+    "grant": 9000,
+    "expectedFixed": 1536,
+    "expectedMemory": 6144
+  }
+]

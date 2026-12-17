@@ -1,4 +1,5 @@
 //! ⏱️ Only the active original native direction observes a physical IO phase.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_value::{NativeEncodeControl, RetainedCloneGrant, RetainedWorkOutcome, retained_clone::RetainedCloneProgress, ValueError, ValueRefusalKind};
 use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl,OriginalConstructionAction};
 #[path="🧾️failure/🦀️.rs"]
@@ -339,7 +340,7 @@ impl<'a,'b> IoRunControl<'a,'b>{
  /// ✅️ Keeps every original IO currency already consumed by accepted producer spans.
  pub fn remaining_grant(&self)->RetainedCloneGrant{let grant=match &self.owner{Owner::Native{grant,..}|Owner::Decode{grant,..}|Owner::Encode{grant,..}=>*grant};NativeSnapshotBodyWallet{grant,progress:self.progress}.remaining_grant()}
  /// ♻️ Borrows the original decoder for funded cleanup without selecting or checkpointing another phase.
- pub fn with_native_retirement(&mut self,grant:RetainedCloneGrant,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, 'b>)->Result<semio_framework_value::retained_clone::RetainedCloneStep,ValueError>)->Result<semio_framework_value::retained_clone::RetainedCloneStep,ValueError>{
+ pub fn with_native_retirement(&mut self,grant:RetainedCloneGrant,operation:impl FnOnce(&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, 'b>)->Result<semio_framework_value::retained_clone::RetainedCloneStep,ValueError>)->Result<semio_framework_value::retained_clone::RetainedCloneStep,ValueError>{
   let original=match &self.owner{Owner::Native{grant,..}|Owner::Decode{grant,..}=>*grant,Owner::Encode{..}=>return Err(Self::opposite())};
   let mut wallet=NativeSnapshotBodyWallet{grant:original,progress:self.progress};wallet.admit_frontier(grant)?;
   let result=match &mut self.owner{Owner::Native{decode,..}|Owner::Decode{native:decode,..}=>decode.with_retirement(grant,operation),Owner::Encode{..}=>unreachable!()};

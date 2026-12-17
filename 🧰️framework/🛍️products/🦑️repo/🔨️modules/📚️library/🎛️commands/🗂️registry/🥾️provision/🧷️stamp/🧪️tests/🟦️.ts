@@ -101,6 +101,28 @@ test("a workspace the stamp cannot vouch for yields no key so the complete verif
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test("the dependency stamp observes receipts in the declared machine state", () => {
+  const root = workspace(), state = join(root, "machine-state");
+  const previous = process.env.SEMIO_MACHINE_STATE_DIRECTORY;
+  const checkoutGeneration = join(root, ".cache", "b", "d", "m", "generation"), machineGeneration = join(state, "b", "d", "m", "generation");
+  try {
+    process.env.SEMIO_MACHINE_STATE_DIRECTORY = state;
+    rmSync(checkoutGeneration, { recursive: true, force: true });
+    expect(currentDependencyStampV1(root)).toBeUndefined();
+    mkdirSync(machineGeneration, { recursive: true });
+    writeFileSync(join(machineGeneration, "one.receipt.json"), "{}");
+    const installed = currentDependencyStampV1(root);
+    expect(installed).toBeDefined();
+    writeFileSync(join(machineGeneration, "two.receipt.json"), "{}");
+    expect(currentDependencyStampV1(root)?.source).toBe(installed?.source);
+    expect(currentDependencyStampV1(root)?.key).not.toBe(installed?.key);
+  } finally {
+    if (previous === undefined) delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;
+    else process.env.SEMIO_MACHINE_STATE_DIRECTORY = previous;
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a sealed stamp round-trips through its file, a torn or foreign file reads as absent and the bypass variable is exact", async () => {
   const root = workspace();
   try {

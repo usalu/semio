@@ -1,0 +1,20 @@
+import {createServer,type Socket} from "node:net";
+import {randomBytes} from "node:crypto";
+import {mkdtemp,rmdir,unlink} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {requireReceivedExecRuntimeV1} from "./🟦️.ts";
+import {createHeldBuildChildRequestsV1} from "./🟦️children.ts";
+
+/** 🔐️ Holds one authenticated bounded child-control connection for the live captured invocation. */
+export async function withHeldBuildControlV1<T>(parent:ScriptInvocation,control:ResourceLeaseControl,approved:readonly (readonly string[])[],run:(argv:readonly string[],signal:AbortSignal)=>Promise<void>,body:(connection:Readonly<{endpoint:string;nonce:string}>)=>Promise<T>):Promise<T>{
+ const scope=requireReceivedExecRuntimeV1(parent),nonce=randomBytes(16).toString("hex"),name=`semio-control-${process.pid}-${randomBytes(8).toString("hex")}`,base=Buffer.byteLength(join(tmpdir(),"semio-c-XXXXXX","s"))<100?tmpdir():"/tmp",read=createHeldBuildChildRequestsV1(nonce,approved);
+ const check=()=>{requireIssuedResourceControlInvocationV1(control,parent);checkResourceLeaseControl(control);if(requireReceivedExecRuntimeV1(parent)!==scope)throw Error("Exact held child control required");};check();
+ const directory=process.platform==="win32"?undefined:await mkdtemp(join(base,"semio-c-")),endpoint=directory===undefined?`\\\\.\\pipe\\${name}`:join(directory,"s");
+ let peer:Socket|undefined,failure:unknown,pending=Promise.resolve(),count=0;const sockets=new Set<Socket>(),lifetime=new AbortController();
+ const server=createServer(socket=>{if(peer||sockets.size>=8){socket.destroy();return;}sockets.add(socket);let buffer=Buffer.alloc(0);socket.on("close",()=>{sockets.delete(socket);if(peer===socket)lifetime.abort(Error("Held child control closed"));});socket.on("error",error=>{if(peer===socket)failure??=error;});socket.on("data",chunk=>{buffer=Buffer.concat([buffer,chunk]);if(buffer.length>8192){if(peer===socket)failure??=Error("Bounded child control frame required");socket.destroy();return;}for(;;){const end=buffer.indexOf(10);if(end<0)break;const line=buffer.subarray(0,end);buffer=buffer.subarray(end+1);let value:unknown;try{value=JSON.parse(line.toString("utf8"));}catch{if(peer===socket)failure??=Error("Closed child control frame required");socket.destroy();return;}if(!peer){if(!value||typeof value!=="object"||(value as {nonce?:unknown}).nonce!==nonce){socket.destroy();return;}peer=socket;for(const other of sockets)if(other!==socket)other.destroy();}if(peer!==socket){socket.destroy();return;}if(++count>16){failure??=Error("Bounded child control requests required");socket.destroy();return;}pending=pending.then(async()=>{if(failure)throw failure;check();const frame=read(value);await run(frame.argv,lifetime.signal);check();if(socket.destroyed)throw Error("Live child control connection required");socket.write(JSON.stringify({version:1,kind:"build-result",nonce,id:frame.id,exit:0})+"\n");}).catch(error=>{failure??=error;socket.destroy();});}});socket.on("end",()=>{if(peer===socket&&buffer.length)failure??=Error("Complete child control frame required");});});server.on("error",error=>{failure??=error;});
+ const stop=()=>{lifetime.abort(control.signal.reason);for(const socket of sockets)socket.destroy();};control.signal.addEventListener("abort",stop,{once:true});
+ try{await new Promise<void>((accept,reject)=>{server.once("error",reject);server.listen(endpoint,()=>{server.off("error",reject);accept();});});check();const result=await body(Object.freeze({endpoint,nonce}));await pending;check();if(failure)throw failure;return result;}finally{control.signal.removeEventListener("abort",stop);stop();await pending;await new Promise<void>(accept=>server.close(()=>accept()));if(directory!==undefined){await unlink(endpoint).catch(()=>{});await rmdir(directory).catch(()=>{});}}
+}

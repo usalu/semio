@@ -7,7 +7,7 @@ use super::{
 use semio_framework_value::{RetirementDemand, ValueError};
 use semio_plugin::{Emit, retained_command::{ArtifactCommandSnapshotRead, __job::{OriginalTurnFailure, StepContext}}};
 use semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand;
-use semio_s_artifact_stdio_xlsx_base_anchor_revision::{ArrayAnchorRevision, ArrayAnchorRevisionStep};
+use semio_s_artifact_stdio_xlsx_base_reference_work::array_anchor_revision::{ArrayAnchorRevision, ArrayAnchorRevisionStep};
 use semio_s_artifact_stdio_xlsx_base_commands::{
     XlsxEditorCommand, array_preview::{ArrayVacancyScan, NumericPreview},
     retained_source::{array_creation_transfer::ArrayCreationTransfer, preview_close::ArrayPreviewRetirement}, worksheet_work::{ArrayWorksheetStep, ArrayWorksheetWork},

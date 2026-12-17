@@ -169,7 +169,7 @@ func (schema Schema) Object(name string) *ObjectType {
 	return nil
 }
 
-/** 🔤️ The five scalar names the repo schema is built from. */
-var Scalars = []string{"String", "Int", "Boolean", "ID", "DateTime"}
+/** 🔤️ The scalar names the repo schema is built from: the five of the spec and the custom DateTime and Long (a 64-bit integer). */
+var Scalars = []string{"String", "Int", "Float", "Boolean", "ID", "DateTime", "Long"}
 
 // #endregion 📜️Schema

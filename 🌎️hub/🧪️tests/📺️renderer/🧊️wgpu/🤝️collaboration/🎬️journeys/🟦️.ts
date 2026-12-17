@@ -373,9 +373,10 @@ async function agentPixelsJourney(run: JourneyRun): Promise<void> {
   const agentLabel = `wgpu acceptance agent ${options.tag}`;
   const delegation = await hubProbeCall(options.hub, "POST", "/auth/agent-delegations", run.token, JSON.stringify({ schema: "semio.hub.auth.agent-delegation-create/v1", spaceId: run.document.spaceId, agentLabel, audience: "edit", ttlSecs: 1800 }));
   const delegationId = String(delegation.json?.delegationId ?? "");
-  if (!delegationId) throw new Error(`agent delegation answered ${delegation.status} ${delegation.text.slice(0, 200)}`);
+  if (!delegationId) throw new Error(`agent delegation answered ${delegation.status} without an identity`);
   run.onCleanup(async () => {
-    await hubProbeCall(options.hub, "DELETE", `/auth/agent-delegations/${encodeURIComponent(delegationId)}`, run.token).catch(() => undefined);
+    const revoked = await hubProbeCall(options.hub, "POST", `/auth/agent-delegations/${encodeURIComponent(delegationId)}/revoke`, run.token).catch(() => undefined);
+    record("the human revokes the agent delegation", revoked?.status === 204, { status: revoked?.status });
   });
   const privateDir = join(options.outDir, options.tag, "agent");
   mkdirSync(privateDir, { recursive: true, mode: 0o700 });
@@ -384,22 +385,41 @@ async function agentPixelsJourney(run: JourneyRun): Promise<void> {
   run.onCleanup(async () => rmSync(credentialPath, { force: true }));
   const agent = spawnRawMcp(requireMcpBinary(options.repoRoot), ["stdio", "--hub", options.hub, "--space", run.document.spaceId, "--credential-file", credentialPath, "--scopes", "workspace.read,artifact.write", "--no-bridge"]);
   run.onCleanup(async () => {
-    await agent.close().catch(() => undefined);
+    const closed = await agent.close().then(() => true, () => false);
+    record("the delegated MCP process settles", closed, {});
   });
   await agent.request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "wgpu-hub-collaboration", version: "1" } }, 600_000);
   agent.writeRaw(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }));
-  const call = async (name: string, args: Record<string, unknown>): Promise<{ isError?: boolean; structuredContent?: any }> => ((await agent.request("tools/call", { name, arguments: args }, 600_000)).result ?? {}) as { isError?: boolean; structuredContent?: any };
-  const context = await call("context_resolve", {});
+  const call = async (name: string, args: Record<string, unknown>): Promise<Record<string, any>> => {
+    const reply = await agent.request("tools/call", { name, arguments: args }, 600_000);
+    if (reply.error) throw new Error(`MCP ${name} returned JSON-RPC ${reply.error.code}`);
+    const result = reply.result as { isError?: boolean; structuredContent?: Record<string, any> } | undefined;
+    if (!result?.structuredContent || result.isError) {
+      const code = result?.structuredContent?.code;
+      throw new Error(`MCP ${name} refused${typeof code === "string" ? ` (${code})` : ""}`);
+    }
+    return result.structuredContent;
+  };
+  const context = await call("context_resolve", { locale: options.locale });
   const opened = await call("artifact_open", { artifactId: run.document.documentId });
-  record("the agent is its own delegated principal and opens the document", opened.isError !== true && String(context.structuredContent?.principal ?? "") === `agent:${delegationId}`, { principal: context.structuredContent?.principal });
+  const issuedPrincipal = `agent:${delegationId}`;
+  if (context.principal !== issuedPrincipal || opened.artifactId !== run.document.documentId) throw new Error("The agent did not open the selected document under its issued principal");
+  record("the agent is its own delegated principal and opens the document", true, { principal: context.principal });
   const roster = await human.waitFor((view) => view.peers.some((label) => label.includes(agentWord) && label.includes(agentLabel)) && view.peers, 30_000);
   record(`the human's wgpu roster names the agent AS an agent (${options.locale})`, roster.value !== null, { peers: roster.view.peers });
-  const search = await call("capabilities_search", { query: "add a block", kind: ["mutation"] });
-  const capabilityId = ((search.structuredContent?.results ?? []) as { capabilityId?: string; id?: string }[]).map((hit) => String(hit.capabilityId ?? hit.id)).find((id) => id.endsWith(".addBlock")) ?? "";
-  const prepared = await call("action_prepare", { capabilityId, input: { kind: "text" } });
-  const invoked = await call("action_invoke", { preparedActionHandle: prepared.structuredContent?.preparedHandle });
+  const capabilityId = "note.s.note.note@1/*#editor.cmd.addBlock";
+  const description = await call("capabilities_describe", { capabilityId });
+  if (description.id !== capabilityId) throw new Error("The delegated agent could not describe the exact Note command");
+  const pluginId = opened.sessionDocument?.pluginId;
+  const appId = opened.sessionDocument?.appId;
+  if (pluginId !== "note" || appId !== "s.note.note@1/*#editor") throw new Error("The opened document did not select the Note editor");
+  const target = { artifactRef: run.document.documentId, pluginId, appId };
+  const prepared = await call("action_prepare", { capabilityId, target, input: { kind: "text" }, context: { locale: options.locale, terminology: "native" } });
+  if (typeof prepared.preparedHandle !== "string" || prepared.expectedRevision?.artifactId !== target.artifactRef) throw new Error("The preparation omitted its exact document revision");
+  const invoked = await call("action_invoke", { preparedActionHandle: prepared.preparedHandle, expectedRevision: prepared.expectedRevision });
   const committedAt = Date.now();
-  record("the agent commits an edit through the semio MCP", invoked.structuredContent?.status === "SUCCEEDED", { capabilityId, status: invoked.structuredContent?.status });
+  if (invoked.status !== "SUCCEEDED") throw new Error("The delegated Note change did not commit");
+  record("the agent commits an edit through the semio MCP", true, { capabilityId, status: invoked.status });
   const decoded = await human.waitFor((view) => kind.count(view) > countBefore && view, HUB_COLLABORATION_BOUNDS.agentSeenMs);
   run.measured.agentBlockSeenMs = decoded.value === null ? -1 : Date.now() - committedAt;
   record("the human's shell decodes the agent's block without a reload", decoded.value !== null, { count: [countBefore, kind.count(decoded.view)], afterMs: Date.now() - committedAt });

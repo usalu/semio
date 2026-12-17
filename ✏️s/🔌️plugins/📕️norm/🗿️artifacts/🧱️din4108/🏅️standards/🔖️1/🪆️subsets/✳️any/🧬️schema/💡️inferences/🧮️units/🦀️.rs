@@ -1,6 +1,6 @@
 //! 🧮️ DIN 4108 check units in exactly the order of [`super::evaluate`]: reference integrity, one unit per zone, the empty-zones verdict, one unit per envelope element, the empty-elements verdict, airtightness, one unit per thermal bridge, one per pressure test and the bridge equivalence.
 
-use super::{evaluate_scoped, Din4108Snapshot};
+use super::{evaluate_scoped, evaluate_zones_none, Din4108Snapshot};
 use semio_s_plugin_norm_compliance::incremental_evaluation::{CheckUnit, CostTier, Rows, Scope, UnitSource};
 use semio_s_plugin_norm_compliance::CheckResult;
 
@@ -21,7 +21,7 @@ impl UnitSource for Din4108Units {
         for (index, zone) in document.zones.iter().enumerate() {
             rows = rows.row("zones", "zones", index, &zone.id, CostTier::T0, &["elements"], move |d: &Din4108Snapshot| evaluate_scoped(d, Scope::Row("zones", index)).checks);
         }
-        rows = rows.part_reading("zones-none", &["zones"], run(Scope::Part("zones-none")));
+        rows = rows.part_reading("zones-none", &["zones"], |document| evaluate_zones_none(document).into_iter().collect());
         for (index, element) in document.elements.iter().enumerate() {
             rows = rows.row("elements", "elements", index, &element.id, CostTier::T1, &["elements", "thermalBridges", "cases"], move |d: &Din4108Snapshot| evaluate_scoped(d, Scope::Row("elements", index)).checks);
         }
@@ -36,3 +36,12 @@ impl UnitSource for Din4108Units {
         rows.part_reading("equivalence", &["thermalBridges", "elements", "bb2DetailsConform"], run(Scope::Part("equivalence"))).finish()
     }
 }
+
+#[path = "zones-none.rs"]
+pub mod zones_none;
+
+#[path = "zones-none-receiver.rs"]
+pub mod zones_none_receiver;
+
+#[path = "zones-none-admission.rs"]
+pub mod zones_none_admission;

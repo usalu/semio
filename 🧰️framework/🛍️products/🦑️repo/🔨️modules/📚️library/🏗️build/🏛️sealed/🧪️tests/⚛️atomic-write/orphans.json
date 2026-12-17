@@ -1,0 +1,83 @@
+{
+  "now": 10000,
+  "quietMilliseconds": 2000,
+  "rows": [
+    {
+      "age": 5000,
+      "bytes": 51,
+      "regular": true,
+      "links": 1,
+      "alive": false,
+      "replaced": false,
+      "pid": 101,
+      "id": "orphan",
+      "expected": true
+    },
+    {
+      "age": 10,
+      "bytes": 51,
+      "regular": true,
+      "links": 1,
+      "alive": false,
+      "replaced": false,
+      "pid": 102,
+      "id": "young",
+      "expected": false
+    },
+    {
+      "age": 5000,
+      "bytes": 51,
+      "regular": true,
+      "links": 1,
+      "alive": true,
+      "replaced": false,
+      "pid": 103,
+      "id": "active",
+      "expected": false
+    },
+    {
+      "age": 5000,
+      "bytes": 51,
+      "regular": true,
+      "links": 2,
+      "alive": false,
+      "replaced": false,
+      "pid": 104,
+      "id": "linked",
+      "expected": false
+    },
+    {
+      "age": 5000,
+      "bytes": 51,
+      "regular": false,
+      "links": 1,
+      "alive": false,
+      "replaced": false,
+      "pid": 105,
+      "id": "nonregular",
+      "expected": false
+    },
+    {
+      "age": 5000,
+      "bytes": 51,
+      "regular": true,
+      "links": 1,
+      "alive": false,
+      "replaced": true,
+      "pid": 106,
+      "id": "replaced",
+      "expected": false
+    },
+    {
+      "age": 5000,
+      "bytes": 51,
+      "regular": true,
+      "links": 1,
+      "alive": false,
+      "replaced": false,
+      "pid": 107,
+      "id": "lookalike",
+      "expected": false
+    }
+  ]
+}

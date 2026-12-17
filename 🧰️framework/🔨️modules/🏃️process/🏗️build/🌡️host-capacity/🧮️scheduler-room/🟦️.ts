@@ -4,6 +4,6 @@ import {hostFloorMegabytesV1,hostSpareTermsV1,hostLightLaneMegabytesV1,type Host
  * @see ../📏️decision/🟦️.ts hostSpareTermsV1
  * @see ./🧪️tests/🔣️.json */
 export function hostSchedulerRoomV1(policy:HostCapacityPolicyV1,host:Pick<HostSampleV1,"totalMegabytes"|"availableMegabytes">):Readonly<{budgetMegabytes:number;spareMegabytes:number}>{
- const sample:HostSampleV1=Object.freeze({version:1,atMs:0,platform:"linux",cores:1,pressure:"normal",swapUsedMegabytes:null,swapOutMegabytesPerSecond:null,load:null,openFiles:null,openFilesMaximum:null,...host}),floor=hostFloorMegabytesV1(policy,sample),lane=(policy as HostCapacityPolicyV1&{lightLane?:Parameters<typeof hostLightLaneMegabytesV1>[0]}).lightLane,kept=lane===undefined?0:hostLightLaneMegabytesV1(lane,sample),terms=hostSpareTermsV1(policy,sample,[]);
+ const sample:HostSampleV1=Object.freeze({version:1,atMs:0,platform:"linux",cores:1,pressure:"normal",swapUsedMegabytes:null,swapOutMegabytesPerSecond:null,load:null,openFiles:null,openFilesMaximum:null,attachedImages:null,...host}),floor=hostFloorMegabytesV1(policy,sample),lane=(policy as HostCapacityPolicyV1&{lightLane?:Parameters<typeof hostLightLaneMegabytesV1>[0]}).lightLane,kept=lane===undefined?0:hostLightLaneMegabytesV1(lane,sample),terms=hostSpareTermsV1(policy,sample,[]);
  return Object.freeze({budgetMegabytes:Math.max(1,host.totalMegabytes-floor-kept),spareMegabytes:Math.max(0,host.availableMegabytes-floor-terms.laneMegabytes-terms.chargeMegabytes)});
 }

@@ -159,28 +159,17 @@ const PROCESS_POOL_PUMPS_PER_TURN: usize = 64;
 
 /// ⏱️ Wall-clock bound on process-pool pumping per reactor turn on wasm.
 #[cfg(target_arch = "wasm32")]
-const PROCESS_POOL_WALL_MS: u64 = 2;
+const PROCESS_POOL_WALL_US: u64 = 2_000;
 
 /// 🏃️ Runs queued process-pool job steps inside this turn on wasm, where the pool has no threads and
 /// a step submitted by a mounted worker session (retained commands, framework reserved routes) only
 /// executes when the pool is pumped. Before this the only pump was the cooperative-maintenance cadence,
 /// so every submitted step waited ~170 reactor turns (measured 2026-09-09). Bounded by
-/// [`PROCESS_POOL_PUMPS_PER_TURN`] and [`PROCESS_POOL_WALL_MS`]; returns whether pool work remains.
+/// [`PROCESS_POOL_PUMPS_PER_TURN`] and [`PROCESS_POOL_WALL_US`]; returns whether pool work remains.
 pub(super) fn pump_process_worker_pool() -> bool {
     #[cfg(target_arch = "wasm32")]
     {
-        PROCESS_POOL.with(|pool| {
-            if !pool.has_pending_work() {
-                return false;
-            }
-            let deadline = std::time::Instant::now() + std::time::Duration::from_millis(PROCESS_POOL_WALL_MS);
-            let mut pumps = 0usize;
-            while pumps < PROCESS_POOL_PUMPS_PER_TURN && pool.has_pending_work() && std::time::Instant::now() < deadline {
-                pool.pump(semio_framework_job::default_now_ms().unwrap_or(1_000_000 + pumps as u64));
-                pumps += 1;
-            }
-            pool.has_pending_work()
-        })
+        PROCESS_POOL.with(|pool| pool.pump_within(PROCESS_POOL_PUMPS_PER_TURN, PROCESS_POOL_WALL_US, semio_framework_job::default_now_us))
     }
     #[cfg(not(target_arch = "wasm32"))]
     {

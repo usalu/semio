@@ -1,7 +1,7 @@
 //! 🧪️ Paid original Work and physical actions for terminal handoff laws.
 use super::source_bank;
 use semio_framework_value_control_contract::*;
-use semio_framework_value_native_decoding::{NativeDecodeFrame,NativeDecodeRetirementRecipient};
+use semio_framework_value_native_decoding::{NativeDecodeRetirementRecipient};use semio_framework_value_native_decoding::{NativeDecodeFrame};
 use semio_framework_value_native_decode_handoff::NativeDecodeFrameHandoff;
 #[derive(Default)]
 pub(crate) struct PaidAction{pub(crate) physical:Option<OriginalConstructionAction>,pub(crate) work:Option<OriginalWorkActionIdentity>,pub(crate) receipt:Option<OriginalWorkPerformedReceipt>,pub(crate) claim:Option<Result<u128,ValueError>>,pub(crate) maximum_work:u64,pub(crate) charged:u128,pub(crate) partial:Option<OriginalWorkPartialOutcome>,pub(crate) proof:Option<OriginalWorkActionProof>,pub(crate) actual:Option<usize>,pub(crate) progress:Option<RetainedCloneProgress>}

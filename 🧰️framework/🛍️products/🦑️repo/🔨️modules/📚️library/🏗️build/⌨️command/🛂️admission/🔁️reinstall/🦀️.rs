@@ -75,6 +75,15 @@ pub(super) fn step(baseline: &Option<String>, maximum: u64, look: &Observation) 
 #[derive(Debug, PartialEq, Eq)]
 enum Route { Off, Handoff(PathBuf), Running, Debounced, Settled { ok: bool }, Start }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum HealMode { Follow, Background }
+
+fn initial_route(mode: HealMode, enabled: bool, moved: impl FnOnce() -> Option<PathBuf>) -> Route {
+    if !enabled { return Route::Off; }
+    if let Some(binary) = moved() { return Route::Handoff(binary); }
+    if mode == HealMode::Background { Route::Start } else { Route::Off }
+}
+
 /// 🧭 The route of one stale call: a running flight is left alone first (a flight that holds the lock always wins), then at most one automatic reinstall per `automaticMinimumIntervalSeconds` whatever the sources did meanwhile, then a snapshot whose install already ran stays settled however old it is; only a call that passes all three starts, and it never waits.
 fn route(enabled: bool, moved: Option<PathBuf>, held: bool, record: Option<&flight::Record>, snapshot: impl FnOnce() -> Option<String>, now: u64) -> Route {
     if !enabled { return Route::Off; }
@@ -223,7 +232,9 @@ pub(super) fn transient_pause(code: Option<i32>, cancelled: bool, repeated: u64)
 fn install_with_recapture(root: &Path, binary: &Path, args: &[String], nonce: &str, quiet: &dyn Fn(), found: &dyn Fn() -> PathBuf, cancelled: &dyn Fn() -> bool) -> Outcome {
     let (mut attempt, mut repeated) = (0, 0);
     loop {
+        if cancelled() { return Outcome::Cancelled; }
         quiet();
+        if cancelled() { return Outcome::Cancelled; }
         let captured = flight::now_ms();
         let (status, output) = match run_teeing(&binary, args, nonce) { Ok(done) => done, Err(error) => return Outcome::Failed(NOT_STARTED.replace("{reason}", &error.to_string())) };
         if status.success() { return Outcome::Installed(found()); }
@@ -271,17 +282,22 @@ pub(crate) fn guard(words: &[String], args: &[String], cancelled: &dyn Fn() -> b
     let timed_out = |seconds: u64| TIMED_OUT.replace("{seconds}", &seconds.to_string()).replace("{generation}", baseline.as_deref().unwrap_or(NO_GENERATION));
     let root = match flight_root(&env) { Ok(root) => root, Err(error) => { eprintln!("{error}"); return Some(2); } };
     let mut say = |line: &str| eprintln!("{line}");
-    let scopes = flight::closure(&root);
-    let quiet = || {
-        let (window, poll, maximum) = (number("quietWindowSeconds") * 1000, number("quietPollSeconds"), number("quietMaximumSeconds"));
-        let began = std::time::Instant::now();
-        while let Some(edited) = flight::recent_edit(&scopes, flight::now_ms(), window) {
-            if cancelled() || began.elapsed().as_secs() >= maximum { break; }
-            eprintln!("{}", QUIET.replace("{path}", &edited.display().to_string()).replace("{seconds}", &(window / 1000).to_string()));
-            std::thread::sleep(std::time::Duration::from_secs(poll));
-        }
-    };
-    let outcome = flight::single_flight(&directory, &|| flight::snapshot(&root, flight::now_ms()), &baseline, &active, cancelled, &found, &timed_out, &mut say, &mut |nonce| {
+    let outcome = flight::single_flight(&directory, &|| flight::snapshot(&root, flight::now_ms(), cancelled), &baseline, &active, cancelled, &found, &timed_out, &mut say, &mut |nonce| {
+        let scopes = flight::closure(&root, cancelled);
+        let quiet = || {
+            let Some(scopes) = &scopes else { return };
+            let (window, poll, maximum) = (number("quietWindowSeconds") * 1000, number("quietPollSeconds"), number("quietMaximumSeconds"));
+            let began = std::time::Instant::now();
+            let stopped = || cancelled() || began.elapsed().as_secs() >= maximum;
+            while let Some(edited) = flight::recent_edit(scopes, flight::now_ms(), window, &stopped) {
+                if stopped() { break; }
+                eprintln!("{}", QUIET.replace("{path}", &edited.display().to_string()).replace("{seconds}", &(window / 1000).to_string()));
+                let wake = std::time::Instant::now() + std::time::Duration::from_secs(poll);
+                while std::time::Instant::now() < wake && !stopped() {
+                    std::thread::sleep(std::time::Duration::from_millis(number("pollMilliseconds")));
+                }
+            }
+        };
         install_with_recapture(&root, &binary, args, nonce, &quiet, &found, cancelled)
     });
     Some(exit_code(outcome, &mut say))
@@ -289,24 +305,42 @@ pub(crate) fn guard(words: &[String], args: &[String], cancelled: &dyn Fn() -> b
 
 /// 🩹 The door of a stale call: hands off (never returning on Unix) to an installation that already moved on, else starts the one background flight when it may and returns `None` at once, so the plain refusal that names the contract or schema mismatch follows; it never waits for an install.
 pub(crate) fn heal(args: &[String]) -> Option<i32> {
+    recover(args, HealMode::Background)
+}
+
+/// 🔍️ Allows a light probe to follow an already active generation without scheduling an install.
+pub(crate) fn follow_installation(args: &[String]) -> Option<i32> {
+    recover(args, HealMode::Follow)
+}
+
+fn recover(args: &[String], mode: HealMode) -> Option<i32> {
     let env = |name: &str| std::env::var(name).ok();
     let binary = binary();
-    let Some(directory) = installation_root().filter(|path| std::fs::create_dir_all(path).is_ok()) else { return None };
-    let moved = active_installation().filter(|(_, frontend)| !running(&binary, frontend)).map(|(_, frontend)| frontend);
-
-    let on = enabled(&env);
-    let (held, record) = if on && moved.is_none() { (flight::held(&directory), flight::last(&directory)) } else { (false, None) };
+    let moved = || active_installation().filter(|(_, frontend)| !running(&binary, frontend)).map(|(_, frontend)| frontend);
+    let follow = |target: PathBuf| reexec(&target, args, handoffs(&env));
+    match initial_route(mode, enabled(&env), &moved) {
+        Route::Handoff(target) => { eprintln!("{MOVED}"); return Some(follow(target)); }
+        Route::Start => {}
+        _ => return None,
+    }
+    let directory = installation_root().filter(|path| std::fs::create_dir_all(path).is_ok())?;
+    let log = directory.join(text("logFile"));
+    let dispatch = |reason| act(reason, &mut Detached { binary: binary.clone(), log: log.clone() }, &log, &mut |line| eprintln!("{line}"));
     let snapshot = || match flight_root(&env) {
-        Ok(root) => Some(flight::snapshot(&root, flight::now_ms())),
+        Ok(root) => flight::snapshot(&root, flight::now_ms(), &|| false),
         Err(error) => { eprintln!("{error}"); None }
     };
-    let log = directory.join(text("logFile"));
-    act(route(on, moved, held, record.as_ref(), snapshot, flight::now_ms()), &mut Detached { binary, log: log.clone() }, &log, &mut |line| eprintln!("{line}")).map(|target| reexec(&target, args, handoffs(&env)))
+    let target = match flight::try_owned(&directory, || dispatch(route(true, moved(), false, flight::last(&directory).as_ref(), snapshot, flight::now_ms()))) {
+        Ok(Some(target)) => target,
+        Ok(None) => dispatch(Route::Running),
+        Err(error) => { eprintln!("{}", NOT_STARTED.replace("{reason}", &error.to_string())); None }
+    };
+    target.map(follow)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{act, background_command, Detached, enabled, exit_code, handoffs, is_install, must_fly, route, step, Background, Observation, Outcome, Route, Step};
+    use super::{act, background_command, Detached, enabled, exit_code, handoffs, initial_route, is_install, must_fly, route, step, Background, HealMode, Observation, Outcome, Route, Step};
     use super::flight::Record;
     use serde_json::Value;
     use std::path::{Path, PathBuf};
@@ -341,6 +375,17 @@ mod tests {
         let mut said = Vec::new();
         let target = act(route, &mut fake, Path::new("/store/reinstall.log"), &mut |line| said.push(line.to_owned()));
         (target, fake.starts, said)
+    }
+
+    #[test]
+    fn light_recovery_only_follows_an_already_installed_generation() {
+        let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🔁️reinstall/🔣️.json")).unwrap();
+        for row in fixture["initialRecovery"].as_array().unwrap() {
+            let mode = if row["light"] == true { HealMode::Follow } else { HealMode::Background };
+            let route = initial_route(mode, row["enabled"] == true, || (row["moved"] == true).then(target));
+            let decision = match route { Route::Off => "refuse", Route::Handoff(_) => "follow", Route::Start => "inspect", _ => unreachable!() };
+            assert_eq!(decision, row["decision"].as_str().unwrap(), "{}", row["name"]);
+        }
     }
 
     #[test]
@@ -438,12 +483,12 @@ mod tests {
         std::fs::write(&script, format!("#!/bin/sh\necho run >> '{counter}'\nif [ \"$(wc -l < '{counter}')\" -lt 2 ]; then\n  sleep 1\n  echo 'edited' >> '{source}'\n  echo 'error[E0425]: cannot find value'\n  echo '  --> peer.rs:1:1'\n  exit 1\nfi\nexit 0\n", counter = counter.display(), source = source.display())).unwrap();
         std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
         let quiet_calls = std::cell::Cell::new(0);
-        let outcome = super::install_with_recapture(&sandbox, &script, &[], "nonce", &|| quiet_calls.set(quiet_calls.get() + 1), &|| PathBuf::from("/store/g/new/repo"));
+        let outcome = super::install_with_recapture(&sandbox, &script, &[], "nonce", &|| quiet_calls.set(quiet_calls.get() + 1), &|| PathBuf::from("/store/g/new/repo"), &|| false);
         assert!(matches!(outcome, Outcome::Installed(_)), "{outcome:?}");
         assert_eq!(std::fs::read_to_string(&counter).unwrap().lines().count(), 2, "one failed run, one recaptured run");
         assert_eq!(quiet_calls.get(), 2, "the closure waits for quiet before each capture");
         std::fs::write(&script, format!("#!/bin/sh\nsleep 1\necho x >> '{source}'\necho 'error[E0425]: y'\necho '  --> peer.rs:1:1'\nexit 1\n", source = source.display())).unwrap();
-        match super::install_with_recapture(&sandbox, &script, &[], "nonce", &|| (), &|| PathBuf::new()) {
+        match super::install_with_recapture(&sandbox, &script, &[], "nonce", &|| (), &|| PathBuf::new(), &|| false) {
             Outcome::Failed(text) => assert!(text.contains("peer.rs") && text.contains("yes / ja"), "{text}"),
             other => panic!("{other:?}"),
         }

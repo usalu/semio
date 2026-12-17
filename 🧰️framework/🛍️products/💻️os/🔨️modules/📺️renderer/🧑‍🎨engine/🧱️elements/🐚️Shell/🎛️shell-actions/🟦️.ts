@@ -8,7 +8,7 @@ import type { WindowFault } from "../../🏛️ShellHost/🩺️fault/🟦️.ts
 import type { UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
 import type { ActiveSession, LoadedProgramState, PluginPanelStatus, PluginSupervisorState } from "../📦️program-sessions/🟦️.ts";
 import type { SyncCardKind } from "../👥️peer-interaction/🟦️.ts";
-import type { ExtraWindowInstance, OverlayState, TransientNotice, TutorialShellUiSnapshot, Updatable } from "../🗃️state-shapes/🟦️.ts";
+import type { ExtraWindowInstance, OverlayState, TransientNotice, TutorialShellUiSnapshot, Updatable, WindowUiHeadV1 } from "../🗃️state-shapes/🟦️.ts";
 
 //#region 🧮️ShellStore
 //#region actions
@@ -20,7 +20,7 @@ export type ShellAction =
   | { readonly type: "SET_SESSION"; readonly value: Updatable<ActiveSession | null> }
   | { readonly type: "SET_ERROR"; readonly value: Updatable<string | null>; readonly fault?: WindowFault | null }
   | { readonly type: "SET_INSTANCE_FAULT"; readonly value: WindowFault | null }
-  | { readonly type: "SET_WINDOW_UI_BY_WINDOW_ID"; readonly value: Updatable<Readonly<Record<string, BuiltNode>>> }
+  | { readonly type: "SET_WINDOW_UI_BY_WINDOW_ID"; readonly value: Updatable<Readonly<Record<string, WindowUiHeadV1>>> }
   | { readonly type: "SET_WINDOW_ENGAGEMENTS_BY_WINDOW_ID"; readonly value: Updatable<Readonly<Record<string, WindowEngagement>>> }
   | { readonly type: "SET_WINDOW_MEASURES_BY_WINDOW_ID"; readonly value: Updatable<Readonly<Record<string, readonly WindowMeasure[]>>> }
   | { readonly type: "SET_PANEL_BODY_STORE_BY_KEY"; readonly value: Updatable<Readonly<Record<string, UiDocumentStore>>> }

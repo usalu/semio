@@ -7,5 +7,6 @@
   "forbidden": ["static-import", "dynamic-import", "network-fetch", "asset-url", "extra-export", "missing-core", "duplicate-core", "extra-core", "import-meta", "unlisted-interface", "dynamic-interface"],
   "factoryModes": ["generated", "explicit-async"],
   "cancelledBeforeCompile": { "compilations": 0, "instances": 0 },
+  "cancelledDuringDecode": { "continuations": 1, "timers": 0, "compilations": 0, "instances": 0 },
   "cancelledDuringCompile": { "compilations": 1, "instances": 0, "stagingZeroed": true }
 }

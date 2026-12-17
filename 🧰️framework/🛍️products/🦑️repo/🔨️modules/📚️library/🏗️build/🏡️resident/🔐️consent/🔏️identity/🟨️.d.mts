@@ -1,6 +1,10 @@
 export type SignatureClassV1="stable"|"certificate"|"cdhash"|"unsigned"|"unknown";
-export const STABLE_IDENTITY_POLICY_V1:Readonly<{version:1;identifier:string;requirement:string;platforms:readonly string[];tool:string;timeoutMilliseconds:number;environment:string;modes:readonly string[]}>;
+export type IdentityKindV1="repo"|"host"|"status";
+export type ToolRunV1=(file:string,args:string[])=>{status:number;output:string};
+export const STABLE_IDENTITY_POLICY_V1:Readonly<{version:2;identifiers:Readonly<Record<IdentityKindV1,string>>;requirement:string;platforms:readonly string[];tool:string;timeoutMilliseconds:number;environment:string;modes:readonly string[];machine:Readonly<Record<string,unknown>>;host:Readonly<{directory:readonly string[];app:string;executable:string;name:string;source:string;compilers:readonly string[];grant:string}>}>;
+export function requirementV1(kind:IdentityKindV1,sha1:string):string;
+export function verifyExpressionV1(requirement:string):string;
 export function classifyRequirementV1(text:string):SignatureClassV1;
-export function signatureClassV1(path:string,options?:{platform?:string;run?:(file:string,args:string[])=>string}):SignatureClassV1;
-export function identityDigestV1(path:string,options?:{platform?:string;run?:(file:string,args:string[])=>string}):string|undefined;
-export function signStableIdentityV1(path:string,options?:{platform?:string;environment?:Record<string,string|undefined>;run?:(file:string,args:string[])=>string}):{state:"signed"|"already"|"unsupported"}|{state:"failed";reason:string};
+export function signatureClassV1(path:string,options?:{platform?:string;run?:ToolRunV1}):SignatureClassV1;
+export function identityDigestV1(path:string,options?:{platform?:string;run?:ToolRunV1}):string|undefined;
+export function signStableIdentityV1(path:string,options?:{kind?:IdentityKindV1;platform?:string;environment?:Record<string,string|undefined>;run?:ToolRunV1;home?:string}):Promise<{state:"signed"|"already";requirement:string}|{state:"unsupported"}|{state:"failed";reason:string}>;

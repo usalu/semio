@@ -1,0 +1,6 @@
+[
+  { "case": 0, "gate": "current", "code": "Unavailable" },
+  { "case": 0, "gate": "refused", "code": "Unavailable" },
+  { "case": 1, "gate": "not-applicable", "code": "InvalidRequest" },
+  { "case": 2, "gate": "not-applicable", "code": "InvalidRequest" }
+]

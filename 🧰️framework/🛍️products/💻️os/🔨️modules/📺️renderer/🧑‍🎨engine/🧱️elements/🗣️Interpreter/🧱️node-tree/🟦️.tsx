@@ -45,7 +45,7 @@ import {
   type UiDocumentState
 } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { type Component, type UiNodeId, type UiNodeRecord, type UiValue } from "@semio-tech/framework";
-import { leftoverItemSelectedV1, leftoverSelectionOverlayV1, subscribeLeftoverSelectionV1 } from "../🗺️element-host-registry/🟦️.ts";
+import { interactionDomainSelectionV1, leftoverItemSelectedV1, leftoverSelectionOverlayV1, subscribeInteractionSelectionV1, subscribeLeftoverSelectionV1 } from "../🗺️element-host-registry/🟦️.ts";
 import { type UiPresenceOverlayValue, usePresenceOverlayEntry, useUiPresenceOverlay } from "../👥️presence-overlay/🟦️.ts";
 import { TREE_ROW_REORDER_MIME, treeSectionsDragMime } from "../🌲️tree-panel-boundary/🟦️.ts";
 import { OPERATION_PROGRESS_GROUP_KEY, OperationRevealDelayContext, type UiInterpreterContext } from "../🧷️interpreter-context/🟦️.ts";
@@ -207,7 +207,7 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
   const granularity = typeof props.granularity === "string" && props.granularity.length > 0 ? props.granularity : undefined;
   if (granularity && walk?.pick) walk.pickTargets?.set(domId, { key: record.key, granularity });
   const items = childItems.length > 0 ? childItems.map((child) => treeItemToTreeData(store, state, child, context, overlay, leftoverIds, walk, windowPath ?? parentWindowPath, rowAdmission, blockContent)) : undefined;
-  const selected = props.selected === true || Boolean(presence.selected) || leftoverItemSelectedV1(record.key, leftoverIds);
+  const selected = granularity && walk?.domainSelection ? walk.domainSelection.has(record.key) : props.selected === true || Boolean(presence.selected) || leftoverItemSelectedV1(record.key, leftoverIds);
   const build = (): TreeDataItem => {
     const activatableControl = activateBinding ? undefined : controlRecords.find((child) => !child.disabled && (child.bindings ?? []).some((b) => b.trigger === "activate") && treeRowStandsForControl(child, props.label));
     const hover = hoverPreviewHandlers(context, record);
@@ -267,11 +267,14 @@ function TreeView({ store, record, context, detached = false }: { readonly store
   const overlay = useUiPresenceOverlay();
   const leftover = useSyncExternalStore(subscribeLeftoverSelectionV1, leftoverSelectionOverlayV1, leftoverSelectionOverlayV1);
   const leftoverIds = leftover?.ids;
+  const pickDomain = (record.component as Extract<Component, { type: "tree" }>).interactionDomain ?? null;
+  const domainIds = useSyncExternalStore(subscribeInteractionSelectionV1, () => (pickDomain === null ? null : interactionDomainSelectionV1(pickDomain)), () => null);
   const windows = useTreeWindowContext();
   const openRevision = useSyncExternalStore(windows?.subscribe ?? noSubscription, windows?.revision ?? zeroRevision, zeroRevision);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const reuseRef = useRef<ReturnType<typeof createTreeRowReuseV1> | null>(null);
   const previousWalkRef = useRef<{ readonly sections: TreeDataSection[]; readonly walk: TreeWalkContextV1 } | null>(null);
+  const domainSelectionSet = useMemo(() => (domainIds === null ? undefined : new Set(domainIds)), [domainIds]);
   const walked = useMemo((): { readonly sections: TreeDataSection[]; readonly walk: TreeWalkContextV1 } => {
     void revision;
     const state = store.getState();
@@ -284,6 +287,7 @@ function TreeView({ store, record, context, detached = false }: { readonly store
       keysByDomId: reuse.keysByDomId,
       pick: rootActivate ? { record, binding: rootActivate } : undefined,
       pickTargets: reuse.pickTargets,
+      domainSelection: domainSelectionSet,
       reuse,
     };
     const sectionRecords = detached ? [record] : (record.children ?? []).map((id) => state.nodes.get(id)).filter((r): r is UiNodeRecord => !!r && r.component.type === "treeSection");
@@ -313,7 +317,7 @@ function TreeView({ store, record, context, detached = false }: { readonly store
     const next = unchanged ? previous : { sections, walk: domOpenStates === walk.domOpenStates ? walk : { ...walk, domOpenStates } };
     previousWalkRef.current = next;
     return next;
-  }, [store, record, detached, revision, context, overlay, leftoverIds, windows, openRevision, rowAdmission]);
+  }, [store, record, detached, revision, context, overlay, leftoverIds, domainSelectionSet, windows, openRevision, rowAdmission]);
   const sections = walked.sections;
   const keysByDomId = walked.walk.keysByDomId;
   const handleOpenStateChange = useCallback((stateId: string, open: boolean) => windows?.setOpen(keysByDomId?.get(treeDomIdFromOpenStateIdV1(stateId)) ?? stateId, open), [windows, keysByDomId]);

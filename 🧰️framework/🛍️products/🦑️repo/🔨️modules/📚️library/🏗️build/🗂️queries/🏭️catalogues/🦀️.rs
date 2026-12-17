@@ -165,6 +165,19 @@ fn write_native_dispatch(out: &Path, routes: &[BuildRoute<'_>], catalogue: &Valu
         writeln!(source, "({name:?}, _) => {default},").unwrap();
     }
     source.push_str("_ => false,\n} }\n");
+    source.push_str("fn local_native_query(operation: &str, subcommand: Option<&str>) -> bool { match (operation, subcommand) {\n");
+    for query in policy["localNativeQueries"].as_array().expect("local native queries") {
+        let name = text(&query["operation"]);
+        let verb = text(&query["subcommand"]);
+        let operation = catalogue["operations"].as_array().unwrap().iter().find(|row| row["name"] == name)
+            .expect("catalogued local query operation");
+        let subcommand = operation["subcommands"].as_array().unwrap().iter().find(|row| row["name"] == verb)
+            .expect("catalogued local query subcommand");
+        assert_eq!(subcommand["effect"].as_str().or(operation["effect"].as_str()), Some("query"), "{name} {verb} must be a query");
+        assert!(routes.iter().any(|route| route.operation == name && !route.native_handlers.is_empty()), "{name} must have a native handler");
+        writeln!(source, "({name:?}, Some({verb:?})) => true,").unwrap();
+    }
+    source.push_str("_ => false,\n} }\n");
     source.push_str("fn native_handlers(operation: &str) -> &'static [NativeHandler] { match operation {\n");
     for route in routes.iter().filter(|row| !row.native_handlers.is_empty()) {
         write!(source, "{:?} => &[", route.operation).unwrap();

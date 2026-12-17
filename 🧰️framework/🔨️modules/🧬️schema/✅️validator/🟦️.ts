@@ -229,6 +229,7 @@ function compileJsonSchemaSubsetSnapshot(schema:unknown,scope:JsonSchemaSubsetSc
     const additionalItems = tuple !== undefined && "additionalItems" in contract ? prepare(contract.additionalItems, scope) : undefined;
     const contains = "contains" in contract ? prepare(contract.contains, scope) : undefined;
     const required = Array.isArray(contract.required) ? contract.required.filter((key): key is string => typeof key === "string") : [];
+    const dependencies = Object.entries(jsonSchemaSubsetObject(contract.dependencies) ?? {}).map(([key, value]) => [key, Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : prepare(value, scope)] as const);
     const properties = jsonSchemaSubsetObject(contract.properties) ?? {};
     const entries = Object.entries(properties).map(([key, child]) => [key, prepare(child, scope)] as const);
     const patterns = Object.entries(jsonSchemaSubsetObject(contract.patternProperties) ?? {}).map(([pattern, child]) => [new RegExp(pattern, "u"), prepare(child, scope)] as const);
@@ -279,13 +280,17 @@ function compileJsonSchemaSubsetSnapshot(schema:unknown,scope:JsonSchemaSubsetSc
         const keys = Object.keys(object), size = keys.length;
         if (typeof contract.minProperties === "number" && size < contract.minProperties) errors.push(`${path} must contain at least ${contract.minProperties} property(s)`);
         if (typeof contract.maxProperties === "number" && size > contract.maxProperties) errors.push(`${path} must contain at most ${contract.maxProperties} property(s)`);
-        for (const key of required) if (!(key in object)) errors.push(`${path}/${key} is required`);
-        for (const [key, child] of entries) if (key in object) errors.push(...child(object[key], `${path}/${key}`));
+        for (const key of required) if (!Object.hasOwn(object, key)) errors.push(`${path}/${key} is required`);
+        for (const [key, dependency] of dependencies) if (Object.hasOwn(object, key)) {
+          if (typeof dependency === "function") errors.push(...dependency(value, path));
+          else for (const name of dependency) if (!Object.hasOwn(object, name)) errors.push(`${path}/${name} is required by ${key}`);
+        }
+        for (const [key, child] of entries) if (Object.hasOwn(object, key)) errors.push(...child(object[key], `${path}/${key}`));
         for (const key of keys) {
           if (names) errors.push(...names(key, `${path}/${key} (name)`));
           let matched = false;
           for (const [pattern, child] of patterns) if (pattern.test(key)) { matched = true; errors.push(...child(object[key], `${path}/${key}`)); }
-          if (key in properties || matched) continue;
+          if (Object.hasOwn(properties, key) || matched) continue;
           if (contract.additionalProperties === false) errors.push(`${path}/${key} is not allowed`);
           else if (additional) errors.push(...additional(object[key], `${path}/${key}`));
         }

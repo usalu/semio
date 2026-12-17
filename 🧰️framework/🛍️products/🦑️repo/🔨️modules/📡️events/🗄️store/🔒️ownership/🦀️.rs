@@ -33,11 +33,11 @@ pub(super) fn acquire(
     }
     check(interrupt)?;
     let lock = PhysicalLock::open(&path)?;
-    if !lock.try_take()? {
+    if !lock.try_take(physical::PhysicalLockMode::Exclusive)? {
         interrupt.report(Progress { current: 0, total: 0, step: WAIT_STEP.into() });
         loop {
             check(interrupt)?;
-            if lock.try_take()? { break; }
+            if lock.try_take(physical::PhysicalLockMode::Exclusive)? { break; }
             std::thread::sleep(RETRY_DELAY);
         }
     }

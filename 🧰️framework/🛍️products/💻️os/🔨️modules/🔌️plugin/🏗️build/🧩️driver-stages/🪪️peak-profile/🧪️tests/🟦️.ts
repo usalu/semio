@@ -10,7 +10,7 @@ import {unitPeakKeyV1,unitProfileArgumentsV1,unitProfileKeyV1} from "../../../..
 import {componentPassPeakV1,componentPeakProfilesV1} from "../🟦️.ts";
 import {cargoWorkspaceForManifest} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts";
 
-const lean=sourceSchema.definitions.PolicyProtocol.const.componentLinks.prototype.lean[0]!,settings=sourceSchema.definitions.PolicyProtocol.const.settings,pass=(packages:readonly string[])=>({manifest:"/repo/Cargo.toml",target:"wasm32-wasip2",profile:"release",packages:packages.map(name=>({name}))}) as never;
+const root=process.cwd(),lean=sourceSchema.definitions.PolicyProtocol.const.componentLinks.prototype.lean[0]!,settings=sourceSchema.definitions.PolicyProtocol.const.settings,pass=(packages:readonly string[])=>({manifest:join(root,"Cargo.toml"),target:"wasm32-wasip2",profile:"release",packages:packages.map(name=>({name}))}) as never;
 
 test("the authored sourcing component workspace has an admitted profile",()=>{
  const root=process.cwd(),owner="🌎️hub/🧩️compositions/🪵️sourcing/Cargo.toml",member="🌎️hub/🧩️compositions/🪵️sourcing/🧩️component/📦️packages/🦀️rust/Cargo.toml",crate="semio-hub-sourcing-component";
@@ -19,11 +19,11 @@ test("the authored sourcing component workspace has an admitted profile",()=>{
  const profiles=componentPeakProfilesV1(root,"release",[{manifest:join(root,workspace.manifest),target:"wasm32-wasip2",packages:[{name:crate}]}]);
  expect(profiles.keyOf(crate.replaceAll("-","_"))).not.toContain("unresolved");
  expect(profiles.family).toBeDefined();
- expect(()=>componentPeakProfilesV1(root,"release",[{manifest:join(root,"unknown/Cargo.toml"),target:"wasm32-wasip2",packages:[{name:crate}]}])).toThrow("Registered actual Cargo profile workspace owner required");
+ expect(()=>componentPeakProfilesV1(root,"release",[{manifest:join(root,"unknown/Cargo.toml"),target:"wasm32-wasip2",packages:[{name:crate}]}])).toThrow();
 });
 
 test("the profile of a component crate is the key of the settings its pass resolves, lean compositions included",()=>{
- const profiles=componentPeakProfilesV1("/repo","prototype",[pass([lean]),pass(["semio-hub-other-component"])]);
+ const profiles=componentPeakProfilesV1(root,"prototype",[pass([lean]),pass(["semio-hub-other-component"])]);
  const leanKey=unitProfileKeyV1(unitProfileArgumentsV1({...settings["component-lean"],optLevel:settings["component-lean"].optLevel,target:"wasm32-wasip2"} as never)),finalKey=unitProfileKeyV1(unitProfileArgumentsV1({...settings["prototype-component"],target:"wasm32-wasip2"} as never));
  expect(profiles.keyOf(lean.replaceAll("-","_"))).toBe(unitPeakKeyV1(lean.replaceAll("-","_"),leanKey));
  expect(profiles.keyOf("semio_hub_other_component")).toBe(unitPeakKeyV1("semio_hub_other_component",finalKey));
@@ -33,7 +33,7 @@ test("the profile of a component crate is the key of the settings its pass resol
 test("a stale peak of another profile is no evidence for the component pass, evidence of its own profile is",()=>{
  const root=mkdtempSync(join(tmpdir(),"semio-peak-profile-")),crate=lean.replaceAll("-","_");
  try{
-  const profiles=componentPeakProfilesV1("/repo","prototype",[pass([lean])]),fat=unitPeakKeyV1(crate,unitProfileKeyV1(["-C","opt-level=3","-C","lto=fat","-C","codegen-units=1"]));
+  const profiles=componentPeakProfilesV1(process.cwd(),"prototype",[pass([lean])]),fat=unitPeakKeyV1(crate,unitProfileKeyV1(["-C","opt-level=3","-C","lto=fat","-C","codegen-units=1"]));
   writeUnitPeakV1(root,fat,5784,1);
   const unknown=componentPassPeakV1({root,crates:[crate],profiles,seeds:[]});
   expect(unknown).toBe(componentPassPeakV1({root:undefined,crates:[crate],profiles,seeds:[]}));

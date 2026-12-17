@@ -26,7 +26,8 @@ async fn original_copy_cancellation_retires_encoded_and_unpublished_states() {
         let mut source = OriginalWorkFixture::hosted(u64::MAX);
         let grant = OriginalWorkFixture::stock();
         let mut request = source.turn(grant, |cx| Ok(ArtifactReservedToolJobRequest::<App> {
-            source_binding: semio_framework::action_bus::OriginalToolSourceBinding::borrow(cx),
+            original_host: None,
+        source_binding: semio_framework::action_bus::OriginalToolSourceBinding::borrow(cx),
             retained: grant, controller_id: "copy-cancellation".into(), tool_id: "copy".into(),
             payload_schema_id: "copy-cancellation".into(),
             contract: semio_framework::ToolExecutionContract::resumable(8_192, 8_192, 64, 1_048_576, 7_500, 1, 1),

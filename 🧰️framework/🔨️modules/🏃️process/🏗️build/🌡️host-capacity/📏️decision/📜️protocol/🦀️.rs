@@ -37,6 +37,7 @@ pub fn reserved(grant: &Value) -> Number { grant.number("reservedMegabytes") }
 pub fn conflict(host:&Value, policy:&Value) -> Option<&'static str> {
     if host.text("pressure") == "warn" { return Some("pressure-warn"); }
     if host.optional("openFiles").zip(host.optional("openFilesMaximum")).is_some_and(|(used,total)| used>fraction(total,policy["files"].number("ceilingBasisPoints"))) {return Some("files");}
+    if host.optional("attachedImages").is_some_and(|used|used>=policy["attaches"].number("maximum")) {return Some("attaches");}
     None
 }
 

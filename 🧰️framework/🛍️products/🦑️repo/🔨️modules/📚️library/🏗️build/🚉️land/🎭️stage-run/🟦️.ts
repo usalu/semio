@@ -63,7 +63,7 @@ const physicalIdentityV1=(path:string):string|undefined=>{const stat=lstatSync(p
 
 /** 🧱️ Makes the sibling folders of the live checkout that the land overlay only links (`realFolders`) real folders of the overlay and puts the staged writes and deletes below them on top; the real folders of an earlier run are set aside while the land build runs (it removes what it does not clone) and put back before they are brought up to date, by the rows of the change journal or by a walk (`plan`). */
 function stageRealFoldersV1(root:string,overlay:string,changeset:LandChangesetV1,rule:typeof STAGE_RUN_PROTOCOL_V1,plan:StageSyncPlanV1,signal:AbortSignal|undefined,notice:(line:string)=>void,language:StageRunLanguageV1,exclusive:boolean=false):Readonly<{outside:LandChangesetV1;restore:()=>void}>{
- const keep=overlay+".real",inside=(path:string):boolean=>rule.realFolders.includes(path.split("/")[0]!);
+ const keep=overlay+rule.realSuffix,inside=(path:string):boolean=>rule.realFolders.includes(path.split("/")[0]!);
  const outside=Object.freeze({...changeset,entries:Object.freeze(changeset.entries.filter(entry=>!inside(entry.path)))}) as LandChangesetV1;
  if(exclusive){mkdirSync(dirname(keep),{recursive:true});mkdirSync(keep);}else{rmSync(keep,{recursive:true,force:true});mkdirSync(keep,{recursive:true});}
  const identity=exclusive?physicalIdentityV1(keep):undefined;

@@ -1,0 +1,13 @@
+# Dashboard Headless Log Follower Settlement
+
+The daemon removes a task's log subscription and then broadcasts its `SessionRemoved` event when the task is forgotten or retired. The headless log follower ignored that event. If the task disappeared during replay, its `ReplayComplete` could never arrive and the command waited until the connection closed or the operator cancelled. The old quiet check also depended on empty transport batches. Unrelated session frames could keep a follower alive after the selected task had ended and stopped emitting bytes.
+
+The follower now stops at an authoritative removal for its selected session. A completed replay of a terminal task retains a normal completion, while an incomplete replay reports `NotFound` after preserving all bytes already written. The existing 250 ms quiet window measures the selected task's tail after terminal status and replay completion. A chunk from that task restarts the window, and a live transition clears it before another terminal observation. Other sessions' frames leave the window alone. Pre-admission cancellation still sends no subscription.
+
+The product change is in `🌀️daemon/🕹️control/🦀️.rs::follow`. The neutral, closed input and schema are beside the shared dashboard fixtures in `🧪️tests/🧫️fixtures/📜️logs`. The ticket's `dashboard-follow-event-probe.py` compiles the live Rust follower, `Followed`, and its real duration constants in memory against a deterministic transport and clock. The retained q6 Serde JSON archive reads the shared fixture. The test compares return kind, exact written bytes, and observed receive turns. `dashboard-follow-event-oracle.py` independently reproduces those outputs with SQLite queries over the event timeline.
+
+- The exact production function failed five of seven scenarios before the edit in `20261217T063843009Z-65364-766iz0`. It waited through targeted retirement and beyond the quiet bound until the transport fixture exhausted its scripted input.
+- All seven matched after the edit in `20261217T063933525Z-65996-37nyru`, with a 384 MiB Repo grant and pinned macOS Rust and SDK.
+- SQLite independently matched all seven traces in `20261217T063853040Z-65465-oimkzf`. Ajv validated the fixture in `20261217T063944674Z-66192-z0wqau`.
+
+The probe ran without the dashboard, actual daemon, filesystem replay, socket transport, or a full package linker. The repository code path connecting retirement to the monitor was checked in the Rust supervisor and the control follower. The mounted socket and platform behavior remains unverified. The ticket inputs remain. The probe removed its own executable.

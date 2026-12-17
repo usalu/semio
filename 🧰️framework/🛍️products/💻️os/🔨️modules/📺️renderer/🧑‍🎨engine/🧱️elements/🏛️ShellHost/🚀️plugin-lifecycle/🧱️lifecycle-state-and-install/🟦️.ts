@@ -14,7 +14,7 @@ import { onPluginInstancesLost, PluginBootShardLostError, type PluginWasmHandle 
 import { isShardLostError } from "@semio-tech/framework/actor/shard-client/heartbeat";
 import { streamMuxWatchV1 } from "@semio-tech/framework/io/stream-mux";
 import type { HubPluginSourceV1 } from "@semio-tech/framework/plugin-module/hub-source/port";
-import { hubCatalogClosureV1, hubCatalogOwnerOfDialectV1, hubProgramIdV1 } from "@semio-tech/framework/plugin-module/hub-source/resolution";
+import { hubCatalogClosureV1, hubCatalogOwnerOfDialectV1, hubProgramIdV1, hubProgramReuseMatchesV1 } from "@semio-tech/framework/plugin-module/hub-source/resolution";
 import type { TrustedPluginModuleIndexEntryV1 } from "@semio-tech/framework/plugin-module";
 import { resolveRequiredHostApps } from "../../🪪️host-bootstrap/🟦️.tsx";
 import { commandStallWatch, registerProgramExtensionV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
@@ -291,10 +291,12 @@ export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRe
   const installHubProgram = useCallback(
     (generationId: string, entry: TrustedPluginModuleIndexEntryV1, peers: Readonly<Record<string, string>>): Promise<LoadedProgramState | null> => {
       const programId = hubProgramIdV1(entry.pluginId, entry.bundleSha256);
+      const requested = { pluginId: entry.pluginId, generationId, bundleSha256: entry.bundleSha256, peers };
+      const matches = (state: LoadedProgramState | null) => state !== null && hubProgramReuseMatchesV1(state.catalogModule, requested);
       const loaded = loadedPluginsRef.current.find((candidate) => candidate.handle.pluginId === programId);
-      if (loaded !== undefined) return Promise.resolve(loaded);
+      if (loaded !== undefined) return Promise.resolve(matches(loaded) ? loaded : null);
       const running = hubProgramInstallsRef.current.get(programId);
-      if (running !== undefined) return running;
+      if (running !== undefined) return running.then((state) => matches(state) ? state : null);
       const install = (async (): Promise<LoadedProgramState | null> => {
         if (hubPluginSource === null) return null;
         dispatch({ type: "SET_PLUGIN_STATUS", pluginId: programId, value: "installing" });
@@ -347,6 +349,21 @@ export function usePluginInstallCallbacks({ pluginOpInFlightRef, loadedPluginsRe
       if (owner === null || closure === null) return null;
       const peers: Readonly<Record<string, string>> = Object.freeze(Object.fromEntries(closure.map((entry) => [entry.pluginId, hubProgramIdV1(entry.pluginId, entry.bundleSha256)])));
       for (const entry of closure) if ((await installHubProgram(index.generationId, entry, peers)) === null) return null;
+      const current = await hubPluginSource.catalog(new AbortController().signal);
+      if (current === null || current.generationId !== index.generationId) return null;
+      const currentOwner = hubCatalogOwnerOfDialectV1(current, artifactKind);
+      const currentClosure = currentOwner === null ? null : hubCatalogClosureV1(current, currentOwner.pluginId);
+      if (currentOwner?.pluginId !== owner.pluginId || currentClosure === null || currentClosure.length !== closure.length) return null;
+      const currentEntries = new Map(currentClosure.map((entry) => [entry.pluginId, entry] as const));
+      if (closure.some((entry) => {
+        const candidate = currentEntries.get(entry.pluginId);
+        return candidate === undefined || candidate.bundleSha256 !== entry.bundleSha256 || candidate.extendsPluginId !== entry.extendsPluginId || candidate.dependencies.length !== entry.dependencies.length || entry.dependencies.some((dependency, index) => candidate.dependencies[index] !== dependency);
+      })) return null;
+      for (const entry of closure) {
+        const state = loadedPluginsRef.current.find((candidate) => candidate.handle.pluginId === peers[entry.pluginId]);
+        if (!hubProgramReuseMatchesV1(state?.catalogModule, { pluginId: entry.pluginId, generationId: index.generationId, bundleSha256: entry.bundleSha256, peers })) return null;
+        if (entry.extendsPluginId !== null && peers[entry.extendsPluginId] === undefined) return null;
+      }
       for (const entry of closure) if (entry.extendsPluginId !== null) registerProgramExtensionV1(peers[entry.extendsPluginId]!, peers[entry.pluginId]!);
       return loadedPluginsRef.current.find((candidate) => candidate.handle.pluginId === peers[owner.pluginId]) ?? null;
     },

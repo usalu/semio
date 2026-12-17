@@ -168,8 +168,12 @@ try {
   record("fatal", false, String(error).split("\n")[0]!.slice(0, 300));
   await shot("fatal");
 } finally {
+  if (process.env.XLSX_OFFICE_CORE_WASM) {
+    try { record("publication:office", true, (await s.verifyOfficePublication())!); }
+    catch (error) { record("publication:office", false, String(error)); }
+  }
+  await s.browser.close();
   writeFileSync(join(out, "verdicts.json"), JSON.stringify({locale, serve, verdicts: s.verdicts}, null, 1));
   writeFileSync(join(out, "table.md"), ["| step | verdict | detail |", "| --- | --- | --- |", ...s.verdicts.map(v => `| ${v.step} | ${v.status} | ${v.detail.replace(/\|/g, "/")} |`)].join("\n") + "\n");
-  await s.browser.close();
   process.exitCode = s.verdicts.every(v => v.status === "pass") ? 0 : 1;
 }

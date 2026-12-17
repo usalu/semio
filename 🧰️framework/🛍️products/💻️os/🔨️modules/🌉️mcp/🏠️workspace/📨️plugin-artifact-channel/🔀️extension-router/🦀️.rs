@@ -4,6 +4,7 @@ use super::*;
 use semio_framework::kernel::extension_routing::{extension_fault, route_extension_invoke, settle_extension_answer, ExtensionAnswer, ExtensionRoute, ExtensionTarget};
 use semio_framework::kernel::{Effect, Event, MessageEndpoint, PluginInstanceId, RequestId, RequestOutcome};
 use semio_framework_value::serde_json;
+use semio_os_mcp_port::channel_port::MOUNTED_PREVIEW_REQUIRED_FAULT_CODE;
 
 //#region 🔖️ExtensionRouter
 /// 🎭️ The extension actors a router can reach; the registry side of [`route_extension_invoke`].
@@ -35,16 +36,16 @@ pub(crate) fn fault_to_pack(fault: &semio_framework::Fault) -> Vec<u8> {
 
 /// 🔎️ The `Effect::Respond` an extension turn raised for `req`, as the answer the router settles.
 pub(crate) fn answer_from_effects(effects: &[Effect], req: RequestId) -> ExtensionAnswer {
-    effects
-        .iter()
-        .find_map(|effect| match effect {
-            Effect::Respond { req: answered, result } if *answered == req => Some(match result {
-                RequestOutcome::Ok(bytes) => ExtensionAnswer::Ok(bytes.clone()),
-                RequestOutcome::Err(bytes) => ExtensionAnswer::Fault(bytes.clone()),
-            }),
-            _ => None,
-        })
-        .unwrap_or(ExtensionAnswer::Unanswered)
+    let mut matched = effects.iter().filter_map(|effect| match effect {
+        Effect::Respond { req: answered, result } if *answered == req => Some(result),
+        _ => None,
+    });
+    let Some(answer) = matched.next() else { return ExtensionAnswer::Unanswered };
+    if matched.next().is_some() { return ExtensionAnswer::Failed("extension returned multiple responses for one request".to_string()); }
+    match answer {
+        RequestOutcome::Ok(bytes) => ExtensionAnswer::Ok(bytes.clone()),
+        RequestOutcome::Err(bytes) => ExtensionAnswer::Fault(bytes.clone()),
+    }
 }
 
 /// ✅️ Settles every `InvokeExtension` among `effects` into the `Event::Completed` its requester is owed. A cancel raised between two requests stops the batch.
@@ -133,6 +134,7 @@ pub(crate) struct HeadlessKick {
     pub command_id: String,
     pub arguments: serde_json::Value,
     pub wall_budget: std::time::Duration,
+    pub mounted_window_app_ids: Vec<String>,
 }
 
 /// 🔎️ The kick `plugin_id` owes before `port` is exported, from the table in `source`.
@@ -146,7 +148,18 @@ pub(crate) fn headless_kick_in(source: &str, plugin_id: &str, port: &str) -> Opt
         command_id: row.get("commandId").and_then(serde_json::Value::as_str).unwrap_or_default().to_string(),
         arguments: row.get("arguments").cloned().unwrap_or(serde_json::Value::Null),
         wall_budget: std::time::Duration::from_millis(wall),
+        mounted_window_app_ids: row.get("mountedWindowAppIds").and_then(serde_json::Value::as_array).map(|ids| ids.iter().filter_map(serde_json::Value::as_str).map(str::to_string).collect()).unwrap_or_default(),
     })
+}
+
+fn check_headless_kick_context(kick: &HeadlessKick, app_id: &str) -> Result<(), Fault> {
+    if kick.mounted_window_app_ids.iter().any(|id| id == app_id) {
+        return Err(Fault {
+            code: MOUNTED_PREVIEW_REQUIRED_FAULT_CODE.to_string(),
+            message: "The declared evaluation requires an authenticated mounted preview window and its exact view roster.".to_string(),
+        });
+    }
+    Ok(())
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -183,7 +196,7 @@ impl PluginArtifactChannel {
         let capability = self.declared_command_capability(command_id).ok_or_else(|| Self::not_wired("headless evaluation", format!("plugin `{}` declares no command `{command_id}` to redispatch", self.plugin_id)))?;
         let arguments = semio_os_mcp_port::channel_port::action_input_arguments(arguments).map_err(|detail| Self::not_wired("headless evaluation", detail))?;
         let invocation = self.addressed_command_invocation(&capability, arguments).ok_or_else(|| Self::not_wired("headless evaluation", format!("`{capability}` is not a declared command address")))?;
-        let request = semio_framework::kernel::PureCommandRequest { invocation: semio_framework::kernel::PureInvocation::Command(invocation), view_state: None };
+        let request = semio_framework::kernel::PureCommandRequest { invocation: semio_framework::kernel::PureInvocation::Command(invocation), view_state: None, expected_document_witness: None };
         let command = store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&request));
         match self.exchange_one_real_scoped(instance, store::AppCommand::PureCommand { seq: 0, command, head: Vec::new() }, scope)? {
             store::AppFrame::Error { fault, .. } => Err(decode_guest_fault(&fault)),
@@ -194,6 +207,7 @@ impl PluginArtifactChannel {
     /// 🧮️ Runs the plugin's own evaluation chain to quiescence before `port` is read: the kick command, then every extension answer and action hop the guest raises, with the caller's cancel between hops and progress on `ReadingDocument`. A plugin or port with no kick is left alone.
     pub(crate) fn drive_headless_evaluation(&mut self, instance: u32, port: &str, scope: &ActivationScope) -> Result<(), Fault> {
         let Some(kick) = headless_kick_in(HEADLESS_EVALUATION, &self.plugin_id, port) else { return Ok(()) };
+        check_headless_kick_context(&kick, &self.app_ref.app_id)?;
         self.deferred_effects.clear();
         let deadline = std::time::Instant::now() + kick.wall_budget;
         self.dispatch_declared_command(instance, &kick.command_id, &kick.arguments, scope)?;
@@ -244,6 +258,26 @@ mod laws {
     }
 
     #[test]
+    fn response_selection_requires_one_exact_request_id() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/extension-response-correlation.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let effects: Vec<Effect> = row["responses"].as_array().unwrap().iter().map(|response| {
+                let result = if response["kind"] == "ok" { RequestOutcome::Ok(vec![1]) } else { RequestOutcome::Err(vec![2]) };
+                Effect::Respond { req: RequestId(response["request"].as_u64().unwrap()), result }
+            }).collect();
+            let actual = answer_from_effects(&effects, RequestId(row["request"].as_u64().unwrap()));
+            let expected = match row["expected"].as_str().unwrap() {
+                "ok" => ExtensionAnswer::Ok(vec![1]),
+                "fault" => ExtensionAnswer::Fault(vec![2]),
+                "unanswered" => ExtensionAnswer::Unanswered,
+                "failed" => ExtensionAnswer::Failed("extension returned multiple responses for one request".into()),
+                other => panic!("unknown fixture outcome {other}"),
+            };
+            assert_eq!(actual, expected, "{}", row["id"]);
+        }
+    }
+
+    #[test]
     fn an_ok_answer_completes_the_requester_with_its_pack() {
         let mut actors = Scripted(Some(ExtensionAnswer::Ok(br#"{"ok":true}"#.to_vec())));
         let events = settle_extension_effects("procedural", 3, &[invoke(9)], &mut actors, &ActivationScope::detached()).unwrap();
@@ -268,6 +302,16 @@ mod laws {
     #[test]
     fn the_headless_table_matches_its_language_agnostic_fixture() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+        let kick = headless_kick_in(HEADLESS_EVALUATION, "procedural", "geometry:obj").unwrap();
+        for row in fixture["contextCases"].as_array().unwrap() {
+            let context = check_headless_kick_context(&kick, row["appId"].as_str().unwrap());
+            assert_eq!(context.is_err(), row["blocked"].as_bool().unwrap());
+            if let Err(fault) = context {
+                let payload = semio_os_mcp_port::channel_port::map_fault(&fault).to_tool_error_payload();
+                assert_eq!(payload["code"], row["gatewayCode"]);
+                assert_eq!(payload["details"]["requirement"], row["requirement"]);
+            }
+        }
         for row in fixture["rows"].as_array().unwrap() {
             let expected = row.get("kick").filter(|kick| !kick.is_null());
             let actual = headless_kick_in(HEADLESS_EVALUATION, row["pluginId"].as_str().unwrap(), row["port"].as_str().unwrap());
@@ -276,6 +320,7 @@ mod laws {
                 (Some(expected), Some(actual)) => {
                     assert_eq!(actual.command_id, expected["commandId"].as_str().unwrap(), "{}", row["name"]);
                     assert_eq!(actual.arguments, expected["arguments"], "{}", row["name"]);
+                    assert_eq!(serde_json::json!(actual.mounted_window_app_ids), expected["mountedWindowAppIds"], "{}", row["name"]);
                 }
                 (expected, actual) => panic!("{}: expected {expected:?}, got {actual:?}", row["name"]),
             }

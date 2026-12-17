@@ -51,6 +51,17 @@ fn effect_wire_kind(effect: &Effect) -> &'static str {
         Effect::DocumentRead { .. } => "documentRead",
         Effect::DocumentWrite { .. } => "documentWrite",
         Effect::LinkResolve { .. } => "linkResolve",
+        Effect::DocumentOriginalOpen { .. } => "documentOriginalOpen",
+        Effect::DocumentOriginalPoll { .. } => "documentOriginalPoll",
+        Effect::DocumentOriginalRead { .. } => "documentOriginalRead",
+        Effect::HostRequestCompletionAck { .. } => "hostRequestCompletionAck",
+        Effect::DocumentOriginalClose { .. } => "documentOriginalClose",
+        Effect::DocumentOriginalAbandon { .. } => "documentOriginalAbandon",
+        Effect::DocumentOriginalUploadOpen { .. } => "documentOriginalUploadOpen",
+        Effect::DocumentOriginalUploadPoll { .. } => "documentOriginalUploadPoll",
+        Effect::DocumentOriginalUploadPage { .. } => "documentOriginalUploadPage",
+        Effect::DocumentOriginalUploadCommit { .. } => "documentOriginalUploadCommit",
+        Effect::DocumentOriginalUploadCancel { .. } => "documentOriginalUploadCancel",
         Effect::RegistryQuery { .. } => "registryQuery",
         Effect::IoCompose { .. } => "ioCompose",
         Effect::CacheDerive { .. } => "cacheDerive",
@@ -134,6 +145,17 @@ fn all_effect_wire_fixtures() -> Vec<Effect> {
         Effect::DocumentRead { req, doc: ArtifactHandle(1), lane: "main".into() },
         Effect::DocumentWrite { req, doc: ArtifactHandle(1), lane: "main".into(), ops: vec![1] },
         Effect::LinkResolve { req, link: "l".into() },
+        Effect::DocumentOriginalOpen { req, document_id:"doc".into(), link:"l".into(), expected_hash:vec![1;32] },
+        Effect::DocumentOriginalPoll { req, owner:7 },
+        Effect::DocumentOriginalRead { req, owner:7, offset:0, length:128 },
+        Effect::HostRequestCompletionAck { req: semio_framework::kernel::HostRequestCompletionId(u64::MAX), accepted: false },
+        Effect::DocumentOriginalClose { req, owner:7 },
+        Effect::DocumentOriginalAbandon { req: semio_framework::kernel::HostRequestCompletionId(u64::MAX), open_req: semio_framework::kernel::HostRequestCompletionId(9007199254740993) },
+        Effect::DocumentOriginalUploadOpen { req, document_id: "doc".into(), length: 1, media_type: "image/png".into() },
+        Effect::DocumentOriginalUploadPoll { req, owner: 7 },
+        Effect::DocumentOriginalUploadPage { req, owner: 7, offset: 0, bytes: vec![1] },
+        Effect::DocumentOriginalUploadCommit { req, owner: 7 },
+        Effect::DocumentOriginalUploadCancel { req, owner: 7 },
         Effect::RegistryQuery { req, kind: "k".into(), filter: None },
         Effect::IoCompose { req, key: "k".into(), sources: vec!["s".into()] },
         Effect::CacheDerive { req, engine_id: "e".into(), input: vec![1] },
@@ -165,12 +187,23 @@ fn every_effect_kind_survives_wire_effect_round_trip() {
         let bytes = store::pack_rt::encode_wire_value(&effect.to_value());
         let decoded = decode_wire_effect(&bytes).unwrap_or_else(|_| panic!("wire table dropped {kind}"));
         assert_eq!(effect_wire_kind(&decoded), kind, "{kind} decoded as a different arm");
-        if kind == "openPluginInstance" || kind == "loadOperationDocument" {
+        if matches!(kind, "openPluginInstance" | "loadOperationDocument" | "hostRequestCompletionAck" | "documentOriginalAbandon") {
             assert_eq!(&decoded, effect);
         }
     }
     assert_eq!(seen.len(), fixtures.len(), "wire-table completeness fixtures must be unique");
-    assert_eq!(fixtures.len(), 47, "every Effect kind must have a leftover wire-table fixture");
+    assert_eq!(fixtures.len(), 58, "every Effect kind must have a leftover wire-table fixture");
+}
+
+#[test]
+fn host_request_completion_identity_is_exact_in_json() {
+    let effect = Effect::HostRequestCompletionAck { req: semio_framework::kernel::HostRequestCompletionId(u64::MAX), accepted: false };
+    let expected = serde_json::json!({"hostRequestCompletionAck":{"req":"18446744073709551615","accepted":false}});
+    assert_eq!(serde_json::to_value(&effect).unwrap(), expected);
+    assert_eq!(serde_json::from_value::<Effect>(expected).unwrap(), effect);
+    for req in [serde_json::json!(9007199254740993_u64), serde_json::json!("0"), serde_json::json!("01"), serde_json::json!("18446744073709551616")] {
+        assert!(serde_json::from_value::<Effect>(serde_json::json!({"hostRequestCompletionAck":{"req":req,"accepted":true}})).is_err());
+    }
 }
 
 #[test]

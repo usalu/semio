@@ -92,6 +92,9 @@ export const fireEvent = {
   click(target: UiTestEventTarget, init?: UiTestEventInit): boolean {
     return testingFireEvent.click(target, init);
   },
+  contextMenu(target: UiTestEventTarget, init?: UiTestEventInit): boolean {
+    return testingFireEvent.contextMenu(target, init);
+  },
   doubleClick(target: UiTestEventTarget, init?: UiTestEventInit): boolean {
     return testingFireEvent.doubleClick(target, init);
   },

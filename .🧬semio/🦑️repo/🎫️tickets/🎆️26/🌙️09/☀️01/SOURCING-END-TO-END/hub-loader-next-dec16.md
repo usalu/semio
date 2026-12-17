@@ -1,0 +1,3 @@
+# Hub Loader Next Gate
+
+The exact live Hub owner plus materialized bundle import (`20261216T233231668Z-82389-aq13wq`) and the independent actual child package authority import (`20261216T233257392Z-82629-8ebncw`) both stop at the missing `openExistingNativeFixedPlatformV1` export from process fixed storage. This is the first evidenced gate, already owned by the parallel fixed-storage lane. The child entry has top-level invocation effects and was not executed as a probe. No later unresolved owner can be ranked reliably until that gate lands; no runtime or product files were changed in this audit.

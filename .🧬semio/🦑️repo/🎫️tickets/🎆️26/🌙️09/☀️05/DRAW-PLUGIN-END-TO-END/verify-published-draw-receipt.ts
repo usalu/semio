@@ -1,6 +1,8 @@
 /** 🧾️ Reconciles the native Draw model and its materialized browser files with their original receipt. */
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
+import { readdir, stat } from "node:fs/promises";
+import { verifyDrawTranspile } from "./verify-draw-transpile.ts";
 import { resolve } from "node:path";
 import { verifySemanticDescriptorPairBytesV1 } from "@semio-tech/plugin-registry/catalog-verification/descriptor-pair";
 import { descriptorEmitterBindingPolicyV1, descriptorEmitterPinArgumentsV1, readDescriptorEmitterBindingV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
@@ -22,6 +24,16 @@ if (sha !== receipt.wasmSha256 || receipt.wasmBytes !== wasm.size ||
     Buffer.from(await wasm.slice(0, 8).arrayBuffer()).toString("hex") !== "0061736d0d000100") {
   throw Error("Draw receipt disagrees with the actual WASI bytes or browser module");
 }
+
+const componentReceiptBytes = await load(model, "🧾️receipt.json");
+const transpile = await Bun.file(resolve(browser, "🧾️transpile.json")).json();
+const coreNames = (await readdir(browser)).filter(name => name.endsWith(".wasm"));
+const cores = await Promise.all(coreNames.map(async path => {
+  const full = resolve(browser, path), hash = createHash("sha256");
+  for await (const page of createReadStream(full)) hash.update(page);
+  return { path, bytes: (await stat(full)).size, sha256: hash.digest("hex") };
+}));
+verifyDrawTranspile(transpile, createHash("sha256").update(componentReceiptBytes).digest("hex"), sha, cores);
 
 const json = "🔣️.json";
 const pack = "🛂️.descriptor.semio";

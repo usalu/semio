@@ -49,6 +49,7 @@ import type { DocumentArchiveLoadStatus } from "@semio-tech/framework/wire-contr
 import { type ActionDescriptor } from "@semio-tech/framework";
 import { type ActivationRegistry } from "@semio-tech/framework";
 import { type RuntimeMetricsSnapshot } from "@semio-tech/framework";
+import { type OperationTaskV1 } from "../🏛️ShellHost/🏁️operation-settle/🧵️tasks/🟦️.ts";
 import { type SpawnedJobRowV1 } from "../🔌️PluginRuntime/💼️job-ledger/🟦️.ts";
 import { type VideoRenderJobRow } from "@semio-tech/framework";
 import { iconExportProgressText, iconExportTaskId, type IconExportRow } from "../🖼️IconRenderHost/📤️export/🟦️.ts";
@@ -172,6 +173,7 @@ export const taskManagerUiLabel = registerUiTranslationBundles({
             title: { label: { normal: "Running tasks", beginner: "Work in progress" } },
             empty: { label: { normal: "No task is running.", beginner: "Nothing is being worked on right now." } },
             lanes: {
+              operation: { label: { normal: "Operation", beginner: "Work in progress" } },
               job: { label: { normal: "Plugin job", beginner: "Background work" } },
               activation: { label: { normal: "Plugin installation", beginner: "Installing" } },
               toolCall: { label: { normal: "Agent tool call", beginner: "Assistant action" } },
@@ -242,6 +244,7 @@ export const taskManagerUiLabel = registerUiTranslationBundles({
             title: { label: { normal: "Laufende Aufgaben", beginner: "Arbeit in Bearbeitung" } },
             empty: { label: { normal: "Es läuft keine Aufgabe.", beginner: "Im Moment wird an nichts gearbeitet." } },
             lanes: {
+              operation: { label: { normal: "Vorgang", beginner: "Laufende Arbeit" } },
               job: { label: { normal: "Plugin-Auftrag", beginner: "Hintergrundarbeit" } },
               activation: { label: { normal: "Plugin-Installation", beginner: "Wird installiert" } },
               toolCall: { label: { normal: "Werkzeugaufruf des Agenten", beginner: "Aktion des Assistenten" } },
@@ -528,7 +531,7 @@ export function useRuntimeMetricsRows(registry: ActivationRegistry | null | unde
 /** 🛣️ Where a running task comes from: a guest's spawned job, a plugin installation, a tool call the connected agent
  * is executing, a program's tool run (Fill, Generate, Reconstruct…), a document archive the shell is importing, or a
  * host media export (a rendered video). */
-export type TaskManagerTaskLaneV1 = "job" | "activation" | "toolCall" | "toolRun" | "documentTransfer" | "export";
+export type TaskManagerTaskLaneV1 = "operation" | "job" | "activation" | "toolCall" | "toolRun" | "documentTransfer" | "export";
 
 /** 📈️ Progress a task states itself: `completed` of `total` (`null` = open-ended) in its own words. */
 export interface TaskManagerTaskProgressV1 {
@@ -544,11 +547,13 @@ export interface TaskManagerTaskV1 {
   readonly id: string;
   readonly lane: TaskManagerTaskLaneV1;
   readonly title: string;
+  readonly actionId?: string;
   readonly owner: string;
   readonly startedAtMs: number;
   readonly steps: number | null;
   readonly progress: TaskManagerTaskProgressV1 | null;
   readonly suspendable: boolean;
+  readonly cancellable?: boolean;
   readonly state: "running" | "suspended" | "cancelling";
   readonly archiveLoad?: TaskManagerArchiveLoadV1;
 }
@@ -564,9 +569,14 @@ export interface TaskManagerSourcesV1 {
   readonly resume: (task: TaskManagerTaskV1) => void;
 }
 
+/** 🧵️ A typed operation retains its real owner and indeterminate progress. */
+export function operationTasksV1(rows: readonly OperationTaskV1[]): readonly TaskManagerTaskV1[] {
+  return rows.map(row => ({ id: row.id, lane: "operation", title: row.title, actionId: row.actionId, owner: row.owner, startedAtMs: row.startedAtMs, steps: null, progress: null, suspendable: false, state: row.cancelling ? "cancelling" : "running" }));
+}
+
 /** 💼️ A spawned plugin job as a task: its kind is what it is doing, its plugin who asked for it. */
 export function spawnedJobTasksV1(rows: readonly SpawnedJobRowV1[]): readonly TaskManagerTaskV1[] {
-  return rows.map((row) => ({ id: `job:${row.key}`, lane: "job", title: row.kind, owner: row.pluginId, startedAtMs: row.startedAtMs, steps: row.steps, progress: null, suspendable: false, state: row.cancelling ? "cancelling" : "running" }));
+  return rows.map((row) => ({ id: `job:${row.key}`, lane: "job", title: row.kind, owner: row.pluginId, startedAtMs: row.startedAtMs, steps: row.cancellable === false ? null : row.steps, progress: null, suspendable: false, cancellable: row.cancellable, state: row.cancelling ? "cancelling" : "running" }));
 }
 
 /** 🧩️ Every plugin installation in flight as a task, timed from when the shell first saw it installing. */
@@ -664,6 +674,7 @@ export interface TaskManagerTaskControlsV1 {
 
 function TaskManagerTaskRow({ task, nowMs, controls }: { readonly task: TaskManagerTaskV1; readonly nowMs: number; readonly controls: TaskManagerTaskControlsV1 }): ReactElement {
   const laneLabels: Readonly<Record<TaskManagerTaskLaneV1, string>> = {
+    operation: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.operation")),
     job: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.job")),
     activation: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.activation")),
     toolCall: useLabel(taskManagerUiLabel("os.taskManager.tasks.lanes.toolCall")),
@@ -691,7 +702,7 @@ function TaskManagerTaskRow({ task, nowMs, controls }: { readonly task: TaskMana
   const suspended = task.state === "suspended";
   const determinate = task.progress !== null && task.progress.total !== null && task.progress.total > 0 ? Math.min(100, Math.round((task.progress.completed / task.progress.total) * 100)) : null;
   return (
-    <li data-shared-border-frame="" data-shared-border-edges="bottom" data-semio-task-manager-task={task.id} data-semio-task-manager-lane={task.lane} data-semio-task-manager-state={task.state} data-semio-document-load-instance={task.archiveLoad?.instanceId} data-semio-document-load-operation={task.archiveLoad?.operation} data-semio-document-load-state={task.archiveLoad?.state} className="flex min-w-0 flex-col">
+    <li data-shared-border-frame="" data-shared-border-edges="bottom" data-semio-task-manager-task={task.id} data-semio-task-manager-lane={task.lane} data-semio-task-manager-action={task.actionId} data-semio-task-manager-state={task.state} data-semio-document-load-instance={task.archiveLoad?.instanceId} data-semio-document-load-operation={task.archiveLoad?.operation} data-semio-document-load-state={task.archiveLoad?.state} className="flex min-w-0 flex-col">
       <div className="flex min-w-0 items-baseline justify-between gap-single px-single pt-single">
         <span className="min-w-0 truncate text-xs font-medium" title={task.title}>
           {task.title}
@@ -728,7 +739,7 @@ function TaskManagerTaskRow({ task, nowMs, controls }: { readonly task: TaskMana
           {task.suspendable && suspended ? (
             <Button type="button" variant="ghost" icon="play" id={`os.task-manager.resume.${task.id}`} data-semio-task-manager-resume={task.id} aria-label={resumeTaskLabel} title={resumeTaskLabel} text={resumeLabel} disabled={cancelling} onClick={() => controls.onResume(task)} />
           ) : null}
-          <Button type="button" variant="ghost" icon="square" id={`os.task-manager.cancel.${task.id}`} data-semio-task-manager-cancel={task.id} aria-label={cancelTaskLabel} title={cancelTaskLabel} text={cancelLabel} disabled={cancelling} onClick={() => controls.onCancel(task)} />
+          {task.cancellable !== false ? <Button type="button" variant="ghost" icon="square" id={`os.task-manager.cancel.${task.id}`} data-semio-task-manager-cancel={task.id} aria-label={cancelTaskLabel} title={cancelTaskLabel} text={cancelLabel} disabled={cancelling} onClick={() => controls.onCancel(task)} /> : null}
         </div>
       </div>
     </li>

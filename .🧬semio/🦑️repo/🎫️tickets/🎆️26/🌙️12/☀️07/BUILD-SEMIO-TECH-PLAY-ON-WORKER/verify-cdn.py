@@ -1,9 +1,10 @@
 """🔎 Verify an exported Play CDN against its cohort with Python's SHA-256."""
 
+import argparse
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
-import sys
+import re
 
 
 def require(condition, message):
@@ -12,16 +13,20 @@ def require(condition, message):
 
 
 def digest(path):
+    value = hashlib.sha256()
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            value.update(chunk)
+    return value.hexdigest()
 
 
-def verify(root):
+def verify(root, expected_cohort_sha256=None):
     cohort_path = root / "🔣️cohort.json"
     cohort = json.loads(cohort_path.read_bytes())
     cdn = json.loads((root / "🔣️cdn.json").read_bytes())
     require(cohort["mode"] == cdn["mode"] == "release", "Expected a release export")
-    require(cdn["cohortSha256"] == digest(cohort_path), "CDN cohort digest differs")
+    cohort_sha256 = digest(cohort_path)
+    require(cdn["cohortSha256"] == cohort_sha256, "CDN cohort digest differs")
     published = {entry["family"]: entry for entry in cdn["families"]}
     expected = {"play", "map", "media", "modules"}
     require(set(published) == expected and len(cdn["families"]) == len(expected), "Unexpected CDN families")
@@ -51,8 +56,15 @@ def verify(root):
         metadata = published[family]
         require((metadata["directory"], metadata["files"], metadata["bytes"]) == (family, len(inventory), byte_count), f"CDN totals differ for {family}")
         totals[family] = {"files": len(inventory), "bytes": byte_count}
-    return {"cohortSha256": cdn["cohortSha256"], "families": totals}
+    if expected_cohort_sha256 is not None:
+        require(re.fullmatch(r"[0-9a-f]{64}", expected_cohort_sha256) is not None, "Expected lowercase cohort SHA-256")
+        require(cohort_sha256 == expected_cohort_sha256, "Export cohort differs from expected build cohort")
+    return {"cohortSha256": cohort_sha256, "families": totals}
 
 
 if __name__ == "__main__":
-    print(json.dumps(verify(Path(sys.argv[1]).resolve()), indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("--expected-cohort-sha256")
+    args = parser.parse_args()
+    print(json.dumps(verify(args.root.resolve(), args.expected_cohort_sha256), indent=2))

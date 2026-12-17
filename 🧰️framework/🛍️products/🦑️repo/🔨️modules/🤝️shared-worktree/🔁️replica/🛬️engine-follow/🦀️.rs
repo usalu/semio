@@ -7,7 +7,7 @@ use semio_framework_replica_apply::durable::{Durability, TornLedger};
 use partial::ApplyState;
 use semio_framework_replica_tiers::{base_guard_verdict, incoming_fate, lineage_relation, BaseGuard, EchoRecord, Relation};
 use semio_framework_replica_boundary::{case::{case_rename_plan, fold_path, rename_case}, hash::hash_file, policy::local_only_path};
-use semio_framework_replica_apply::merge::{merge_text, reconcile_workspace_membership, Outcome as Merged};
+use semio_framework_replica_apply::merge::{merge_text, Outcome as Merged};
 use semio_framework_replica_journal::{blob::{blob_path, copy_verified, CopyOptions, Sync}, event::{Entry, Operation}};
 use serde_json::{json, Value};
 use semio_framework_replica_packgate::loose::loose_object_id;
@@ -167,8 +167,7 @@ fn merge_local(replica: &impl Follower, path: &str, target: &Path, known: Option
     let read = |sha: &str| blob_path(&replica.settings().store, sha).ok().and_then(|path| fs::read(path).ok());
     let (Some(base), Ok(ours), Some(theirs)) = (read(base_sha), fs::read(target), read(sha256)) else { return Ok(None) };
     if semio_framework_hash::sha256_hex(&base) != *base_sha { return Ok(None); }
-    let reconciled = |merged: Vec<u8>| if target.file_name().is_some_and(|name| name == "Cargo.toml") { reconcile_workspace_membership(&merged) } else { merged };
-    Ok(match merge_text(&base, &ours, &theirs) { Merged::Clean(merged) => Some(reconciled(merged)).filter(|merged| *merged != theirs), _ => None })
+    Ok(match merge_text(&base, &ours, &theirs) { Merged::Clean(merged) => Some(merged).filter(|merged| *merged != theirs), _ => None })
 }
 
 /// 🪡️ Writes the clean merge over the inbound content just installed; the merge becomes a local edit and publishes on top.

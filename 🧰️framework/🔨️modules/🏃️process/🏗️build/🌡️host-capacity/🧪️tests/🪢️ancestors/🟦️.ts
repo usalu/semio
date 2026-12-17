@@ -22,36 +22,36 @@ test("the fixture follows its schema",()=>{expect(validateJsonSchemaSubset(fixtu
 for(const row of fixture.cases)test(`Law: ${row.name}`,()=>{
  expect(hostAncestorDeadlockV1(policy,{totalMegabytes:row.totalMegabytes,floorMegabytes:row.floorMegabytes,minimumMegabytes:row.minimumMegabytes,ancestors:row.ancestors,ancestorMegabytes:row.ancestorMegabytes})).toEqual({deadlocked:row.deadlocked,possibleMegabytes:row.possibleMegabytes});
  const waits=(row as {waitedMilliseconds?:number}).waitedMilliseconds??0,others=(row as {otherRunning?:number}).otherRunning??1;
- expect(hostAncestorOverrideV1(policy,{kin:row.ancestors,foreignRunning:others,waitedMilliseconds:waits,needMegabytes:row.minimumMegabytes,availableMegabytes:6803,soft:false,quiet:false,elastic:false})).toBe(row.override&&!row.deadlocked);
+ expect(hostAncestorOverrideV1(policy,{kin:row.ancestors,foreignRunning:others,waitedMilliseconds:waits,needMegabytes:row.minimumMegabytes,headroomMegabytes:6803,soft:false,quiet:false,elastic:false})).toBe(row.override&&!row.deadlocked);
 });
 
 test("the build whose graph-plan waited 121 s on an idle host (6817 MB available, 512 MB held by the enclosing build, 2048 MB asked) is overridden, never refused",()=>{
- const asked={kin:1,foreignRunning:0,waitedMilliseconds:121000,needMegabytes:2048,availableMegabytes:6817,soft:false,quiet:false,elastic:false};
+ const asked={kin:1,foreignRunning:0,waitedMilliseconds:121000,needMegabytes:2048,headroomMegabytes:6817,soft:false,quiet:false,elastic:false};
  expect(hostAncestorDeadlockV1(policy,{totalMegabytes:16384,floorMegabytes:3276,minimumMegabytes:2048,ancestors:1,ancestorMegabytes:512}).deadlocked).toBe(false);
  expect(hostAncestorOverrideV1({...policy,load:{...policy.load,overrideAfterMilliseconds:120000}},asked)).toBe(true);
  expect(hostAncestorOverrideV1({...policy,load:{...policy.load,overrideAfterMilliseconds:120000}},{...asked,waitedMilliseconds:119000})).toBe(false);
  expect(hostAncestorOverrideV1({...policy,load:{...policy.load,overrideAfterMilliseconds:120000}},{...asked,foreignRunning:1})).toBe(false);
- expect(hostAncestorOverrideV1({...policy,load:{...policy.load,overrideAfterMilliseconds:120000}},{...asked,availableMegabytes:1000})).toBe(false);
+ expect(hostAncestorOverrideV1({...policy,load:{...policy.load,overrideAfterMilliseconds:120000}},{...asked,headroomMegabytes:1000})).toBe(false);
 });
 
 /** 🪢️ The graph service waits for its own plan beside its standing grant: both grants belong to one process, so only kin runs and nothing can free memory by waiting longer. */
 test("the graph-plan of 6231 MB wanted and 1726 MB least, held back for 679 s beside the standing grant of its own service on an idle host (6759 MB available), is admitted at its least, never starved",()=>{
  const slow={...policy,load:{...policy.load,overrideAfterMilliseconds:120000}};
- const asked={kin:2,foreignRunning:0,waitedMilliseconds:679000,needMegabytes:1726,availableMegabytes:6759,soft:false,quiet:false,elastic:false};
+ const asked={kin:2,foreignRunning:0,waitedMilliseconds:679000,needMegabytes:1726,headroomMegabytes:6759,soft:false,quiet:false,elastic:false};
  expect(hostAncestorOverrideV1(slow,asked)).toBe(true);
  expect(hostAncestorOverrideV1(slow,{...asked,waitedMilliseconds:119000})).toBe(false);
  expect(hostAncestorOverrideV1(slow,{...asked,foreignRunning:1})).toBe(false);
- expect(hostAncestorOverrideV1(slow,{...asked,needMegabytes:6231,availableMegabytes:1000})).toBe(false);
+ expect(hostAncestorOverrideV1(slow,{...asked,needMegabytes:6231,headroomMegabytes:1000})).toBe(false);
  expect(hostAncestorOverrideV1(slow,{...asked,kin:0})).toBe(false);
 });
 
-/** 🪢️ The enclosing grant uses its whole reservation (`resident`): memory the ancestor does not use is credited to the nested request (the nested-grant credit), so only a fully used reservation can leave too little. */
+/** 🪢️ The enclosing grant remains booked while the nested request waits. */
 test("a request naming the grant it runs in is refused at once when that grant leaves too little, never queued behind it",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"anc-"));roots.push(directory);
  const outer=request(8000,"outer");
  const started=Date.now();
  await withHostCapacityV1(options(directory,outer),async()=>{
-  await expect(withHostCapacityV1(options(directory,request(6553,"nested"),{parentGrant:outer.id,resident:async()=>8000}),async()=>undefined)).rejects.toThrow(/enclosing command outer holds 8000 MB.*wait for itself for ever/su);
+  await expect(withHostCapacityV1(options(directory,request(6553,"nested"),{parentGrant:outer.id}),async()=>undefined)).rejects.toThrow(/enclosing command outer holds 8000 MB.*wait for itself for ever/su);
  });
  expect(Date.now()-started).toBeLessThan(5000);
 });
@@ -59,7 +59,7 @@ test("a request naming the grant it runs in is refused at once when that grant l
 test("the grant of a parent process is found without being named, so a nested request in the process tree never waits for it",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"anc-"));roots.push(directory);
  await withHostCapacityV1(options(directory,request(8000,"outer")),async()=>{
-  await expect(withHostCapacityV1(options(directory,request(6553,"nested"),{ppid:process.pid,resident:async()=>8000}),async()=>undefined)).rejects.toThrow(/enclosing command outer/u);
+  await expect(withHostCapacityV1(options(directory,request(6553,"nested"),{ppid:process.pid}),async()=>undefined)).rejects.toThrow(/enclosing command outer/u);
  });
 });
 
@@ -79,34 +79,32 @@ test("transient contention keeps a nested request that fits the reachable ceilin
  const abort=new AbortController();
  const eager=readHostCapacityPolicyV1({...policy,load:{...policy.load,overrideAfterMilliseconds:50}});
  await withHostCapacityV1(options(directory,request(1000,"outer")),async()=>{
-  const waiting=withHostCapacityV1(options(directory,request(2048,"nested"),{policy:eager,parentGrant:"outer-grant",resident:async()=>1000,control:control(abort.signal),sample:async()=>({host:{...host(),availableMegabytes:0},swappedOutMegabytes:0})}),async()=>undefined);
+  const waiting=withHostCapacityV1(options(directory,request(2048,"nested"),{policy:eager,parentGrant:"outer-grant",control:control(abort.signal),sample:async()=>({host:{...host(),availableMegabytes:0},swappedOutMegabytes:0})}),async()=>undefined);
   const outcome=await Promise.race([waiting.then(()=>"admitted",error=>String(error.message)),new Promise<string>(done=>setTimeout(()=>done("still waiting"),500))]);
   abort.abort(new Error("stop"));await waiting.catch(()=>undefined);
   expect(outcome).not.toMatch(/wait for itself/u);
  });
 });
 
-test("a nested request on an idle host whose spare memory stays below its need is admitted by override once only its ancestor runs, never refused as waiting for itself",async()=>{
- const directory=mkdtempSync(join(tmpdir(),"anc-"));roots.push(directory);
- const eager=readHostCapacityPolicyV1({...policy,load:{...policy.load,overrideAfterMilliseconds:100}});
- const outer=request(512,"outer");
- await withHostCapacityV1(options(directory,outer),async()=>{
-  let ran=false;
-  await withHostCapacityV1(options(directory,request(2048,"nested"),{policy:eager,parentGrant:outer.id,resident:async()=>512,sample:async()=>({host:{...host(),availableMegabytes:3900},swappedOutMegabytes:0})}),async()=>{ran=true;});
-  expect(ran).toBe(true);
+for(const row of [{parent:512,wanted:2048,least:2048,available:4800,nested:true},{parent:1536,wanted:6231,least:1726,available:1800,nested:false}]){
+ test(`a ${row.nested?"nested command":"graph plan"} preserves the host floor even when only its own holder runs`,async()=>{
+  const directory=mkdtempSync(join(tmpdir(),"anc-"));roots.push(directory);
+  const eager=readHostCapacityPolicyV1({...policy,load:{...policy.load,overrideAfterMilliseconds:100}});
+  const parent=request(row.parent,"standing");
+  await withHostCapacityV1(options(directory,parent),async()=>{
+   let availableMegabytes=row.available;
+   const pending=withHostCapacityV1(options(directory,{...request(row.wanted,"child"),minimumMegabytes:row.least},{
+    policy:eager,...row.nested?{parentGrant:parent.id}:{},
+    sample:async()=>({host:{...host(),availableMegabytes},swappedOutMegabytes:0})
+   }),async handle=>handle.reservedMegabytes);
+   const first=await Promise.race([pending,new Promise<"waiting">(done=>setTimeout(()=>done("waiting"),350))]);
+   availableMegabytes=16000;
+   expect(await pending).toBeGreaterThanOrEqual(row.least);
+   expect(first).toBe("waiting");
+  });
  });
-});
+}
 
-test("a request without ancestors that waits beside a grant of its own process is admitted at its least after the override time, never starved by its own service",async()=>{
- const directory=mkdtempSync(join(tmpdir(),"anc-"));roots.push(directory);
- const eager=readHostCapacityPolicyV1({...policy,load:{...policy.load,overrideAfterMilliseconds:100}});
- await withHostCapacityV1(options(directory,request(1536,"standing")),async()=>{
-  const asked={...request(6231,"graph-plan"),minimumMegabytes:1726};
-  let ran=false;
-  await withHostCapacityV1(options(directory,asked,{policy:eager,sample:async()=>({host:{...host(),availableMegabytes:1800},swappedOutMegabytes:0})}),async()=>{ran=true;});
-  expect(ran).toBe(true);
- });
-});
 
 test("the refusal is bilingual and names the way out",()=>{
  const values={operation:"run",minimum:6553,holders:"outer",held:8000,possible:4288,seconds:3,needed:6553};

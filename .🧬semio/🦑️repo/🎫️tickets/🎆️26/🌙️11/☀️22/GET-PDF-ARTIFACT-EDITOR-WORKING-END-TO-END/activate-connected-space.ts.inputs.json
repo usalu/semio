@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "name": "acceptance-cut.ts",
+      "bytes": 22358,
+      "sha256": "db08244793a52951250ee884ebe407d14e0b1a61e4129ce1f0e656608b4f0520"
+    },
+    {
+      "name": "activate-connected-space.ts",
+      "bytes": 18711,
+      "sha256": "faec926d3e18adb1e4e05c7dd71bae8fc6ce71cfcdcaff8ccb8a919d4a702dcc"
+    },
+    {
+      "name": "activation-cut-selection.ts",
+      "bytes": 2176,
+      "sha256": "3971d84e3369ea7945a726ec4fa5438184975b37aaf9b637be91604dea02c938"
+    },
+    {
+      "name": "activation-module.ts",
+      "bytes": 1360,
+      "sha256": "8faade2403a3c980497fa986bcd01294f07e36ac35d154f09e463c5724c6e952"
+    },
+    {
+      "name": "activation-reseed-check.mjs",
+      "bytes": 1179,
+      "sha256": "29259f4b5e27ac1352c8de268414e976d261d4d5616de7c31f53580fa15cea15"
+    },
+    {
+      "name": "activation-vendor.ts",
+      "bytes": 3089,
+      "sha256": "3350d973836f8f8f478c199f0d72bd5facdec38a8b757c5be65a643caa7811d8"
+    },
+    {
+      "name": "browser-fingerprint.ts",
+      "bytes": 972,
+      "sha256": "2df2bde830e26d3a8913b689268f050d51f0b62cfa82d6b1715400300c99972e"
+    },
+    {
+      "name": "connected-output.ts",
+      "bytes": 3288,
+      "sha256": "5b9377aaf9dfff0ca43b0c9eadbc1f65928636110142d099f4ff3e5d68f7ce4f"
+    },
+    {
+      "name": "core-receipts.mjs",
+      "bytes": 1255,
+      "sha256": "554b3b34a08a662e73f54f95bb1172f00e13d9d2a9554b2c852825a6b6f9bbc7"
+    },
+    {
+      "name": "strip-component-names.mjs",
+      "bytes": 1885,
+      "sha256": "3725748e0b4a14a1149349b5ad5d4d6eff261e7d62c14aaf90b75a6c37c711db"
+    }
+  ]
+}

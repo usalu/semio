@@ -200,7 +200,18 @@ fn node_graph_edit_takes_exactly_the_shared_row_vocabulary() {
         let batch = serde_json::json!([{ "operation": "disconnect", "synapseId": "s1" }, case["row"]]);
         assert!(rows(&NodeGraphEdit { operations_json: batch.to_string() }).is_err(), "{} refuses the whole batch", case["id"]);
         let args: semio_framework_value::DslValue = serde_json::json!({ "operations": batch }).into();
-        assert!(<semio_s_artifact_procedural_2d_editor::Generation2dPlayApp as semio_plugin::ArtifactEditor>::command_from_action("nodeGraphEdit", Some((args).clone()), None).is_err(), "{} is refused at admission", case["id"]);
+        assert!(<semio_s_artifact_procedural_2d_editor::Generation2dPlayApp as semio_plugin::ArtifactEditor>::command_from_action("nodeGraphEdit", &mut Some(args.clone()), &mut None).is_err(), "{} is refused at admission", case["id"]);
     }
 }
 //#endregion 🔗️EditRows
+
+#[test]
+fn node_graph_edit_admits_the_renderer_surface_batch() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🛠️tool-machine/🧪️tests/🧫️fixtures/🧫️node-graph-edit-surface/🔣️.json")).unwrap();
+    for (group, accepted) in [("accepted", true), ("refused", false)] {
+        for case in fixture[group].as_array().unwrap() {
+            let args: semio_framework_value::DslValue = case["args"].clone().into();
+            assert_eq!(<semio_s_artifact_procedural_2d_editor::Generation2dPlayApp as semio_plugin::ArtifactEditor>::command_from_action("nodeGraphEdit", &mut Some(args), &mut None).is_ok(), accepted, "{}", case["id"]);
+        }
+    }
+}

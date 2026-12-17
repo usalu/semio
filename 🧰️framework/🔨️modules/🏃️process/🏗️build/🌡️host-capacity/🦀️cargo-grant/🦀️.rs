@@ -23,6 +23,12 @@ fn subcommand(head: &[String]) -> Option<&str> {
     }
 }
 
+/// 🔒 Recognizes Cargo's built-in lockfile resolution commands.
+pub fn lock_resolution(args: &[String]) -> bool {
+    let head = &args[..args.iter().position(|word| word == "--").unwrap_or(args.len())];
+    subcommand(head).is_some_and(|command| listed("lockCommands", command))
+}
+
 /// 📴 Recognizes lockfile resolution with both frozen inputs and offline access.
 pub fn frozen_lock_query(args: &[String]) -> bool {
     let head = &args[..args.iter().position(|word| word == "--").unwrap_or(args.len())];

@@ -17,6 +17,9 @@ export type OwnerFactsEntryV1={suffix:string;facts:unknown;rows:readonly unknown
 /** 📖️ A stored memo as a read leaves it: the header is held and the observations are packed rows (four bytes per row over the row store, a row object only while someone reads it), the owners are an async stream still reading the file, so the facts of hundreds of owners never exist at once; `close` ends the stream and releases the file (it must be called, and ending the owners stream closes it too). */
 export type StoredAdmissionMemoV1=Omit<AdmissionMemoV1,"owners"|"observations">&{observations:PackedRowListV1;owners:AsyncIterable<unknown>;observedDigest:string;storedAt:number;close():Promise<void>};
 
+/** 🔖️ Names the exact JSON representation of an admission without retaining its object graph. */
+export function admissionIdentityV1(admission:BuildOwnerAdmissionV1):string{return createHash("sha256").update(JSON.stringify(admission)).digest("hex");}
+
 const observationDigest=({version,format,scope,admission}:Pick<AdmissionMemoV1,"version"|"format"|"scope"|"admission">)=>createHash("sha256").update(JSON.stringify([version,format,scope,admission]));
 const addObservation=(digest:ReturnType<typeof observationDigest>,row:unknown)=>digest.update("\n").update(JSON.stringify(row));
 

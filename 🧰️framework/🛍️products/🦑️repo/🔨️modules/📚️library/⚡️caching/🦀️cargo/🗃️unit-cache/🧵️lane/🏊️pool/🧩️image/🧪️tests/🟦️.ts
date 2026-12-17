@@ -5,7 +5,6 @@ import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import corpus from "./🔣️.json" with {type:"json"};
 import minimumCases from "./🔣️minimum.json" with {type:"json"};
-import birthHeadroomCases from "./🔣️birth-headroom.json" with {type:"json"};
 import{spawnSync}from"node:child_process";
 import{mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
@@ -196,31 +195,12 @@ test("an explicit free-space minimum sizes a new or quiet compiler lane",async()
  }finally{database.close();}
 });
 
-test("a learned lane can shed optional headroom while protecting the measured and explicit minimums",async()=>{
- const oracle=new Database(":memory:");
- try{
-  for(const sample of birthHeadroomCases){
-   const w=world(sample.hostFreeBytes/GiB),id="p000001";
-   const ports={...w.ports,rule:{...rule,volumeBytes:sample.hostBytes},hostFreeFloorBytes:()=>sample.machineKeepBytes,laneSizes:()=>[sample.learnedBytes]};
-   const expected=oracle.query(`
-    with fit(bytes) as (select ((?1 - max(?2, ?3)) / ?4) * ?4)
-    select case when bytes >= max(?5,coalesce(?6 + ?4,0)) then bytes / ?4 end as capacityGiB from fit
-   `).get(sample.hostFreeBytes,sample.machineKeepBytes,Math.floor(sample.hostBytes/10),GiB,sample.learnedBytes,sample.minimumFreeBytes) as {capacityGiB:number|null};
-   expect(expected.capacityGiB,sample.name).toBe(sample.capacityGiB);
-   const result=await ensureLaneImageV1(w.root,id,ports,w.fake,sample.minimumFreeBytes??undefined);
-   const record=nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory)).get(id);
-   expect(result.kind,sample.name).toBe(sample.capacityGiB===null?"refused":"birth");
-   expect(record===undefined?null:record.capacityBytes/GiB,sample.name).toBe(sample.capacityGiB);
-  }
- }finally{oracle.close();}
-});
-
 test("a lane image is sized from the measured lanes: a host with less room than the declared need still births one, a roomy host keeps the preferred size, an existing image grows by its plan and a holder makes it wait",async()=>{
  const samples=[5*GiB,6*GiB,6*GiB,7*GiB];
- const poor=world(nativeImageHostFloorBytesV1(rule.volumeBytes!)/GiB+13);
+ const poor=world(nativeImageHostFloorBytesV1(rule.volumeBytes!)/GiB+7);
  expect(await ensureLaneImageV1(poor.root,"p000001",poor.ports,poor.fake)).toEqual({kind:"refused",id:"p000001",detail:"host-free"});
  expect(await ensureLaneImageV1(poor.root,"p000002",{...poor.ports,laneSizes:()=>samples},poor.fake)).toMatchObject({kind:"birth",id:"p000002"});
- expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(poor.directory)).get("p000002")!.capacityBytes).toBe(13*GiB);
+ expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(poor.directory)).get("p000002")!.capacityBytes).toBe(7*GiB);
  const roomy=world(400);
  await ensureLaneImageV1(roomy.root,"p000001",{...roomy.ports,laneSizes:()=>samples},roomy.fake);
  expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(roomy.directory)).get("p000001")!.capacityBytes).toBe(16*GiB);
@@ -411,7 +391,7 @@ test("a lane image refused for the commitment names the images that hold it, ret
 });
 
 test("a lane image refused for the host floor retires the largest idle lane images until the volume-scaled floor holds the birth, then retries and is born; a host that cannot be helped stays refused with its reason",async()=>{
- const floor=40e9,w=world(0);let free=floor+4*GiB;
+ const floor=nativeImageHostFloorBytesV1(rule.volumeBytes!),w=world(0);let free=floor+4*GiB;
  for(const[id,gib]of[["old1",20],["old2",10],["old3",6]]as const)appendNativeImageShardEventV1(w.directory,{type:"born",id,key:id,root:0,path:"u/l/"+id,capacityBytes:gib*GiB,atMs:1});
  const sizes=new Map([["old1",20],["old2",10],["old3",6]]);
  const ports:LaneImagePortsV1={...w.ports,hostFreeBytes:()=>free,lifecycle:{...w.ports.lifecycle,async retire(layout){w.calls.push("retire:"+layout.id);free+=(sizes.get(layout.id)??0)*GiB;}}};

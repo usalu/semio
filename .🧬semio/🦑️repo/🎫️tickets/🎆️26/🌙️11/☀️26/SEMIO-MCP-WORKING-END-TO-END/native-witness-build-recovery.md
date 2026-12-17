@@ -1,0 +1,7 @@
+# Native Gateway Build Recovery
+
+The scoped command budget passed its two native Rust timing and cancellation tests. A direct capability read on the last running gateway confirmed that BIM Analyse Model declares cancellable interactive execution and no preview, so it selects the new scoped policy when the current gateway links.
+
+The next link failed when the guest referenced the new root-commit callback after Cargo had already compiled the store crate. The retry picked up that callback and then reached a separate incomplete source change in commit-witness dispatch. The app interface asked for witnesses, while downstream dispatch and several owner operations still used the older signatures. The application now imports existing public declaration re-exports. Ordinary commands retain their existing path. A request that explicitly requires the unimplemented witness receives a typed refusal before route capture or effects. The three ACK delegates consult the exact mounted owner. Full custody still needs admission, worker advancement, abandonment, and publication tied to one owner.
+
+The retry uses the retained compiler target. Its queued live tests open the authentic BIM artifact and verify the deferred command result and unchanged revision, Pack and SPR. A separate probe checks that sourcing and process resolve to their standalone editor owners before the genuine model-missing refusal. The current native binary remains the verified earlier gateway until the retry publishes a freshly linked executable.

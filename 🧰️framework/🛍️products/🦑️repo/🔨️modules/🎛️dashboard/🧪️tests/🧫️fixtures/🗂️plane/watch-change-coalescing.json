@@ -1,0 +1,7 @@
+[
+  {"case":"repeated_workspace_events","turns":[{"events":[["work",100000]],"duringMark":[],"expected":[["work"],1,1,true]},{"events":[],"duringMark":[],"expected":[[],0,0,false]}]},
+  {"case":"interleaved_domains","turns":[{"events":[["agents",3],["claims",2],["work",4],["claims",1]],"duringMark":[],"expected":[["work","claims","agents"],1,1,true]}]},
+  {"case":"changes_during_mark_are_kept","turns":[{"events":[["work",1]],"duringMark":[["claims",2]],"expected":[["work"],2,1,true]},{"events":[],"duringMark":[],"expected":[["claims"],0,1,true]},{"events":[],"duringMark":[],"expected":[[],0,0,false]}]},
+  {"case":"next_turn_new_source_coalesces","turns":[{"events":[["work",2]],"duringMark":[["claims",2]],"expected":[["work"],2,1,true]},{"events":[["agents",7]],"duringMark":[],"expected":[["claims","agents"],0,1,true]},{"events":[["agents",3]],"duringMark":[],"expected":[["agents"],1,1,true]}]},
+  {"case":"idle_turn","turns":[{"events":[],"duringMark":[],"expected":[[],0,0,false]}]}
+]

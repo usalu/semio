@@ -1,0 +1,5 @@
+[
+  {"name":"exact", "digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "readyRun":"run-1", "expected":true},
+  {"name":"different digest", "digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "readyRun":"run-1", "expected":false},
+  {"name":"different run", "digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "readyRun":"run-2", "expected":false}
+]

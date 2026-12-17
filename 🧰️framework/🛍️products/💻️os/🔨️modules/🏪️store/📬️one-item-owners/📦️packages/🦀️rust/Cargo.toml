@@ -30,6 +30,7 @@ name = "mutation_apply"
 path = "../../../📬️paged-one-item/🧬️mutation-apply/🧪️tests/🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-os-store-paged-one-item = { path = "../../../📬️paged-one-item/📦️packages/🦀️rust" }
 semio-os-spr = { path = "../../../../📡️spr/📦️packages/🦀️rust" }
 semio-os-store-ledger = { path = "../../../📒️ledger/📦️packages/🦀️rust" }

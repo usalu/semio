@@ -6,8 +6,8 @@ use semio_s_artifact_stdio_semio_base::io::sqlite::snapshot::native_decoding::wo
 #[derive(semio_framework_value::RetireOwned)]
 enum Task{Node(i64),Group{position:usize,start:usize,end:usize}}
 #[derive(semio_framework_value::RetireOwned)]
-struct Prefix{components:Vec<(i64,SemioDrawingSnapshot)>,snapshot:Option<SemioDrawingSnapshot>,validation:transfer::SchemaValidationStorage,rows:indexed::Storage,styles:Vec<usize>,layers:Vec<usize>,names:Vec<usize>,links:Vec<usize>,built:Vec<Option<DrawNode>>,pending:Vec<Task>}
-impl Prefix{fn empty()->Self{Self{components:Vec::new(),snapshot:Some(native_decoding::empty()),validation:transfer::SchemaValidationStorage::empty(),rows:indexed::Storage::empty(),styles:Vec::new(),layers:Vec::new(),names:Vec::new(),links:Vec::new(),built:Vec::new(),pending:Vec::new()}}}
+struct Prefix{components:Vec<(i64,SemioDrawingSnapshot)>,snapshot:Option<SemioDrawingSnapshot>,validation:transfer::SchemaValidationStorage,rows:indexed::Storage,styles:Vec<usize>,layers:Vec<usize>,names:Vec<usize>,links:Vec<usize>,built:Vec<Option<DrawNode>>,pending:Vec<Task>,text_scratch:String}
+impl Prefix{fn empty()->Self{Self{components:Vec::new(),snapshot:Some(native_decoding::empty()),validation:transfer::SchemaValidationStorage::empty(),rows:indexed::Storage::empty(),styles:Vec::new(),layers:Vec::new(),names:Vec::new(),links:Vec::new(),built:Vec::new(),pending:Vec::new(),text_scratch:String::new()}}}
 fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
 fn extent(left:usize,right:usize)->Result<usize,ValueError>{left.checked_add(right).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"drawing reconstruction frontier overflow"))}
 fn push(values:&mut Vec<Task>,value:Task)->Result<(),ValueError>{if values.len()==values.capacity(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"drawing task backing was not admitted"))}values.push(value);Ok(())}
@@ -37,7 +37,7 @@ fn reconstruct_into(prefix:&mut Prefix,db:&SqliteDatabase,control:&mut SqliteSna
  control.check_database(db,SqliteSnapshotPhase::ReconstructSnapshot)?;
  transfer::validate_database_into(&mut prefix.validation,db,schema,SqliteSnapshotPhase::ReconstructSnapshot,control)?;
  transfer::validate_component_into(&mut prefix.validation,db,<SemioDrawingSnapshot as ArtifactSqliteSnapshot>::SQLITE_SCHEMA,SqliteSnapshotPhase::ReconstructSnapshot,control)?;
- let Prefix{components,snapshot:slot,validation:_,rows:storage,styles,layers,names,links,built,pending}=prefix;
+ let Prefix{components,snapshot:slot,validation:_,rows:storage,styles,layers,names,links,built,pending,text_scratch}=prefix;
  let mut rows=indexed::Rows::new(db,storage,control)?;let documents=rows.len("semio_drawing_document")?;if single&&documents!=1{return Err(invalid("drawing document must be a singleton"))}*components=transfer::reserve(documents,control)?;
  let style_count=rows.len("semio_drawing_style")?;let layer_count=rows.len("semio_drawing_layer")?;let count=rows.len("semio_drawing_node")?;let child_count=rows.len("semio_drawing_child")?;let segment_count=rows.len("semio_drawing_segment")?;
  *styles=transfer::reserve(style_count,control)?;*layers=transfer::reserve(layer_count,control)?;*names=transfer::reserve(style_count.max(layer_count),control)?;
@@ -61,9 +61,17 @@ fn reconstruct_into(prefix:&mut Prefix,db:&SqliteDatabase,control:&mut SqliteSna
       style_into(style,path,1,document,&rows,control)?;
      },
      "text"=>{
-      built[position]=Some(DrawNode::Text{value:String::new(),at:SemioPoint2::default(),style:None});
-      let row=rows.take("semio_drawing_text",id)?;let DrawNode::Text{value,at,style}=built[position].as_mut().unwrap()else{unreachable!()};
+      built[position]=Some(DrawNode::Text{value:String::new(),at:SemioPoint2::default(),style:None,metadata:None});
+      let row=rows.take("semio_drawing_text",id)?;let DrawNode::Text{value,at,style,metadata}=built[position].as_mut().unwrap()else{unreachable!()};
       reconstruct_text_into(value,control,row.text(1)?)?;*at=point(row,2)?;style_into(style,row,4,document,&rows,control)?;
+      let present=boolean(row.integer(5)?)?;let kind=row.integer(7)?;let transformed=boolean(row.integer(10)?)?;
+      if !present { if !row.is_null(6)? || kind!=0 || !row.is_null(8)? || !row.is_null(9)? || transformed { return Err(invalid("metadata fields without presence")); } for i in 11..17 { if !row.is_null(i)? { return Err(invalid("metadata fields without presence")); } } } else {
+       use crate::schema::snapshot::{DrawingNamedFamily,DrawingSourceTextMetadata,DrawingSourceTextSize,DrawingTextAffine};
+       *metadata=Some(DrawingSourceTextMetadata::default());let target=metadata.as_mut().unwrap();
+       if !row.is_null(6)? { let text=row.text(6)?;if !DrawingNamedFamily::accepts(text){return Err(invalid("invalid text family"))}reconstruct_text_into(text_scratch,control,text)?;target.family=Some(DrawingNamedFamily::new(std::mem::take(text_scratch))?); }
+       target.size=match kind {0=>{if !row.is_null(8)? || !row.is_null(9)? {return Err(invalid("unexpected text size"))}None},1=>{if !row.is_null(9)? {return Err(invalid("ambiguous text size"))}Some(DrawingSourceTextSize::unitless(row.real(8)?)?)},2=>{if !row.is_null(8)? {return Err(invalid("ambiguous text size"))}let text=row.text(9)?;if !DrawingSourceTextSize::accepts_expression(text){return Err(invalid("invalid text size"))}reconstruct_text_into(text_scratch,control,text)?;Some(DrawingSourceTextSize::expression(std::mem::take(text_scratch))?)},_=>return Err(invalid("invalid text size kind"))};
+       target.transform=if transformed {let affine=DrawingTextAffine{a:row.real(11)?,b:row.real(12)?,c:row.real(13)?,d:row.real(14)?,e:row.real(15)?,f:row.real(16)?};if affine.as_array().iter().any(|value|!value.is_finite()){return Err(invalid("invalid text affine"))}Some(affine)}else{for i in 11..17{if !row.is_null(i)?{return Err(invalid("unexpected text transform"))}}None};
+      }
      },
      "image"=>{
       built[position]=Some(DrawNode::Image{at:SemioPoint2::default(),width:0.0,height:0.0,mime:String::new(),bytes:Vec::new()});

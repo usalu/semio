@@ -29,7 +29,7 @@ export async function withRepositoryBuildReportV1<T>(workspace:string,name:strin
    await store.recheck();
    const lock=preparePersistentPhysicalLockV1(requireNativeStoragePathV1(store.root,join(store.root,writerFile)));
    physical=lock;
-   if(!lock.tryLock())throw Error(busy.en+" / "+busy.de);
+   if(!lock.tryLock("exclusive"))throw Error(busy.en+" / "+busy.de);
    lock.verify();
    await mkdir(directory,{recursive:true});
    const original=await lstat(directory);

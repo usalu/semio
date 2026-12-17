@@ -50,7 +50,7 @@ pub fn plugin() -> Result<Plugin<RasterApps>, PluginAssemblyError> {
         .label(semio_plugin::LocalizedLabel::native("Raster", "Raster"))
         .version("0.1.0")
         .package_id("semio:raster")
-        .artifact(crate::artifacts::raster::declaration().map_err(PluginAssemblyError::definition)?)
+        .artifact(crate::artifacts::raster::declaration(crate::artifacts::raster_formats::io_registry::entries()).map_err(PluginAssemblyError::definition)?)
         .native_editor::<semio_s_artifact_raster_raster_editor::RasterPlayApp,semio_s_artifact_raster_raster_editor::RasterNativeRegistration>(semio_s_artifact_raster_raster_editor::create_raster_app())?
         .editor_mutation_roster::<semio_s_artifact_raster_raster_editor::RasterPlayApp>()
         .viewer::<semio_s_artifact_raster_raster_viewer::RasterViewer>(semio_s_artifact_raster_raster_viewer::create_raster_viewer())

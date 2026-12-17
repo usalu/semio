@@ -82,3 +82,13 @@ test("actual multi-target Cargo units of one package keep distinct identities",a
    });});
  }finally{rmSync(root,{recursive:true,force:true});}
 },60000);
+
+import laneLiveCases from "./lane-live.json" with {type:"json"};
+import laneLiveSchema from "./lane-live.schema.json" with {type:"json"};
+import {Database} from "bun:sqlite";
+import {withRepositoryCompilerStoreLaneV1,recheckRepositoryCompilerStoreLaneV1} from "../../🟦️.ts";
+
+test("actual compiler lane witness rejects expired and foreign owners",async()=>{
+ const mode=process.env.SEMIO_BUILD_MODE;if(mode!=="prototype"&&mode!=="release")throw Error("Original compiler lane fixture authority required");expect(new Ajv({strict:true}).validate(laneLiveSchema,laneLiveCases)).toBe(true);const db=new Database(":memory:");
+ try{await invoke(async original=>{const control=scriptCompilerAdmissionControlV1(original,"compiler:lane-live-law",60000),foreign=scriptCompilerAdmissionControlV1(original,"compiler:lane-live-foreign",60000);await withRepositoryCompilerStoreV1(repository.root,mode,control,scriptInvocationEnvironment(original,process.env),async(base,baseControl)=>{let saved:Parameters<typeof recheckRepositoryCompilerStoreLaneV1>[1]|undefined;let laneControl:Parameters<typeof recheckRepositoryCompilerStoreLaneV1>[3]|undefined;const verify=async(row:(typeof laneLiveCases)[number])=>{const accepted=Boolean((db.query("select ?1 and ?2 and ?3 and ?4 accepted").get(Number(row.live),Number(row.base),Number(row.invocation),Number(row.control)) as {accepted:number}).accepted);expect(accepted).toBe(row.accepted);const result=recheckRepositoryCompilerStoreLaneV1(row.base?base:{...base},saved!,row.invocation?original:{...original},row.control?laneControl!:foreign);if(accepted)await expect(result).resolves.toBeUndefined();else await expect(result).rejects.toThrow();};await withRepositoryCompilerStoreLaneV1(base,baseControl,{crates:["lane-live-law"]},async(view,actual)=>{saved=view;laneControl=actual;for(const row of laneLiveCases.filter(row=>row.live))await verify(row);});await verify(laneLiveCases.find(row=>!row.live)!);});});}finally{db.close();}
+},90000);

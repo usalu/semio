@@ -475,4 +475,56 @@ pub(super) fn parse_tool_args(tool_args: &str) -> Option<Map<String, Value>> {
     }
     serde_json::from_str::<Value>(tool_args).ok().and_then(|value| value.as_object().cloned())
 }
+/// ⚠️ What a payload says about a failed tool call.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ToolFailure {
+    pub error: String,
+    pub interrupted: bool,
+}
+
+fn nonzero_exit(value: &Value) -> bool {
+    match value {
+        Value::Number(number) => number.as_f64().is_some_and(|code| code != 0.0),
+        Value::String(text) => text.trim().parse::<i64>().is_ok_and(|code| code != 0),
+        _ => false,
+    }
+}
+
+/// 🚨️ Reads a failed tool call out of a payload: a non-zero exit code, `is_error`, `interrupted` or a top-level `error`.
+pub fn extract_tool_failure(input: Option<&Value>) -> Option<ToolFailure> {
+    let object = decode_hook_input_map(input)?;
+    let mut sources = vec![object];
+    for key in ["tool_response", "tool_output", "toolResponse", "toolOutput"] {
+        if let Some(nested) = object.get(key).and_then(Value::as_object) {
+            sources.push(nested);
+        }
+    }
+    let mut failed = false;
+    let mut interrupted = false;
+    for source in &sources {
+        failed |= ["is_error", "isError"].iter().any(|key| source.get(*key) == Some(&Value::Bool(true)));
+        let stopped = ["interrupted", "is_interrupt", "isInterrupt"].iter().any(|key| source.get(*key) == Some(&Value::Bool(true)));
+        interrupted |= stopped;
+        failed |= stopped || ["exit_code", "exitCode", "exit_status", "returncode"].iter().any(|key| source.get(*key).is_some_and(nonzero_exit));
+    }
+    let mut error = String::new();
+    for source in &sources {
+        for key in ["error", "error_message", "stderr", "error_output"] {
+            if let Some(Value::String(text)) = source.get(key) {
+                if error.is_empty() && !text.trim().is_empty() {
+                    error = text.trim().to_string();
+                }
+            }
+        }
+    }
+    if let Some(Value::String(text)) = object.get("error") {
+        failed |= !text.trim().is_empty();
+    }
+    if error.is_empty() {
+        if let Some(Value::String(text)) = object.get("tool_response") {
+            error = text.trim().to_string();
+        }
+    }
+    failed.then_some(ToolFailure { error, interrupted })
+}
 //#endregion 🧭️PayloadReading

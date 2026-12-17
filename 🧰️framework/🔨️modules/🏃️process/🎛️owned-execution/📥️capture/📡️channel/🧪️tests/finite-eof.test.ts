@@ -1,0 +1,12 @@
+import {test,expect} from "bun:test";
+import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+import {createIssuedResourceControlV1,createScriptProcessEnvelope,scriptInvocationEnvironment,withScriptProcessEnvelope} from "../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+import {withOwnedCommandChannelV1,readOwnedCommandChannelLineV1,writeOwnedCommandChannelV1,finishOwnedCommandChannelInputV1} from "../../../../📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import fixture from "./finite-eof.json" with {type:"json"};
+
+test("bounded live pipe allows EOF only after its accepted frames settle",async()=>{
+ const validate=new Ajv().compile({type:"object",required:["version","frames","expectedBytes","transitions"],properties:{version:{const:1},frames:{type:"array",minItems:1,items:{type:"string"}},expectedBytes:{type:"integer",minimum:1},transitions:{type:"array",items:{type:"object",required:["pending","ended","allow"],properties:{pending:{type:"integer",minimum:0},ended:{type:"boolean"},allow:{type:"boolean"}},additionalProperties:false}}},additionalProperties:false});expect(validate(fixture)).toBe(true);using db=new Database(":memory:");for(const row of fixture.transitions)expect(db.query("select ?1=0 and ?2=0 as allow").get(row.pending,+row.ended)).toEqual({allow:+row.allow});
+ const peer=`let bytes=0;process.stdin.on("data",chunk=>{bytes+=chunk.length});process.stdin.on("end",()=>console.log(bytes));`;
+ await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:finite-eof",maximumElapsedMilliseconds:10000},{test:"finite-eof"},Date.now()),async original=>{const control=createIssuedResourceControlV1(original,"channel:finite-eof",10000);const result=await withOwnedCommandChannelV1(process.execPath,["-e",peer],process.cwd(),{control,env:scriptInvocationEnvironment(original,process.env),output:{maximumBytes:2048,maximumLines:8}},async channel=>{const writes=fixture.frames.map(text=>writeOwnedCommandChannelV1(channel,{version:1,text}));await expect(finishOwnedCommandChannelInputV1(channel)).rejects.toThrow("settle before EOF");await Promise.all(writes);await finishOwnedCommandChannelInputV1(channel);await expect(finishOwnedCommandChannelInputV1(channel)).rejects.toThrow();await expect(writeOwnedCommandChannelV1(channel,{version:1,text:"late"})).rejects.toThrow();return readOwnedCommandChannelLineV1(channel)});expect(result.capture.status).toBe(0);expect(result.value).toBe(String(fixture.expectedBytes));});
+});

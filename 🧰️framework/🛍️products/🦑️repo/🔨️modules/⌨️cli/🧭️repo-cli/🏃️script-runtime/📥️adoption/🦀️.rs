@@ -1,4 +1,4 @@
-//! 📥️ Publishes a verified tools-partition runtime to the per-user Windows cache.
+//! 📥️ Publishes a verified tools-partition runtime to the per-user cache.
 use semio_framework_repo_launcher_workspaces::{allowed_path, bounded_file, hex, same_file};
 
 #[path = "🎒️fleet-archive/🦀️.rs"]
@@ -171,7 +171,6 @@ impl Staging {
 }
 
 /// 🔏️ Copies the verified bundled runtime and its receipt into the managed user namespace in one publication.
-#[cfg(any(windows, test))]
 pub fn adopt(tools: &Path, dest: &Path, executable: &str, archive: &str, maximum: u64,
     mut cancelled: impl FnMut() -> bool) -> io::Result<PathBuf> {
     cancellation(&mut cancelled)?;

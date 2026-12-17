@@ -4,29 +4,9 @@
 
 use serde_json::{json, Value};
 
-/// 🧪️ The cause of one peer, exactly as `meshReachCauseV1`.
-pub fn reach_cause(row: &Value, now_ms: i64, policy: &Value) -> &'static str {
-    let probe = &row["probe"];
-    let text = probe["error"].as_str().unwrap_or("");
-    let attest = row["attestAgeMs"].as_i64();
-    if row["parked"] == json!(true) { return "parked"; }
-    let Some(wall) = row["entry"]["wallMs"].as_i64() else { return if attest.is_none() { "never-enrolled" } else { "not-in-roster" } };
-    if now_ms - wall >= policy["reach"]["entryStaleMilliseconds"].as_i64().unwrap_or(0) { return "stale-entry"; }
-    if probe.is_null() { return "unprobed"; }
-    if probe["ok"] == json!(true) { return "reachable"; }
-    if text.to_lowercase().contains("cannot find module") { return "gate-crash"; }
-    let fresh = attest.is_some_and(|age| age < policy["reach"]["attestFreshMilliseconds"].as_i64().unwrap_or(0));
-    match probe["reason"].as_str().unwrap_or("") {
-        "refused" => "sshd-off",
-        "denied" => "key-not-authorized",
-        "host-key" => "host-key",
-        "no-route" => if fresh { "address-stale" } else { "host-down" },
-        "no-address" => "no-address",
-        "timeout" => if text.to_lowercase().contains("banner exchange") { "sshd-overloaded" } else if fresh { "address-stale" } else { "host-down" },
-        "error" => if text.contains("kex_exchange_identification") || text.to_lowercase().contains("reset by peer") { "sshd-wedged" } else { "error" },
-        _ => "error",
-    }
-}
+#[path = "🧪️cause.rs"]
+mod cause;
+pub use cause::reach_cause;
 
 fn strings(value: &Value) -> Vec<String> { value.as_array().map(|rows| rows.iter().filter_map(|row| row.as_str().map(String::from)).collect()).unwrap_or_default() }
 

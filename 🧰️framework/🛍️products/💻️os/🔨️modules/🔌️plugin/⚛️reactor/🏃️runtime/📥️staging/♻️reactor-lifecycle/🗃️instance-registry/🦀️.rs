@@ -22,6 +22,7 @@ pub struct RuntimeCloseWorkerState<PA: PluginApp> {
     pub pump: std::sync::Mutex<RuntimeCloseCleanupPump<PA>>,
     pub status: AtomicU8,
     pub prior_outcome: AtomicU8,
+    pub worker_reason: AtomicU8,
     pub deadline_resume: AtomicU8,
     pub deadline_elapsed_us: AtomicU64,
     pub stalled_steps: AtomicU8,

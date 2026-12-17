@@ -1,0 +1,9 @@
+[
+  {"id":"exact","direct":true,"absent":true,"account":true,"identity":true,"capacity":true,"expected":true},
+  {"id":"nested-target","direct":false,"absent":true,"account":true,"identity":true,"capacity":true,"expected":false},
+  {"id":"existing-target","direct":true,"absent":false,"account":true,"identity":true,"capacity":true,"expected":false},
+  {"id":"foreign-account","direct":true,"absent":true,"account":false,"identity":true,"capacity":true,"expected":false},
+  {"id":"changed-container","direct":true,"absent":true,"account":true,"identity":false,"capacity":true,"expected":false},
+  {"id":"insufficient-space","direct":true,"absent":true,"account":true,"identity":true,"capacity":false,"expected":false},
+  {"id":"uncertain-after-publish","direct":true,"absent":true,"account":true,"identity":true,"capacity":true,"afterPublish":true,"expected":false}
+]

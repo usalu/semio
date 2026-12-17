@@ -71,10 +71,18 @@ func runHookExecutionInner(client, eventStr, toolName, toolArgs, filePath, paren
 		ToolArgs:   toolArgs,
 		FilePath:   filePath,
 		ParentInfo: parentInfo,
+		Extra:      map[string]string{"language": ResolveHookLanguage()},
 		Input:      input,
 	}
 	result := RunHook(hctx)
 	provider := providers.GetAgentClientProvider(client)
+	if event == model.HookAgentToolFailed && provider != nil && providers.IsClaudeCompatible(provider.Kind()) {
+		hookEventName := todos.FirstNonEmpty(extractHookEventNameFromStdin(input), "PostToolUseFailure")
+		if strings.TrimSpace(result.GetMessage()) != "" {
+			fmt.Fprintln(stdout, provider.FormatHookOutput(hookEventName, result))
+		}
+		return nil
+	}
 	if provider != nil && provider.Kind() == "copilot-chat" {
 		hookEventName := extractHookEventNameFromStdin(input)
 		if hookEventName == "" {
@@ -124,10 +132,29 @@ func ResolveHookEvent(name string, client string, toolName string, input json.Ra
 		kind = model.ToolKindGeneric
 	}
 	provider := providers.GetAgentClientProvider(client)
+	resolve := providers.ResolveClaudeCompatibleEvent
 	if provider != nil {
-		return provider.ResolveNativeEvent(name, kind)
+		resolve = provider.ResolveNativeEvent
 	}
-	return providers.ResolveClaudeCompatibleEvent(name, kind)
+	event, parent, err := resolve(name, kind)
+	if err != nil {
+		return event, parent, err
+	}
+	if isToolEndedEvent(event) {
+		if _, failed := ExtractToolFailure(input); failed {
+			return model.HookAgentToolFailed, parent, nil
+		}
+	}
+	return event, parent, nil
+}
+
+// 🏁️isToolEndedEvent reports whether an event reports a finished tool call, which a failing payload turns into a failed one.
+func isToolEndedEvent(event model.HookEvent) bool {
+	switch event {
+	case model.HookAgentToolEnded, model.HookAgentToolPlanUpdatingEnded, model.HookAgentToolSearchEnded, model.HookAgentToolCodeEditEnded, model.HookAgentToolTestEnded, model.HookAgentToolBuildEnded, model.HookAgentToolTerminalEnded:
+		return true
+	}
+	return false
 }
 
 // 🔹️RunHook runs a hook.
@@ -241,7 +268,7 @@ func logRepoOperationHook(hctx model.HookContext, result interface{}, operation 
 	}
 	phase := "starting"
 	switch hctx.Event {
-	case model.HookAgentToolEnded, model.HookAgentToolPlanUpdatingEnded, model.HookAgentToolSearchEnded, model.HookAgentToolCodeEditEnded, model.HookAgentToolTestEnded, model.HookAgentToolBuildEnded, model.HookAgentToolTerminalEnded:
+	case model.HookAgentToolEnded, model.HookAgentToolPlanUpdatingEnded, model.HookAgentToolSearchEnded, model.HookAgentToolCodeEditEnded, model.HookAgentToolTestEnded, model.HookAgentToolBuildEnded, model.HookAgentToolTerminalEnded, model.HookAgentToolFailed:
 		phase = "ended"
 	}
 	metaPath := filepath.Join(logDir, "session.json")
@@ -496,6 +523,12 @@ func dispatchHook(ctx model.HookContext) interface{} {
 		stdoutJSON, _ := json.Marshal(stdout)
 		stderrJSON, _ := json.Marshal(stderr)
 		return model.HookResultAgentToolTerminalEnded{HookResultAgentBase: base, Name: todos.FirstNonEmpty(ctx.ToolName, extractToolNameFromStdin(ctx.Input)), Input: todos.ExtractToolInputFromStdin(ctx.Input), Output: stdoutJSON, Command: command, PID: pidValue, Terminated: terminated, Stdout: stdoutJSON, Stderr: stderrJSON}
+	case model.HookAgentToolFailed:
+		toolName := todos.FirstNonEmpty(ctx.ToolName, extractToolNameFromStdin(ctx.Input))
+		if failure, _ := ExtractToolFailure(ctx.Input); !IsTrivialToolFailure(toolName, extractTerminalCommandFromInput(ctx.Input, ctx.ToolArgs), failure) {
+			base.Message = ToolFailureNudge(toolName, ctx.Extra["language"])
+		}
+		return model.HookResultAgentToolFailed{HookResultAgentBase: base, Name: toolName}
 	case model.HookAgentThinkingStarting:
 		base.Message = findNestedStringValue(decodeHookInputMap(ctx.Input), "text")
 		return model.HookResultAgentThinkingStarting{HookResultAgentBase: base}

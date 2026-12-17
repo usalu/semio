@@ -1,0 +1,5 @@
+# Rust disappearance guard review
+
+The normal Rust partition opener invokes `needsMountedRustRepublicationV1` before reading budget geometry and before opening or creating that partition. When the committed mounted-retained record exists and canonical `r` or `r/fixed.dmg` is missing, it refuses the observed loss case. A present canonical backing passes this narrow guard and remains subject to ordinary image verification. This review did not execute the guard or create storage.
+
+The guard establishes presence, not identity: it does not compare the existing backing or envelope to the committed record, so the ordinary fixed owner must still reject foreign or invalid material. If the entire parent disappears, the early parent-absent branch returns false; the record also disappears with that parent, so this is not an independent durable-loss fence. A successful intentional whole-image retirement would leave the committed record behind and then prevent a normal new birth unless the retirement owner explicitly settles that record. No such settlement was established in this bounded review.

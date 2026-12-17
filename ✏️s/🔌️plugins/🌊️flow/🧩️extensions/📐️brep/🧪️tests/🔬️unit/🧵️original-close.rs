@@ -155,6 +155,20 @@ fn original_box_guest_evaluates_and_tessellates_the_published_solid() {
     caller.retire(stock());
 }
 
+#[test]
+fn mesh_held_fault_survives_zero_work_dispatch() {
+ let corpus:serde_json::Value=serde_json::from_str(include_str!("🔣️original-close.json")).unwrap();
+ assert!(corpus["cases"].as_array().unwrap().iter().any(|case|case.as_str()==Some("mesh-held-fault")));
+ let mut job=semio_s_plugin_flow_brep_mesh::MeshOperatorJob::output(semio_framework_3d::mesh::HalfedgeMesh::empty()).unwrap();
+ job.fault=Some(neural_engine::EvalError::InvalidInput("original semantic fault雪".repeat(17)));job.cancel();
+ let output=job.output.take();assert!(output.is_some());assert!(!job.terminal_is_empty());
+ let before=job.fault.as_ref().unwrap().to_string();let mut caller=OriginalJobFixtureCaller::admit(OperationId(97162),Generation(17),stock(),||Some(1000),1500,32768);let fuel=caller.fuel_remaining();
+ let (_,a,r)=observe(||caller.retirement_turn(stock(),|cx|{let Some((poll,performed))=cx.with_original_effect(stock(),|_,effect|{let mut denied=effect.reborrow(stock(),0).unwrap();job.close_step(&mut denied)})? else {panic!("funded outer effect was not dispatched")};assert_eq!(performed,0);match poll {RetainedWorkPoll::Complete(turn)=>{assert_eq!(turn.work,0);assert_eq!(turn.result.unwrap().progress(),Progress::default())},RetainedWorkPoll::Pending{..}=>panic!("fault denial suspended")};Ok(())}).unwrap());
+ assert_eq!((a,r),(0,0));assert_eq!(caller.receipt(),Progress::default());assert_eq!(caller.fuel_remaining(),fuel);assert_eq!(job.fault.as_ref().unwrap().to_string(),before);
+ let d=demand(&job,stock().maximum_copy_bytes);caller.retirement_turn(stock(),|cx|cx.with_original_work_loan(1,1500,|cx|{let step=close_original_effect_step(cx,d,|effect|job.close_step(effect))?;assert_eq!(step.progress().copied_items,1);Ok(())})).unwrap();assert!(job.fault.is_none());assert!(!job.terminal_is_empty());job.output=output;
+ let mut owner:Option<Box<dyn OperatorJob>>=Some(Box::new(job));for _ in 0..100000 {let Some(job)=owner.as_ref() else {break};let d=if job.terminal_is_empty(){RetirementDemand{release_bytes:std::mem::size_of_val(&**job),depth:1,..Default::default()}}else{demand(&**job,stock().maximum_copy_bytes)};caller.retirement_turn(stock(),|cx|{let work=cx.original_total_fuel_remaining();cx.with_original_work_loan(work,1500,|cx|drive_close(&mut owner,d,work,cx))}).unwrap();}assert!(owner.is_none());caller.retire(stock());
+}
+
 fn fixture(name:&str)->(Box<dyn OperatorJob>,Option<Registry>,SessionCapture){
  let session=Session::new();
  if name.starts_with("mesh-"){let mut job=semio_s_plugin_flow_brep_mesh::MeshOperatorJob::output(semio_framework_3d::mesh::HalfedgeMesh::empty()).unwrap();if name=="mesh-held-fault"{job.fault=Some(neural_engine::EvalError::InvalidInput("original semantic fault雪".repeat(17)))}return(Box::new(job),None,SessionCapture::owned(session))}

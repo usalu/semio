@@ -2,9 +2,6 @@
 
 use super::*;
 
-use semio_plugin_decl_original_read::DocumentOriginalReadAuthority;
-use semio_plugin_decl_views::AppOperationContext;
-
 impl<A: ArtifactApp> ArtifactToolCompletion<A> {
     /// 🪪️ Runs app-owned physical IO with the mounted operation's original lease and receipt.
     pub fn with_authoring_identity<T>(&self, operation: impl FnOnce(&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<T, Fault>) -> Result<T, Fault> {
@@ -57,7 +54,7 @@ impl<A: ArtifactApp> ArtifactToolCompletion<A> {
                 return Err(ArtifactToolCompletionRejection { emit, ephemeral, fault: Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.media-completion-busy"), "media completion authority is busy or poisoned") });
             }
         };
-        if value.is_some() || self.inner.genesis_sealed() {
+        if value.is_some() || self.inner.publication_sealed() {
             return Err(ArtifactToolCompletionRejection { emit, ephemeral, fault: Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.duplicate-output"), "app-owned tool job attempted to complete more than once") });
         }
         *value = Some(ArtifactToolCompletionValue::Emit(emit.map_err(ArtifactCompletionFault::new), ephemeral));
@@ -78,7 +75,7 @@ impl<A: ArtifactApp> ArtifactToolCompletion<A> {
         if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<copied{return Ok(false)}
         let locked=self.inner.try_lock();cx.consume_fuel(1);
         let Ok(mut value)=locked else{return Ok(false)};
-        if value.is_some()||self.inner.genesis_sealed(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original emission completion receiver is occupied").into())}
+        if value.is_some()||self.inner.publication_sealed(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original emission completion receiver is occupied").into())}
         let(emit,ephemeral)=source.take().unwrap();
         *value=Some(ArtifactToolCompletionValue::Emit(emit.map_err(ArtifactCompletionFault::new),ephemeral));*published=true;
         let turn:semio_framework_value::RetainedWorkOutcome=semio_framework_value::RetainedWorkOutcome{result:Ok(semio_framework_value::RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()})),work:0};
@@ -104,7 +101,7 @@ impl<A: ArtifactApp> ArtifactToolCompletion<A> {
         let locked = self.inner.try_lock();
         cx.consume_fuel(1);
         let Ok(mut value) = locked else { return Ok(false) };
-        if value.is_some() || self.inner.genesis_sealed() {
+        if value.is_some() || self.inner.publication_sealed() {
             return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original genesis completion receiver is occupied").into());
         }
         cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()})?;
@@ -128,12 +125,86 @@ impl<A: ArtifactApp> ArtifactToolCompletion<A> {
         let Some(download)=source.as_ref()else{return Ok(false)};let metadata=download.filename.len().checked_add(download.mime_type.len()).and_then(|n|n.checked_add(download.encoding.as_ref().map_or(0,String::len))).ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"original download metadata extent overflow"))?;
         if metadata>semio_plugin_decl_media::ARTIFACT_OUTPUT_METADATA_BYTES||download.mime_type.is_empty()||!download.chunks.is_sealed(){return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"original download metadata or sealed output is invalid").into())}
         let copied=std::mem::size_of::<ArtifactDownloadOutput>()+std::mem::size_of::<EphemeralEmit<A>>()+std::mem::size_of::<bool>();let grant=cx.retained_grant();if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<copied{return Ok(false)}
-        let Ok(mut value)=self.inner.try_lock()else{return Ok(false)};if value.is_some()||self.inner.genesis_sealed(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original download completion receiver is occupied").into())}
+        let Ok(mut value)=self.inner.try_lock()else{return Ok(false)};if value.is_some()||self.inner.publication_sealed(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original download completion receiver is occupied").into())}
         *value=Some(ArtifactToolCompletionValue::Download(Ok(source.take().unwrap()),EphemeralEmit::default()));*published=true;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()})?;cx.consume_fuel(1);Ok(true)
     }
+    /// 🪙️ Places the exact Source-bound download and held claim into the original completion cell.
+    pub fn complete_claimed_download_original(&self, source:&mut Option<semio_plugin_decl_media::OriginalDownloadCustody>, published:&mut bool, cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        use semio_framework_value::ValueError;
+        if *published { return if source.is_none(){Ok(true)}else{Err(ValueError::invariant("claimed completion retained its input").into())}; }
+        let owner=source.as_ref().ok_or_else(||ValueError::invariant("claimed download is missing"))?;
+        if !owner.has_claim() || owner.is_closing(){return Err(ValueError::invariant("claimed completion requires live funded custody").into())}
+        if cx.is_cancelled(){return Ok(false)}
+        let Some(_gate)=crate::completion_retirement::claimed_cell_gate() else{return Ok(false)};
+        let Ok(value)=self.inner.try_lock() else{return Ok(false)};
+        if value.is_some()||self.inner.publication_sealed(){return Err(ValueError::invariant("claimed completion receiver is occupied").into())}
+        let Ok(mut claimed)=self.inner.try_lock_claimed() else{return Ok(false)};
+        if claimed.is_some(){return Err(ValueError::invariant("claimed completion slot is occupied").into())}
+        let result=semio_plugin_decl_media::OriginalDownloadCustody::transfer(source,&mut *claimed,cx);
+        if claimed.is_some(){self.inner.seal_claimed();*published=true;}
+        result
+    }
+    /// 📬️ Reports a claimed publication even after the mounted receiver takes custody.
+    pub fn claimed_download_published(&self)->bool{self.inner.claimed_sealed()}
+    /// 🔎️ Reports whether the original claimed completion slot is ready, or busy.
+    pub fn claimed_download_pending(&self)->Option<bool>{self.inner.try_lock_claimed().ok().map(|claimed|claimed.is_some())}
+    /// 📤️ Takes the same original custody for the mounted receiver or cancellation rollback.
+    pub fn take_claimed_download_original(&self, output:&mut Option<semio_plugin_decl_media::OriginalDownloadCustody>, cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        let Ok(mut claimed)=self.inner.try_lock_claimed() else{return Ok(false)};
+        if claimed.is_none(){return Ok(false)}
+        if cx.is_cancelled(){
+            if let Some(owner)=claimed.as_mut(){owner.begin_close();}
+            cx.with_original_retirement(|cx|semio_plugin_decl_media::OriginalDownloadCustody::transfer(&mut *claimed,output,cx))
+        }else{
+            semio_plugin_decl_media::OriginalDownloadCustody::transfer(&mut *claimed,output,cx)
+        }
+    }
+    /// 📏️ Quotes the same retained custody before its original Source retirement.
+    pub fn claimed_download_close_demand(&self,body:usize)->Result<Option<semio_framework_value::RetirementDemand>,ValueError>{
+        use semio_framework_value::RetirementDemand;
+        let Ok(claimed)=self.inner.try_lock_claimed() else{return Ok(Some(RetirementDemand{depth:1,..Default::default()}))};
+        let Some(owner)=claimed.as_ref() else{return Ok(None)};
+        if !owner.is_closing(){return Ok(Some(RetirementDemand{copy_bytes:std::mem::size_of::<bool>(),depth:1,..Default::default()}))}
+        if owner.terminal_is_empty(){return Ok(Some(RetirementDemand{copy_bytes:std::mem::size_of::<Option<semio_plugin_decl_media::OriginalDownloadCustody>>(),depth:1,..Default::default()}))}
+        Ok(Some(if owner.claim_returned_to_scope(){owner.reserved_download_demand(body)?}else if owner.has_claim(){owner.claim_return_demand(body)?}else{owner.close_demand(body)?}))
+    }
+    /// 🧹️ Retires the exact claimed custody through its original Source before cell retirement.
+    pub fn close_claimed_download_original(&self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        use semio_framework_value::{RetainedCloneProgress,RetirementDemand};
+        let Ok(mut claimed)=self.inner.try_lock_claimed() else{return Ok(false)};
+        let Some(owner)=claimed.as_mut() else{return Ok(true)};
+        if !owner.is_closing(){let bytes=std::mem::size_of::<bool>();let demand=RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};if !cx.retained_work_can_enter(demand)||!cx.with_original_retirement(|cx|Ok(cx.charge_retirement_retained_item(bytes,0,0)?))?{return Ok(false)}owner.begin_close();return Ok(false)}
+        if owner.claim_returned_to_scope(){owner.retire_reserved_download(cx)?;return Ok(false)}
+        if owner.has_claim(){owner.return_claim_to_source(cx)?;return Ok(false)}
+        if !owner.terminal_is_empty(){cx.with_original_retirement(|cx|owner.close_step(cx))?;return Ok(false)}
+        let bytes=std::mem::size_of::<Option<semio_plugin_decl_media::OriginalDownloadCustody>>();
+        let demand=RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};
+        if !cx.retained_work_can_enter(demand)||!cx.charge_work_unit(){return Ok(false)}
+        cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;claimed.take();Ok(true)
+    }
+
+    /// 📨️ Transfers the original download and ephemeral owners together under the same paid turn.
+    pub fn complete_download_with_ephemeral_original(&self, source: &mut Option<ArtifactDownloadOutput>, ephemeral: &mut Option<EphemeralEmit<A>>, published: &mut bool, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
+        cx.original_source_parent()?;
+        if *published { return if source.is_none() && ephemeral.is_none() { Ok(true) } else { Err(ValueError::invariant("published download cannot retain original inputs").into()) }; }
+        let download = source.as_ref().ok_or_else(|| ValueError::invariant("original download is missing"))?;
+        if ephemeral.is_none() { return Err(ValueError::invariant("original download ephemeral owner is missing").into()); }
+        let metadata = download.filename.len().checked_add(download.mime_type.len()).and_then(|n| n.checked_add(download.encoding.as_ref().map_or(0, String::len))).ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "original download metadata extent overflow"))?;
+        if metadata > semio_plugin_decl_media::ARTIFACT_OUTPUT_METADATA_BYTES || download.mime_type.is_empty() || !download.chunks.is_sealed() { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "original download metadata or sealed output is invalid").into()); }
+        let copied = std::mem::size_of::<ArtifactDownloadOutput>() + std::mem::size_of::<EphemeralEmit<A>>() + std::mem::size_of::<bool>();
+        let demand = RetirementDemand { copy_bytes: copied, depth: 1, ..Default::default() };
+        if cx.should_yield() || cx.is_cancelled() || !cx.retained_work_can_enter(demand) { return Ok(false); }
+        let Ok(mut value) = self.inner.try_lock() else { return Ok(false); };
+        if value.is_some() || self.inner.publication_sealed() { return Err(ValueError::invariant("original download completion receiver is occupied").into()); }
+        if !cx.charge_work_unit() { return Ok(false); }
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })?;
+        *value = Some(ArtifactToolCompletionValue::Download(Ok(source.take().unwrap()), ephemeral.take().unwrap())); *published = true; Ok(true)
+    }
+
     pub fn complete_download(&self,download:Result<ArtifactDownloadOutput,Fault>,ephemeral:EphemeralEmit<A>)->Result<(),ArtifactDownloadCompletionRejection<A>>{
         let mut value=match self.inner.try_lock(){Ok(value)=>value,Err(_)=>return Err(ArtifactDownloadCompletionRejection{download,ephemeral,fault:Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.tool-completion-busy"),"tool completion authority is busy or poisoned")})};
-        if value.is_some()||self.inner.genesis_sealed(){return Err(ArtifactDownloadCompletionRejection{download,ephemeral,fault:Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.duplicate-output"),"app-owned tool job attempted to complete more than once")})}
+        if value.is_some()||self.inner.publication_sealed(){return Err(ArtifactDownloadCompletionRejection{download,ephemeral,fault:Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.duplicate-output"),"app-owned tool job attempted to complete more than once")})}
         *value=Some(ArtifactToolCompletionValue::Download(download.map_err(ArtifactCompletionFault::new),ephemeral));Ok(())
     }
 
@@ -176,12 +247,11 @@ pub struct ArtifactOwnedToolJobSnapshots<A: ArtifactApp> {
 
 /// 🧬 Immutable app-owned state captured by the scheduler for one retained job lifetime.
 pub struct ArtifactOwnedToolJobContext<A: ArtifactApp> {
+    document_original_read: Option<semio_plugin_decl_original_read::DocumentOriginalReadAuthority>,
     presence_local: Option<store::os_store::snapshot_read::SnapshotRead<A::Presence>>,
     presence_peers: Option<std::sync::Arc<store::os_store::presence::PresencePeersRoot<A::Presence>>>,
     presence_peer_factory: Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<A::Presence>>>,
     pub app_instance_id: u32,
-    document_original_read: std::sync::OnceLock<DocumentOriginalReadAuthority>,
-    needs_document_original_read: bool,
     pub view_state: Option<std::sync::Arc<ViewModel>>,
     pub canonical_base_revision: [u8; 32],
     pub draft_generation: u64,
@@ -249,14 +319,15 @@ pub fn artifact_owned_tool_job_context_identity_digest(
 }
 
 impl<A: ArtifactApp> ArtifactOwnedToolJobContext<A> {
+    /// 📖️ Borrows captured original read authority only for its exact mounted operation.
+    pub fn document_original_read(&self, operation:&semio_plugin_decl_views::AppOperationContext)->Option<&semio_plugin_decl_original_read::DocumentOriginalReadAuthority>{self.document_original_read.as_ref().filter(|authority|authority.matches(operation))}
     pub fn new(app_instance_id: u32, view_state: Option<std::sync::Arc<ViewModel>>, canonical_base_revision: [u8; 32], draft_generation: u64, transient_generation: u64, snapshots: ArtifactOwnedToolJobSnapshots<A>) -> Self {
         let ArtifactOwnedToolJobSnapshots { children, draft, transient, window_config, window_transient } = snapshots;
         let identity_digest =
             artifact_owned_tool_job_context_identity_digest(app_instance_id, view_state.as_deref(), canonical_base_revision, draft_generation, transient_generation, children.identity_digest(), (window_config.as_ref(), window_transient.as_ref()));
         Self {
+            document_original_read: None,
             app_instance_id,
-            document_original_read: std::sync::OnceLock::new(),
-            needs_document_original_read: false,
             view_state,
             canonical_base_revision,
             draft_generation,
@@ -281,22 +352,11 @@ impl<A: ArtifactApp> ArtifactOwnedToolJobContext<A> {
         }
     }
 
-    /// 📖️ Borrows the read capability only for the operation which mounted this context.
-    pub fn document_original_read(&self, operation: &AppOperationContext) -> Option<&DocumentOriginalReadAuthority> {
-        self.document_original_read.get().filter(|authority| authority.matches(operation))
-    }
-
-    pub(crate) fn require_document_original_read(&mut self) { self.needs_document_original_read = true; }
-
-    pub(crate) fn install_document_original_read(&self, authority: DocumentOriginalReadAuthority) {
-        assert!(self.document_original_read.set(authority).is_ok(), "sealed context installs exactly one Original read authority");
-    }
-
     /// 🧳️ Transfers every original captured field into its genuine known or unresolved owner group.
     pub(crate) fn into_retirement_parts(self)->crate::owned_context::ContextRetirementParts<A>{
-        let Self{presence_local,presence_peers,presence_peer_factory,app_instance_id:_,document_original_read,needs_document_original_read:_,view_state,canonical_base_revision:_,draft_generation:_,transient_generation:_,children,draft,transient,window_config,window_transient,source_capture_started:_,draft_source_fault,transient_source_fault,refused_source_reads,identity_digest:_,tool_run,original_tool_run,provisional,provisional_generation:_,gesture}=self;
+        let Self{document_original_read,presence_local,presence_peers,presence_peer_factory,app_instance_id:_,view_state,canonical_base_revision:_,draft_generation:_,transient_generation:_,children,draft,transient,window_config,window_transient,source_capture_started:_,draft_source_fault,transient_source_fault,refused_source_reads,identity_digest:_,tool_run,original_tool_run,provisional,provisional_generation:_,gesture}=self;
         let (tool_run,tool_run_sources)=tool_run.map(|view|{let ToolRunView{tool_id,identity,state,provisional_entities,progress,payload}=view;(crate::owned_context::ContextToolRunMetadata{tool_id,identity,state,progress},crate::owned_context::ContextToolRunSources{entities:provisional_entities,payload})}).unzip();
-        crate::owned_context::ContextRetirementParts{metadata:crate::owned_context::ContextOwnedFields{document_original_read:document_original_read.into_inner(),view_state:view_state.map(crate::owned_context::ContextViewLease::new),tool_run,original_tool_run,draft,transient,presence:presence_local.map(store::os_store::snapshot_read::SnapshotRead::into_erased),window_config,window_transient,provisional,gesture,refused_reads:refused_source_reads,transient_source_fault,draft_source_fault},residual:crate::owned_context::ContextOriginalResidual{children,peers:presence_peers,peer_factory:presence_peer_factory,tool_run:tool_run_sources}}
+        crate::owned_context::ContextRetirementParts{metadata:crate::owned_context::ContextOwnedFields{document_original_read,view_state:view_state.map(crate::owned_context::ContextViewLease::new),tool_run,original_tool_run,draft,transient,presence:presence_local.map(store::os_store::snapshot_read::SnapshotRead::into_erased),window_config,window_transient,provisional,gesture,refused_reads:refused_source_reads,transient_source_fault,draft_source_fault},residual:crate::owned_context::ContextOriginalResidual{children,peers:presence_peers,peer_factory:presence_peer_factory,tool_run:tool_run_sources}}
     }
     /// 🔗️ Captures the exact draft and transient source issuers while preserving every refusal.
     pub fn with_source_issuers(mut self,draft:&store::DraftStore<A::Draft,A::DraftMutation>,transient:&store::TransientStore<A::Transient,A::TransientMutation>)->Self {
@@ -309,7 +369,7 @@ impl<A: ArtifactApp> ArtifactOwnedToolJobContext<A> {
     /// 🧪️ Ends a fixture-only context whose draft and transient roots were never bound to a Store issuer; false when either root holds an original issuer that must retire instead.
     pub fn forfeit_unissued(mut self)->bool{let draft=self.draft.forfeit_unissued();let transient=self.transient.forfeit_unissued();draft&&transient}
     /// 🪪️ Reports only successfully captured original source authority.
-    pub fn source_issuers_ready(&self)->bool{(!self.needs_document_original_read||self.document_original_read.get().is_some())&&self.source_capture_started&&self.draft_source_fault.is_none()&&self.transient_source_fault.is_none()&&self.refused_source_reads.iter().all(Option::is_none)&&self.draft.has_original_issuer()&&self.transient.has_original_issuer()}
+    pub fn source_issuers_ready(&self)->bool{self.source_capture_started&&self.draft_source_fault.is_none()&&self.transient_source_fault.is_none()&&self.refused_source_reads.iter().all(Option::is_none)&&self.draft.has_original_issuer()&&self.transient.has_original_issuer()}
 
     pub fn identity_digest(&self) -> u64 {
         self.identity_digest

@@ -24,10 +24,15 @@ path = "../../🦀️.rs"
 doctest = false
 
 [dev-dependencies]
+semio-framework-value-retained-clone = { path = "../../../../🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value-clone-source = { path = "../../../../🔗️source/📦️packages/🦀️rust" }
+semio-framework-value-retirement = { path = "../../../../../♻️retirement/📦️packages/🦀️rust" }
+semio-framework-value-testing-effect-bank = { path = "../../../../../🧪️testing/📥️admission/🎟️effect/📦️packages/🦀️rust" }
 semio-framework-value-clone-source-testing = { path = "../../../../🔗️source/🧪️testing/📦️packages/🦀️rust" }
 semio-framework-value-persistent = { path = "../../../../../📋️list/🔗️persistent/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-test-fixtures = { path = "../../../../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-framework-value-testing-allocator = { path = "../../../../../🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+semio-framework-value-paged-list = { path = "../../../../../📋️list/📦️packages/🦀️rust" }
 serde_json = "1.0.140"
 serde = { version = "1.0.219", features = ["derive"] }

@@ -1,0 +1,7 @@
+[
+  {"route":"staged","javascript":true,"python":false,"provisionBeforeLoad":false},
+  {"route":"staged","javascript":false,"python":true,"provisionBeforeLoad":true},
+  {"route":"staged","javascript":true,"python":true,"provisionBeforeLoad":false},
+  {"route":"dependencies","javascript":true,"python":false,"provisionBeforeLoad":true},
+  {"route":"dependencies","javascript":true,"python":true,"provisionBeforeLoad":false}
+]

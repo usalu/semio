@@ -1,0 +1,103 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/fem/3d/1/analysis/mutation/change-mesh-settings/schema.json",
+  "title": "ChangeMeshSettings",
+  "x-semio-inverse-rows": {
+    "fixed": 1
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "patch"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeMeshSettings"
+    },
+    "patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "type": "string"
+        },
+        "minSize": {
+          "type": "number"
+        },
+        "maxSize": {
+          "type": "number"
+        },
+        "growthRate": {
+          "type": "number"
+        },
+        "minAngle": {
+          "type": "number"
+        },
+        "maxElements": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "smoothingIterations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "size": {
+          "type": "number"
+        },
+        "singularities": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "type": "string"
+            },
+            "cornerAngle": {
+              "type": "number"
+            },
+            "sizeRatio": {
+              "type": "number"
+            },
+            "pointLoads": {
+              "type": "boolean"
+            },
+            "pointSupports": {
+              "type": "boolean"
+            },
+            "radius": {
+              "type": "number"
+            },
+            "clearRadius": {
+              "type": "boolean"
+            }
+          }
+        },
+        "adaptive": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "targetError": {
+              "type": "number"
+            },
+            "maxIterations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "singularReach": {
+              "type": "number"
+            },
+            "passGrowth": {
+              "type": "number"
+            }
+          }
+        },
+        "clearSize": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -149,3 +149,84 @@ pub fn merge_text(base: &[u8], ours: &[u8], theirs: &[u8]) -> Outcome {
     for line in &b[cursor..] { out.extend_from_slice(line); }
     Outcome::Clean(out)
 }
+
+static MEMBERSHIP: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("🧬️schema/🔣️.json")).expect("merge schema")["definitions"]["Membership"]["const"].clone());
+
+struct Entry { start: usize, end: usize, text: Vec<u8> }
+
+fn blank(byte: u8) -> bool { byte == b' ' || byte == b'\t' }
+
+fn skip(text: &[u8], mut at: usize) -> usize { while at < text.len() && blank(text[at]) { at += 1; } at }
+
+fn line_end(text: &[u8], at: usize) -> usize { text[at..].iter().position(|byte| *byte == b'\n').map_or(text.len(), |stop| at + stop) }
+
+fn array_entries(text: &[u8], open: usize) -> (Vec<Entry>, usize) {
+    let (mut entries, mut depth, mut at) = (Vec::new(), 0usize, open);
+    while at < text.len() {
+        let byte = text[at];
+        if byte == b'#' { at = line_end(text, at); continue; }
+        if byte == b'"' || byte == b'\'' {
+            let start = at;
+            at += 1;
+            while at < text.len() && text[at] != byte && text[at] != b'\n' { if byte == b'"' && text[at] == b'\\' { at += 1; } at += 1; }
+            let end = (at + 1).min(text.len());
+            if depth == 1 { entries.push(Entry { start, end, text: text[start + 1..at.min(text.len())].to_vec() }); }
+        } else if byte == b'[' { depth += 1; }
+        else if byte == b']' { depth -= 1; if depth == 0 { return (entries, at + 1); } }
+        at += 1;
+    }
+    (entries, text.len())
+}
+
+fn removal(text: &[u8], entry: &Entry) -> (usize, usize) {
+    let line_start = text[..entry.start].iter().rposition(|byte| *byte == b'\n').map_or(0, |at| at + 1);
+    let mark = skip(text, entry.end);
+    let comma = text.get(mark) == Some(&b',');
+    let tail = if comma { skip(text, mark + 1) } else { mark };
+    let after = if text.get(tail) == Some(&b'#') { line_end(text, tail) } else { tail };
+    if skip(text, line_start) == entry.start && (after >= text.len() || text[after] == b'\n' || text[after] == b'\r') { return (line_start, if text.get(after) == Some(&b'\r') { after + 2 } else { after + 1 }); }
+    if comma { return (entry.start, tail); }
+    let mut before = entry.start;
+    while before > 0 && blank(text[before - 1]) { before -= 1; }
+    if before > 0 && text[before - 1] == b',' { before -= 1; while before > 0 && blank(text[before - 1]) { before -= 1; } }
+    (before, entry.end)
+}
+
+fn is_table(trimmed: &[u8], name: &str) -> bool {
+    let Ok(text) = std::str::from_utf8(trimmed) else { return false };
+    let Some(rest) = text.trim_end().strip_prefix('[') else { return false };
+    let rest = rest.trim_start();
+    let Some(rest) = rest.strip_prefix(name) else { return false };
+    let rest = rest.trim_start();
+    rest.strip_prefix(']').is_some_and(|tail| { let tail = tail.trim_start(); tail.is_empty() || tail.starts_with('#') })
+}
+
+fn key_of(trimmed: &[u8]) -> Option<(&[u8], usize)> {
+    let name = trimmed.iter().take_while(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'.' | b'-')).count();
+    if name == 0 { return None; }
+    let mut at = skip(trimmed, name);
+    if trimmed.get(at) != Some(&b'=') { return None; }
+    at = skip(trimmed, at + 1);
+    (trimmed.get(at) == Some(&b'[')).then_some((&trimmed[..name], at))
+}
+
+/// 🧭️ Drops from the `members` array of the `[workspace]` table every entry that its `exclude` array names too (exclusion wins), so that a peer adding a crate the local workspace excludes cannot put it back; the layout of every other byte, table and key stays. Run on the clean merge of a `Cargo.toml`. Twin of `reconcileWorkspaceMembershipV1` in `🟦️.ts`.
+/// @see ./🧬️schema/🔣️.json
+pub fn reconcile_workspace_membership(bytes: &[u8]) -> Vec<u8> {
+    let (table, kept, excluded_key) = (MEMBERSHIP["table"].as_str().expect("membership table"), MEMBERSHIP["kept"].as_str().expect("membership kept key"), MEMBERSHIP["excluded"].as_str().expect("membership excluded key"));
+    let (mut members, mut excluded, mut inside, mut line) = (Vec::<Entry>::new(), Vec::<Vec<u8>>::new(), false, 0usize);
+    while line < bytes.len() {
+        let next = (line_end(bytes, line) + 1).min(bytes.len());
+        let trimmed_at = skip(bytes, line);
+        let trimmed = &bytes[trimmed_at..next];
+        if trimmed.first() == Some(&b'[') { inside = is_table(trimmed, table); line = next; continue; }
+        let Some((key, open)) = key_of(trimmed) else { line = next; continue };
+        let (entries, end) = array_entries(bytes, trimmed_at + open);
+        if inside && key == kept.as_bytes() { members.extend(entries); }
+        else if inside && key == excluded_key.as_bytes() { excluded.extend(entries.into_iter().map(|entry| entry.text)); }
+        line = if end >= bytes.len() { bytes.len() } else { (line_end(bytes, end) + 1).min(bytes.len()) };
+    }
+    let mut out = bytes.to_vec();
+    for entry in members.iter().rev().filter(|entry| excluded.contains(&entry.text)) { let (from, to) = removal(&out, entry); out.drain(from..to.min(out.len())); }
+    out
+}

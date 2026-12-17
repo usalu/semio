@@ -1,0 +1,9 @@
+{
+  "maxHandlers": 1,
+  "maxRecentIds": 1,
+  "worker": 2,
+  "queued": 3,
+  "unmatched": 90,
+  "readerBarrier": 4,
+  "cancelledCode": -32800
+}

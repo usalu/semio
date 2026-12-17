@@ -1,11 +1,11 @@
 //! 🛬️ Source-owned decoder admission and loan return.
 use super::{OriginalCallerSourceLoan as SourceLoan,OriginalTurnFailure as Failure,OriginalNativeReceivingOutcome as Outcome,StepContext};
 use semio_framework_job_return_budget as stock;
-use crate::original_job_continuation::source::OriginalReturnSourceInput as Input;
+use crate::original_job_continuation::source::{OriginalReturnSourceInput as Input,OriginalSourceStockSlot,original_scope_return_finish_demand};
 use semio_framework_job_receiving::{OriginalDecodeState as State,OriginalReceivingOperation as Operation};
 use semio_framework_value_retained_clone::{ValueError,RetirementDemand,RetainedCloneGrant as G,RetainedCloneProgress as P};
 use semio_framework_value_native_owned::native_decoding::NativeDecodeProgress;
-use semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl as Recovery;
+use semio_framework_value_native_decoding::NativeRetirementDecodeControl as Recovery;
 use semio_framework_job_receiving::OriginalJobWorkRecipient;
 use semio_framework_value_call::NativeCallFailure;
 type ScopeLoan=stock::OriginalReturnScopeLoan<Input>;
@@ -65,6 +65,69 @@ fn scope_headroom(outcome:P)->(usize,usize,u64){
 }
 /// 🧷️ Whether the attached decoder already holds its receiving scope claim, so a receiving step pays no further first-claim headroom.
 impl StepContext<'_>{pub fn original_receiving_scope_held(&self)->bool{self.original_decoder.as_deref().is_some_and(|owner|owner.scope.is_some())}}
+
+impl StepContext<'_>{
+ /// 🔢️ Identifies the decoder's current Source scope loan.
+ pub fn original_receiving_scope_serial(&self)->Option<u64>{
+  self.original_decoder.as_deref()?.scope.as_ref().map(ScopeLoan::serial)
+ }
+ /// 📤️ Transfers a decoder's retained credit to a paid stable destination.
+ pub fn take_original_scope_stock(&mut self,slot:&mut OriginalSourceStockSlot,required_release:usize)->Result<bool,Failure>{
+  let owner=self.original_decoder.as_deref().ok_or_else(||ValueError::invariant("receiving decoder absent"))?;
+  owner.validate_source(self,false)?;
+  if owner.has_pending_receiving()||owner.state.pending_work()!=0{return Ok(false)}
+  self.observe_native_scope()?;
+  let Some((result,work))=self.with_original_source_effect(self.retained_grant(),|cx,effect|->Result<Option<P>,ValueError>{
+   let StepContext{original_decoder,return_budget,..}=cx;
+   let Some(scope)=original_decoder.as_deref_mut().and_then(|owner|owner.scope.as_mut())else{return Ok(None)};
+   let budget=return_budget.as_mut().ok_or_else(||ValueError::invariant("Source scope budget absent"))?.get_mut();
+   let required=u64::try_from(required_release).map_err(|_|ValueError::invariant("Source stock release demand exceeds u64"))?;
+   if !budget.scope_requires_retirement(scope)?||budget.scope_remaining(scope)?.release_bytes<required{return Ok(None)}
+   let progress=slot.transfer(budget,scope,effect)?;
+   if progress.is_some(){original_decoder.as_deref_mut().unwrap().scope.take();}
+   Ok(progress)
+  })?else{return Ok(false)};
+  self.consume_work(work);
+  let Some(progress)=result?else{return Ok(false)};
+  self.consume_retained(progress)?;
+  Ok(true)
+ }
+ /// 🏠️ Returns a paid stable claim to the vacant decoder of the same Source.
+ pub fn return_stock_to_original_scope(&mut self,slot:&mut OriginalSourceStockSlot)->Result<bool,Failure>{
+  if !self.original_retirement_active(){return Err(ValueError::invariant("stock return requires original retirement").into())}
+  let owner=self.original_decoder.as_deref().ok_or_else(||ValueError::invariant("receiving decoder absent"))?;
+  owner.validate_source(self,true)?;
+  if owner.has_pending_receiving()||owner.state.pending_work()!=0{return Ok(false)}
+  self.observe_native_scope()?;
+  if self.original_receiving_scope_held(){return Ok(false)}
+  let Some((result,work))=self.with_original_source_effect(self.retained_grant(),|cx,effect|->Result<Option<P>,ValueError>{
+   let StepContext{original_decoder,return_budget,..}=cx;
+   let owner=original_decoder.as_deref_mut().ok_or_else(||ValueError::invariant("receiving decoder absent"))?;
+   let budget=return_budget.as_mut().ok_or_else(||ValueError::invariant("Source scope budget absent"))?.get_mut();
+   slot.return_to_scope(budget,&mut owner.scope,effect)
+  })?else{return Ok(false)};
+  self.consume_work(work);
+  let Some(progress)=result?else{return Ok(false)};
+  self.consume_retained(progress)?;
+  Ok(true)
+ }
+ /// 🧾️ Settles only the exact restored loan after its original recipient has retired.
+ pub fn refund_original_receiving_scope(&mut self,serial:u64)->Result<bool,Failure>{
+  if !self.original_retirement_active(){return Err(ValueError::invariant("stock refund requires original retirement").into())}
+  let owner=self.original_decoder.as_deref().ok_or_else(||ValueError::invariant("receiving decoder absent"))?;
+  owner.validate_source(self,true)?;
+  if !owner.scope.as_ref().is_some_and(|loan|loan.serial()==serial&&loan.is_imported()){
+   return Err(ValueError::invariant("refund requires the exact restored Source stock").into());
+  }
+  if owner.has_pending_receiving()||owner.state.pending_work()!=0{return Ok(false)}
+  let demand=original_scope_return_finish_demand();
+  if !self.retained_work_can_enter(demand)||!self.charge_retirement_retained_item(demand.copy_bytes,0,0)?{return Ok(false)}
+  let mut held=self.original_decoder.as_deref_mut().unwrap().scope.take();
+  let result=self.release_original_scope(&mut held);
+  self.original_decoder.as_deref_mut().unwrap().scope=held;
+  result
+ }
+}
 fn adaptive_receiving_work(maximum:u64,turn:u64,free:u64,held:Option<u64>)->u64{
  let control=stock::ORIGINAL_RETURN_SCOPE_CONTROL_WORK;
  match held{

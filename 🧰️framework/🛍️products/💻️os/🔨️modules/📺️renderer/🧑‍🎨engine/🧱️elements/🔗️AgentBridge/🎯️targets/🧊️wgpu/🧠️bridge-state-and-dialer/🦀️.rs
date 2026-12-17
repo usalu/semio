@@ -1,6 +1,7 @@
 //! 🧠️ Bridge state and dialer: the bridge status, presence, approvals, conversation entries and state, the inbound shell command decoder, the socket and dial states, the dialer and the agent label. See [`super`].
 
 use super::*;
+use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}};
 
 //#region 🔖️State
 /// 🚦️ Connection status, one-for-one with React's `AgentBridgeStatus` string union; React carries
@@ -118,8 +119,77 @@ pub struct AgentBridgeState {
     /// 🔢️ Dials in a row that closed or timed out before any `Welcome`.
     pub unanswered: u32,
     next_message_ordinal: u64,
+    observed_shell_revision: u64,
+    connection_epoch: u64,
+    last_observed_shell: Option<serde_json::Value>,
     pub(super) outbox: Vec<ShellToGateway>,
     inbound_shell_commands: Vec<InboundShellCommand>,
+    selection_reads: Vec<(bool, AgentSelectionRead)>,
+    preview_reads: Vec<(bool, AgentPreviewRead)>,
+}
+
+const SELECTION_READ_LIMIT: usize = 16;
+
+/// 🔍️ One bounded preview tied to its exact committed native window.
+#[derive(Clone, Debug)]
+pub struct AgentPreviewRead {
+    seq: u64,
+    pub instance_id: u32,
+    pub plugin_id: String,
+    pub window_id: String,
+    pub command: serde_json::Value,
+    result: Arc<AgentPreviewResult>,
+}
+
+#[derive(Debug, Default)]
+struct AgentPreviewResult {
+    cancelled: AtomicBool,
+    answer: Mutex<Option<Result<serde_json::Value, String>>>,
+}
+
+impl AgentPreviewRead {
+    /// 🛑️ Reports request or connection cancellation.
+    pub fn is_cancelled(&self) -> bool { self.result.cancelled.load(Ordering::Acquire) }
+    /// 📥️ Completes the preview with its gateway frame or a refusal.
+    pub fn complete(&self, answer: Result<serde_json::Value, String>) { *self.result.answer.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(answer); }
+    fn cancel(&self) { self.result.cancelled.store(true, Ordering::Release); }
+    fn take_answer(&self) -> Option<Result<serde_json::Value, String>> { self.result.answer.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take() }
+}
+
+#[derive(Debug, Default)]
+struct AgentSelectionResult {
+    cancelled: AtomicBool,
+    answer: Mutex<Option<Result<semio_framework_value::DslValue, String>>>,
+}
+
+/// 🎯️ The exact native app and window associated with one live bridge selection read.
+#[derive(Clone, Debug)]
+pub struct AgentSelectionRead {
+    seq: u64,
+    pub instance_id: u32,
+    pub plugin_id: String,
+    pub window_id: String,
+    result: Arc<AgentSelectionResult>,
+}
+
+impl AgentSelectionRead {
+    /// 🛑️ Reports cancellation by the request, connection or current window owner.
+    pub fn is_cancelled(&self) -> bool { self.result.cancelled.load(Ordering::Acquire) }
+
+    /// 📥️ Returns the bounded capture when the native app operation settles.
+    pub fn complete(&self, answer: Result<semio_framework_value::DslValue, String>) {
+        *self.result.answer.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(answer);
+    }
+
+    fn cancel(&self) { self.result.cancelled.store(true, Ordering::Release); }
+
+    fn take_answer(&self) -> Option<Result<semio_framework_value::DslValue, String>> {
+        self.result.answer.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take()
+    }
+}
+
+fn selection_owner(value: &serde_json::Value, key: &str) -> Option<String> {
+    value.get(key).and_then(serde_json::Value::as_str).filter(|id| !id.is_empty() && id.len() <= 256).map(str::to_owned)
 }
 
 /// 🎛️ One inbound `ShellCommand` this shell can carry out on its own chrome, already decoded off
@@ -172,6 +242,11 @@ pub fn decode_inbound_shell_command(seq: u64, command: &[u8]) -> Result<InboundS
 }
 
 impl AgentBridgeState {
+    /// 🪪️ Identifies the current welcomed connection without reusing an earlier epoch.
+    pub fn open_connection_epoch(&self) -> Option<u64> {
+        (self.status == AgentBridgeStatus::Open && self.connection_epoch != 0).then_some(self.connection_epoch)
+    }
+
     /// 🔌️ The socket is dialling — `connecting` the first time, `reconnecting` after a drop.
     pub fn note_connecting(&mut self) {
         self.status = if self.reconnect_attempt > 0 { AgentBridgeStatus::Reconnecting } else { AgentBridgeStatus::Connecting };
@@ -180,6 +255,19 @@ impl AgentBridgeState {
     /// 👋️ The socket opened: queue the `Hello` frame the gateway answers with `Welcome`.
     pub fn note_socket_opened(&mut self, shell_session_id: impl Into<String>, principal_actor: impl Into<String>, flags: BridgeFlags) {
         self.outbox.push(ShellToGateway::Hello { bridge_version: BRIDGE_VERSION, shell_kind: ShellKind::for_this_target(), shell_session_id: shell_session_id.into(), principal_actor: principal_actor.into(), flags });
+    }
+
+    /// 📋️ Publishes a changed, renderer-observed snapshot after the gateway welcomes this shell.
+    pub fn publish_observed_shell(&mut self, mut observed: serde_json::Value) -> bool {
+        if self.status != AgentBridgeStatus::Open || !observed.is_object() || self.last_observed_shell.as_ref() == Some(&observed) {
+            return false;
+        }
+        self.last_observed_shell = Some(observed.clone());
+        self.observed_shell_revision = self.observed_shell_revision.saturating_add(1);
+        observed["revision"] = serde_json::json!(self.observed_shell_revision);
+        let state = serde_json::to_vec(&observed).expect("observed shell JSON");
+        self.outbox.push(ShellToGateway::ShellState { revision: self.observed_shell_revision, state });
+        true
     }
 
     /// 📤️ Takes every inbound chrome command the host has not applied yet. The host applies each
@@ -195,10 +283,111 @@ impl AgentBridgeState {
         self.outbox.push(ShellToGateway::ShellCommandResult { in_reply_to: seq, ok, fault });
     }
 
+    /// 📥️ Takes preview requests once for dispatch by their owner.
+    pub fn take_preview_reads(&mut self) -> Vec<AgentPreviewRead> {
+        self.preview_reads.iter_mut().filter_map(|(started, read)| {
+            if *started { return None; }
+            *started = true;
+            if read.is_cancelled() { read.complete(Err("preview cancelled".into())); None } else { Some(read.clone()) }
+        }).collect()
+    }
+
+    /// 📤️ Settles only previews whose exact window remains owned.
+    pub fn settle_preview_reads(&mut self, owns_window: impl Fn(&AgentPreviewRead) -> bool) -> bool {
+        let mut frames = Vec::new();
+        self.preview_reads.retain(|(_, read)| {
+            if !owns_window(read) { read.cancel(); }
+            let Some(answer) = read.take_answer() else { return true };
+            if !read.is_cancelled() { frames.push((read.seq, read.instance_id.to_string(), answer)); }
+            false
+        });
+        let changed = !frames.is_empty();
+        for (seq, instance_id, answer) in frames {
+            let frame = answer.unwrap_or_else(|message| serde_json::json!({"version":1,"kind":"error","code":"plugin.unavailable","message":message}));
+            self.outbox.push(ShellToGateway::AppFrames { in_reply_to: seq, instance_id, frames: vec![frame.to_string().into_bytes()] });
+        }
+        changed
+    }
+
+    /// 🛑️ Cancels captured work before a committed window owner is removed or rebuilt.
+    pub fn retire_window_reads(&mut self, window_id: &str) {
+        for (_, read) in &self.selection_reads { if read.window_id == window_id { read.cancel(); } }
+        for (_, read) in &self.preview_reads { if read.window_id == window_id { read.cancel(); } }
+    }
+
+    /// 📥️ Takes undispatched selection reads whose connection is still open.
+    pub fn take_selection_reads(&mut self) -> Vec<AgentSelectionRead> {
+        self.selection_reads.iter_mut().filter_map(|(started, read)| {
+            if *started { return None; }
+            *started = true;
+            if read.is_cancelled() {
+                read.complete(Err("selection read cancelled".into()));
+                return None;
+            }
+            Some(read.clone())
+        }).collect()
+    }
+
+    /// 📤️ Settles only reads still associated with their committed window owner.
+    pub fn settle_selection_reads(&mut self, owns_window: impl Fn(&AgentSelectionRead) -> bool) -> bool {
+        let mut frames = Vec::new();
+        self.selection_reads.retain(|(_, read)| {
+            if !owns_window(read) { read.cancel(); }
+            let Some(answer) = read.take_answer() else { return true };
+            if !read.is_cancelled() { frames.push((read.seq, read.instance_id.to_string(), answer)); }
+            false
+        });
+        let changed = !frames.is_empty();
+        for (seq, instance_id, answer) in frames {
+            let frame = match answer {
+                Ok(capture) => serde_json::json!({"version":1,"kind":"localInteraction","capture":serde_json::Value::from(capture)}),
+                Err(message) => serde_json::json!({"version":1,"kind":"error","code":"plugin.selection-unavailable","message":message}),
+            };
+            self.outbox.push(ShellToGateway::AppFrames { in_reply_to: seq, instance_id, frames: vec![frame.to_string().into_bytes()] });
+        }
+        changed
+    }
+
+    fn cancel_selection_reads(&mut self) {
+        for (_, read) in self.selection_reads.drain(..) { read.cancel(); }
+        for (_, read) in self.preview_reads.drain(..) { read.cancel(); }
+        self.outbox.retain(|frame| !matches!(frame, ShellToGateway::AppFrames { .. }));
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn accept_selection_read(&mut self, seq: u64, instance_id: &str, command: &[u8]) -> bool {
+        if self.status != AgentBridgeStatus::Open || command.len() > 1024 * 1024 { return false; }
+        let Ok(value) = serde_json::from_slice::<serde_json::Value>(command) else { return false };
+        if value["version"] != 1 { return false; }
+        let Ok(instance) = instance_id.parse::<u32>() else { return false };
+        if instance == 0 || instance.to_string() != instance_id { return false; }
+        match value["kind"].as_str() {
+            Some("cancel") if value["cancelSeq"].as_u64() == Some(seq) => {
+                if let Some((_, read)) = self.selection_reads.iter().find(|(_, read)| read.seq == seq && read.instance_id == instance) { read.cancel(); }
+                if let Some((_, read)) = self.preview_reads.iter().find(|(_, read)| read.seq == seq && read.instance_id == instance) { read.cancel(); }
+                true
+            }
+            Some("readLocalInteraction") if self.selection_reads.len() < SELECTION_READ_LIMIT && !self.selection_reads.iter().any(|(_, read)| read.seq == seq) && !self.preview_reads.iter().any(|(_, read)| read.seq == seq) => {
+                let (Some(plugin_id), Some(window_id)) = (selection_owner(&value, "ownerPluginId"), selection_owner(&value, "ownerWindowId")) else { return false };
+                self.selection_reads.push((false, AgentSelectionRead { seq, instance_id: instance, plugin_id, window_id, result: Arc::default() }));
+                true
+            }
+            Some("pureCommand" | "readHistory") if self.preview_reads.len() < SELECTION_READ_LIMIT && !self.preview_reads.iter().any(|(_, read)| read.seq == seq) && !self.selection_reads.iter().any(|(_, read)| read.seq == seq) => {
+                let (Some(plugin_id), Some(window_id)) = (selection_owner(&value, "ownerPluginId"), selection_owner(&value, "ownerWindowId")) else { return false };
+                self.preview_reads.push((false, AgentPreviewRead { seq, instance_id: instance, plugin_id, window_id, command: value, result: Arc::default() }));
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// 🔌️ The socket closed: the next dial is a reconnect, and presence can no longer be trusted. A
     /// close before any `Welcome` counts as unanswered, and the [`BRIDGE_UNANSWERED_ATTEMPTS`]th one
     /// makes the config [`AgentBridgeStatus::Unavailable`]; a terminal status is never left here.
     pub fn note_socket_closed(&mut self) {
+        self.cancel_selection_reads();
+        self.last_observed_shell = None;
+        self.outbox.retain(|frame| !matches!(frame, ShellToGateway::ShellState { .. }));
         self.presence = AgentBridgePresence::default();
         if self.status.is_terminal() {
             return;
@@ -223,6 +412,11 @@ impl AgentBridgeState {
                 self.status = AgentBridgeStatus::Incompatible(AgentBridgeVersionMismatch { gateway: bridge_version, shell: BRIDGE_VERSION });
             }
             GatewayToShell::Welcome { .. } => {
+                let Some(epoch) = self.connection_epoch.checked_add(1) else {
+                    self.status = AgentBridgeStatus::Unavailable;
+                    return;
+                };
+                self.connection_epoch = epoch;
                 self.reconnect_attempt = 0;
                 self.unanswered = 0;
                 self.status = AgentBridgeStatus::Open;
@@ -238,7 +432,11 @@ impl AgentBridgeState {
                 Ok(inbound) => self.inbound_shell_commands.push(inbound),
                 Err(fault) => self.outbox.push(ShellToGateway::ShellCommandResult { in_reply_to: seq, ok: false, fault: Some(fault) }),
             },
-            GatewayToShell::AppCommand { seq, instance_id, .. } => {
+            GatewayToShell::AppCommand { seq, instance_id, command } => {
+                #[cfg(not(target_arch = "wasm32"))]
+                if self.accept_selection_read(seq, &instance_id, &command) { return; }
+                #[cfg(target_arch = "wasm32")]
+                let _ = command;
                 let frame = serde_json::json!({
                     "version": 1,
                     "kind": "error",
@@ -269,6 +467,7 @@ impl AgentBridgeState {
             }
             GatewayToShell::Pong => {}
             GatewayToShell::Bye { reason } => {
+                self.cancel_selection_reads();
                 self.last_error = (!reason.is_empty()).then_some(reason);
                 self.status = AgentBridgeStatus::Closed;
             }
@@ -408,6 +607,105 @@ impl AgentBridgeState {
 }
 //#endregion 🔖️State
 
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod preview_tests {
+    use super::*;
+
+    #[test]
+    fn retired_window_cannot_settle_after_same_id_reappears() {
+        let mut state = AgentBridgeState::default();
+        state.status = AgentBridgeStatus::Open;
+        assert!(state.accept_selection_read(1, "3", br#"{"version":1,"kind":"readLocalInteraction","ownerPluginId":"p","ownerWindowId":"w"}"#));
+        assert!(state.accept_selection_read(2, "3", br#"{"version":1,"kind":"pureCommand","ownerPluginId":"p","ownerWindowId":"w","capabilityId":"p.a.x","input":{}}"#));
+        assert!(state.accept_selection_read(3, "3", br#"{"version":1,"kind":"pureCommand","ownerPluginId":"p","ownerWindowId":"other","capabilityId":"p.a.x","input":{}}"#));
+        let selection = state.take_selection_reads().pop().unwrap();
+        let reads = state.take_preview_reads();
+        state.retire_window_reads("w");
+        assert!(selection.is_cancelled());
+        assert!(reads[0].is_cancelled());
+        assert!(!reads[1].is_cancelled());
+        selection.complete(Ok(semio_framework_value::DslValue::Null));
+        reads[0].complete(Ok(serde_json::json!({"version":1,"kind":"emit"})));
+        assert!(!state.settle_selection_reads(|_| true));
+        assert!(!state.settle_preview_reads(|_| true));
+        assert!(state.take_outbox().is_empty());
+        reads[1].complete(Ok(serde_json::json!({"version":1,"kind":"emit"})));
+        assert!(state.settle_preview_reads(|_| true));
+        assert_eq!(state.take_outbox().len(), 1);
+    }
+
+    #[test]
+    fn preview_requires_owner_and_discards_cancelled_or_stale_replies() {
+        let mut state = AgentBridgeState::default();
+        state.status = AgentBridgeStatus::Open;
+        assert!(!state.accept_selection_read(1, "3", br#"{"version":1,"kind":"pureCommand"}"#));
+        let request = br#"{"version":1,"kind":"pureCommand","ownerPluginId":"p","ownerWindowId":"w","capabilityId":"p.a.x","input":{}}"#;
+        assert!(state.accept_selection_read(1, "3", request));
+        let read = state.take_preview_reads().pop().unwrap();
+        read.complete(Ok(serde_json::json!({"version":1,"kind":"emit"})));
+        assert!(!state.settle_preview_reads(|_| false));
+        assert!(state.take_outbox().is_empty());
+        assert!(state.accept_selection_read(2, "3", request));
+        let read = state.take_preview_reads().pop().unwrap();
+        assert!(state.accept_selection_read(2, "4", br#"{"version":1,"kind":"cancel","cancelSeq":2}"#));
+        assert!(!read.is_cancelled());
+        assert!(state.accept_selection_read(2, "3", br#"{"version":1,"kind":"cancel","cancelSeq":2}"#));
+        assert!(read.is_cancelled());
+        read.complete(Ok(serde_json::json!({"version":1,"kind":"emit"})));
+        assert!(!state.settle_preview_reads(|_| true));
+        assert!(state.take_outbox().is_empty());
+    }
+
+    #[test]
+    fn reconnect_cancels_old_preview_even_when_sequence_is_reused() {
+        let mut state = AgentBridgeState::default();
+        state.status = AgentBridgeStatus::Open;
+        let request = br#"{"version":1,"kind":"pureCommand","ownerPluginId":"p","ownerWindowId":"w","capabilityId":"p.a.x","input":{}}"#;
+        assert!(state.accept_selection_read(9, "3", request));
+        assert!(!state.accept_selection_read(9, "3", request));
+        let old = state.take_preview_reads().pop().unwrap();
+        state.note_socket_closed();
+        assert!(old.is_cancelled());
+        state.status = AgentBridgeStatus::Open;
+        assert!(state.accept_selection_read(9, "3", request));
+        let current = state.take_preview_reads().pop().unwrap();
+        old.complete(Ok(serde_json::json!({"version":1,"kind":"emit","output":"old"})));
+        assert!(!state.settle_preview_reads(|_| true));
+        current.complete(Ok(serde_json::json!({"version":1,"kind":"emit","output":"new"})));
+        assert!(state.settle_preview_reads(|_| true));
+        let frames = state.take_outbox();
+        assert_eq!(frames.len(), 1);
+        let ShellToGateway::AppFrames { in_reply_to, frames, .. } = &frames[0] else { panic!("expected app frames") };
+        assert_eq!(*in_reply_to, 9);
+        assert_eq!(serde_json::from_slice::<serde_json::Value>(&frames[0]).unwrap()["output"], "new");
+    }
+
+    #[test]
+    fn history_read_requires_window_owner() {
+        let mut state = AgentBridgeState::default();
+        state.status = AgentBridgeStatus::Open;
+        assert!(!state.accept_selection_read(5, "3", br#"{"version":1,"kind":"readHistory"}"#));
+        assert!(state.accept_selection_read(5, "3", br#"{"version":1,"kind":"readHistory","ownerPluginId":"p","ownerWindowId":"w","ownerArtifactRef":"a"}"#));
+        let read = state.take_preview_reads().pop().unwrap();
+        read.complete(Ok(serde_json::json!({"version":1,"kind":"historySnapshot","artifactId":"a","headEditId":"e","cursor":"1"})));
+        assert!(state.settle_preview_reads(|owner| owner.instance_id == 3 && owner.plugin_id == "p" && owner.window_id == "w"));
+        assert_eq!(state.take_outbox().len(), 1);
+    }
+
+    #[test]
+    fn connection_epoch_changes_on_reconnect_and_is_absent_while_closed() {
+        let mut state = AgentBridgeState::default();
+        let welcome = || GatewayToShell::Welcome { bridge_version: BRIDGE_VERSION, connection: "c".into(), principal: "p".into() };
+        assert_eq!(state.open_connection_epoch(), None);
+        state.apply_frame(welcome(), 0.0);
+        assert_eq!(state.open_connection_epoch(), Some(1));
+        state.note_socket_closed();
+        assert_eq!(state.open_connection_epoch(), None);
+        state.apply_frame(welcome(), 1.0);
+        assert_eq!(state.open_connection_epoch(), Some(2));
+    }
+}
+
 //#region 🔖️Dialer
 /// 🔌️ What the transport holds right now, as the dialer needs to see it. Deliberately NOT
 /// `AgentBridgeStatus`: that one is the human-facing status React renders (`disabled` while no
@@ -468,6 +766,9 @@ impl AgentBridgeDialer {
         self.announced = false;
         state.reconnect_attempt = 0;
         state.unanswered = 0;
+        state.cancel_selection_reads();
+        state.last_observed_shell = None;
+        state.outbox.retain(|frame| !matches!(frame, ShellToGateway::ShellState { .. }));
         state.status = if self.config.is_some() { AgentBridgeStatus::Connecting } else { AgentBridgeStatus::Disabled };
         true
     }

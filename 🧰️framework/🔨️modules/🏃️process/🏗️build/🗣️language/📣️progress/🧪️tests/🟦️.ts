@@ -40,6 +40,12 @@ test("an event carries data and is checked when it is built", () => {
   expect(Object.isFrozen(progressV1(steps, "done"))).toBe(true);
 });
 
+test("foreign progress retains its key and values in both languages", () => {
+  for (const row of corpus.foreignProgress) for (const language of ["en", "de"]) {
+    expect(renderProgressV1({version: 1, key: row.key, values: row.values as Record<string, string | number>, level: "info"}, language)).toBe(row.expected);
+  }
+});
+
 test("a scope receives every event emitted inside it, across awaits, and nothing leaks outside", async () => {
   const seen: ProgressEventV1[] = [];
   await withProgressSinkV1((event) => seen.push(event), async () => {

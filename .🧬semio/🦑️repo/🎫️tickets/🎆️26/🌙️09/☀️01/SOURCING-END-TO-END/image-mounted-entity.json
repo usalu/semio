@@ -1,0 +1,13 @@
+{
+  "rows": [
+    { "image": "/i/fixed.dmg", "wholeDevice": "/dev/disk7", "mount": "/m", "device": "/dev/disk7s1" },
+    { "image": "/i/fixed.dmg", "wholeDevice": "/dev/disk7", "mount": "/other", "device": "/dev/disk7s2" },
+    { "image": "/other.dmg", "wholeDevice": "/dev/disk8", "mount": "/n", "device": "/dev/disk8s1" }
+  ],
+  "queries": [
+    ["/i/fixed.dmg", "/dev/disk7", "/m"],
+    ["/i/fixed.dmg", "/dev/disk7", "/missing"],
+    ["/other.dmg", "/dev/disk7", "/m"],
+    ["/i/fixed.dmg", "/dev/disk8", "/m"]
+  ]
+}

@@ -26,6 +26,7 @@
     {"project": "semio-hub-stdio-component", "target": "component", "owners": 1450, "measured": 1351},
     {"project": "semio-hub-procedural-component", "target": "component", "owners": 1250, "observedAtRefusal": 1097},
     {"project": "@semio-tech/stdio-plugin", "target": "composition-prepare", "owners": 1500, "observedAtRefusal": 1443},
+    {"project": "@semio-tech/puzzle-plugin", "target": "wasm", "owners": 1450, "observedAtRefusal": 1269},
     {"project": "workspace", "target": "components", "aggregate": ["@semio-tech/os-plugin-describe-rs:build", "@semio-tech/os-plugin-native-transpile-rs:build", "@semio-tech/framework-plugin-web:support", "@semio-tech/flow-plugin:graph-generate", "@semio-tech/stdio-plugin:composition-prepare", "@semio-tech/stdio-plugin:composition-prepare-catalog-definition"]}
   ],
   "texts": {

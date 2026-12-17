@@ -1,4 +1,6 @@
 //! ♻️ Same-Source fixture retains the terminal failure before its Handoff move.
+use semio_framework_value_native_decoding::NativeDecodeFrame;
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::*;
 use semio_framework_value_native_decoding::{OriginalRetirementFailure,retirement::controlled::ControlledRetirement};
 struct State<'owner>{failure:&'owner mut Option<NativeTerminalFailureOutput>,controlled:Option<ControlledRetirement<NativeTerminalFailureOutput>>}

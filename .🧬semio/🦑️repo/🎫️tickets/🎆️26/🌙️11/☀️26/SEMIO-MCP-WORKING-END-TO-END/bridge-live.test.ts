@@ -13,7 +13,16 @@ test('React shell bridge exchanges commands and human messages with semio stdio'
  const flow=join(dir,'flow.jsonl')
  const rows=readFileSync(join(ticket,'🧪️flow-ui-shell.jsonl'),'utf8').trim().split('\n').map(line=>JSON.parse(line))
  writeFileSync(flow,rows.map(row=>JSON.stringify(row.attempts?{...row,attempts:60,interval:0.1}:row)).join('\n'))
- const child=spawn('python3',[join(ticket,'🐍️probe-flow.py'),flow,'40'],{env:{...process.env,S_AGENT_BRIDGE_DIR:dir}})
+ const checkout=resolve(ticket,'../../../../../../..')
+ const env={...process.env,S_AGENT_BRIDGE_DIR:dir,PROBE_FOLDER:dir,PROBE_STDERR:join(dir,'gateway.stderr')}
+ const binary=process.env.SEMIO_CENSUS_NATIVE_BINARY
+ if(binary){
+  const config=JSON.parse(readFileSync(join(checkout,'.mcp.json'),'utf8')).mcpServers.semio
+  const catalog=resolve(checkout,config.args[config.args.indexOf('--catalog')+1])
+  Object.assign(env,{NATIVE_BINARY:binary,NATIVE_ENV:join(dir,'native-env.json')})
+  writeFileSync(join(dir,'native-env.json'),JSON.stringify({SEMIO_PLUGIN_CATALOG:catalog}))
+ }
+ const child=spawn('python3',[join(ticket,'🐍️probe-flow.py'),flow,'40'],{cwd:checkout,env})
  const done=once(child,'exit')
  let output=''
  child.stdout.on('data',data=>output+=data)

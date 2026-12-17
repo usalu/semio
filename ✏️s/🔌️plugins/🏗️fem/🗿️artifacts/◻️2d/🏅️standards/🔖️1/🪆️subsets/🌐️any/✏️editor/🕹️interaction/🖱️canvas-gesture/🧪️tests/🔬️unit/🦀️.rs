@@ -85,6 +85,37 @@ fn marquee_hits_multiple_nodes_in_a_screen_rectangle() {
     assert!(hits.iter().any(|(granularity, id)| *granularity == FEM2D_GRANULARITY_NODE && id == "scope:1:4:node2:n2"));
 }
 
+#[test]
+fn crossing_marquee_picks_the_inside_of_a_region_edge_support() {
+    use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotRetiring;
+    use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::{FemRegion, FemSupport};
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("support-marquee.json")).unwrap();
+    let mut snapshot = demo().to_reference();
+    snapshot.regions.push(FemRegion {
+        id: "marquee-region".into(),
+        name: "Marquee region".into(),
+        outline: serde_json::from_value(fixture["outline"].clone()).unwrap(),
+        holes: Vec::new(),
+        thickness: 0.2,
+        material_id: snapshot.materials[0].id.clone(),
+        mesh_size: None,
+    });
+    let support: FemSupport = semio_framework_pack_json::from_json_str(
+        &fixture["support"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject,
+    ).unwrap();
+    let target = crate::editor::fem2d::interaction::fem2d_entity_target_id(FEM2D_GRANULARITY_SUPPORT, &support.id).unwrap();
+    snapshot.supports.push(support);
+    let doc = Fem2dSnapshotRetiring::new(Fem2dSnapshot::from_reference(snapshot).unwrap());
+    let camera = Viewport2d::default();
+    let corners: [[f64; 2]; 2] = serde_json::from_value(fixture["window"].clone()).unwrap();
+    let [a, b] = corners.map(|[x, y]| fem2d_layer_to_canvas(&camera, screen_2d(x, y), CANVAS_WIDTH, CANVAS_HEIGHT));
+    for (corners, expected) in [([a, b], "enclosing"), ([b, a], "crossing")] {
+        let hits = fem2d_marquee_hits(&doc, &camera, "rectangle", &corners, CANVAS_WIDTH, CANVAS_HEIGHT).unwrap();
+        assert_eq!(hits.iter().any(|(kind, id)| *kind == FEM2D_GRANULARITY_SUPPORT && id == &target), fixture[expected].as_bool().unwrap());
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn marquee_drag_commits_on_pointer_up() {
     let doc = demo();
@@ -319,4 +350,33 @@ fn the_meta_layer_declares_the_drags_the_host_previews_locally() {
     for (utility, shape) in [(FEM2D_UTILITY_SELECT_MARQUEE, Some("rectangle")), (FEM2D_UTILITY_SELECT_LASSO, Some("lasso")), (FEM2D_UTILITY_SELECT_DIRECT, None), (FEM2D_UTILITY_TRANSFORM, None), (FEM2D_UTILITY_PAN, None)] {
         assert_eq!(fem2d_canvas_meta_utility_layer(utility)["localDrag"].as_str(), shape, "{utility}");
     }
+}
+
+#[test]
+fn polygon_drafts_are_document_scoped_and_retire() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("polygon-owners.json")).unwrap();
+    let documents = fixture["documents"].as_array().unwrap();
+    let view = addressed(FEM2D_UTILITY_DRAW_REGION);
+    let camera = Viewport2d::default();
+    let instance = 71241;
+    for document in documents {
+        let owner = (instance, document.as_str().unwrap());
+        for point in fixture["canvasPoints"].as_array().unwrap() {
+            polygon_pointer_down(owner, &camera, &view, BODY_KEY, point[0].as_f64().unwrap(), point[1].as_f64().unwrap(), CANVAS_WIDTH, CANVAS_HEIGHT).unwrap();
+        }
+        assert_eq!(polygon_overlay_layers(owner, fixture["window"].as_str().unwrap()).len(), 4);
+    }
+    let first = (instance, documents[0].as_str().unwrap());
+    let second = (instance, documents[1].as_str().unwrap());
+    polygon_cancel(first, "w");
+    assert!(polygon_overlay_layers(first, "w").is_empty());
+    assert_eq!(polygon_overlay_layers(second, "w").len(), 4);
+    let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
+    for _ in 0..10_000 {
+        if !polygon_retirement_pending(instance, true) { return; }
+        let cx = scope.cx();
+        let grant = cx.retained_grant();
+        polygon_retirement_step(instance, true, cx, grant).expect("funded polygon retirement");
+    }
+    panic!("polygon owners did not retire");
 }

@@ -57,10 +57,10 @@ fn the_authored_event_chain_is_byte_identical() {
     for input in &mut normalized {
         input.payload = compact(input.payload.as_bytes());
     }
-    routed.commit_compacted(&normalized).unwrap();
+    routed.commit_compacted(normalized.clone()).unwrap();
     assert_eq!(routed.snapshot(), log.snapshot());
     normalized.last_mut().unwrap().payload = "{".to_owned();
-    assert!(routed.commit_compacted(&normalized).is_err());
+    assert!(routed.commit_compacted(normalized).is_err());
     assert_eq!(routed.snapshot(), log.snapshot());
     assert!(replay_events(&log.snapshot(), 0, 0).is_ok());
 }

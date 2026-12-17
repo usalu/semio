@@ -1,0 +1,9 @@
+[
+  {"name":"same published heads","change":"none","route":"serving","answer":"leaf"},
+  {"name":"copied head disagrees with its directory stamp","change":"wrong-copy-head","route":"changed","answer":null},
+  {"name":"mounted head advances while rendering","change":"mounted-during","route":"changed","answer":null},
+  {"name":"retained pointer advances while rendering","change":"copy-during","route":"changed","answer":null},
+  {"name":"oversized retained pointer is refused","change":"oversized-copy","route":"unavailable","answer":null},
+  {"name":"oversized mounted head leaves a stale retained copy","change":"oversized-mounted","route":"retained","answer":"leaf"},
+  {"name":"cancelled before reading either head","change":"cancel","route":"cancelled","answer":null}
+]

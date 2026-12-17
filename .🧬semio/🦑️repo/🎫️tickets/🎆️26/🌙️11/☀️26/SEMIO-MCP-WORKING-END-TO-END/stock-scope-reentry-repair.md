@@ -1,0 +1,9 @@
+# Receiving scope reentry
+
+The WFC and text Cargo runs reached the actual job context crate and reported four errors. The context used `OriginalStockSlot` and the receiving loan serial, while the return-budget crate had an authored preborn module that was neither mounted nor exported. The preborn module also called an absent inverse to the existing scope-to-slot move. Several native download callers already used the typed source slot and birth aliases.
+
+The return-budget crate now mounts the same preborn module and exposes the slot and birth with the actual return Source input. Returning a held slot requires a vacant scope and an exact old slot address and extent under the original Source. It rebinds the existing escrow row, restores its cumulative redeemed and released amounts, and keeps the original serial. No new credit is issued. Foreign Source refusal leaves the original slot in place.
+
+The shared regression case records two successive receipts totaling 5 items, 300 copied bytes, 20 retained bytes, 6 released bytes and 80 work units. SQLite independently produced the same totals and remaining stock. A native test linked against the coherent retained dependencies and exercised the actual compiled escrow. All 15 return-budget unit tests passed. The narrower proof does not establish a fresh component link. The existing text layout source and WGPU raster extraction are still missing from the shared checkout.
+
+The current Context step also passed native metadata compilation with the return budget, receiving owner and current failure projection rebuilt together against their precise retained dependency fingerprints. An earlier check replacing only the budget correctly exposed a mixed crate-identity graph. The matching compiler inputs were restored before claiming the Context check.

@@ -19,6 +19,29 @@
         "atomic-exchange"
       ]
     },
+    "FundedDarwinAdapter": {
+      "const": {
+        "id": "mounted-image",
+        "platforms": [
+          "darwin"
+        ],
+        "capabilities": [
+          "kernel-quota",
+          "mounted-volume",
+          "volume-events"
+        ],
+        "backingFilename": "fixed.dmg",
+        "dispatch": {
+          "darwin": "darwin"
+        },
+        "modules": [
+          "🍎️image",
+          "🧹️cleanup/🎛️command",
+          "📤️publication/📚️witness/🍎️events",
+          "🔌️backends/🍎️mounted-image"
+        ]
+      }
+    },
     "Backend": {
       "type": "object",
       "additionalProperties": false,
@@ -104,6 +127,17 @@
         }
       }
     },
+    "AnchoredSelection": {
+      "description": "EN: A unique regular backing selects its supported owner; explicit backend and required capabilities must agree. Preferences apply only when no backing exists. DE: Eine eindeutige reguläre Sicherung bestimmt ihren unterstützten Eigentümer; explizites Backend und erforderliche Fähigkeiten müssen übereinstimmen. Präferenzen gelten nur ohne vorhandene Sicherung.",
+      "type": "object",
+      "required": ["selection", "anchors", "reuse"],
+      "additionalProperties": false,
+      "properties": {
+        "selection": {"$ref": "#/definitions/Selection"},
+        "anchors": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "reuse": {"type": "boolean"}
+      }
+    },
     "Protocol": {
       "const": {
         "version": 1,
@@ -113,9 +147,31 @@
           "prefer": "SEMIO_NATIVE_STORAGE_PREFER"
         },
         "preferred": [
-          "declared-envelope"
+          "kernel-quota"
         ],
         "backends": [
+          {
+            "id": "mounted-image",
+            "platforms": [
+              "darwin"
+            ],
+            "capabilities": [
+              "kernel-quota",
+              "mounted-volume",
+              "volume-events"
+            ],
+            "backingFilename": "fixed.dmg",
+            "dispatch": {
+              "darwin": "darwin"
+            },
+            "modules": [
+              "🍎️image",
+              "🧹️cleanup/🎛️command",
+              "📤️publication/🎛️owner/🌅️initial",
+              "📤️publication/📚️witness/🍎️events",
+              "🔌️backends/🍎️mounted-image"
+            ]
+          },
           {
             "id": "directory-partition",
             "platforms": [

@@ -28,6 +28,14 @@
     {"usage": "list", "summary": {"en": "List goals", "de": "Ziele auflisten"}},
     {"usage": "tree", "summary": {"en": "Show the goal and ticket tree", "de": "Ziele und Tickets als Baum anzeigen"}}
   ]},
+  {"usage": "blocker", "summary": {"en": "Fleet blocker reports: report, confirm, triage, resolve and rank blockers", "de": "Blocker-Meldungen der Flotte: melden, bestätigen, triagieren, lösen und ranken"}, "children": [
+    {"usage": "report [summary]", "summary": {"en": "Report a blocker, workaround or friction and keep working", "de": "Einen Blocker, eine Umgehung oder Reibung melden und weiterarbeiten"}},
+    {"usage": "confirm <id>", "summary": {"en": "Confirm that a known blocker happened again", "de": "Bestätigen, dass ein bekannter Blocker erneut aufgetreten ist"}},
+    {"usage": "triage <id>", "summary": {"en": "Decide on a blocker as coordinator", "de": "Als Koordinator über einen Blocker entscheiden"}},
+    {"usage": "resolve <id>", "summary": {"en": "Mark a blocker as fixed", "de": "Einen Blocker als behoben markieren"}},
+    {"usage": "list", "summary": {"en": "List the ranked blockers", "de": "Die gerankten Blocker auflisten"}},
+    {"usage": "show <id>", "summary": {"en": "Show one blocker", "de": "Einen Blocker anzeigen"}}
+  ]},
   {"usage": "contributor", "summary": {"en": "Contributor management commands", "de": "Mitwirkende verwalten"}, "children": [
     {"usage": "add", "summary": {"en": "Add a contributor", "de": "Mitwirkende hinzufügen"}},
     {"usage": "remove", "summary": {"en": "Remove a contributor", "de": "Mitwirkende entfernen"}},

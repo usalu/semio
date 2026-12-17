@@ -1,4 +1,6 @@
 //! 🧪️ Scoped test decoding retains the real recipient through independently funded cleanup.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
+use semio_framework_value_native_decoding::NativeDecodePauseWithRetirement;
 use semio_framework_value::{ErasedSnapshotRetirement as _,RetainedCloneGrant,retained_clone::RetainedCloneProgress};
 use semio_framework_value::{RetainedWorkPoll,ValueError};
 use semio_framework_value_clone_source_testing::drive::drive;

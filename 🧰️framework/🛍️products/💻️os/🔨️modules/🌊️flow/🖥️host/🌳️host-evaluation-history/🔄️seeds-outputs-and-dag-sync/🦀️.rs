@@ -47,18 +47,21 @@ impl FlowHost {
     }
 
     pub(in super::super) fn apply_export_outputs(&mut self, outputs: &HistoryFoldIndex<String, Dictionary>) {
+        let mut current = HistoryFoldIndex::new();
         for widget in &self.host_snapshot.widgets {
-            if let Widget::OutputExport { id, .. } = widget {
-                if let Some(out) = outputs.get(id) {
-                    self.export_payloads.insert(id.clone(), out.clone());
-                } else if let Some(syn) = self.host_snapshot.synapses.iter().find(|s| s.to == *id) {
-                    if let Some(src) = outputs.get(&syn.from) {
-                        let payload = preview_dict_from_connection(src, &syn.from_port, &syn.to_port);
-                        self.export_payloads.insert(id.clone(), payload);
-                    }
+            let Widget::OutputExport { id, .. } = widget else { continue };
+            let payload = outputs.get(id).cloned().or_else(|| {
+                let connection = self.host_snapshot.synapses.iter().find(|synapse| synapse.to == *id)?;
+                let source = outputs.get(&connection.from)?;
+                Some(preview_dict_from_connection(source, &connection.from_port, &connection.to_port))
+            });
+            if let Some(payload) = payload {
+                if let Some(displaced) = current.insert(id.clone(), payload) {
+                    displaced.retire_cold();
                 }
             }
         }
+        std::mem::replace(&mut self.export_payloads, current).retire_cold();
     }
 
     pub fn export_payload_json(&self, widget_id: &str) -> Result<String, FlowCoreError> {

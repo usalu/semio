@@ -1,3 +1,4 @@
+import {nativeImageHdiutilProgramV1} from "../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🛠️hdiutil/🟦️.ts";
 import{machinePathV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {access,stat} from "node:fs/promises";
 import {constants} from "node:fs";
@@ -67,7 +68,7 @@ export async function runBuildPreflightPhasesV1(requirements:unknown,facts:unkno
 /** 🔭️ Observes declared tools only through the environment whose managed custody the caller is retaining. */
 async function observeBuildPreflightToolsV1(required:readonly string[],environment:Readonly<Record<string,string|undefined>>,invocation:ScriptInvocation):Promise<string[]>{
  const platform=process.platform,toolchainHost=nativeToolchainHostV1(environment),toolchainPorts=defaultNativeToolchainPortsV1(),tools:string[]=[],pathName=platform==="win32"?Object.keys(environment).find(name=>name.toLowerCase()==="path")??"PATH":"PATH",extensions=platform==="win32"?(environment.PATHEXT??".EXE").split(";"):[""];
- for(const tool of required){checkScriptInvocation(invocation);const probe=probeNativeToolV1(tool,toolchainHost,toolchainPorts);if(probe!==undefined){if(probe.found)tools.push(tool);checkScriptInvocation(invocation);continue;}search:for(const directory of(environment[pathName]??"").split(delimiter)){if(!directory)continue;for(const extension of extensions){try{const path=join(directory,tool+extension);if(!(await stat(path)).isFile())continue;await access(path,constants.X_OK);tools.push(tool);break search;}catch{}}checkScriptInvocation(invocation);}checkScriptInvocation(invocation);}
+ for(const tool of required){checkScriptInvocation(invocation);if(platform==="darwin"&&tool==="hdiutil"){try{await access(nativeImageHdiutilProgramV1,constants.X_OK);tools.push(tool);}catch{}checkScriptInvocation(invocation);continue;}const probe=probeNativeToolV1(tool,toolchainHost,toolchainPorts);if(probe!==undefined){if(probe.found)tools.push(tool);checkScriptInvocation(invocation);continue;}search:for(const directory of(environment[pathName]??"").split(delimiter)){if(!directory)continue;for(const extension of extensions){try{const path=join(directory,tool+extension);if(!(await stat(path)).isFile())continue;await access(path,constants.X_OK);tools.push(tool);break search;}catch{}}checkScriptInvocation(invocation);}checkScriptInvocation(invocation);}
  return tools;
 }
 /** 🧭️ Admits physical host capacity before provisioning and observes tools under genuine managed custody. */

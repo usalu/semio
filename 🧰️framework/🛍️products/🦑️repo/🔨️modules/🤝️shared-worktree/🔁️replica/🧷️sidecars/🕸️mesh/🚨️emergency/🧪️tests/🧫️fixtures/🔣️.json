@@ -1,0 +1,1151 @@
+{
+ "version": 1,
+ "plans": [
+  {
+   "name": "above the hard floor nothing happens",
+   "free": 32212254720,
+   "items": [
+    {
+     "id": "products",
+     "kind": "partition",
+     "bytes": 23622320128,
+     "exists": true,
+     "mounted": false,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    }
+   ],
+   "expect": {
+    "active": false,
+    "items": [],
+    "projected": 32212254720
+   },
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": false
+  },
+  {
+   "name": "free space unknown does nothing",
+   "free": null,
+   "items": [
+    {
+     "id": "products",
+     "kind": "partition",
+     "bytes": 23622320128,
+     "exists": true,
+     "mounted": false,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    }
+   ],
+   "expect": {
+    "active": false,
+    "items": [],
+    "projected": null
+   },
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": false
+  },
+  {
+   "name": "exactly at the floor is not below it",
+   "free": 25769803776,
+   "items": [
+    {
+     "id": "products",
+     "kind": "partition",
+     "bytes": 23622320128,
+     "exists": true,
+     "mounted": false,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    }
+   ],
+   "expect": {
+    "active": false,
+    "items": [],
+    "projected": 25769803776
+   },
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": false
+  },
+  {
+   "name": "an idle plain partition is retained at once",
+   "free": 2147483648,
+   "items": [
+    {
+     "id": "products",
+     "kind": "partition",
+     "bytes": 23622320128,
+     "exists": true,
+     "mounted": false,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "products",
+      "action": "retain",
+      "reason": "taken",
+      "immediate": true
+     }
+    ],
+    "projected": 25769803776
+   },
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": false
+  },
+  {
+   "name": "a mounted legacy volume is retained but frees nothing at once",
+   "free": 2147483648,
+   "items": [
+    {
+     "id": "products",
+     "kind": "partition",
+     "bytes": 23622320128,
+     "exists": true,
+     "mounted": true,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "products",
+      "action": "retain",
+      "reason": "mounted",
+      "immediate": false
+     }
+    ],
+    "projected": 2147483648
+   },
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": false
+  },
+  {
+   "name": "a live holder keeps the partition",
+   "free": 2147483648,
+   "items": [
+    {
+     "id": "products",
+     "kind": "partition",
+     "bytes": 23622320128,
+     "exists": true,
+     "mounted": false,
+     "holders": [
+      4242
+     ],
+     "leased": false,
+     "cancellable": null
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "products",
+      "action": "keep",
+      "reason": "held",
+      "immediate": false
+     }
+    ],
+    "projected": 2147483648
+   },
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": false
+  },
+  {
+   "name": "unreadable holders keep the partition",
+   "free": 2147483648,
+   "items": [
+    {
+     "id": "products",
+     "kind": "partition",
+     "bytes": 23622320128,
+     "exists": true,
+     "mounted": false,
+     "holders": null,
+     "leased": false,
+     "cancellable": null
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "products",
+      "action": "keep",
+      "reason": "holders-unknown",
+      "immediate": false
+     }
+    ],
+    "projected": 2147483648
+   },
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": false
+  },
+  {
+   "name": "a live lease keeps the partition",
+   "free": 2147483648,
+   "items": [
+    {
+     "id": "nx",
+     "kind": "partition",
+     "bytes": 5368709120,
+     "exists": true,
+     "mounted": false,
+     "holders": [],
+     "leased": true,
+     "cancellable": null
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "nx",
+      "action": "keep",
+      "reason": "leased",
+      "immediate": false
+     }
+    ],
+    "projected": 2147483648
+   },
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": false
+  },
+  {
+   "name": "unreadable leases keep the partition",
+   "free": 2147483648,
+   "items": [
+    {
+     "id": "nx",
+     "kind": "partition",
+     "bytes": 5368709120,
+     "exists": true,
+     "mounted": false,
+     "holders": [],
+     "leased": null,
+     "cancellable": null
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "nx",
+      "action": "keep",
+      "reason": "leases-unknown",
+      "immediate": false
+     }
+    ],
+    "projected": 2147483648
+   },
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": false
+  },
+  {
+   "name": "an absent partition is skipped",
+   "free": 2147483648,
+   "items": [
+    {
+     "id": "diagnostics",
+     "kind": "partition",
+     "bytes": 0,
+     "exists": false,
+     "mounted": false,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "diagnostics",
+      "action": "skip",
+      "reason": "absent",
+      "immediate": false
+     }
+    ],
+    "projected": 2147483648
+   },
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": false
+  },
+  {
+   "name": "largest first and the rest is not needed once the target is reached",
+   "free": 10737418240,
+   "items": [
+    {
+     "id": "diagnostics",
+     "kind": "partition",
+     "bytes": 1073741824,
+     "exists": true,
+     "mounted": false,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    },
+    {
+     "id": "products",
+     "kind": "partition",
+     "bytes": 23622320128,
+     "exists": true,
+     "mounted": false,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    },
+    {
+     "id": "nx",
+     "kind": "partition",
+     "bytes": 3221225472,
+     "exists": true,
+     "mounted": false,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "products",
+      "action": "retain",
+      "reason": "taken",
+      "immediate": true
+     },
+     {
+      "id": "nx",
+      "action": "skip",
+      "reason": "not-needed",
+      "immediate": false
+     },
+     {
+      "id": "diagnostics",
+      "action": "skip",
+      "reason": "not-needed",
+      "immediate": false
+     }
+    ],
+    "projected": 34359738368
+   },
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": false
+  },
+  {
+   "name": "a held partition does not stop the next one and a tree is emptied",
+   "free": 2147483648,
+   "items": [
+    {
+     "id": "products",
+     "kind": "partition",
+     "bytes": 23622320128,
+     "exists": true,
+     "mounted": false,
+     "holders": [
+      7
+     ],
+     "leased": false,
+     "cancellable": null
+    },
+    {
+     "id": "unit-cache",
+     "kind": "tree",
+     "bytes": 9663676416,
+     "exists": true,
+     "mounted": false,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    },
+    {
+     "id": "nx",
+     "kind": "partition",
+     "bytes": 4294967296,
+     "exists": true,
+     "mounted": true,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "products",
+      "action": "keep",
+      "reason": "held",
+      "immediate": false
+     },
+     {
+      "id": "unit-cache",
+      "action": "empty",
+      "reason": "taken",
+      "immediate": true
+     },
+     {
+      "id": "nx",
+      "action": "retain",
+      "reason": "mounted",
+      "immediate": false
+     }
+    ],
+    "projected": 11811160064
+   },
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": false
+  },
+  {
+   "name": "equal sizes order by id",
+   "free": 2147483648,
+   "items": [
+    {
+     "id": "nx",
+     "kind": "partition",
+     "bytes": 1073741824,
+     "exists": true,
+     "mounted": false,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    },
+    {
+     "id": "diagnostics",
+     "kind": "partition",
+     "bytes": 1073741824,
+     "exists": true,
+     "mounted": false,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "diagnostics",
+      "action": "retain",
+      "reason": "taken",
+      "immediate": true
+     },
+     {
+      "id": "nx",
+      "action": "retain",
+      "reason": "taken",
+      "immediate": true
+     }
+    ],
+    "projected": 4294967296
+   },
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": false
+  },
+  {
+   "name": "a mounted retained sibling is released, an unmounted one is emptied",
+   "free": 2147483648,
+   "items": [
+    {
+     "id": "birth-aaaa",
+     "kind": "retained",
+     "bytes": 6442450944,
+     "exists": true,
+     "mounted": true,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    },
+    {
+     "id": "birth-bbbb",
+     "kind": "retained",
+     "bytes": 1073741824,
+     "exists": true,
+     "mounted": false,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    },
+    {
+     "id": "products",
+     "kind": "partition",
+     "bytes": 3221225472,
+     "exists": true,
+     "mounted": false,
+     "holders": [],
+     "leased": false,
+     "cancellable": null
+    }
+   ],
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "birth-aaaa",
+      "action": "release",
+      "reason": "mounted",
+      "immediate": false
+     },
+     {
+      "id": "products",
+      "action": "retain",
+      "reason": "taken",
+      "immediate": true
+     },
+     {
+      "id": "birth-bbbb",
+      "action": "empty",
+      "reason": "taken",
+      "immediate": true
+     }
+    ],
+    "projected": 6442450944
+   },
+   "critical": false
+  },
+  {
+   "name": "below the hard floor only a repo holder is not enough: it still holds",
+   "free": 10737418240,
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": false,
+   "items": [
+    {
+     "id": "products",
+     "kind": "partition",
+     "bytes": 23622320128,
+     "exists": true,
+     "mounted": true,
+     "holders": [
+      61683
+     ],
+     "leased": false,
+     "cancellable": true
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "products",
+      "action": "keep",
+      "reason": "held",
+      "immediate": false
+     }
+    ],
+    "projected": 10737418240
+   }
+  },
+  {
+   "name": "below the critical floor a repo-only holder is cancelled and the partition taken",
+   "free": 2147483648,
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": true,
+   "items": [
+    {
+     "id": "products",
+     "kind": "partition",
+     "bytes": 23622320128,
+     "exists": true,
+     "mounted": true,
+     "holders": [
+      61683
+     ],
+     "leased": false,
+     "cancellable": true
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "products",
+      "action": "retain",
+      "reason": "mounted",
+      "immediate": false,
+      "cancel": true
+     }
+    ],
+    "projected": 2147483648
+   }
+  },
+  {
+   "name": "below the critical floor a foreign holder keeps it",
+   "free": 2147483648,
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": true,
+   "items": [
+    {
+     "id": "products",
+     "kind": "partition",
+     "bytes": 23622320128,
+     "exists": true,
+     "mounted": false,
+     "holders": [
+      88
+     ],
+     "leased": false,
+     "cancellable": false
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "products",
+      "action": "keep",
+      "reason": "foreign",
+      "immediate": false
+     }
+    ],
+    "projected": 2147483648
+   }
+  },
+  {
+   "name": "an unclassifiable holder (no process table) keeps it as held",
+   "free": 2147483648,
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": true,
+   "items": [
+    {
+     "id": "products",
+     "kind": "partition",
+     "bytes": 23622320128,
+     "exists": true,
+     "mounted": false,
+     "holders": [
+      88
+     ],
+     "leased": false,
+     "cancellable": null
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "products",
+      "action": "keep",
+      "reason": "held",
+      "immediate": false
+     }
+    ],
+    "projected": 2147483648
+   }
+  },
+  {
+   "name": "a repo holder of an unmounted partition: cancel and take at once",
+   "free": 2147483648,
+   "floorBytes": 25769803776,
+   "targetBytes": 34359738368,
+   "critical": true,
+   "items": [
+    {
+     "id": "nx",
+     "kind": "partition",
+     "bytes": 5368709120,
+     "exists": true,
+     "mounted": false,
+     "holders": [
+      9
+     ],
+     "leased": false,
+     "cancellable": true
+    }
+   ],
+   "expect": {
+    "active": true,
+    "items": [
+     {
+      "id": "nx",
+      "action": "retain",
+      "reason": "taken",
+      "immediate": true,
+      "cancel": true
+     }
+    ],
+    "projected": 7516192768
+   }
+  }
+ ],
+ "holders": [
+  {
+   "name": "prefix match is exact on path segments and the self pid is ignored",
+   "text": "p100\ncdiskimages-helper\nn/Users/w/.cache/b/p/fixed.img\nnnot-a-path\np200\ncnode\nn/Users/w/.cache/b/p/m/file\nn/Users/w/.cache/b/pp/other\nn/Users/w/.cache/b/n\np300\ncrepo\nn/Users/w/.cache/b/o/m/x\np400\ncmine\nn/Users/w/.cache/b/p/m/y\n",
+   "roots": [
+    "/Users/w/.cache/b/p"
+   ],
+   "self": [
+    400
+   ],
+   "expect": [
+    100,
+    200
+   ]
+  },
+  {
+   "name": "two names of one directory",
+   "text": "p100\ncdiskimages-helper\nn/Users/w/.cache/b/p/fixed.img\nnnot-a-path\np200\ncnode\nn/Users/w/.cache/b/p/m/file\nn/Users/w/.cache/b/pp/other\nn/Users/w/.cache/b/n\np300\ncrepo\nn/Users/w/.cache/b/o/m/x\np400\ncmine\nn/Users/w/.cache/b/p/m/y\n",
+   "roots": [
+    "/Users/w/.cache/b/o",
+    "/Users/w/.cache/b/n"
+   ],
+   "self": [],
+   "expect": [
+    200,
+    300
+   ]
+  },
+  {
+   "name": "a cwd-only process does not hold, an open or executed file does",
+   "text": "p61683\ncbun\nfcwd\nn/w/.cache/b/p/m/.gis\nf8\nn/w/.cache/b/p/m/x/open.bin\np70\ncnode\nfcwd\nn/w/.cache/b/p/m/y\np71\ncrepo\nftxt\nn/w/.cache/b/p/m/bin/tool\np72\ncsh\nfcwd\nn/w/.cache/b/p/m\nf3\nn/w/.cache/b/pp/z\n",
+   "roots": [
+    "/w/.cache/b/p"
+   ],
+   "self": [],
+   "expect": [
+    71,
+    61683
+   ]
+  },
+  {
+   "name": "a process with only its cwd inside holds nothing",
+   "text": "p70\ncnode\nfcwd\nn/w/.cache/b/p/m/y\n",
+   "roots": [
+    "/w/.cache/b/p"
+   ],
+   "self": [],
+   "expect": []
+  }
+ ],
+ "leases": [
+  {
+   "name": "a held lease database names the partition",
+   "dirs": [
+    "/w/.cache/b/p"
+   ],
+   "held": [
+    "native-fixed-image:/w/.cache/b/p"
+   ],
+   "queued": [],
+   "expect": true
+  },
+  {
+   "name": "a held lease below the partition counts",
+   "dirs": [
+    "/w/.cache/b/p"
+   ],
+   "held": [
+    "native-fixed-image:/w/.cache/b/p/m/x"
+   ],
+   "expect": true,
+   "queued": []
+  },
+  {
+   "name": "a sibling with the same prefix is not covered",
+   "dirs": [
+    "/w/.cache/b/p"
+   ],
+   "held": [
+    "native-fixed-image:/w/.cache/b/pp"
+   ],
+   "queued": [],
+   "expect": false
+  },
+  {
+   "name": "another resource kind is not a partition lease",
+   "dirs": [
+    "/w/.cache/b/p"
+   ],
+   "held": [
+    "native-storage-mapping:/w/.cache/b/p"
+   ],
+   "queued": [],
+   "expect": false
+  },
+  {
+   "name": "a fresh queue of the partition lease counts",
+   "dirs": [
+    "/w/.cache/b/p"
+   ],
+   "held": [],
+   "queued": [
+    "native-fixed-image:/w/.cache/b/p"
+   ],
+   "expect": true
+  },
+  {
+   "name": "no held lease and no queue is a dead lease",
+   "dirs": [
+    "/w/.cache/b/p"
+   ],
+   "held": [],
+   "queued": [],
+   "expect": false
+  },
+  {
+   "name": "the real path of a link also counts",
+   "dirs": [
+    "/w/link/p",
+    "/real/.cache/b/p"
+   ],
+   "held": [
+    "native-fixed-image:/real/.cache/b/p"
+   ],
+   "queued": [],
+   "expect": true
+  }
+ ],
+ "resources": [
+  {
+   "name": "the resource is read from the bytes of a lease database",
+   "text": "SQLite format 3\u0000\u0000\u0001native-fixed-image:/Users/w/🧬/.cache/b/p\u0000\u0000\u0000zzz",
+   "prefix": "native-fixed-image:",
+   "expect": [
+    "native-fixed-image:/Users/w/🧬/.cache/b/p"
+   ]
+  },
+  {
+   "name": "two resources and a foreign kind",
+   "text": "x native-fixed-image:/a\u0001native-fixed-image:/b\u0000native-storage-mapping:/c",
+   "prefix": "native-fixed-image:",
+   "expect": [
+    "native-fixed-image:/a",
+    "native-fixed-image:/b"
+   ]
+  }
+ ],
+ "caches": [
+  {
+   "name": "an aged entry goes by the normal rule",
+   "active": false,
+   "bytes": 1,
+   "ageMs": 604800000,
+   "normalAgeMs": 604800000,
+   "expect": "aged"
+  },
+  {
+   "name": "a young entry stays above the floor",
+   "active": false,
+   "bytes": 1073741824,
+   "ageMs": 3600000,
+   "normalAgeMs": 604800000,
+   "expect": "kept"
+  },
+  {
+   "name": "a big entry older than 30 minutes goes below the floor",
+   "active": true,
+   "bytes": 1073741824,
+   "ageMs": 1800000,
+   "normalAgeMs": 604800000,
+   "expect": "emergency"
+  },
+  {
+   "name": "a small entry stays below the floor",
+   "active": true,
+   "bytes": 1000,
+   "ageMs": 86400000,
+   "normalAgeMs": 604800000,
+   "expect": "kept"
+  },
+  {
+   "name": "an entry younger than 30 minutes stays below the floor",
+   "active": true,
+   "bytes": 1073741824,
+   "ageMs": 1799999,
+   "normalAgeMs": 604800000,
+   "expect": "kept"
+  },
+  {
+   "name": "exactly the minimum goes",
+   "active": true,
+   "bytes": 134217728,
+   "ageMs": 1800000,
+   "normalAgeMs": 604800000,
+   "expect": "emergency"
+  }
+ ],
+ "cachePolicy": {
+  "worktreeCacheAgeMilliseconds": 1800000,
+  "worktreeCacheMinimumBytes": 134217728
+ },
+ "siblings": [
+  {
+   "directory": "/Users/w/.cache/b/p",
+   "stamp": "16777232:652578303:16877",
+   "prefix": "birth-",
+   "characters": 24,
+   "expect": "birth-214f1e9f2f164399e64204e2"
+  },
+  {
+   "directory": "/w/.cache/b/n",
+   "stamp": "1:2:3",
+   "prefix": "birth-",
+   "characters": 24,
+   "expect": "birth-a09803f0847bb0f07f57e753"
+  }
+ ],
+ "leaseNames": [
+  {
+   "resource": "native-fixed-image:/Users/ueli/Documents/semio/.cache/b/l",
+   "expect": "3dfb398c9acbef355df92fa56edba2f1a09dff15b22110154ff944a79dc573af.sqlite"
+  }
+ ],
+ "cwdOnly": [
+  {
+   "name": "cwd-only processes are named, blockers are not",
+   "text": "p61683\ncbun\nfcwd\nn/w/.cache/b/p/m/.gis\nf8\nn/w/.cache/b/p/m/x/open.bin\np70\ncnode\nfcwd\nn/w/.cache/b/p/m/y\np71\ncrepo\nftxt\nn/w/.cache/b/p/m/bin/tool\np72\ncsh\nfcwd\nn/w/.cache/b/p/m\nf3\nn/w/.cache/b/pp/z\n",
+   "roots": [
+    "/w/.cache/b/p"
+   ],
+   "self": [],
+   "expect": [
+    "70 node",
+    "72 sh"
+   ]
+  }
+ ],
+ "classify": {
+  "workspace": "/w",
+  "critical": {
+   "maximumBytes": 4294967296,
+   "volumeBasisPoints": 200,
+   "graceMilliseconds": 5000,
+   "waitMilliseconds": 10000,
+   "roots": [
+    "^(?:\"[^\"]*|'[^']*|[^\\s\"']*)[\\\\/]\\.cache[\\\\/]b[\\\\/]t[\\\\/]m[\\\\/]bun[\\\\/]",
+    "^(?:\"[^\"]*|'[^']*|[^\\s\"']*)[\\\\/]semio[\\\\/]runtimes[\\\\/]bun[\\\\/]",
+    "^(?:\\S*/)?semio-build-scheduler(?:\\.exe)?(?:\\s|$)"
+   ],
+   "identities": [
+    "^<workspace>/\\.cache/b/t/m/r/[^/]+/toolchains/[^/]+/bin/",
+    "^<workspace>/(?:\\S*/)?deps/[^/\\s]+-[0-9a-f]{16}(?:\\.exe)?(?:\\s|$)",
+    "^(?:\\S*/)?git\\s(?:.*\\s)?(?:diff|log|blame|show|status)(?:\\s|$)",
+    "^(?:/|[A-Za-z]:[\\\\/])\\S*[\\\\/]deps[\\\\/][^/\\\\\\s]+-[0-9a-f]{16}(?:\\.exe)?(?:\\s|$)",
+    "^(?:\\S*/)?(?:ld|ld64|ld\\.lld|ld64\\.lld|lld|rust-lld|wasm-ld|wasm-component-ld|mold|rust-objcopy|llvm-objcopy)(?:\\.exe)?(?:\\s|$)",
+    "^(?:\\S*/)?(?:wasm-opt|wasm-bindgen|wasm-tools|wasm-pack|wit-bindgen|wasm-strip|wasm2wat|wasm-merge|wasm-metadce|wasm-snip|wizer|twiggy)(?:\\.exe)?(?:\\s|$)",
+    "^(?:\\S*/)?(?:cargo|rustc|rustdoc|clippy-driver)(?:\\.exe)?\\s.*<workspace>/",
+    "^(?:\\S*[\\\\/])?(?:bun|node|deno|python(?:3(?:\\.\\d+)?)?)(?:\\.exe)?\\s(?:.*\\s)?[\"']?<workspace>[\\\\/]",
+    "^<workspace>[\\\\/]\\S*[\\\\/]python(?:3(?:\\.\\d+)?)?(?:\\.exe)?\\s"
+   ],
+   "never": [
+    "🛡️warden/",
+    "🛰️sidecar/(?!🚦️ready/🏃️wrapper/)",
+    "🌐️remote-execution/(?:🏃️entry|🖥️server|🗓️scheduler)/",
+    "🔁️replica/",
+    "/semio/fleet/entry/"
+   ],
+   "foreign": [
+    "(?:^|[/\\s])(?:claude|codex|Terminal|iTerm2?|Xcode|Cursor|zed|vim|nvim|emacs|subl|Code Helper|Electron)(?:\\.app|\\s|$)",
+    "(?:^|[/\\s])(?:Claude|Codex)(?:\\s|\\.|$)",
+    "mesh\\.(?:mjs|sh)",
+    "(?:^|[/\\s])sshd(?:\\s|$)"
+   ]
+  },
+  "table": [
+   {
+    "pid": 1,
+    "parent": 0,
+    "command": "/sbin/launchd"
+   },
+   {
+    "pid": 100,
+    "parent": 1,
+    "command": "/Users/u/Library/Application Support/semio/fleet/entry/boot.sh"
+   },
+   {
+    "pid": 101,
+    "parent": 100,
+    "command": "node /w/🧰️framework/🔁️replica/🏃️daemon/run.mjs"
+   },
+   {
+    "pid": 200,
+    "parent": 1,
+    "command": "/Users/u/Library/Caches/semio/runtimes/bun/90987a/bun run /w/build.ts"
+   },
+   {
+    "pid": 201,
+    "parent": 200,
+    "command": "/Users/u/Library/Caches/semio/runtimes/bun/90987a/bun child.ts"
+   },
+   {
+    "pid": 300,
+    "parent": 1,
+    "command": "/Applications/Claude.app/Contents/MacOS/claude"
+   },
+   {
+    "pid": 301,
+    "parent": 300,
+    "command": "/w/.cache/b/t/m/bun/90987a/bun /w/x.ts"
+   },
+   {
+    "pid": 400,
+    "parent": 1,
+    "command": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+   },
+   {
+    "pid": 401,
+    "parent": 400,
+    "command": "/bin/zsh -l"
+   },
+   {
+    "pid": 402,
+    "parent": 401,
+    "command": "bun /w/y.ts"
+   },
+   {
+    "pid": 500,
+    "parent": 1,
+    "command": "/usr/bin/vim notes.txt"
+   },
+   {
+    "pid": 600,
+    "parent": 1,
+    "command": "/usr/sbin/sshd -i"
+   },
+   {
+    "pid": 601,
+    "parent": 600,
+    "command": "node /Users/u/Library/Application Support/semio/fleet/mesh/mesh.mjs gate peer"
+   },
+   {
+    "pid": 700,
+    "parent": 1,
+    "command": "/w/.cache/b/t/m/bun/90987a/bun run /w/z.ts"
+   },
+   {
+    "pid": 701,
+    "parent": 1,
+    "command": "/usr/bin/some-other-tool --flag"
+   },
+   {
+    "pid": 800,
+    "parent": 1,
+    "command": "/w/target/debug/deps/foo-0123456789abcdef --test"
+   }
+  ],
+  "cases": [
+   {
+    "name": "a bun of the repository runtime is repo work",
+    "pid": 200,
+    "self": [],
+    "expect": "repo"
+   },
+   {
+    "name": "its child is repo work through its ancestor",
+    "pid": 201,
+    "self": [],
+    "expect": "repo"
+   },
+   {
+    "name": "a bun below an agent is foreign",
+    "pid": 301,
+    "self": [],
+    "expect": "foreign"
+   },
+   {
+    "name": "a bun below a terminal is foreign",
+    "pid": 402,
+    "self": [],
+    "expect": "foreign"
+   },
+   {
+    "name": "the replica daemon is never repo work",
+    "pid": 101,
+    "self": [],
+    "expect": "foreign"
+   },
+   {
+    "name": "the mesh gate is never repo work",
+    "pid": 601,
+    "self": [],
+    "expect": "foreign"
+   },
+   {
+    "name": "an editor is foreign",
+    "pid": 500,
+    "self": [],
+    "expect": "foreign"
+   },
+   {
+    "name": "a process of the gate itself is protected",
+    "pid": 700,
+    "self": [
+     700
+    ],
+    "expect": "protected"
+   },
+   {
+    "name": "an unknown tool is foreign",
+    "pid": 701,
+    "self": [],
+    "expect": "foreign"
+   },
+   {
+    "name": "a workspace test binary is repo work",
+    "pid": 800,
+    "self": [],
+    "expect": "repo"
+   },
+   {
+    "name": "a missing pid is unknown",
+    "pid": 999,
+    "self": [],
+    "expect": "unknown"
+   }
+  ]
+ },
+ "criticalFloors": [
+  {
+   "name": "small share of a big volume is capped at 4 GiB",
+   "maximumBytes": 4294967296,
+   "volumeBasisPoints": 200,
+   "volumeBytes": 245107195904,
+   "expect": 4294967296
+  },
+  {
+   "name": "2 percent of a small volume wins",
+   "maximumBytes": 4294967296,
+   "volumeBasisPoints": 200,
+   "volumeBytes": 107374182400,
+   "expect": 2147483648
+  },
+  {
+   "name": "unknown volume uses the byte limit",
+   "maximumBytes": 4294967296,
+   "volumeBasisPoints": 200,
+   "volumeBytes": null,
+   "expect": 4294967296
+  }
+ ]
+}

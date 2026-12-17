@@ -15,9 +15,9 @@
   ],
   "allocation": [
     {"id": "linux-exchange-sensitive", "platform": "linux", "kind": "exchange", "sensitive": true, "expect": "sensitive"},
-    {"id": "linux-exchange-folding-refused", "platform": "linux", "kind": "exchange", "sensitive": false, "expect": "refused"},
+    {"id": "linux-exchange-folding-safe", "platform": "linux", "kind": "exchange", "sensitive": false, "expect": "fold-safe"},
     {"id": "darwin-exchange-sensitive", "platform": "darwin", "kind": "exchange", "sensitive": true, "expect": "sensitive"},
-    {"id": "darwin-exchange-folding-refused", "platform": "darwin", "kind": "exchange", "sensitive": false, "expect": "refused"},
+    {"id": "darwin-exchange-folding-safe", "platform": "darwin", "kind": "exchange", "sensitive": false, "expect": "fold-safe"},
     {"id": "win32-journaled-sensitive", "platform": "win32", "kind": "journaled", "sensitive": true, "expect": "sensitive"},
     {"id": "win32-journaled-folding-refused", "platform": "win32", "kind": "journaled", "sensitive": false, "expect": "refused"}
   ],

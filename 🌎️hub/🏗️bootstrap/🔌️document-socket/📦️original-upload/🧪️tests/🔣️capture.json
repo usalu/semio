@@ -18,7 +18,7 @@
     [
       1048577,
       "image/png",
-      false
+      true
     ],
     [
       2,
@@ -38,6 +38,16 @@
     [
       1,
       "/png",
+      false
+    ],
+    [
+      67108864,
+      "image/png",
+      true
+    ],
+    [
+      67108865,
+      "image/png",
       false
     ]
   ],
@@ -91,5 +101,33 @@
       16385,
       null
     ]
+  ],
+  "cancellations": [
+    {
+      "request": 31,
+      "queued": [
+        "opened",
+        "committed"
+      ]
+    },
+    {
+      "request": 32,
+      "queued": [
+        "accepted",
+        "error"
+      ]
+    },
+    {
+      "request": 33,
+      "queued": []
+    },
+    {
+      "request": 4,
+      "queued": [
+        "opened",
+        "unavailable"
+      ],
+      "cleanupFailed": true
+    }
   ]
 }

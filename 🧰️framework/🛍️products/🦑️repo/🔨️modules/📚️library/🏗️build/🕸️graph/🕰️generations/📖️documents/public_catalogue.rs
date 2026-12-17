@@ -212,29 +212,66 @@ pub fn current_policy_arguments(args:&[String]) -> Vec<String> {
 
 /// 💽️ Selects the supported physical read adapter under the exact live storage declaration.
 pub fn storage_backend(workspace:&Path, env:&dyn Fn(&str)->Option<String>, cancelled:&dyn Fn()->bool) -> Option<GraphStoreBackend> {
-    use semio_framework_filesystem_workspace::Workspace;
-    use serde_json::Value;
-    const STORAGE: &str = include_str!("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json");
+    checked_storage_backend(workspace, env, cancelled).ok()
+}
+
+/// 🧭️ The first failed authority check before the current graph read can begin.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CurrentAdmissionRefusal {
+    CapacityAuthorityLost,
+    ReaderContractUnverified,
+    LanguageUnavailable,
+    StorageContractUnavailable,
+    StorageContractChanged,
+    StorageBackendUnavailable,
+    Cancelled,
+}
+
+impl CurrentAdmissionRefusal {
+    /// 🏷️ The authored diagnostic code shared by command output and profiling.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::CapacityAuthorityLost => "capacity-authority-lost",
+            Self::ReaderContractUnverified => "reader-contract-unverified",
+            Self::LanguageUnavailable => "language-unavailable",
+            Self::StorageContractUnavailable => "storage-contract-unavailable",
+            Self::StorageContractChanged => "storage-contract-changed",
+            Self::StorageBackendUnavailable => "storage-backend-unavailable",
+            Self::Cancelled => "cancelled",
+        }
+    }
+}
+
+/// 🗣️ Renders the authored admission diagnostic without exposing the failed input.
+pub fn admission_diagnostic(language: &str, refusal: CurrentAdmissionRefusal) -> Option<String> {
+    let code = refusal.code();
+    let message = super::worker::wire()["definitions"]["CurrentAdmissionDiagnostics"]["const"][language][code].as_str()?;
+    Some(format!("graph [{code}] {message}"))
+}
+
+/// 🧾️ Proves the exact storage declaration before resolving the physical reader.
+pub fn checked_storage_backend(workspace:&Path, env:&dyn Fn(&str)->Option<String>, cancelled:&dyn Fn()->bool) -> Result<GraphStoreBackend, CurrentAdmissionRefusal> {
+    use CurrentAdmissionRefusal::{Cancelled, StorageBackendUnavailable, StorageContractChanged, StorageContractUnavailable};
+    use semio_framework_filesystem_workspace::{ErrorKind, Workspace};
+    use semio_framework_native_storage_backend_selection::{platform_for_target, select_environment, SCHEMA_SOURCE};
+    if cancelled() { return Err(Cancelled); }
     let ingress = &super::worker::wire()["definitions"]["Ingress"]["const"];
-    let paths = ingress["storageSchema"].as_str()?;
-    let mut bytes = Vec::new();
-    Workspace::new(workspace).ok()?.observe_bytes(paths, STORAGE.len() as u64, cancelled, &mut |chunk| bytes.extend_from_slice(chunk)).ok()?;
-    if bytes != STORAGE.as_bytes() { return None; }
-    let schema: Value = serde_json::from_str(STORAGE).ok()?;
-    let protocol = &schema["definitions"]["Protocol"]["const"];
-    let platform = if cfg!(target_os = "macos") { "darwin" } else if cfg!(target_os = "linux") { "linux" } else { return None; };
-    let backends = protocol["backends"].as_array()?.iter().filter(|row| {
-        row["platforms"].as_array().is_some_and(|platforms| platforms.iter().any(|entry| entry == platform))
+    let path = ingress["storageSchema"].as_str().ok_or(StorageContractUnavailable)?;
+    let mut expected = Some(SCHEMA_SOURCE.as_bytes());
+    let root = Workspace::new(workspace).map_err(|_| if cancelled() { Cancelled } else { StorageContractUnavailable })?;
+    let observation = root.observe_bytes(path, SCHEMA_SOURCE.len() as u64, cancelled, &mut |chunk| {
+        expected = expected.and_then(|remaining| remaining.strip_prefix(chunk));
     });
-    let explicit = env(protocol["environment"]["backend"].as_str()?).filter(|value| !value.is_empty());
-    let selected = if let Some(explicit) = explicit {
-        backends.into_iter().find(|row| row["id"] == explicit)?
-    } else {
-        let preferred = protocol["preferred"].as_array()?;
-        let score = |row:&Value| preferred.iter().filter(|value| row["capabilities"].as_array().is_some_and(|items| items.contains(value))).count();
-        backends.reduce(|first, second| if score(second) > score(first) { second } else { first })?
-    };
-    match selected["id"].as_str()? { "directory-partition" => Some(GraphStoreBackend::Directory), _ => None }
+    if cancelled() { return Err(Cancelled); }
+    observation.map_err(|error| match error.kind {
+        ErrorKind::Cancelled => Cancelled,
+        ErrorKind::TooLarge => StorageContractChanged,
+        _ => StorageContractUnavailable,
+    })?;
+    if expected != Some(&[]) { return Err(StorageContractChanged); }
+    let platform = platform_for_target(std::env::consts::OS).ok_or(StorageBackendUnavailable)?;
+    let selected = select_environment(platform, &|name| env(name).map(std::ffi::OsString::from)).ok_or(StorageBackendUnavailable)?;
+    match selected.id.as_str() { "directory-partition" => Ok(GraphStoreBackend::Directory), _ => Err(StorageBackendUnavailable) }
 }
 
 /// 🧾️ The complete stdout payload and the notices from its exact retained generation.
@@ -310,8 +347,9 @@ pub(super) fn admitted<R>(workspace:&Path, budget_root:&Path, backend:GraphStore
     };
     let source_holds=|| !stopped() && implementation.as_ref().is_some_and(|held| held.recheck(&stopped).is_ok())
         && registry.recheck(&stopped).is_ok() && source.recheck(&stopped);
-    let (result, served) = measured!("store", read_graph_generations(budget_root, backend, deadline, &stopped, progress, |files| {
-        let render = || measured!("generation-read", body(files, &registry, implementation.as_ref().map_or("", WorkspaceImplementation::digest), &stopped, &source_holds));
+    let (result, served) = measured!("store", read_graph_generations(budget_root, backend, deadline, &stopped, progress, |files, graph_holds| {
+        let current = || source_holds() && graph_holds();
+        let render = || measured!("generation-read", body(files, &registry, implementation.as_ref().map_or("", WorkspaceImplementation::digest), &stopped, &current));
         Ok(render())
     })).map_err(|error| match error {
         GraphReservationError::Cancelled => HeadError::Cancelled,
@@ -380,7 +418,7 @@ pub fn native_refused(language:&str, reason:&str) -> Option<String> {
     render_message(messages, "nativeRefused", &[("reason", reason)])
 }
 
-pub use super::take_unsupported_reason;
+pub use super::{take_unsupported_reason,unsupported_reason_is};
 
 /// 🧾️ Names the exact reason of an `Unsupported` decline in the requested language; an unlisted code is named as it is.
 pub fn unsupported_reason(language:&str, code:&str) -> String {

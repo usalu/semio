@@ -19,6 +19,8 @@ pub(super) const GENERATION3D_VIEW_EXAMPLE_TOOL_IDS: &[&str] = &["setActiveExamp
 /// Kept out of [`GENERATION3D_VIEW_TOOL_IDS`] for exactly that reason, so the window-kind action
 /// law stays a statement about what a user can dispatch from this window.
 pub(super) const GENERATION3D_VIEW_FLOW_EVAL_TOOL_IDS: &[&str] = &["flowEvalTick", "flowEvalResolve", "flowTessellateResolve", "flowEvalRelease", "flowTessellateCancelResolve"];
+pub(super) const GENERATION3D_VIEW_FLOW_RESPONSE_TOOL_IDS: &[&str] = preview_eval::response_wire::RESPONSE_TOOL_IDS;
+pub(super) const GENERATION3D_VIEW_FLOW_CONTROL_TOOL_IDS: &[&str] = &["flowEvalTick", "flowEvalRelease", "flowTessellateCancelResolve"];
 
 /// 🪟️ The chain routes ADDRESSED AT A PREVIEW WINDOW, sharing one publication layer
 /// ([`Generation3dViewFlowEvalWindowWork`]): the dispatched hop and the two folds that continue the
@@ -48,18 +50,7 @@ pub(super) const GENERATION3D_VIEW_EXAMPLE_PAYLOAD_SCHEMA: &str = "generation.3d
 /// 🎒️ One example id on the wire — the same 8 KiB ceiling every other viewer gesture lives under.
 pub(super) const GENERATION3D_VIEW_EXAMPLE_RAW_BYTES: usize = GENERATION3D_VIEW_RAW_BYTES;
 
-/// 🎒️ Real bound for one chain hop's wire payload, and the same one the sibling editor surface's
-/// proven chain declares (`GENERATION3D_FLOW_EVAL_RAW_BYTES`): a `flowTessellateResolve` carries a
-/// whole `tessellate` envelope, i.e. one `brep_geometry::MESH_PACK_CHUNK_BASE64_CHARS` mesh-body
-/// chunk plus its accounting header, and it is pinned to
-/// `brep_geometry::tessellate_envelope_maximum_bytes()` by
-/// `view_tessellate_envelope_fits_the_declared_wire_bound`.
-///
-/// ⚖️ It is NOT the 8 KiB gesture quota. An extension answer reaches its resolve as a parked
-/// continuation rather than a public invocation body, but the body still crosses THIS route's
-/// declared bound, and at 8 KiB the transfer unit collapsed to 4 KiB — one `flowEvalTick` round
-/// trip per 4 KiB of mesh, i.e. ten of them for `sphere-cut-with-torus`
-/// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END, `📓️preview-mesh-delivery-2026-09-12.md`).
+/// 🎒️ Bound for flow control commands; response commands use the response wire's separate bound.
 pub(super) const GENERATION3D_VIEW_FLOW_EVAL_RAW_BYTES: usize = 65_536;
 
 /// 🎒️ Real bound for one viewer command's wire payload: the largest is `setCamera`'s two coordinate

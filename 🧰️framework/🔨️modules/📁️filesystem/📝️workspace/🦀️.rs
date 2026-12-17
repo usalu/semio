@@ -20,10 +20,10 @@ pub use scoped_inventory::{ScopedInventory, ScopedInventoryEntry};
 #[path = "📦️artifacts/🦀️.rs"]
 mod artifacts;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
 #[path = "📏️allocation/🦀️.rs"]
 mod allocation;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
 pub use allocation::{Allocation,AllocationBounds};
 
 
@@ -714,22 +714,44 @@ mod native {
 
     pub fn state_directory(root:&Path,anchor:&File,name:&str)->std::io::Result<File>{let c=CString::new(name)?;if unsafe{mkdirat(anchor.as_raw_fd(),c.as_ptr(),0o700)}!=0{let e=std::io::Error::last_os_error();if e.kind()!=std::io::ErrorKind::AlreadyExists{return Err(e);}}let file=open_in(root,anchor,name)?;if !file.metadata()?.is_dir(){return Err(std::io::Error::other("Physical source event directory required"));}Ok(file)}
     pub fn remove_in(_root:&Path,anchor:&File,name:&str)->std::io::Result<()>{let(parent,name)=parent(anchor,name)?;let name=CString::new(name)?;if unsafe{unlinkat(parent.as_raw_fd(),name.as_ptr(),0)}==0{Ok(())}else{Err(std::io::Error::last_os_error())}}
-    struct Directory(*mut c_void);
+    pub(super) struct Directory(*mut c_void);
     impl Drop for Directory{fn drop(&mut self){unsafe{closedir(self.0);}}}
     unsafe fn errno()->*mut i32{#[cfg(target_os="macos")] {unsafe{__error()}} #[cfg(not(target_os="macos"))] {unsafe{__errno_location()}}}
+    impl Directory {
+        pub(super) fn from_file(file:File)->std::io::Result<Self>{
+            let descriptor=file.into_raw_fd();let handle=unsafe{fdopendir(descriptor)};
+            if handle.is_null(){let failure=std::io::Error::last_os_error();let _file=unsafe{File::from_raw_fd(descriptor)};return Err(failure);}
+            Ok(Self(handle))
+        }
+
+        #[cfg(target_os="macos")]
+        pub(super) fn open(anchor:&File)->std::io::Result<Self>{
+            Self::from_file(opened(anchor,".",super::posix_open::physical_flags(true,false))?)
+        }
+
+        pub(super) fn next_name(&mut self)->std::io::Result<Option<String>>{
+            loop {
+                unsafe{*errno()=0;}let entry=unsafe{readdir(self.0)};
+                if entry.is_null(){return if unsafe{*errno()}==0{Ok(None)}else{Err(std::io::Error::last_os_error())};}
+                let length=unsafe{std::ptr::read_unaligned(entry.add(16).cast::<u16>())}as usize;
+                #[cfg(target_os="macos")] let offset=21;
+                #[cfg(not(target_os="macos"))] let offset=19;
+                if length<=offset||length>4096{return Err(std::io::Error::other("Bounded native directory entry required"));}
+                let bytes=unsafe{std::slice::from_raw_parts(entry.add(offset),length-offset)};
+                let end=bytes.iter().position(|byte|*byte==0).ok_or_else(||std::io::Error::other("Terminated native filename required"))?;
+                let name=std::str::from_utf8(&bytes[..end]).map_err(|_|std::io::Error::other("Unicode filename required"))?;
+                if name!="."&&name!=".."{return Ok(Some(name.into()));}
+            }
+        }
+    }
     pub fn names(root:&Path,anchor:&File,path:&str,cancel:&AtomicBool)->std::io::Result<Vec<String>>{names_while(root,anchor,path,&||cancel.load(Ordering::Acquire))}
     pub fn names_while(root:&Path,anchor:&File,path:&str,cancel:&dyn Fn()->bool)->std::io::Result<Vec<String>>{
-        let file=if path.is_empty(){opened(anchor,".",super::posix_open::physical_flags(true,false))?}else{open_in(root,anchor,path)?};let descriptor=file.into_raw_fd();let handle=unsafe{fdopendir(descriptor)};
-        if handle.is_null(){let failure=std::io::Error::last_os_error();let _file=unsafe{File::from_raw_fd(descriptor)};return Err(failure);}let directory=Directory(handle);let mut names=Vec::new();
+        let file=if path.is_empty(){opened(anchor,".",super::posix_open::physical_flags(true,false))?}else{open_in(root,anchor,path)?};
+        let mut directory=Directory::from_file(file)?;let mut names=Vec::new();
         loop{
             if cancel(){return Err(std::io::Error::new(std::io::ErrorKind::Interrupted,"Source listing cancelled"));}
-            unsafe{*errno()=0;}let entry=unsafe{readdir(directory.0)};if entry.is_null(){if unsafe{*errno()}!=0{return Err(std::io::Error::last_os_error());}break;}
-            let length=unsafe{std::ptr::read_unaligned(entry.add(16).cast::<u16>())}as usize;
-            #[cfg(target_os="macos")] let offset=21;
-            #[cfg(not(target_os="macos"))] let offset=19;
-            if length<=offset||length>4096{return Err(std::io::Error::other("Bounded native directory entry required"));}
-            let bytes=unsafe{std::slice::from_raw_parts(entry.add(offset),length-offset)};let end=bytes.iter().position(|b|*b==0).ok_or_else(||std::io::Error::other("Terminated native filename required"))?;
-            let name=std::str::from_utf8(&bytes[..end]).map_err(|_|std::io::Error::other("Unicode filename required"))?;if name=="."||name==".."{continue;}names.push(name.into());if names.len()>MAXIMUM_DIRECTORY_ENTRIES{break;}
+            let Some(name)=directory.next_name()? else{break;};
+            names.push(name);if names.len()>MAXIMUM_DIRECTORY_ENTRIES{break;}
         }Ok(names)
     }
     pub fn stamp(file:&File)->std::io::Result<Stamp>{let m=file.metadata()?;Ok(Stamp{identity:(m.dev(),m.ino()),length:m.len(),modified:m.modified().ok(),change:(m.ctime(),m.ctime_nsec()),links:m.nlink(),mode:m.mode()})}
@@ -818,6 +840,12 @@ mod native {
             std::ptr::null_mut(),std::ptr::null_mut(),std::ptr::null_mut(),name.as_mut_ptr(),name.len() as u32) };
         if status == 0 { return Err(std::io::Error::last_os_error()); }
         Ok(name[..5] == [78,84,70,83,0])
+    }
+
+    pub(super) fn information(file:&File,class:u32,output:&mut [u64])->std::io::Result<()> {
+        let bytes=u32::try_from(std::mem::size_of_val(output)).map_err(|_|std::io::ErrorKind::InvalidInput)?;
+        let ok=unsafe { GetFileInformationByHandleEx(file.as_raw_handle(),class,output.as_mut_ptr().cast(),bytes) };
+        if ok==0 { Err(std::io::Error::last_os_error()) } else { Ok(()) }
     }
 
     pub fn stamp(file: &File) -> std::io::Result<Stamp> {

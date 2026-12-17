@@ -21,7 +21,7 @@ test("submission and first observation wait for one real writer handoff without 
     const directory = mkdtempSync(join(base, "sched-submit-"));
     const holder = preparePersistentPhysicalLockV1(join(directory, "lock")), stop = new AbortController(), stopper = new Error("stopped");
     try {
-      if (row.phase === "submit") expect(holder.tryLock()).toBe(true);
+      if (row.phase === "submit") expect(holder.tryLock("exclusive")).toBe(true);
       let waits = 0;
       const inner = createFileSchedulerStoreV1(directory, { ...SCHEDULER_POLICY_V1, pollMs: 2 }, {
         host: () => ({ budgetMegabytes: 1024 }),
@@ -31,7 +31,7 @@ test("submission and first observation wait for one real writer handoff without 
       let executions = 0, completedTransactions = 0;
       const transact: SchedulerStoreV1["transact"] = async (body, after, operation) => {
         const result = await inner.transact(body, after, operation);
-        if (++completedTransactions === 1 && row.phase === "observe") expect(holder.tryLock()).toBe(true);
+        if (++completedTransactions === 1 && row.phase === "observe") expect(holder.tryLock("exclusive")).toBe(true);
         return result;
       };
       const request = {

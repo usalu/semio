@@ -265,9 +265,67 @@ fn original_controlled_repeated_insufficient_grant_faults_instead_of_livelocking
         if demand.release_bytes==0{let(outcome,_)=drove(grant,|effect|owner.step(BODY,effect));outcome.result.expect("exact quote progresses");continue}
         let short=RetainedCloneGrant{maximum_release_bytes:demand.release_bytes-1,..grant};
         let mut fault=None;for _ in 0..300{let(turn,_)=drove(short,|effect|owner.step(BODY,effect));match turn.result{Ok(step)=>assert_eq!(step.progress(),Default::default()),Err(error)=>{fault=Some(error);break}}}
-        assert!(fault.expect("the repeated insufficient grant must fault").into_value_error().to_string().contains("same insufficient grant"));
+        let error=fault.expect("the repeated insufficient grant must fault").into_value_error();
+        let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/denial-scope.json")).unwrap();
+        assert_eq!(error.scope(),law["physicalScope"].as_str());assert!(error.to_string().contains("same insufficient grant"));
         let(third,_)=drove(grant,|effect|owner.step(BODY,effect));assert_ne!(third.result.expect("the exact quote still progresses after the fault").progress(),Default::default());
         break;
     }
     while !owner.terminal_is_empty(){turns+=1;assert!(turns<4096);let grant=quoted_grant(owner.next_demand(BODY).unwrap());let(outcome,_)=drove(grant,|effect|owner.step(BODY,effect));outcome.result.expect("exact quote progresses");}
+}
+
+#[derive(semio_framework_value_derive::RetireOwned)]
+#[value(crate = "semio_framework_value_retirement")]
+struct DenialScopeFixture {
+    value: String,
+}
+
+#[test]
+fn original_controlled_repeated_work_denial_names_the_selected_scope() {
+    let law: serde_json::Value =
+        serde_json::from_str(include_str!("🧫️fixtures/denial-scope.json")).unwrap();
+    let body = law["bodyBytes"].as_u64().unwrap() as usize;
+    let repeat_limit = law["repeatLimit"].as_u64().unwrap();
+    let source = law["source"].as_str().unwrap().to_owned();
+    let mut owner = ControlledRetirement::new(Ladder(DenialScopeFixture { value: source }))
+        .map_err(|(error, _)| error)
+        .unwrap();
+    let mut turns = 0;
+    loop {
+        turns += 1;
+        assert!(turns < 1024, "no step quoted positive work");
+        let grant = quoted_grant(owner.next_demand(body).unwrap());
+        let work = owner.next_computational_work(body).unwrap();
+        if work > 0 {
+            let mut fault = None;
+            for _ in 0..=repeat_limit {
+                poll_drive::warm();
+                let (turn, heap) = crate::observe_retirement_allocations(|| {
+                    poll_drive::drive(grant, work - 1, |effect| owner.step(body, effect))
+                });
+                assert_eq!(heap, (0, 0));
+                match turn.result {
+                    Ok(step) => assert_eq!(step.progress(), Default::default()),
+                    Err(error) => {
+                        fault = Some(error.into_value_error());
+                        break;
+                    }
+                }
+            }
+            assert_eq!(
+                fault.expect("repeated work denial must fault").scope(),
+                law["workScope"].as_str(),
+            );
+            let turn = poll_drive::drive(grant, work, |effect| owner.step(body, effect));
+            assert_ne!(turn.result.unwrap().progress(), Default::default());
+            break;
+        }
+        drove(grant, |effect| owner.step(body, effect)).0.result.unwrap();
+    }
+    while !owner.terminal_is_empty() {
+        turns += 1;
+        assert!(turns < 4096);
+        let grant = quoted_grant(owner.next_demand(body).unwrap());
+        drove(grant, |effect| owner.step(body, effect)).0.result.unwrap();
+    }
 }

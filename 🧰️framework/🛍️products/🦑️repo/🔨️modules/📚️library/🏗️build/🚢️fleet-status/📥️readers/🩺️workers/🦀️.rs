@@ -52,12 +52,12 @@ pub fn read(ctx: &Context) -> Result<Json, String> {
     };
     let (send, receive) = mpsc::channel();
     let (base, now, origin, root) = (store.join("v1").join("origins"), ctx.now, ctx.worker_origin.clone(), store.clone());
-    std::thread::spawn(move || {
+    ctx.spawn_observation(move || {
         if collect(base, now, origin, false, Some((root, enrichment)), send.clone()).is_err() { let _ = send.send(serde_json::json!({"type":"complete","complete":false})); }
     });
     let (tree_send, tree_receive) = mpsc::channel();
     let (own, tree_store) = (ctx.clone(), store.clone());
-    std::thread::spawn(move || { let _ = tree_send.send(trees::read(&own, &tree_store)); });
+    ctx.spawn_observation(move || { let _ = tree_send.send(trees::read(&own, &tree_store)); });
     let mut entries: BTreeMap<String, Entry> = BTreeMap::new();
     loop {
         let Ok(frame) = receive.recv_timeout(ctx.remaining()) else { return Err(ctx.timeout()) };

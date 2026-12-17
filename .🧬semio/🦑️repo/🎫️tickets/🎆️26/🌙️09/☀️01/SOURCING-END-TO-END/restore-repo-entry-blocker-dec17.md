@@ -1,0 +1,3 @@
+# Restore repo entry blocker
+
+No independently supported current route around the missing remote-controls import was established. The restore owner is reached under the issued original by the captured task kernel; the standalone restore script deliberately throws usage, and a light external-tool execution does not itself issue the required original invocation. The missing controls module is imported by shared command selection reachable during captured runtime and promotion. No documented flag was found that proves it is excluded before capture. Repair the authored missing module and exercise the actual issued route; do not fabricate authority or a receipt. No command, build or source change was performed.

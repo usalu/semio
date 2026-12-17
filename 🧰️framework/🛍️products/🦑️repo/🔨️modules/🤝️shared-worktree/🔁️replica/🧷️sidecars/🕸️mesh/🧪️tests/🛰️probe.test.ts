@@ -1,13 +1,30 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import fixture from "./🧫️fixtures/🛰️probe.json";
-import {meshGateVerdictV1,meshPolicyV1,meshProbeDueV1,meshProbeReasonV1,meshProbeRoundV1,meshPublishedAddressesV1,meshSchemaV1} from "../🟨️.mjs";
+import {meshGateV1,meshGateVerdictV1,meshPolicyV1,meshProbeDueV1,meshProbeReasonV1,meshProbeRoundV1,meshPublishedAddressesV1,meshSchemaV1} from "../🟨️.mjs";
 import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 
 const python=(program:string,input:unknown)=>{const run=spawnSync("python3",["-I","-c",program],{input:JSON.stringify(input),encoding:"utf8"});expect(run.status).toBe(0);return JSON.parse(run.stdout);};
+
+test("ping identifies the answering origin separately from its authenticated caller",async()=>{
+ const oracle=python('import json,sys\nprint(json.dumps([row["origin"] or None for row in json.load(sys.stdin)]))',fixture.pingIdentity);
+ expect(oracle).toEqual(fixture.pingIdentity.map(row=>row.expected));
+ const schema=compileJsonSchemaSubset({$ref:"#/definitions/GatePing"},meshSchemaV1);
+ for(const row of fixture.pingIdentity){
+  const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"mesh-ping-"));
+  try{
+   if(row.origin!==null)writeFileSync(join(directory,"origin.json"),JSON.stringify({originId:row.origin}));
+   const ping=await meshGateV1(row.caller,"ping",directory);
+   expect(ping.status).toBe(0);
+   expect(schema.validate(ping.answer.result)).toEqual([]);
+   expect(ping.answer.result.originId).toBe(row.expected);
+   expect(ping.answer.notice.params.caller).toBe(row.caller);
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ }
+});
 
 test("the login probe names why a peer cannot be logged in to, with an independent oracle",()=>{
  const oracle=python(`import json,re,sys\nr=json.load(sys.stdin)\ndef f(x):\n if x["answer"] is not None: return [True,"login"]\n e=x["error"]\n if x["status"]==127 or "ssh missing" in e: return [False,"no-ssh"]\n for pattern,name in [("Connection refused","refused"),("No route to host|Network is unreachable|Host is down","no-route"),("Permission denied","denied"),("Host key verification failed|REMOTE HOST IDENTIFICATION","host-key"),("no address","no-address"),("timed out|timeout","timeout")]:\n  if re.search(pattern,e,re.I): return [False,name]\n if e=="": return [False,"timeout"]\n return [False,"error"]\nprint(json.dumps([f(x) for x in r]))`,fixture.reason);

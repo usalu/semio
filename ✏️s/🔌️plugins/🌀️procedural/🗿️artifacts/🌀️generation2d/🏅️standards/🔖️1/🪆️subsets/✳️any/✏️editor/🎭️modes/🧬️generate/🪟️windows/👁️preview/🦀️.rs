@@ -2,7 +2,7 @@
 
 use semio_s_artifact_procedural_2d_terminology::Generation2dLabels;
 use semio_s_artifact_procedural_2d_model::GENERATION2D_PLAY_APP_ID;
-use semio_s_artifact_procedural_2d_io_text::snapshot::generation_preview_layers;
+use semio_s_artifact_procedural_2d_io_text::snapshot::evaluated_drawing_layers_with_text;
 use semio_plugin::built_text_node;
 use semio_plugin::BuiltNode;
 use semio_plugin::Canvas2dScene;
@@ -44,11 +44,17 @@ pub fn definition() -> WindowKindDefinition {
 
 //#region 🔖️Render
 pub fn render(config: &config::Generation2dGeneratePreviewWindowConfig, preview_text: Option<&str>, labels: &Generation2dLabels, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    render_with_text(config, preview_text, labels, locale, |_| None)
+}
+
+/// 📮 Renders the accepted Text reply for its evaluated drawing handle.
+pub fn render_with_text<'a>(config: &config::Generation2dGeneratePreviewWindowConfig, preview_text: Option<&str>, labels: &Generation2dLabels, locale: semio_ui_locale::Locale, text_reply: impl FnMut(&str) -> Option<&'a semio_framework_value::DslValue>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let eval_json = preview_text.filter(|value| !value.is_empty()).unwrap_or("");
     if eval_json.is_empty() {
         return built_text_node(semio_ui_locale::Label::data(labels.preview_hint.as_str())).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.generate-preview.hint", "fixed UI hint admission failed"));
     }
-    let layers = generation_preview_layers(eval_json);
+    let layers = evaluated_drawing_layers_with_text(eval_json, "generation2d-generate-preview", text_reply);
+    let layers = semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::from(layers));
     let _ = GENERATION2D_PLAY_APP_ID;
     semio_s_procedural_core_semantic_ui::scene_surface(
         GENERATION2D_PLAY_SURFACE_GENERATE_PREVIEW,
@@ -61,4 +67,24 @@ pub fn render(config: &config::Generation2dGeneratePreviewWindowConfig, preview_
 //#endregion 🔖️Render
 
 //#region 🧪️Tests
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn evaluated_text_requests_only_its_handle() {
+        let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+        let labels = semio_s_artifact_procedural_2d_terminology::generation2d_labels(&view);
+        let config = config::Generation2dGeneratePreviewWindowConfig::default();
+        let handle = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let evaluation = format!(r#"{{"visible":{{"out":{{"$schema":"draw.drawing","handle":"{handle}","kind":"text","projection":"unsupported"}}}}}}"#);
+        let mut requested = Vec::new();
+        let result = render_with_text(&config, Some(&evaluation), labels, semio_ui_locale::Locale::En, |candidate| {
+            requested.push(candidate.to_owned());
+            None
+        });
+        assert!(result.is_ok());
+        assert_eq!(requested, [handle]);
+    }
+}
 //#endregion 🧪️Tests

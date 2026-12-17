@@ -44,6 +44,7 @@
             "parallelism",
             "freshLane",
             "capture",
+          "sourceRoot",
             "hold",
             "offload"
           ],
@@ -63,6 +64,9 @@
             "capture": {
               "const": "--capture"
             },
+          "sourceRoot": {
+            "const": "--source-root"
+          },
             "hold": {
               "const": "--hold"
             },
@@ -304,6 +308,11 @@
           "minLength": 1,
           "maxLength": 4096
         },
+        "sourceRoot": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
         "hold": {
           "const": true
         },
@@ -538,6 +547,11 @@
           "minLength": 1,
           "maxLength": 4096
         },
+        "sourceRoot": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
         "hold": {
           "const": true
         },
@@ -595,6 +609,7 @@
           "parallelism": "--parallelism",
           "freshLane": "--fresh-lane",
           "capture": "--capture",
+          "sourceRoot": "--source-root",
           "hold": "--hold",
           "offload": "--offload"
         },

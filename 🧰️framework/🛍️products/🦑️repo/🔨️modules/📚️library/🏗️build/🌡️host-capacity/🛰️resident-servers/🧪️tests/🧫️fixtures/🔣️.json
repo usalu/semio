@@ -56,7 +56,8 @@
         "prototype"
       ],
       "resident": true,
-      "serviceMegabytes": null
+      "serviceMegabytes": null,
+      "rootPriorMegabytes": 1792
     },
     {
       "name": "dev storybook",

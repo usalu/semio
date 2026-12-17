@@ -1,0 +1,22 @@
+[
+  {
+    "method": "initialize",
+    "flush": true,
+    "ready": true
+  },
+  {
+    "method": "initialize",
+    "flush": false,
+    "ready": false
+  },
+  {
+    "method": "ping",
+    "flush": true,
+    "ready": false
+  },
+  {
+    "method": "server/discover",
+    "flush": true,
+    "ready": false
+  }
+]

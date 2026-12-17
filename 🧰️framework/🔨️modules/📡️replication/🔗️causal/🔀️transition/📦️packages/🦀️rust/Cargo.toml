@@ -26,6 +26,7 @@ path = "../../🦀️.rs"
 testkit = []
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-replication-causal = { path = "../../../📦️packages/🦀️rust" }
 semio-framework-replication-crypto = { path = "../../../../🔐️crypto/📦️packages/🦀️rust" }

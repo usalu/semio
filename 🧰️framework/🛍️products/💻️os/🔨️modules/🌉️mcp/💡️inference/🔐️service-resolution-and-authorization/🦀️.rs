@@ -89,10 +89,9 @@ impl InferenceToolContext<'_> {
 
 /// 🎫️ One `job_` handle of THIS session, decoded to the inference job it names.
 pub fn resolve_inference_job_handle(handles: &HandleTable, session: &SessionHandle, handle: &str, now_ms: u64) -> Result<InferenceJobHandlePayloadV1, GatewayError> {
-    let record = handles.resolve(handle, session, now_ms)?;
-    if record.kind != HandleKind::Job {
-        return Err(inference_input_invalid("handle is not an inference job handle"));
-    }
+    let record = handles.resolve_job(handle, session, now_ms).map_err(|error| {
+        if error.code == GatewayErrorCode::InputInvalid { inference_input_invalid("handle is not an inference job handle") } else { error }
+    })?;
     serde_json::from_value(record.payload).map_err(|_| GatewayError::new(GatewayErrorCode::InputInvalid, "this job handle does not name an inference job"))
 }
 

@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "name": "paired held roots stay with the issued tool owner",
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scheduler": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "child": false,
+      "spawn": false
+    },
+    {
+      "name": "single held product uses retained child",
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scheduler": null,
+      "child": false,
+      "spawn": true
+    },
+    {
+      "name": "already received child does not recurse",
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scheduler": null,
+      "child": true,
+      "spawn": false
+    },
+    {
+      "name": "fresh source cut chooses its later child",
+      "source": null,
+      "scheduler": null,
+      "child": false,
+      "spawn": false
+    }
+  ]
+}

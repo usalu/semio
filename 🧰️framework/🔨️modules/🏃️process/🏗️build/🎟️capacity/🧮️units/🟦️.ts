@@ -1,6 +1,8 @@
 import {availableParallelism,totalmem}from"node:os";
 import {validateJsonSchemaSubset}from"../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {classifyHostMemoryPressureV1,currentHostProbeV1,parseDarwinCountersV1,readHostCountersV1,type HostProbeV1}from"../../🌡️host-capacity/📡️sampling/🟦️.ts";
+import {currentHostProbeV1,parseDarwinCountersV1,readHostCountersV1,reduceHostSampleV1,type HostProbeV1}from"../../🌡️host-capacity/📡️sampling/🟦️.ts";
+import {readHostCapacityPolicyV1}from"../../🌡️host-capacity/📏️decision/🟦️.ts";
+import buildPolicy from"../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
 import {readLiveHostCapacityJobMegabytesV1,readLiveHostCapacityPlanV1}from"../../🌡️host-capacity/🎫️gate/🟦️.ts";
 import {cargoUnitsFittingV1,type CargoMemoryTargetV1}from"../../🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
 import type{CompilerCapacityRequestV1}from"../🎫️lease/🟦️.ts";
@@ -98,13 +100,12 @@ export function compileUnitsRequestV1(decision:CompileUnitsDecisionV1):CompilerC
 
 /** 🔌️ Reads live host counters, the compiler job budget of the enclosing grant, and the measured compiler footprint. A fixed-only orchestration grant supplies no compiler job budget. `reservation:false` leaves out the worst-case fit of the grant memory, for a build whose memory broker admits every unit by its predicted peak and grows the grant for the large ones. */
 export async function readCompileUnitsHostV1(options:Readonly<{environment?:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;probe?:HostProbeV1;cores?:number;history?:ReadonlyMap<string,readonly Readonly<{peakRssBytes:number;pressured?:boolean}>[]>;reservation?:false}>={}):Promise<CompileUnitsHostV1>{
- const environment=options.environment??process.env,carried=readLiveHostCapacityPlanV1(environment),plan=carried?.memoryMegabytes===0?undefined:carried;let counters:Awaited<ReturnType<typeof readHostCountersV1>>|undefined;
+ const environment=options.environment??process.env,carried=readLiveHostCapacityPlanV1(environment),plan=carried?.memoryMegabytes===0?undefined:carried,probe=options.probe??currentHostProbeV1(options.signal),cores=options.cores??availableParallelism();let counters:Awaited<ReturnType<typeof readHostCountersV1>>|undefined;
  try{
-  const probe=options.probe??currentHostProbeV1(options.signal);
   counters=probe.platform==="darwin"?parseDarwinCountersV1(...await Promise.all([probe.run("vm_stat",[],probe.signal),probe.run("sysctl",["-n","vm.swapusage"],probe.signal),probe.run("sysctl",["-n","kern.memorystatus_vm_pressure_level"],probe.signal)])):await readHostCountersV1(probe);
  }catch(error){if(options.signal?.aborted)throw options.signal.reason;}
  const available=counters?.availableBytes===null||counters?.availableBytes===undefined?null:Math.floor(Math.min(counters.availableBytes,counters.constrainedBytes??Infinity)/MEGABYTE);
- return Object.freeze({cores:options.cores??availableParallelism(),availableMegabytes:available,pressure:counters===undefined?null:classifyHostMemoryPressureV1(counters,Math.floor(totalmem()/MEGABYTE)),grantedJobs:plan?.jobs??null,grantedMegabytes:plan?.memoryMegabytes??null,reservedJobMegabytes:plan===undefined||options.reservation===false?null:readLiveHostCapacityJobMegabytesV1(environment)??null,unitMegabytes:compileUnitMegabytesV1(options.history)});
+ return Object.freeze({cores,availableMegabytes:available,pressure:counters===undefined?null:reduceHostSampleV1(readHostCapacityPolicyV1(buildPolicy.hostCapacity),{platform:probe.platform,cores,totalMegabytes:Math.floor(totalmem()/MEGABYTE),atMs:Date.now(),load:null},counters).pressure,grantedJobs:plan?.jobs??null,grantedMegabytes:plan?.memoryMegabytes??null,reservedJobMegabytes:plan===undefined||options.reservation===false?null:readLiveHostCapacityJobMegabytesV1(environment)??null,unitMegabytes:compileUnitMegabytesV1(options.history)});
 }
 
 /** 🚦️ Plans and requests in one step from the live host: the request the compile hands to the compiler capacity scope and the plan it logs. */

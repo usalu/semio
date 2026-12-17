@@ -1,0 +1,11 @@
+[
+  {"name":"normal","mode":"allow","cpu":2,"cancel":false,"code":0,"threads":2,"consumed":true},
+  {"name":"narrow host","mode":"allow","cpu":1,"cancel":false,"code":0,"threads":1,"consumed":true},
+  {"name":"admission refused","mode":"deny","cpu":0,"cancel":false,"code":1,"threads":0,"consumed":false},
+  {"name":"pre-cancelled invocation","mode":"allow","cpu":2,"cancel":true,"code":130,"threads":0,"consumed":false},
+  {"name":"unknown live CPU","mode":"allow","cpu":0,"cancel":false,"code":1,"threads":0,"consumed":false},
+  {"name":"stopped admission","mode":"stop","cpu":2,"cancel":false,"code":130,"threads":0,"consumed":false},
+  {"name":"cancel after scan","mode":"interrupt","cpu":2,"cancel":false,"code":130,"threads":2,"consumed":false},
+  {"name":"producer failure","mode":"seal-fail","cpu":2,"cancel":false,"code":7,"threads":2,"consumed":false},
+  {"name":"output failure","mode":"output-fail","cpu":2,"cancel":false,"code":9,"threads":2,"consumed":true}
+]

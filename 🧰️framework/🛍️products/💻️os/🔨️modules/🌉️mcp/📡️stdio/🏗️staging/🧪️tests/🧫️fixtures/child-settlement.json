@@ -1,0 +1,7 @@
+[
+  {"name":"clean exit","error":null,"closeStatus":0,"status":0},
+  {"name":"compiler refusal","error":null,"closeStatus":17,"status":17},
+  {"name":"refused spawn","error":"spawn failed","closeStatus":-2,"status":-1},
+  {"name":"aborted dispatch","error":"aborted","closeStatus":null,"status":-1},
+  {"name":"abort before late normal exit","error":"aborted","closeStatus":0,"status":-1}
+]

@@ -19,13 +19,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             return Ok(true);
         }
         if self.pending.pending_document_window_admission.as_ref().is_some_and(|admission|admission.committed){return self.pending.close_document_window_admission(cx, false).map(|step|matches!(step,PluginLifecycleStep::Complete(_))).map_err(Into::into)}
+        let next_incarnation=self.child_composition.next_document_incarnation().ok_or_else(||plugin_sdk_fault("document incarnation exhausted"))?;
         if !self.tools.admit_document_window_reset(&mut self.pending, cx)?{return Ok(false)}
         let head = <A::Snapshot as ArtifactPack>::decode_pack(head).map_err(|error| plugin_sdk_fault(format!("the pure head snapshot does not decode: {error:?}")))?;
         let id = self.stores.store.envelope().id.clone();
         let envelope = create_document_envelope::<A::Snapshot, A::Mutation>(A::DOCUMENT_SCHEMA, &id, head, None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
         let mut window_reset=Some(self.ladder_ref().prepare_document_window_reset()?);
         let actor = self.stores.store.local_actor_id().clone();
-        self.stores.store.reset(loaded_with_app_dialect::<A>(envelope)).await.map_err(|error| error.into_fault())?;
+        let incarnation=&mut self.child_composition.document_incarnation;
+        self.stores.store.reset_with_root_commit(loaded_with_app_dialect::<A>(envelope),||*incarnation=next_incarnation).await.map_err(|error| error.into_fault())?;
         self.pending.commit_document_window_reset(&mut self.stores, &mut self.history, &mut window_reset, self.tools.tool_cancellations.scope_generation(), cx)?;
         assert_eq!(self.stores.store.local_actor_id(), &actor, "pure head retains its opened actor");
         self.history.invalidate_cache();

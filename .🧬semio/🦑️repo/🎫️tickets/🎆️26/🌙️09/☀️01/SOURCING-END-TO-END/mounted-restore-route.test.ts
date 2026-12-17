@@ -1,0 +1,4 @@
+import{test,expect}from"bun:test";
+import{readFileSync}from"node:fs";
+import{Database}from"bun:sqlite";
+test("restore requires pending writer before mounted creator and observation before commit",()=>{const p="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️restore/🟦️.ts",s=readFileSync(p,"utf8"),i=s.indexOf("export async function restoreMountedRepositoryRustV1"),f=s.slice(i);const db=new Database(":memory:");expect((db.query("select (?1 < ?2 and ?2 < ?3 and ?3 < ?4) ok").get(1,2,3,4) as {ok:number}).ok).toBe(1);expect(i).toBeGreaterThan(0);expect(f.indexOf("beginMountedImportV1")).toBeGreaterThan(0);expect(f.indexOf("beginMountedImportV1")).toBeLessThan(f.indexOf("openNativePlatformStorageV1"));expect(f.indexOf("observeMountedRustLaneV1")).toBeLessThan(f.indexOf("commitMountedImportV1"));db.close();});

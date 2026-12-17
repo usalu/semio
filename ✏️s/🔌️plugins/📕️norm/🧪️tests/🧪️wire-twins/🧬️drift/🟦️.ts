@@ -7,8 +7,8 @@ import { runTwins } from "../../../../../../🧰️framework/🛍️products/�
 const REPO = join(import.meta.dir, "../../../../../..");
 
 test("every committed norm TypeScript twin equals its generated twin", () => {
-  const report = runTwins(REPO, ["check", "--under", "✏️s/🔌️plugins/📕️norm", "--only", "typescript", "--strict"]);
+  const report = runTwins(REPO, ["check", "--under", "✏️s/🔌️plugins/📕️norm", "--only", "typescript", "--strict", "--explain"]);
   expect(report.problems).toEqual([]);
-  expect(report.counts.drift).toBe(0);
-  expect(report.counts.style).toBe(0);
+  expect(report.drifted).toEqual([]);
+  expect(report.styled).toEqual([]);
 }, 120_000);

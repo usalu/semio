@@ -50,3 +50,7 @@ The native `semio-s-dev-cad` library test was started with `--locked -j 1` and t
 Both native runs used `RUSTC=$HOME/.local/bin/rustc`, empty `RUSTC_WRAPPER`, and ticket-generated `cargo-build` and `cargo-runtime` as `CARGO_BUILD_BUILD_DIR` and `CARGO_TARGET_DIR`, respectively. The incomplete dev run was `cargo test --locked --manifest-path '✏️s/🧑‍💻dev/📐️cad/Cargo.toml' -p semio-s-dev-cad --lib -j 1`. It was terminated by host pressure before a verdict.
 
 The shared ticket-owned `cargo-build` held 29 GiB: 22 GiB in `debug/incremental` and 6.2 GiB in `debug/build`; `cargo-runtime` held 4 KiB. No native compiler or Cargo reader referenced it when checked. To relieve confirmed host pressure, only `debug/incremental` was removed, leaving the compiled build outputs and test evidence. Filesystem available space rose from 13,674,880 to 38,281,800 KiB; the observed increase may include concurrent filesystem activity. Retrying must rebuild the removed incremental state. Shared caches and the staged Wasm package were not removed.
+
+## Current interaction contract rerun
+
+Run `20261216T173602653Z-42511-cc7nrh` passed all 10 CAD tests and 62 assertions under the existing ticket-scoped TypeScript resolution override. The three files cover the bilingual browser journey contract, gumball cancellation without committing a mutation, and typed CAD target admission. Independent schema checks ran. Bun emitted the existing nonfatal directory-mismatch warning for the override. No browser listener or authenticated Hub scenario was exercised.

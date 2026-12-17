@@ -1,0 +1,114 @@
+[
+  {
+    "acknowledged": false,
+    "funded": false,
+    "yielding": false,
+    "cancelled": false,
+    "resume": false
+  },
+  {
+    "acknowledged": false,
+    "funded": false,
+    "yielding": false,
+    "cancelled": true,
+    "resume": false
+  },
+  {
+    "acknowledged": false,
+    "funded": false,
+    "yielding": true,
+    "cancelled": false,
+    "resume": false
+  },
+  {
+    "acknowledged": false,
+    "funded": false,
+    "yielding": true,
+    "cancelled": true,
+    "resume": false
+  },
+  {
+    "acknowledged": false,
+    "funded": true,
+    "yielding": false,
+    "cancelled": false,
+    "resume": false
+  },
+  {
+    "acknowledged": false,
+    "funded": true,
+    "yielding": false,
+    "cancelled": true,
+    "resume": false
+  },
+  {
+    "acknowledged": false,
+    "funded": true,
+    "yielding": true,
+    "cancelled": false,
+    "resume": false
+  },
+  {
+    "acknowledged": false,
+    "funded": true,
+    "yielding": true,
+    "cancelled": true,
+    "resume": false
+  },
+  {
+    "acknowledged": true,
+    "funded": false,
+    "yielding": false,
+    "cancelled": false,
+    "resume": false
+  },
+  {
+    "acknowledged": true,
+    "funded": false,
+    "yielding": false,
+    "cancelled": true,
+    "resume": false
+  },
+  {
+    "acknowledged": true,
+    "funded": false,
+    "yielding": true,
+    "cancelled": false,
+    "resume": false
+  },
+  {
+    "acknowledged": true,
+    "funded": false,
+    "yielding": true,
+    "cancelled": true,
+    "resume": false
+  },
+  {
+    "acknowledged": true,
+    "funded": true,
+    "yielding": false,
+    "cancelled": false,
+    "resume": true
+  },
+  {
+    "acknowledged": true,
+    "funded": true,
+    "yielding": false,
+    "cancelled": true,
+    "resume": false
+  },
+  {
+    "acknowledged": true,
+    "funded": true,
+    "yielding": true,
+    "cancelled": false,
+    "resume": false
+  },
+  {
+    "acknowledged": true,
+    "funded": true,
+    "yielding": true,
+    "cancelled": true,
+    "resume": false
+  }
+]

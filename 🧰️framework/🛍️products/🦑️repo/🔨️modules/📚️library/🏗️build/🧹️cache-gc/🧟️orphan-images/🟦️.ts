@@ -1,5 +1,5 @@
 import{existsSync}from"node:fs";
-import{join}from"node:path";
+import{basename,dirname,join}from"node:path";
 import{spawn}from"node:child_process";
 import{detachDiskImageAsyncV1,isProtectedDiskImageV1}from"../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
@@ -48,17 +48,20 @@ export type OrphanImageRowV1=Readonly<{image:string;device:string|undefined;resu
 export async function sweepOrphanImagesV1(root:string,ports:OrphanImagePortsV1,options:Readonly<{dryRun:boolean;signal?:AbortSignal}>):Promise<readonly OrphanImageRowV1[]>{
  const table=await ports.attached();if(table===null)return[];
  const scope=join(root,P.scopeDirectory)+"/",rows:OrphanImageRowV1[]=[];let taken=0;
+ const live=(row:OrphanImageAttachV1)=>ports.exists(row.image)||row.mounts.some(mount=>{const birth=dirname(mount);return basename(mount)==="m"&&dirname(birth)===scope.slice(0,-1)&&/^birth-[0-9a-f]{24}$/u.test(basename(birth))&&ports.exists(join(birth,"fixed.dmg"));});
  for(const row of table){
   options.signal?.throwIfAborted();
   const inScope=row.image.startsWith(scope)&&!isProtectedDiskImageV1(row.image);if(!inScope)continue;
-  const exists=ports.exists(row.image),holders=exists||row.device===undefined?0:await ports.holders(row.mounts),verdict=orphanImageVerdictV1({inScope,exists,device:row.device!==undefined,holders});
+  const exists=live(row),holders=exists||row.device===undefined?0:await ports.holders(row.mounts),verdict=orphanImageVerdictV1({inScope,exists,device:row.device!==undefined,holders});
   if(verdict.action==="keep"){if(verdict.reason!=="image-live")rows.push({image:row.image,device:row.device,result:"kept",reason:verdict.reason});continue;}
   if(taken>=P.maximumImages){rows.push({image:row.image,device:row.device,result:"kept",reason:"limit"});continue;}
   taken++;
   if(options.dryRun){rows.push({image:row.image,device:row.device,result:"kept",reason:"dry-run"});continue;}
+  if(live(row)){rows.push({image:row.image,device:row.device,result:"kept",reason:"image-live"});continue;}
   if(await ports.detach(row.device!,false,row.image)){rows.push({image:row.image,device:row.device,result:"detached",reason:"polite"});continue;}
   const again=await ports.holders(row.mounts);
   if(again!==0){rows.push({image:row.image,device:row.device,result:"kept",reason:again===null?"holders-unknown":"held"});continue;}
+  if(live(row)){rows.push({image:row.image,device:row.device,result:"kept",reason:"image-live"});continue;}
   rows.push(await ports.detach(row.device!,true,row.image)?{image:row.image,device:row.device,result:"forced",reason:"force"}:{image:row.image,device:row.device,result:"failed",reason:"detach-failed"});
  }
  return Object.freeze(rows);

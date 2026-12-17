@@ -7,12 +7,12 @@ import {existsSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} fr
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {setTimeout as sleep} from "node:timers/promises";
-import {estimateHostRatioV1,evaluateHostCapacityV1,hostFloorMegabytesV1,rampHostRequestV1,readHostCapacityPolicyV1,scaleHostRequestV1,type HostSampleV1,type HostWaiterV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import {estimateHostRatioV1,evaluateHostCapacityV1,hostFloorMegabytesV1,hostInteractiveReserveMegabytesV1,rampHostRequestV1,readHostCapacityPolicyV1,scaleHostRequestV1,type HostSampleV1,type HostWaiterV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import buildPolicy from "../../🔣️policy.json" with {type:"json"};
 import catalog from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import admissionRows from "../🛂️admission/🔣️.json" with {type:"json"};
 import {leasePriorityClassV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {BUILD_HOST_CAPACITY_POLICY_V1,buildCapacityAskV1,buildCapacityDeferredV1,createCapacityControlV1,grantedBuildArgumentsV1,withBuildCapacityV1} from "../🟦️.ts";
+import {BUILD_HOST_CAPACITY_POLICY_V1,HOST_INSTALL_TARGET_V1,buildCapacityAskV1,createCapacityControlV1,grantedBuildArgumentsV1,withBuildCapacityV1} from "../🟦️.ts";
 import {hostCapacityNotAdmittedV1,newHostCapacityIdV1,sizeHostRequestV1,withHostCapacityV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import {runCapacityCommandV1} from "../⌨️command/🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
@@ -23,7 +23,7 @@ const rowsV1=(directory:string):string[]=>readdirSync(join(directory,"grants")).
 
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"hb-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
-const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10,...over});
+const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,...over});
 const strip=(args:readonly string[])=>args.filter(argument=>!argument.startsWith("--tool")&&!argument.startsWith("--workers"));
 const fast=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
 
@@ -114,16 +114,17 @@ test("Light commands and fixed-block operations leave the arguments and the para
  await withBuildCapacityV1(["show","projects","--graph-policy=fresh"],environment,async granted=>{expect(granted.args).toEqual(["show","projects","--graph-policy=fresh"]);expect(environment.SEMIO_BUILD_PARALLEL).toBe("7");expect(granted.handle).toMatchObject({jobs:1,reservedMegabytes:3072});},{directory,policy:fast,strip,sample:async()=>({host:host(),swappedOutMegabytes:0})});
 });
 
-test("Law: `dependencies ensure` asks for no capacity up front (a fresh receipt never queues), only the installer asks, and sync and lock still ask",async()=>{
- expect(fixture.deferred.map(item=>buildCapacityDeferredV1(item.args)),"fixture rows").toEqual(fixture.deferred.map(item=>item.deferred));
- const directory=join(fresh(),"gate"),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8"},sample=async()=>({host:host(),swappedOutMegabytes:0});
- await withBuildCapacityV1(["dependencies","ensure"],environment,async granted=>{expect(granted).toMatchObject({args:["dependencies","ensure"],handle:undefined,limit:undefined});},{directory,policy:fast,strip,sample});
- expect(existsSync(directory),"no gate entry for the fresh path").toBe(false);
- await withBuildCapacityV1(["dependencies","ensure"],environment,async granted=>{expect(granted.handle).toMatchObject({reservedMegabytes:3584});},{directory,policy:fast,strip,sample,admitDeferred:true});
- for(const args of [["dependencies","sync","--all"],["dependencies","lock","--all"]])await withBuildCapacityV1(args,environment,async granted=>{expect(granted.handle,args.join(" ")).toMatchObject({reservedMegabytes:3584});},{directory,policy:fast,strip,sample});
- const starved=async()=>({host:host({availableMegabytes:1000,pressure:"critical"}),swappedOutMegabytes:0});
- let ran=false;await withBuildCapacityV1(["dependencies","ensure"],environment,async()=>{ran=true;},{directory:join(fresh(),"starved"),policy:fast,strip,sample:starved});
- expect(ran,"a starved host does not delay the fresh path").toBe(true);
+test("dependency checks and installs acquire the operation grant before entering their body",async()=>{
+ using db=new Database(":memory:");
+ const oracle=db.query("SELECT CASE WHEN EXISTS (SELECT 1 FROM json_each(?1) WHERE value = '--help') THEN 0 ELSE 3584 END AS booked");
+ const environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8"},sample=async()=>({host:host(),swappedOutMegabytes:0});
+ for(const row of fixture.dependencyAdmission){
+  expect((oracle.get(JSON.stringify(row.args)) as {booked:number}).booked).toBe(row.reservedMegabytes);
+  const directory=join(fresh(),"dependencies");
+  await withBuildCapacityV1(row.args,environment,async granted=>{
+   expect(granted.handle?.reservedMegabytes??0).toBe(row.reservedMegabytes);
+  },{directory,policy:fast,strip,sample});
+ }
 });
 
 test("Law: a native dashboard launch asks for no capacity (it only hands the terminal to the installed binary), a dashboard build still does",async()=>{
@@ -143,10 +144,10 @@ test("A nested invocation inherits the grant of its parent through the environme
 
 test("An interrupt while waiting cancels the wait and leaves nothing in the queue",async()=>{
  const directory=fresh(),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8"},emitter=new EventEmitter();
- const sample=async()=>({host:host({availableMegabytes:6600}),swappedOutMegabytes:0}),control=createCapacityControlV1(emitter as never);
+ const sample=async()=>({host:host({availableMegabytes:hostFloorMegabytesV1(fast,host())}),swappedOutMegabytes:0}),control=createCapacityControlV1(emitter as never);
  const waiting=withBuildCapacityV1(["run","@x/y:build","--parallel=2"],environment,async()=>"never",{directory,policy:fast,strip,sample,control:control.control,write:()=>undefined});
- await sleep(80);
- expect(readdirSync(join(directory,"queue")).length).toBe(1);
+ const queued=()=>existsSync(join(directory,"queue"))&&readdirSync(join(directory,"queue")).length===1;
+ while(!queued())await sleep(10);
  emitter.emit("SIGINT");
  await expect(waiting).rejects.toMatchObject({code:"cancelled",key:"capacity.wait-cancelled",values:{signal:"SIGINT"}});
  expect(readdirSync(join(directory,"queue"))).toEqual([]);
@@ -162,7 +163,7 @@ test("repo capacity status prints one line per fact in English and German and a 
   expect(await runCapacityCommandV1(["status"],context({LANG:"de_DE.UTF-8"},line=>german.push(line)))).toBe(0);
   expect(await runCapacityCommandV1(["status","--json"],context({LANG:"en_US.UTF-8"},line=>json.push(line)))).toBe(0);
  },{directory,policy:fast,strip,sample:async()=>({host:host(),swappedOutMegabytes:0}),pid:process.pid});
- expect(english[0]).toMatch(/^\[capacity\] \d+ MB available of \d+ MB \(floor \d+ MB, -?\d+ MB spare\), pressure \w+, swap \S+ MB, load \S+, open files \S+, attached images \S+; 1 running, 0 waiting$/u);
+ expect(english[0]).toMatch(/^\[capacity\] \d+ MB available of \d+ MB \(floor \d+ MB, -?\d+ MB spare\), pressure \w+, swap \S+ MB, load \S+, open files \S+; 1 running, 0 waiting$/u);
  expect(english.join("\n")).toMatch(/^\[capacity\]   running \S+ run: 2 job\(s\), \d+ MB reserved, \S+ MB observed, pid \d+, since \d+s$/mu);
  expect(german[0]).toMatch(/verfügbar von .* laufen, 0 warten$/u);
  expect(german.join("\n")).toMatch(/^\[capacity\]   läuft \S+ run:/mu);
@@ -209,6 +210,7 @@ const capacityProbe=[process.execPath,"-e",`
  const [directory,memory,cpu,inherited]=process.argv.slice(1),id=process.env.SEMIO_HOST_CAPACITY_GRANT;
  const fs=require("node:fs"),path=require("node:path"),grant=JSON.parse(fs.readFileSync(path.join(directory,"grants",id+".json"),"utf8"));
  fs.writeFileSync(path.join(directory,"child"),id);
+ fs.writeFileSync(path.join(directory,"held"),JSON.stringify({reserved:grant.reservedMegabytes,cpu:grant.cpu}));
  process.exit(grant.reservedMegabytes===Number(memory)&&grant.cpu===Number(cpu)&&(!inherited||inherited===id)?7:41);
 `];
 
@@ -219,7 +221,7 @@ test("an explicit capacity command waits for its entire reservation while catalo
   const directory=fresh(),context={directory,policy,environment:{LANG:"en_US.UTF-8"},write:()=>undefined,
    sample:async()=>({host:host({availableMegabytes:++samples>=data.recoverySample?data.recoveredAvailable:data.lowAvailable}),swappedOutMegabytes:0})};
   expect(hostFloorMegabytesV1(policy,host())).toBe(data.floor);
-  expect(await runCapacityCommandV1(["run",...row.flags,"--",...capacityProbe,directory,String(row.memory),String(row.cpu)],context),row.flags.join(" ")).toBe(7);
+  expect(await runCapacityCommandV1(["run",...row.flags,"--",...capacityProbe,directory,String(row.memory),String(row.cpu)],context),`${row.flags.join(" ")} held ${existsSync(join(directory,"held"))?readFileSync(join(directory,"held"),"utf8"):"nothing"}`).toBe(7);
   expect(samples>=data.recoverySample,row.flags.join(" ")).toBe(row.waitsForRecovery);
   expect(readdirSync(join(directory,"grants"))).toEqual([]);
  }
@@ -307,7 +309,9 @@ test("The floor scales with the memory of the machine, and a 16 GB machine carri
  expect(admitted(BUILD_HOST_CAPACITY_POLICY_V1,10000)).toBe(1);
  expect(admitted(BUILD_HOST_CAPACITY_POLICY_V1,3000),"a learned 30 % reservation admits exactly the ramp slots at once, not the whole burst (the memory those runs really reach is the law in memory-fit)").toBe(BUILD_HOST_CAPACITY_POLICY_V1.memory.maximumRamping);
  const unshrunk=(ratio:number)=>queue(ratio).map(waiter=>({...waiter,request:{...waiter.request,rampSlot:false}}));
- expect(evaluateHostCapacityV1(BUILD_HOST_CAPACITY_POLICY_V1,sample,[],unshrunk(3000),1_000_000).decisions.filter(row=>row.verdict==="admit").length,"without slots the memory alone would admit four").toBeGreaterThanOrEqual(4);
+ const policy=BUILD_HOST_CAPACITY_POLICY_V1,each=unshrunk(3000)[0]!.request,floor=hostFloorMegabytesV1(policy,sample),budget=Math.floor((sample.totalMegabytes-floor-hostInteractiveReserveMegabytesV1(policy,sample))*policy.memory.budgetBasisPoints/10000);
+ const fits=Math.floor(Math.min(sample.availableMegabytes-floor,budget)/(each.fixedMegabytes+each.minimumJobs*each.perJobMegabytes));
+ expect(evaluateHostCapacityV1(policy,sample,[],unshrunk(3000),1_000_000).decisions.filter(row=>row.verdict==="admit").length,"without slots the memory above the floor and beside the interactive reserve decides, as far as the queue is long").toBe(Math.min(6,fits));
 });
 
 test("A person at a terminal and an explicit interactive standing rank first, agents rank as agents, and the capacity queue reads the one function of the lease queue",()=>{
@@ -364,7 +368,7 @@ test("optional disk recovery leaves the capacity queue when its collector cannot
   let bodies=0,samples=0,outcome="admitted";
   const relief=spyOn(diskAdmission,"admitBuildDiskV1").mockResolvedValue(async()=>{});
   try{
-   await withBuildCapacityV1(row.args,environment,async()=>{bodies++;},{directory,policy:fast,strip,write:()=>{},sample:async()=>({host:host({availableMegabytes:samples++>0||row.startsWithCapacity?20000:2048}),swappedOutMegabytes:0})});
+   await withBuildCapacityV1(row.args,environment,async()=>{bodies++;},{directory,policy:fast,strip,write:()=>{},sample:async()=>({host:host({availableMegabytes:samples++>0||row.startsWithCapacity?20000:0}),swappedOutMegabytes:0})});
   }catch(error){if(!hostCapacityNotAdmittedV1(error))throw error;outcome="not-admitted";}
   finally{relief.mockRestore();}
   expect(outcome,row.id).toBe(oracle.outcome);
@@ -372,4 +376,13 @@ test("optional disk recovery leaves the capacity queue when its collector cannot
   expect(bodies,row.id).toBe(outcome==="admitted"?1:0);
   expect(readdirSync(join(directory,"queue")),row.id).toEqual([]);
  }
+});
+
+test("Law: the install of the repo binary is booked at its own floor however little earlier runs of other classes measured, so its nested build is not starved to one compiler unit",async()=>{
+ const directory=fresh(),learning=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,sampleMaximumAgeMilliseconds:0,heartbeatMilliseconds:20}});
+ const reserved:Record<string,number[]>={install:[],other:[]},ports={directory,policy:learning,strip,write:()=>undefined,sample:async()=>({host:host({availableMegabytes:30000}),swappedOutMegabytes:0}),observe:async()=>600,now:Date.now};
+ for(let index=0;index<6;index++)for(const [name,target] of [["install",HOST_INSTALL_TARGET_V1],["other","@x/y:typecheck"]] as const)await withBuildCapacityV1(["run",target,"--parallel=1"],{LANG:"en_US.UTF-8"},async granted=>{reserved[name]!.push(granted.handle!.reservedMegabytes);await sleep(60);},ports);
+ expect(learning.estimates.installFloorMegabytes).toBeGreaterThan(learning.estimates.nestedPlanFloorMegabytes!);
+ expect(reserved.install!.at(-1)!).toBeGreaterThanOrEqual(learning.estimates.installFloorMegabytes!);
+ expect(reserved.other!.at(-1)!).toBeLessThan(learning.estimates.installFloorMegabytes!);
 });

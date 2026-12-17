@@ -1,7 +1,7 @@
 //! 🔀️ Original transition fields retain their real native owners under the original caller ledger and paid receiving grants.
 use semio_framework_value::RetainedAllocationEffect;
 use super::RetainedHistoryOpMetaFault;
-use semio_framework_value_native_owned::native_decoding::NativeDecodeCloseControl;
+use semio_framework_value_native_decoding::NativeDecodeCloseControl;
 use super::{HistoryTransitionRecord,RetainedHistoryIdDecode,RetainedHistoryRecords,RetainedHistoryRecordsStep};
 use protocol::{codec::{RetainedWireByteSource,OriginalWireSourceIdentity,HistoryReadLimits,RetainedWireBytesDecode},dictionary::RetainedSourceDictionary};
 use semio_framework_value::{SharedUtf8, ValueError, ValueRefusalKind, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand};

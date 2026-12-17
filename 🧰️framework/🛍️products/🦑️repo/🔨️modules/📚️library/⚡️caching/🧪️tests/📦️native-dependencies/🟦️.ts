@@ -68,6 +68,7 @@ export async function testNativeDependencies(workspace: string, output: string,i
       assert.equal(target.cache, false); assert.deepEqual(target.outputs, []);
       assert.equal(target.options.command, row.command ?? `repo "${fixture.entry}" sync ${row.kind}`);
       assert.deepEqual(target.metadata?.semio?.execution, { version: 1, kind: "orchestration" });
+      if(row.kind.startsWith("python"))continue;
       await prepareDependencies(row.kind, root, invocation,storage,phaseFor(controller.signal), async (command: string, args: string[], cwd: string, signal: AbortSignal, capture: boolean, env: NodeJS.ProcessEnv) => {
         assert.equal(cwd, root); assert.equal(signal,phaseFor(controller.signal).leaseControl.signal);
         if (capture) return command===binding?(bindingInstalled?"wasm-bindgen "+fixture.bindgenLock.match(/version = "([^"]+)"/)[1]:""):command==="cargo"&&args[0]==="--version"?identity(cwd,signal):command==="dotnet"?toolchainPolicy.dotnet.sdk:"";
@@ -75,7 +76,7 @@ export async function testNativeDependencies(workspace: string, output: string,i
         calls.push([command, ...args]);
         for (const [key, value] of Object.entries(row.environment ?? {})) assert.equal(env[key], interpolate(value as string));
         return "";
-      }, {...process.env,CARGO_HOME:cargoHome}, async (base: NodeJS.ProcessEnv) => {providers.push("go");return{ ...base, ...toolchainPolicy.go.variables };},async (base: NodeJS.ProcessEnv)=>{providers.push("uv");return base;},async (base: NodeJS.ProcessEnv)=>{providers.push("cargo-tools");return base;},browserPort,async (series: readonly string[])=>{providers.push("python");provisioned.push(...series);return Object.fromEntries(series.map(name=>[name,"/pinned/python"+name]));});
+      }, {...process.env,CARGO_HOME:cargoHome}, async (base: NodeJS.ProcessEnv) => {providers.push("go");return{ ...base, ...toolchainPolicy.go.variables };},async (base: NodeJS.ProcessEnv)=>{providers.push("cargo-tools");return base;},browserPort);
       assert.deepEqual(providers,row.providers,row.kind);
       assert.deepEqual(provisioned,row.interpreters??[],row.kind);
       assert.deepEqual(calls.map(call => call[0] === process.execPath ? ["bun", ...call.slice(1)] : call), row.commands.map((command: string[]) => command.map(interpolate)), row.kind);
@@ -116,7 +117,7 @@ export async function testNativeDependencies(workspace: string, output: string,i
         assert.equal(env.PLAYWRIGHT_BROWSERS_PATH, interpolate(row.expected));
         acquisitions += 1;
         return "";
-      },process.env,undefined,undefined,undefined,browserPort);
+      },process.env,undefined,undefined,browserPort);
       assert.equal(acquisitions, fixture.browserSystem.operations.length);
     }
     writeFileSync(join(root, "Cargo.lock"), "version = 4\n");

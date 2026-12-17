@@ -30,7 +30,7 @@ fn decide(fixture: &Value, row: &Value) -> Value {
         if grant["loan"] == true { value["admission"] = json!({"reason": "lane-loan", "rule": "room", "availableMegabytes": 0, "spareMegabytes": 0, "ahead": 0}); }
         value
     }).collect();
-    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": row["availableMegabytes"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760, "attachedImages": 0}), &ledger);
+    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": row["availableMegabytes"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760}), &ledger);
     let waiters: Vec<Value> = row["waiters"].as_array().unwrap().iter().enumerate().map(|(at, entry)| {
         let request = json!({"id": entry["id"], "operation": "command", "priority": "batch", "minimumJobs": 1, "preferredJobs": 1, "fixedMegabytes": entry["megabytes"], "perJobMegabytes": 0, "cpuPerJob": 1});
         json!({"request": request, "arrivedAtMs": NOW - entry["waitedSeconds"].as_f64().unwrap() * 1000., "pid": at + 1, "startMs": 1})
@@ -66,4 +66,21 @@ fn the_rust_evaluator_lends_the_idle_lane_like_the_oracle() {
         let wanted: Vec<String> = want["queueOrder"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect();
         assert_eq!(queued, wanted, "{}", row["name"]);
     }
+}
+
+#[test]
+fn a_running_lane_borrower_does_not_take_the_lane_out_of_the_main_loop_a_second_time() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/withheld.json")).unwrap();
+    let build: Value = serde_json::from_str(include_str!("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json")).unwrap();
+    let policy = build["hostCapacity"].clone();
+    let borrower = json!({"id": "borrowerxxxxxx", "operation": "command", "jobs": 1, "cpu": 1, "reservedMegabytes": fixture["borrowerMegabytes"], "admittedAtMs": NOW - 5000., "observedMegabytes": fixture["borrowerMegabytes"], "priority": "batch", "pid": 1, "startMs": 1, "bootAtMs": 0, "admission": {"reason": "lane-loan", "rule": "room", "availableMegabytes": 0, "spareMegabytes": 0, "ahead": 0}});
+    let ledger = vec![borrower];
+    let host = with_unmanaged(&json!({"version": 1, "atMs": NOW, "platform": "darwin", "cores": 10, "totalMegabytes": fixture["totalMegabytes"], "availableMegabytes": fixture["availableMegabytes"], "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760}), &ledger);
+    let request = json!({"id": "quietxxxxxxxxxx", "operation": "run", "priority": "batch", "minimumJobs": 1, "preferredJobs": 1, "fixedMegabytes": fixture["waiterMegabytes"], "perJobMegabytes": 0, "cpuPerJob": 1, "quiet": true});
+    let waiters = vec![json!({"request": request, "arrivedAtMs": NOW - 1000., "pid": 2, "startMs": 1})];
+    let evaluation = evaluate(&policy, &host, &ledger, &waiters, NOW, &|| false).expect("evaluation");
+    assert_eq!(evaluation["decisions"][0]["verdict"], fixture["expect"]["verdict"]);
+    assert_eq!(evaluation["decisions"][0]["reason"], fixture["expect"]["reason"]);
+    assert_eq!(evaluation["headroomMegabytes"], fixture["expect"]["headroomMegabytes"]);
+    assert_eq!(evaluation.get("laneMegabytes").cloned().unwrap_or(json!(0)), fixture["expect"]["laneWithheldMegabytes"]);
 }

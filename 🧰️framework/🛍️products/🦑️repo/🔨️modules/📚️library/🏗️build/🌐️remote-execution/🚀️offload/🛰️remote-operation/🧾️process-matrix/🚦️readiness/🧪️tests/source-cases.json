@@ -1,0 +1,1 @@
+[{"mutation":"none","accepted":true},{"mutation":"digest","accepted":false},{"mutation":"missing-entry","accepted":false},{"mutation":"duplicate","accepted":false},{"mutation":"escape","accepted":false},{"mutation":"abort","accepted":false},{"mutation":"extra","accepted":false}]

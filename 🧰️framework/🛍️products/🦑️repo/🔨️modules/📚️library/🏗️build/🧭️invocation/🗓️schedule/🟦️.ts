@@ -1,10 +1,11 @@
 import {createHash,randomUUID} from "node:crypto";
 import {formatStampProtocolV1,staleImplementationOfV1} from "../../🧷️format-stamps/🟨️.mjs";
 import {staleImplementationV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
-import {existsSync,lstatSync,readdirSync,readFileSync,writeFileSync} from "node:fs";
+import {existsSync,readFileSync,writeFileSync} from "node:fs";
+import {lstat,opendir} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative} from "node:path";
 import {rustCrateOfPathV1,rustGraphV1,rustMountedRootsByCrateV1,type RustGraphV1} from "../../🦀️rust-change/🟦️.ts";
-import {rustCrateFilesV1} from "../../🦀️rust-change/🛡️guard/🟦️.ts";
+import {cargoFingerprintRootsV1,createRustCargoSourceReaderV1} from "../../🦀️rust-change/📖️cargo-source/🟦️.ts";
 import {currentAgentSessionV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {queueRequestArgumentsV1} from "../../📋️queue-view/🟦️.ts";
@@ -23,22 +24,28 @@ export function planFingerprintV1(plan:Readonly<{keys:Readonly<Record<string,str
  return createHash("sha256").update(rows.length>0?rows.join("\n"):"generation:"+plan.generationKey).digest("hex");
 }
 
-/** 🧬️ The content identity of the working directory of a command the graph service does not plan (a script-started `repo cargo` or `repo capacity run`): SHA-256 over the sorted path, size and modification time of every file below `cwd` except build output, caches and dependency folders (`fingerprintSkips`, `fingerprintSkipPrefixes`). Anything that cannot be proven the same, a directory with more than `fingerprintEntries` entries or one that cannot be read, gets a unique fingerprint, so such a command is never merged with another one. */
-export function commandFingerprintV1(cwd:string,policy:Pick<SchedulerPolicyV1,"fingerprintEntries"|"fingerprintSkips"|"fingerprintSkipPrefixes">=SCHEDULER_POLICY_V1):string{
+/** 🧬️ Hashes the sorted path, size and modification time of each file in a script command's working directory. The walk skips the declared output and dependency trees. An unreadable or oversized walk gets a unique fingerprint, while cancellation ends the read. */
+export async function commandFingerprintV1(cwd:string,policy:Pick<SchedulerPolicyV1,"fingerprintEntries"|"fingerprintSkips"|"fingerprintSkipPrefixes">=SCHEDULER_POLICY_V1,signal?:AbortSignal):Promise<string>{
  const rows:string[]=[],pending=[cwd];
+ let visited=0;
  try{
   while(pending.length>0){
+   signal?.throwIfAborted();
    const directory=pending.pop()!;
-   for(const entry of readdirSync(directory,{withFileTypes:true})){
+   for await(const entry of await opendir(directory)){
+    signal?.throwIfAborted();
+    if(++visited>policy.fingerprintEntries)return"unbounded:"+randomUUID();
     if(policy.fingerprintSkips.includes(entry.name)||policy.fingerprintSkipPrefixes.some(prefix=>entry.name.startsWith(prefix)))continue;
     const path=join(directory,entry.name);
     if(entry.isDirectory()){pending.push(path);continue;}
-    const status=lstatSync(path);rows.push(`${path.slice(cwd.length)}\0${status.size}\0${Math.floor(status.mtimeMs)}`);
-    if(rows.length>policy.fingerprintEntries)return"unbounded:"+randomUUID();
+    const status=await lstat(path);rows.push(`${path.slice(cwd.length)}\0${status.size}\0${Math.floor(status.mtimeMs)}`);
    }
   }
- }catch{return"unreadable:"+randomUUID();}
- return createHash("sha256").update(cwd+"\n"+rows.sort().join("\n")).digest("hex");
+ }catch{signal?.throwIfAborted();return"unreadable:"+randomUUID();}
+ signal?.throwIfAborted();
+ const hash=createHash("sha256").update(cwd).update("\n");
+ rows.sort().forEach((row,index)=>{if(index)hash.update("\n");hash.update(row);});
+ return hash.digest("hex");
 }
 
 const CARGO_ENVIRONMENT_V1=/^(?:RUSTFLAGS|RUSTDOCFLAGS|CARGO_ENCODED_RUSTFLAGS|CARGO_BUILD_.*|CARGO_PROFILE_.*|CARGO_TARGET_.*|CARGO_TARGET_DIR|RUSTC_WRAPPER|RUSTUP_TOOLCHAIN)$/u;
@@ -95,36 +102,50 @@ export function cargoClosureSizeV1(args:readonly string[],graph:Pick<RustGraphV1
 }
 
 /** 📏️ The class and reservation of a `repo cargo` command: a subcommand that never compiles (`metadata`, `tree`, ...) is a `script` job that books the light class; any other command books a reservation scaled by the size of the package closure it compiles (see {@link cargoScheduledEstimateV1}), and an unreadable graph or selection books the flat compile reservation. */
-export async function scheduledCargoWorkV1(root:string,cwd:string,args:readonly string[],environment:NodeJS.ProcessEnv,ports:Readonly<{graph?:RustGraphV1}>={}):Promise<Readonly<{class?:"script";estimate:Awaited<ReturnType<typeof cargoScheduledEstimateV1>>}>>{
+export async function scheduledCargoWorkV1(root:string,cwd:string,args:readonly string[],environment:NodeJS.ProcessEnv,ports:Readonly<{graph?:RustGraphV1|null}>={}):Promise<Readonly<{class?:"script";estimate:Awaited<ReturnType<typeof cargoScheduledEstimateV1>>}>>{
  if(cargoCommandIsLightV1(args))return{class:"script",estimate:await cargoLightScheduledEstimateV1(environment)};
  let closure:number|undefined;
- try{const graph=ports.graph??rustGraphV1(root);closure=cargoClosureSizeV1(args,graph,()=>rustCrateOfPathV1((isAbsolute(cwd)?relative(root,cwd):cwd).split("\\").join("/"),graph)?.crate);}catch{}
+ try{if(ports.graph!==null){const graph=ports.graph??rustGraphV1(root);closure=cargoClosureSizeV1(args,graph,()=>rustCrateOfPathV1((isAbsolute(cwd)?relative(root,cwd):cwd).split("\\").join("/"),graph)?.crate);}}catch{}
  return{estimate:await cargoScheduledEstimateV1(closure,environment)};
 }
 
 /** 🧬️ The content identity of what a `repo cargo` command compiles, from its real inputs and not from a directory scan: the selected packages (the workspace, `-p` names, or the package of the working directory), the whole command line after `--` (profile, features, target, test selection), the cargo environment that changes the output (`RUSTFLAGS`, \`CARGO_BUILD_*\`, \`CARGO_PROFILE_*\`, ...), the workspace root files (manifest, lock file, toolchain, cargo config) and the Cargo workspace manifest and lock file of those members, and the SHA-256 of every file of every workspace member the selection depends on (the forward closure of the dependency graph of the checkout, `rustCrateFilesV1`, with the source roots mounted for a member from outside its directory). A selection that cannot be resolved, a command without a `--` part or a graph that cannot be read gets a unique fingerprint, so such a command is never merged. Names listed in SEMIO_CARGO_RUNTIME_INPUTS also bind their exact environment values to the scheduled job. Invalid or missing declarations prevent coalescing. */
-export function cargoFingerprintV1(root:string,cwd:string,args:readonly string[],environment:NodeJS.ProcessEnv,ports:Readonly<{graph?:RustGraphV1;files?:typeof rustCrateFilesV1}>={}):string{
+export async function cargoFingerprintV1(root:string,cwd:string,args:readonly string[],environment:NodeJS.ProcessEnv,ports:Readonly<{graph?:RustGraphV1;reader?:ReturnType<typeof createRustCargoSourceReaderV1>;signal?:AbortSignal}>={}):Promise<string>{
  const unique=():string=>"unresolved:"+randomUUID(),boundary=args.indexOf("--");
+ ports.signal?.throwIfAborted();
  if(boundary<0)return unique();
  try{
   const runtimeInputs=cargoRuntimeInputsV1(environment);
   if(runtimeInputs===undefined)return unique();
-  const cargoArguments=args.slice(boundary+1),selection=cargoSelectionV1(cargoArguments),graph=ports.graph??rustGraphV1(root),files=ports.files??rustCrateFilesV1;
+  const cargoArguments=args.slice(boundary+1),selection=cargoSelectionV1(cargoArguments),graph=ports.graph??rustGraphV1(root);
   const reach=cargoReachV1(selection,graph,()=>rustCrateOfPathV1((isAbsolute(cwd)?relative(root,cwd):cwd).split("\\").join("/"),graph)?.crate);
   if(reach===undefined)return unique();
-  const digest=(path:string):string=>{try{return createHash("sha256").update(readFileSync(join(root,path))).digest("hex");}catch{return"absent";}};
+  const reader=ports.reader??createRustCargoSourceReaderV1(root,graph,ports.signal);
   const mounts=rustMountedRootsByCrateV1(graph,reach);
-  const crates=[...reach].sort().map(name=>{
+  const crates:(readonly [string,string])[]=[];
+  for(const name of [...reach].sort()){
+   ports.signal?.throwIfAborted();
    const own=graph.directories.get(name)!,hash=createHash("sha256");
-   for(const directory of[own,...(mounts.get(name)??[]).toSorted()])
-    for(const file of files(root,directory,graph))hash.update((directory===own?"":directory+"/")+file.name+"\0").update(file.bytes===null?"absent":createHash("sha256").update(file.bytes).digest("hex")).update("\n");
-   return[name,hash.digest("hex")] as const;
-  });
-  const workspaces=[...new Set([...reach].map(name=>graph.workspaces.get(name)).filter((path):path is string=>path!==undefined))].sort().map(path=>[path,digest(path),digest(join(dirname(path),"Cargo.lock"))] as const);
-  const rootFiles=CARGO_ROOT_FILES_V1.filter(name=>existsSync(join(root,name))).map(name=>[name,createHash("sha256").update(readFileSync(join(root,name))).digest("hex")] as const);
+   for(const directory of cargoFingerprintRootsV1(own,mounts.get(name)??[],graph))
+    for await(const file of reader.files(directory))hash.update((directory===own?"":directory+"/")+file.name+"\0").update(file.digest).update("\n");
+   crates.push([name,hash.digest("hex")]);
+  }
+  const workspaces:(readonly [string,string,string])[]=[],rootFiles:(readonly [string,string])[]=[];
+  const paths=[...new Set([...reach].map(name=>graph.workspaces.get(name)).filter((path):path is string=>path!==undefined))].sort();
+  for(const path of paths)workspaces.push([path,await reader.digest(path)??"absent",await reader.digest(join(dirname(path),"Cargo.lock"))??"absent"]);
+  for(const name of CARGO_ROOT_FILES_V1){const digest=await reader.digest(name);if(digest!==undefined)rootFiles.push([name,digest]);}
+  ports.signal?.throwIfAborted();
   const stamp=cargoEnvironmentStampV1(environment,runtimeInputs);
   return createHash("sha256").update(JSON.stringify({selection:{workspace:selection.workspace,packages:[...selection.packages].sort(),excluded:[...selection.excluded].sort()},command:cargoArguments,environment:stamp,rootFiles,workspaces,crates})).digest("hex");
- }catch{return unique();}
+ }catch{ports.signal?.throwIfAborted();return unique();}
+}
+
+/** 🧰️ Uses one Cargo graph for the exact fingerprint and the scheduler estimate. */
+export async function planScheduledCargoV1(root:string,cwd:string,args:readonly string[],environment:NodeJS.ProcessEnv,graph?:RustGraphV1|null){
+ let current:RustGraphV1|null=null;
+ try{if(graph!==null)current=graph??rustGraphV1(root);}catch{}
+ const fingerprint=current===null?"unresolved:"+randomUUID():await cargoFingerprintV1(root,cwd,args,environment,{graph:current});
+ return {fingerprint,...await scheduledCargoWorkV1(root,cwd,args,environment,{graph:current})};
 }
 
 /** 🌐️ Whether a command line is a machine-wide target of the scheduler policy (`repo-mcp:install`, which replaces the host's installed command). */
@@ -264,14 +285,28 @@ export class SharedCommandExitV1 extends Error{
  constructor(code:number){super("exit "+code);this.code=code;}
 }
 
-/** 🛫️ Runs a script-started command (`repo capacity run`, `repo cargo`) through the same single-flight key as a planned invocation: the arguments without presentation flags plus the fingerprint of the working directory. The first requester runs `run`; an identical request of another agent joins it, sees its progress and takes its result (exit code 1 when the shared run failed); a request made inside a scheduled job runs directly. Resolves with the exit code of `run`. */
-export async function runSingleFlightCommandV1(options:Readonly<{args:readonly string[];cwd:string;environment:NodeJS.ProcessEnv;write:(line:string)=>void;run:(context:InvocationWorkContextV1)=>Promise<number>;signal?:AbortSignal;onAttached?:()=>void;store?:SchedulerStoreV1}>):Promise<number>{
- let code=0;
+/** 🛫️ Uses a short host reservation for the working-directory fingerprint before submitting the exact single-flight key. A nested request reuses its scheduler job. */
+export async function runSingleFlightCommandV1(options:Readonly<{args:readonly string[];cwd:string;environment:NodeJS.ProcessEnv;write:(line:string)=>void;run:(context:InvocationWorkContextV1)=>Promise<number>;signal?:AbortSignal;onAttached?:()=>void;store?:SchedulerStoreV1;estimate?:JobRequestV1["estimate"];fingerprint?:typeof commandFingerprintV1;fingerprintCapacity?:typeof import("../../🌡️host-capacity/🟦️.ts").withCommandFingerprintCapacityV1}>):Promise<number>{
+ const {args,cwd,environment,write,signal}=options;
+ if(signal?.aborted)return 130;
  try{
-  const outcome=await runScheduledInvocationV1({args:options.args,fingerprint:commandFingerprintV1(options.cwd),workspace:options.cwd,environment:options.environment,write:options.write,work:async context=>{code=await options.run(context);if(code!==0)throw new SharedCommandExitV1(code);},...options.signal?{signal:options.signal}:{},...options.onAttached?{onAttached:options.onAttached}:{},...options.store?{store:options.store}:{}});
-  if(outcome.shared&&outcome.exit==="failed")options.write(schedulerTextV1(resolveLanguageV1(["en","de"] as const,options.args,options.environment).language,"sharedFailed"));
+  const inherited=environment[SCHEDULED_JOB_V1];
+  if(inherited!==undefined)return await options.run({jobId:inherited,signal:signal??new AbortController().signal,progress:()=>undefined});
+  const policy=options.store?.policy??SCHEDULER_POLICY_V1,asked=explicitCapacityMemoryV1(args)??options.estimate?.floorMegabytes;
+  const megabytes=Math.min(policy.fingerprintMegabytes,Math.max(1,asked??policy.fingerprintMegabytes));
+  const fingerprintEntries=Math.max(1,Math.floor(policy.fingerprintEntries*megabytes/policy.fingerprintMegabytes));
+  const admit=options.fingerprintCapacity??(await import("../../🌡️host-capacity/🟦️.ts")).withCommandFingerprintCapacityV1;
+  const observed=await admit({environment,megabytes,write,...signal?{signal}:{}},
+   admitted=> (options.fingerprint??commandFingerprintV1)(cwd,{...policy,fingerprintEntries},admitted));
+  if(signal?.aborted)return 130;
+  const fingerprint=observed??"unresolved:"+randomUUID();
+  const outcome=await runScheduledInvocationV1({args,fingerprint,workspace:cwd,environment,write,...options.store?{store:options.store}:{},
+   work:async context=>{const code=await options.run(context);if(code!==0)throw new SharedCommandExitV1(code);},
+   ...signal?{signal}:{},...options.onAttached?{onAttached:options.onAttached}:{},...options.estimate?{estimate:options.estimate}:{}});
+  if(outcome.shared&&outcome.exit==="failed")write(schedulerTextV1(resolveLanguageV1(["en","de"] as const,args,environment).language,"sharedFailed"));
   return outcome.exit==="ok"?0:outcome.exit==="cancelled"?130:1;
  }catch(error){
+  if(signal?.aborted)return 130;
   if(error instanceof SharedCommandExitV1)return error.code;
   throw error;
  }

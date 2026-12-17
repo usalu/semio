@@ -118,7 +118,9 @@ fn turn(bank:&mut Bank,native:&mut NativeDecodeControl<'_>,matcher:&mut Matcher,
 #[test]
 fn metadata_work_interruption_resumes_without_replaying_the_key(){
  let law:serde_json::Value=serde_json::from_str(include_str!("../📐️.json")).unwrap();
- for quote in law["metadata"]["interruptQuotes"].as_array().unwrap(){
+ let cuts:serde_json::Value=serde_json::from_str(include_str!("custody-cuts.json")).unwrap();
+ for cut in cuts["cuts"].as_array().unwrap(){
+  let quote=cut["deniedQuote"].as_u64().unwrap();
   let mut bank=Bank::from_stock(&law["stock"],false);
   let mut source=RetainedCloneSource::<KeySource>::from_owner(KeySource{name:"alpha".into(),ordinal:None,refusal:None});
   let original=source.borrow();
@@ -131,21 +133,25 @@ fn metadata_work_interruption_resumes_without_replaying_the_key(){
   for _ in 0..maximum{
    if matcher.result().is_some(){break}
    if !interrupted&&format!("{:?}",matcher.selection().unwrap()).starts_with("KeyMetadata("){
-    bank.wallet.lock().unwrap().deny_quote=Some(quote.as_u64().unwrap() as usize);
+    let (fuel_before,posts_before)={let wallet=bank.wallet.lock().unwrap();(wallet.fuel,wallet.post_calls)};
+    bank.wallet.lock().unwrap().deny_quote=Some(quote as usize);
     let grant=bank.wallet.lock().unwrap().left;
     let polled=bank.run_with_turn(&mut native,|turn,native|Ok(matcher.advance_nested(original,native,turn.witness(),4096,3,grant))).unwrap();
-    assert!(matches!(polled,RetainedWorkPoll::Pending{work} if work==u128::from(quote.as_u64().unwrap()-2)));
+    assert!(matches!(polled,RetainedWorkPoll::Pending{work} if work==u128::from(cut["spentWork"].as_u64().unwrap())));
     assert!(matcher.advance_pending());
+    {let wallet=bank.wallet.lock().unwrap();assert_eq!(fuel_before-wallet.fuel,u128::from(cut["spentWork"].as_u64().unwrap()));assert_eq!(wallet.post_calls-posts_before,cut["acceptedPosts"].as_u64().unwrap() as usize);}
     let remaining=matcher.nested_work_demand(original).unwrap();
-    assert_eq!(remaining,5-quote.as_u64().unwrap());
+    assert_eq!(remaining,cut["remainingWork"].as_u64().unwrap());
     let ask=matcher.demands(original,4096,remaining).unwrap();
     let grant=RetainedCloneGrant{maximum_items:remaining as usize,maximum_copy_bytes:ask.copy_bytes,maximum_capacity_bytes:ask.capacity_bytes,maximum_release_bytes:ask.release_bytes,maximum_depth:ask.depth.max(1)};
     bank.wallet.lock().unwrap().deny_quote=Some(1);
     let stalled=bank.run_with_turn(&mut native,|turn,native|Ok(matcher.advance_nested(original,native,turn.witness(),4096,remaining,grant))).unwrap();
     assert!(matches!(stalled,RetainedWorkPoll::Pending{work:0}));
     assert_eq!(matcher.nested_work_demand(original).unwrap(),remaining);
+    {let wallet=bank.wallet.lock().unwrap();assert_eq!(fuel_before-wallet.fuel,u128::from(cut["spentWork"].as_u64().unwrap()));assert_eq!(wallet.post_calls-posts_before,cut["acceptedPosts"].as_u64().unwrap() as usize);}
     let resumed=bank.run_with_turn(&mut native,|turn,native|Ok(matcher.advance_nested(original,native,turn.witness(),4096,remaining,grant))).unwrap();
     assert!(matches!(resumed,RetainedWorkPoll::Complete(turn) if turn.result.is_ok()&&turn.work==u128::from(remaining)));
+    {let wallet=bank.wallet.lock().unwrap();assert_eq!(fuel_before-wallet.fuel,u128::from(cuts["totalWork"].as_u64().unwrap()));assert_eq!(wallet.post_calls-posts_before,cuts["totalPosts"].as_u64().unwrap() as usize);}
     interrupted=true;
    }else{turn(&mut bank,&mut native,&mut matcher,original,law["stock"]["fuel"].as_u64().unwrap(),&law["metadata"],&mut trace).unwrap()}
   }

@@ -11,7 +11,8 @@ use std::sync::OnceLock;
 use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
-use semio_os_mcp_wire::protocol::{ClientFeatures, intercept_cancellation};
+use semio_os_mcp_wire::protocol::{ClientFeatures, method_has_scoped_cancellation};
+use semio_os_mcp_wire::notify::{RequestActivitySnapshot, RequestAdmission, RequestAdmissions};
 
 //#region 🔖️StdioTransport
 
@@ -22,21 +23,68 @@ fn io_error(error: std::io::Error) -> GatewayError {
 /// 📻️ The one duplex line channel a stdio connection owns. Both the serve loop AND a server-initiated [Design notes](README.md#source-notes-22).
 pub struct StdioLines {
     pub output: Mutex<Box<dyn Write + Send>>,
-    pub inbound: Mutex<std::sync::mpsc::Receiver<Result<String, String>>>,
-    deferred: Mutex<VecDeque<String>>,
+    pub inbound: Mutex<std::sync::mpsc::Receiver<Result<StdioLine, String>>>,
+    deferred: Mutex<VecDeque<StdioLine>>,
+    admissions: RequestAdmissions,
+}
+
+/// 📥️ One input line and the request generations admitted when it was read.
+pub struct StdioLine {
+    pub text: String,
+    pub admissions: VecDeque<Option<RequestAdmission>>,
+}
+
+impl std::ops::Deref for StdioLine {
+    type Target = str;
+    fn deref(&self) -> &str { &self.text }
 }
 
 /// 📥️ What one bounded read of the client stream produced.
-#[derive(Debug, PartialEq, Eq)]
 pub enum StdioRead {
-    Line(String),
+    Line(StdioLine),
     Eof,
     TimedOut,
+}
+
+fn admit_line(line: String, owner: &RequestAdmissions) -> Option<StdioLine> {
+    fn admit(value: &serde_json::Value, owner: &RequestAdmissions) -> Option<RequestAdmission> {
+        if value.get("jsonrpc").and_then(serde_json::Value::as_str) != Some("2.0") || !value.get("method").and_then(serde_json::Value::as_str).is_some_and(method_has_scoped_cancellation) { return None; }
+        value.get("id").and_then(|id| owner.admit(id))
+    }
+    fn cancel(value: &serde_json::Value, owner: &RequestAdmissions) -> bool {
+        if value.get("jsonrpc").and_then(serde_json::Value::as_str) != Some("2.0") || value.get("method").and_then(serde_json::Value::as_str) != Some("notifications/cancelled") || value.get("id").is_some() { return false; }
+        if let Some(id) = value.get("params").and_then(|params| params.get("requestId")) { owner.cancel(id); }
+        true
+    }
+    let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&line) else {
+        return Some(StdioLine { text: line, admissions: VecDeque::new() });
+    };
+    let mut admitted = VecDeque::new();
+    if let Some(batch) = value.as_array_mut() {
+        let was_empty = batch.is_empty();
+        batch.retain(|entry| {
+            if cancel(entry, owner) { return false; }
+            admitted.push_back(admit(entry, owner));
+            true
+        });
+        if batch.is_empty() && !was_empty { return None; }
+        Some(StdioLine { text: value.to_string(), admissions: admitted })
+    } else {
+        if cancel(&value, owner) { return None; }
+        admitted.push_back(admit(&value, owner));
+        Some(StdioLine { text: line, admissions: admitted })
+    }
+}
+
+impl Drop for StdioLines {
+    fn drop(&mut self) { self.admissions.close(); }
 }
 
 impl StdioLines {
     pub fn new(input: Box<dyn BufRead + Send>, output: Box<dyn Write + Send>) -> Self {
         let (sender, receiver) = std::sync::mpsc::channel();
+        let admissions = RequestAdmissions::default();
+        let reader_admissions = admissions.clone();
         let _ = std::thread::Builder::new().name("semio-mcp-stdio-reader".to_string()).spawn(move || {
             let mut input = input;
             loop {
@@ -44,9 +92,7 @@ impl StdioLines {
                 match input.read_line(&mut line) {
                     Ok(0) => return,
                     Ok(_) => {
-                        if intercept_cancellation(&line) {
-                            continue;
-                        }
+                        let Some(line) = admit_line(line, &reader_admissions) else { continue };
                         if sender.send(Ok(line)).is_err() {
                             return;
                         }
@@ -58,8 +104,13 @@ impl StdioLines {
                 }
             }
         });
-        Self { output: Mutex::new(output), inbound: Mutex::new(receiver), deferred: Mutex::new(VecDeque::new()) }
+        Self { output: Mutex::new(output), inbound: Mutex::new(receiver), deferred: Mutex::new(VecDeque::new()), admissions }
     }
+
+    /// 🔎️ Observes this stdio reader/worker request owner, excluding other process activity.
+    pub fn request_activity(&self) -> Option<RequestActivitySnapshot> { self.admissions.request_activity() }
+
+    pub fn close_admissions(&self) { self.admissions.close(); }
 
     pub fn write_line(&self, line: &str) -> Result<(), GatewayError> {
         let mut output = self.output.lock().expect("stdio line channel poisoned");
@@ -68,7 +119,7 @@ impl StdioLines {
     }
 
     /// 📥️ The next client line — a deferred one first, then a fresh one off the reader. `None` is EOF.
-    pub fn read_line(&self) -> Result<Option<String>, GatewayError> {
+    pub fn read_line(&self) -> Result<Option<StdioLine>, GatewayError> {
         if let Some(line) = self.deferred.lock().expect("stdio deferred queue poisoned").pop_front() {
             return Ok(Some(line));
         }
@@ -93,7 +144,7 @@ impl StdioLines {
         }
     }
 
-    pub fn defer(&self, line: String) {
+    pub fn defer(&self, line: StdioLine) {
         self.deferred.lock().expect("stdio deferred queue poisoned").push_back(line);
     }
 }

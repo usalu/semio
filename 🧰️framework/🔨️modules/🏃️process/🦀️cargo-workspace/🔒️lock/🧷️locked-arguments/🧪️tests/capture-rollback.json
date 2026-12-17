@@ -1,0 +1,22 @@
+[
+  {
+    "name": "capture-throws-after-write",
+    "fault": "capture",
+    "success": false
+  },
+  {
+    "name": "verification-throws-after-write",
+    "fault": "verify",
+    "success": false
+  },
+  {
+    "name": "verification-refuses-after-write",
+    "fault": "refuse",
+    "success": false
+  },
+  {
+    "name": "path-only-success",
+    "fault": "none",
+    "success": true
+  }
+]

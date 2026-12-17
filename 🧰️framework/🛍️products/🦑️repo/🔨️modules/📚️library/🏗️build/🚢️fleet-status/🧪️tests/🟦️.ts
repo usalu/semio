@@ -8,11 +8,12 @@ import {join} from "node:path";
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import healVectors from "./🧫️fixtures/🩹️heals.json" with {type:"json"};
 import treeScope from "./🧫️fixtures/🌳️tree-scope.json" with {type:"json"};
 import nativeRates from "../📥️readers/🦀️native/🧪️tests/🔣️.json" with {type:"json"};
 import {fleetDurationV1,fleetOfflineCauseV1,fleetTextV1,formatFleetReportV1,summarizeFleetV1,validateFleetFactsV1,validateFleetReportV1,type FleetFactsV1,type FleetLanguageV1,type FleetReportV1 as FleetReport} from "../🟦️.ts";
 import {METRICS_CATALOGUE_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
-import {readFleetWorkersV1,readFleetBacklogV1,readFleetRatesV1,collectFleetFactsV1,readFleetBazelV1,readFleetHostNamesV1,readFleetSidecarCrashesV1,readFleetGenerationV1,readFleetSealedV1,readWorkerAccessV1,readWorkerMappingV1,readWorkerTreesV1,treeDifferenceV1,workerMemoryOfV1,type FleetReadersV1} from "../📥️readers/🟦️.ts";
+import {readFleetWorkersV1,readFleetBacklogV1,readFleetRatesV1,collectFleetFactsV1,readFleetBazelV1,readFleetHostNamesV1,readFleetSidecarCrashesV1,readFleetHealsV1,readFleetGenerationV1,readFleetSealedV1,readWorkerAccessV1,readWorkerMappingV1,readWorkerTreesV1,treeDifferenceV1,workerMemoryOfV1,type FleetReadersV1} from "../📥️readers/🟦️.ts";
 import {fleetArgumentsV1,runFleetCliV1} from "../⌨️command/🟦️.ts";
 import {filterFleetReportV1,fleetOriginsV1,formatFleetSummaryV1,renderFleetJsonV1,selectFleetSectionsV1,summarizeFleetReportV1,validateFleetSelectionV1,validateFleetSummaryV1} from "../🟦️.ts";
 import {requireHostWardenV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
@@ -1000,4 +1001,24 @@ test("the first error of a worker's failed stage travels in its record, the summ
  const long=formatFleetReportV1("en",detail,40).filter(line=>line.includes("g1-m07")).join("\n"),longGerman=formatFleetReportV1("de",summarizeFleetV1(facts,"de"),40).filter(line=>line.includes("g1-m07")).join("\n");
  expect(long).toContain(`, first error: ${fault}`);expect(longGerman).toContain(`, erster Fehler: ${fault}`);
  expect(formatFleetReportV1("en",detail,40).filter(line=>line.includes("g1-m08")).join("\n")).not.toContain("first error");
+});
+
+test("the heal findings of the shared vectors are the ones the independent Python oracle wrote, in both languages",()=>{
+ for(const row of healVectors.cases){
+  const report=summarizeFleetV1(row.facts as unknown as FleetFactsV1,row.language as FleetLanguageV1);
+  expect(JSON.parse(JSON.stringify(report.findings.filter(finding=>finding.id==="worker-auto-healed"||finding.id==="worker-heal-failed"||finding.id==="worker-replica-wedged"||finding.id==="worker-publish-held"||finding.id==="worker-stale-reassert"||finding.id==="worker-stale-reassert-rebaselined"))),row.id).toEqual(row.findings);
+ }
+});
+
+test("the heal audit is read from the bounded tail of every audit file inside the window: only done and failed rows of known origins, grouped, the last failure reason kept",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"fleet-heals-")),now=Date.now(),audit=join(root,"v1","fleet","heal","audit");
+ mkdirSync(audit,{recursive:true});
+ const row=(peer:string,action:string,outcome:string,ago:number,error?:string)=>JSON.stringify({version:1,atMs:now-ago,healer:"g1-server",peer,action,outcome,notice:{key:"heal.failed",params:error===undefined?{}:{error},en:"e",de:"d"}});
+ const filler=JSON.stringify({version:1,atMs:now,healer:"g1-server",peer:"g1-m02",action:"wake",outcome:"started",notice:{key:"x",params:{pad:"x".repeat(400)},en:"e",de:"d"}});
+ const lines=[row("g1-m02","collect-disk","failed",100,"old reason"),...Array.from({length:700},()=>filler),row("g1-m02","collect-disk","failed",2000,"first"),row("g1-m02","collect-disk","failed",1000,"last"),row("g1-m02","resume-agents","done",500),row("g1-m09","resume-agents","done",500),row("g1-m02","reap-zombies","done",7_200_000),row("g1-m02","Bad Action","done",10),row("g1-m02","wake","refused",10),"not json"];
+ writeFileSync(join(audit,"g1-server.jsonl"),`${lines.join("\n")}\n`);
+ const found=await readFleetHealsV1(root,["g1-m02","g1-m03"],now);
+ expect(Object.fromEntries(found)).toEqual({"g1-m02":[{action:"collect-disk",outcome:"failed",count:2,atMs:now-1000,reason:"last"},{action:"resume-agents",outcome:"done",count:1,atMs:now-500,reason:""}]});
+ expect((await readFleetHealsV1(join(root,"missing"),["g1-m02"],now)).size).toBe(0);
+ rmSync(root,{recursive:true,force:true});
 });

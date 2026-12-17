@@ -64,9 +64,17 @@ fn decode_canvas_image_source(data_url: &str) -> Option<Vec<u8>> {
     semio_framework_io_base64::base64_standard_decode(payload).ok()
 }
 
-fn decode_canvas_image_bytes(bytes: &[u8]) -> Option<(Vec<u8>, u32, u32)> {
-    let decoded = semio_framework_pixels::image_decoding::decode_encoded_blocking(bytes.to_vec(), semio_framework_pixels::image_decoding::EncodedDecodeLimits::MAXIMUM, &|| false).ok()?.image;
-    Some((decoded.pixels, decoded.width, decoded.height))
+fn decode_canvas_image_bytes(bytes: &[u8], expected: (u32, u32)) -> Option<Vec<u8>> {
+    use semio_framework_pixels::image_decoding::{decode_encoded_blocking, EncodedDecodeLimits};
+
+    let width = usize::try_from(expected.0).ok()?;
+    let height = usize::try_from(expected.1).ok()?;
+    let limits = EncodedDecodeLimits {
+        max_source_bytes: bytes.len(),
+        max_pixels: width.checked_mul(height)?,
+    };
+    let decoded = decode_encoded_blocking(bytes.to_vec(), limits, &|| false).ok()?.image;
+    ((decoded.width, decoded.height) == expected).then_some(decoded.pixels)
 }
 
 pub fn queue_canvas_image_upload_sized(surface_id: &str, layer_id: &str, data_url: &str) -> (Result<String, RasterUploadRefusal>, Option<(u32, u32)>) {
@@ -84,7 +92,7 @@ pub fn queue_canvas_image_upload_sized(surface_id: &str, layer_id: &str, data_ur
             dimensions.set(Some(measured));
             Ok((measured.0, measured.1, bytes))
         },
-        |bytes| decode_canvas_image_bytes(bytes).map(|(pixels, _, _)| pixels),
+        |bytes| decode_canvas_image_bytes(bytes, dimensions.get()?),
     );
     (key, dimensions.get())
 }
@@ -398,3 +406,25 @@ pub const CANVAS2D_SELECTION_RING: Rgba = Rgba::new(0.984_314, 0.749_02, 0.141_1
 
 pub const CANVAS2D_SELECTION_GLOW: Rgba = Rgba::new(0.984_314, 0.749_02, 0.141_176, 0.28);
 //#endregion Canvas2d
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn canvas_raster_decode_matches_the_reserved_shape() {
+        let mut lines = include_str!("🔣️decode-shape.tsv").lines();
+        let bytes = decode_canvas_image_source(lines.next().unwrap()).unwrap();
+        assert_eq!(lines.next(), Some("width\theight\trgba"));
+        for line in lines {
+            let mut cells = line.split('\t');
+            let width = cells.next().unwrap().parse().unwrap();
+            let height = cells.next().unwrap().parse().unwrap();
+            let expected = match cells.next().unwrap() {
+                "refused" => None,
+                rgba => Some(rgba.split(',').map(|channel| channel.parse().unwrap()).collect()),
+            };
+            assert_eq!(decode_canvas_image_bytes(&bytes, (width, height)), expected, "{line}");
+        }
+    }
+}

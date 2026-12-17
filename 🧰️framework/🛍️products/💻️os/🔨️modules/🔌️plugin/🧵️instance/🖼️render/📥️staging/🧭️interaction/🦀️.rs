@@ -307,23 +307,27 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         self.persist_interaction_writes(writes, state, identity).await
     }
 
-    /// 🌱️ Applies an editor's initial selection against the published document's topology.
-    pub async fn initialize_document_interaction(&mut self, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
-        let Some(select) = A::document_open_selection() else { return Ok(()) };
-        let Some(write) = select(self.stores.store.snapshot_owner().as_ref()) else { return Ok(()) };
+    /// 🌱️ Reports whether the published document's initial selection is settled.
+    pub async fn initialize_document_interaction(&mut self, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, may_persist: bool) -> Result<bool, Fault> {
+        let Some(select) = A::document_open_selection() else { return Ok(true) };
+        let Some(write) = select(self.stores.store.snapshot_owner().as_ref()) else { return Ok(true) };
         let state = self.interaction.interaction_selection_snapshot(&*self.stores);
         if let Some(current) = state.selection.get(&write.domain) {
             if current.ids.is_empty() {
-                return Ok(());
+                return Ok(true);
             }
             let topology = self.app_interaction_topology().await?;
-            let Some(domain) = topology.domains.get(&write.domain) else { return Ok(()) };
+            let Some(domain) = topology.domains.get(&write.domain) else { return Ok(true) };
             let members = domain.membership().await;
             if current.ids.iter().any(|id| members.contains(id.as_str())) {
-                return Ok(());
+                return Ok(true);
             }
         }
-        self.persist_interaction_writes(&[write], state, identity).await
+        if !may_persist {
+            return Ok(false);
+        }
+        self.persist_interaction_writes(&[write], state, identity).await?;
+        Ok(true)
     }
 
     async fn persist_interaction_writes(&mut self, writes: &[InteractionWrite], mut state: protocol::InteractionState, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {

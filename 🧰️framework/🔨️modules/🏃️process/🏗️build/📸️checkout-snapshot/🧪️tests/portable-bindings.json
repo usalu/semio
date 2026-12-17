@@ -1,0 +1,18 @@
+{
+  "files": { "source": "portable source\n", "fixture": "retained target\n" },
+  "cases": [
+    { "worker": "first", "bound": "deps-1", "actual": "deps-1", "matches": true },
+    { "worker": "second", "bound": "deps-2", "actual": "deps-2", "matches": true },
+    { "worker": "third", "bound": "deps-1", "actual": "deps-2", "matches": false }
+  ],
+  "generatedCaches": [
+    { "worker": "no-cache", "entries": [], "present": false, "matches": true },
+    { "worker": "vite-cache", "entries": [".vite"], "present": true, "matches": true },
+    { "worker": "foreign-cache", "entries": [".vite", "package"], "present": true, "matches": false }
+  ],
+  "generatedOutputs": [
+    { "path": ["src", ".venv"], "omitted": true },
+    { "path": ["src", "📦️packages", "example", "📤️dist"], "omitted": true },
+    { "path": ["src", "other", "📤️dist"], "omitted": false }
+  ]
+}

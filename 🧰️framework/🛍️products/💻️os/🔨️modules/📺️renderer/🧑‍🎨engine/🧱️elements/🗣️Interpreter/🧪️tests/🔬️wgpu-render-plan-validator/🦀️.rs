@@ -98,3 +98,16 @@ fn validate_ui_node_rejects_oversized_tree_depth() {
     assert!(error.contains("tree depth"));
     assert!(error.contains("exceeds max 2"));
 }
+
+#[test]
+fn canvas_layers_share_one_envelope_with_empty_overlay_witness() {
+    let limits = RenderPlanLimits { max_json_payload_bytes: 8, ..RenderPlanLimits::default() };
+    let mut scene = semio_ui_scene_plane::Canvas2dScene::base(0.0, 0.0, 1.0, "[123]".into());
+    scene.overlay_layers_json = Some(String::new());
+    assert!(validate_ui_node(&semio_ui_declaration::ui::build_canvas_2d_scene("canvas", "controller", scene.clone()), &limits).is_ok());
+    scene.overlay_layers_json = Some("[4]".into());
+    assert!(validate_ui_node(&semio_ui_declaration::ui::build_canvas_2d_scene("canvas", "controller", scene.clone()), &limits).is_ok());
+    scene.overlay_layers_json = Some("[45]".into());
+    let error = validate_ui_node(&semio_ui_declaration::ui::build_canvas_2d_scene("canvas", "controller", scene), &limits).unwrap_err();
+    assert!(error.contains("canvas2d.layers has 9 bytes (max 8)"), "{error}");
+}

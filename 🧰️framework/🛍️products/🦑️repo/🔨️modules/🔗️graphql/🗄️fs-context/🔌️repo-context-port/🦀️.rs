@@ -4,6 +4,34 @@ use super::*;
 
 //#region 🗄️FsRepoContext
 impl RepoContext for FsRepoContext {
+    fn blockers(&self, status: Option<&str>, category: Option<&str>, origin: Option<&str>, limit: Option<i64>) -> Result<Vec<Json>, ContextError> {
+        self.list_blockers(status, category, origin, limit)
+    }
+
+    fn blocker_warnings(&self) -> Result<Vec<Json>, ContextError> {
+        self.list_blocker_warnings()
+    }
+
+    fn blocker(&self, id: &str) -> Result<Option<Json>, ContextError> {
+        self.show_blocker(id)
+    }
+
+    fn blocker_report(&self, input: BlockerReportInput) -> Result<Json, ContextError> {
+        self.report_blocker(input)
+    }
+
+    fn blocker_confirm(&self, input: BlockerConfirmInput) -> Result<Json, ContextError> {
+        self.confirm_blocker(input)
+    }
+
+    fn blocker_triage(&self, input: BlockerTriageInput) -> Result<Json, ContextError> {
+        self.triage_blocker(input)
+    }
+
+    fn blocker_resolve(&self, input: BlockerResolveInput) -> Result<Json, ContextError> {
+        self.resolve_blocker(input)
+    }
+
     fn root_dir(&self) -> String {
         self.slash_root()
     }

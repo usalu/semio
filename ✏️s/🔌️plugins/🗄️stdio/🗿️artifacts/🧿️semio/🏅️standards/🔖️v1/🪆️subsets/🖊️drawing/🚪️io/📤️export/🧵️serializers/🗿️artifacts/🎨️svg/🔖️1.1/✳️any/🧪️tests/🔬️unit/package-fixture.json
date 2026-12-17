@@ -1,0 +1,1 @@
+{"version":1,"package":"semio-s-artifact-stdio-semio-drawing-svg-export","dependencies":["semio-framework-artifact-reference","semio-os-kernel","semio-plugin","semio-framework-value","semio-s-artifact-stdio-semio-base","semio-s-artifact-stdio-semio-drawing","semio-s-artifact-stdio-svg","semio-s-artifact-stdio-xml"]}

@@ -4,8 +4,8 @@ import { root, session } from "./e2e-harness.ts";
 
 const url = process.env.XLSX_PANE_URL ?? "http://127.0.0.1:6272/";
 const { readXlsx } = await import(join(root, "🌎️hub/🧪️tests/🚪️io-matrix/🟦️.ts"));
-const output = join(import.meta.dir, "🗑️generated");
-const { boot, browser, clickAction, download, faults, notices, page, railHas, shot, verdicts } = await session("en", url, output);
+const output = join(import.meta.dir, "🗑️generated", `standalone-${Date.now()}-${process.pid}`);
+const { boot, browser, clickAction, download, faults, notices, openViaPicker, page, railHas, shot, verdicts, verifyOfficePublication } = await session("en", url, output);
 try {
   await boot();
   assert.ok(verdicts.every(verdict => verdict.status === "pass"));
@@ -35,6 +35,7 @@ try {
     assert.deepEqual(workbook.sheetNames, ["Sheet1"]);
     assert.equal(workbook.text, value);
     console.log(`Standalone XLSX ${stage} saved and reopened`);
+    return path;
   };
   await waitForCell(editedText);
   await verifySavedCell("edit", editedText);
@@ -43,9 +44,18 @@ try {
   await verifySavedCell("undo", null);
   await history("redo");
   await waitForCell(editedText);
-  await verifySavedCell("redo", editedText);
+  const finalPath = await verifySavedCell("redo", editedText);
+  await a1.fill("Unsaved standalone edit");
+  await a1.press("Enter");
+  await waitForCell("Unsaved standalone edit");
+  const imported = await openViaPicker(await Bun.file(finalPath).bytes(), "standalone-redo.xlsx");
+  assert.ok(imported.opened.length, JSON.stringify(imported.notes));
+  await waitForCell(editedText);
+  console.log("Standalone XLSX reimport restored the exported A1 value");
   assert.deepEqual(faults, []);
   console.log("Standalone XLSX editor saved the A1 edit, undo and redo as three readable workbooks");
+  const officeDigest = await verifyOfficePublication();
+  if (officeDigest) console.log(`Browser Office core SHA-256 ${officeDigest}`);
 } catch (error) {
   await shot("standalone-failure");
   console.log(JSON.stringify({ notices: await notices(), faults }));

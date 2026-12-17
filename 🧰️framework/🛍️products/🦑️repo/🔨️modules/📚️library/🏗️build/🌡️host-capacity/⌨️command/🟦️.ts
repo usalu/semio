@@ -62,12 +62,12 @@ export const PREEMPTED_EXIT_V1=75;
 /** 📋️ Prints the machine's capacity: the sample, the floor, every running grant and every waiter, as lines or as one JSON document. */
 async function status(head:readonly string[],context:CapacityCommandContextV1,policy:HostCapacityPolicyV1,directory:string):Promise<number>{
  const {agentSessionCapacityRowsV1,agentSessionRegistryRootV1,renderAgentSessionCapacityV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts");
- const control=createCapacityControlV1(),{readDiskWatermarkStateV1,formatDiskWatermarkStatusV1}=await import("../🧹️disk-watermark/🟦️.ts"),{hostWardenDirectoryV1,readHostWardenStateV1,readHostWardenLastCancelV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),{killJournalV1,formatKillJournalV1}=await import("../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🟦️.ts"),{formatHostWardenStatusV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts");
+ const control=createCapacityControlV1(),{readDiskWatermarkStateV1,formatDiskWatermarkStatusV1}=await import("../🧹️disk-watermark/🟦️.ts"),{hostWardenDirectoryV1,readHostWardenStateV1,readHostWardenLastCancelV1,readWardenHandoverStatusV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),{killJournalV1,formatKillJournalV1}=await import("../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🟦️.ts"),{formatHostWardenStatusV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts");
  try{
   const now=context.now??Date.now,warden=readHostWardenStateV1(directory,now()),lastCancel=readHostWardenLastCancelV1(directory,now()),kills=killJournalV1(context.killJournalDirectory,now()),disk=readDiskWatermarkStateV1(hostWardenDirectoryV1(directory),now()),snapshot=await readHostCapacityStatusV1({...context,directory,policy,control:control.control});
   const sessions=agentSessionCapacityRowsV1(snapshot,agentSessionRegistryRootV1(context.environment),context.now===undefined?{}:{now:context.now()});
   const queueReports=hostWaitReportsV1(policy,snapshot.host,snapshot.grants,snapshot.waiters,snapshot.evaluation,now()),cycles=hostWaitForCyclesV1(policy,snapshot.grants,snapshot.waiters,now()),unitWaits=readUnitWaitsV1(directory,now()),sealedRoot=context.workspace===null?undefined:context.workspace??sealedWorkspaceOfV1(context.environment.SEMIO_WORKSPACE_ROOT??context.cwd??process.cwd()),sealed=sealedRoot===undefined?undefined:readSealedStatusV1(sealedRoot,undefined,context.environment);
-  if(head.includes("--json")){context.write(JSON.stringify({...snapshot,queue:queueReports,deadlocks:cycles,sealed:sealed??null,lastCancel:lastCancel??null,kills,idleGrants:snapshot.grants.flatMap(grant=>{const report=idleHostGrantReportV1(policy,grant,now());return report===undefined?[]:[{id:grant.id,pid:grant.pid,operation:grant.operation,reservedMegabytes:grant.reservedMegabytes,observedMegabytes:grant.observedMegabytes,ageSeconds:Math.round((now()-grant.admittedAtMs)/1000),...report}];}),warden,disk,sessions,unitWaits,estimates:readHostEstimateStoreV1(directory)},null,2));return 0;}
+  if(head.includes("--json")){context.write(JSON.stringify({...snapshot,queue:queueReports,deadlocks:cycles,sealed:sealed??null,lastCancel:lastCancel??null,kills,idleGrants:snapshot.grants.flatMap(grant=>{const report=idleHostGrantReportV1(policy,grant,now());return report===undefined?[]:[{id:grant.id,pid:grant.pid,operation:grant.operation,reservedMegabytes:grant.reservedMegabytes,observedMegabytes:grant.observedMegabytes,ageSeconds:Math.round((now()-grant.admittedAtMs)/1000),...report}];}),warden,wardenHandover:readWardenHandoverStatusV1(directory,warden),disk,sessions,unitWaits,estimates:readHostEstimateStoreV1(directory)},null,2));return 0;}
   const language=resolveHostCapacityLanguageV1(context.environment),host=snapshot.host,waitLines=new Map(queueReports.map(report=>[report.id,describeHostWaitReportV1(language,report)]));
   context.write(formatHostCapacityV1(language,"status",{available:host.availableMegabytes,total:host.totalMegabytes,floor:snapshot.evaluation.floorMegabytes,spare:snapshot.evaluation.headroomMegabytes,pressure:host.pressure,swap:host.swapUsedMegabytes??"n/a",load:host.load??"n/a",files:host.openFiles??"n/a",grants:snapshot.grants.length,waiters:snapshot.waiters.length}));
   if(host.counters==="partial")context.write(formatHostCapacityV1(language,"countersPartial",{platform:host.platform,reason:language==="de"?"Probe fehlgeschlagen":"probe failed"}));
@@ -118,7 +118,9 @@ export async function prepareCapacityRunV1(head:readonly string[],command:readon
  if(!sized)throw refuseBuildV1("invalid","host-capacity.unknown-capacity-operation",{operation:String(operation)});
  const queuedSinceMs=queuedSinceOfV1(head,Date.now()),named=flag(head,"class");
  if(named!==undefined&&!(["interactive","batch","speculative"] as readonly string[]).includes(named))throw refuseBuildV1("invalid","host-capacity.unknown-capacity-class",{class:named});
- const declared:HostRequestV1={...sized,...named===undefined||sized.priority==="lent"?{}:{priority:named as HostRequestV1["priority"]},...head.includes("--pausable")?{pausable:true}:{},...queuedSinceMs===undefined?{}:{queuedSinceMs}};
+ const elastic=head.includes("--elastic");
+ if(elastic&&(named!=="speculative"||operation!=="command"||asked===undefined||unit!==undefined||sized.priority==="lent"))throw Error("Elastic capacity requires an explicit speculative command memory reservation / Elastische Kapazität erfordert eine ausdrückliche spekulative Speicherzusage für einen Befehl.");
+ const declared:HostRequestV1={...sized,...named===undefined||sized.priority==="lent"?{}:{priority:named as HostRequestV1["priority"]},...head.includes("--pausable")?{pausable:true}:{},...elastic?{elastic:true}:{},...queuedSinceMs===undefined?{}:{queuedSinceMs}};
  return {memory,operation,request:declared};
 }
 
@@ -171,12 +173,13 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
  }finally{waiting.dispose();}
 }
 
-/** 🛫️ Runs `capacity run` through the single-flight key of every other build (`runSingleFlightCommandV1`: the arguments without presentation flags plus the fingerprint of the working directory), so two agents that script the same command in the same unchanged directory run it once, before any memory is asked for; a gate directory named by the caller is its own world and runs directly. */
+/** 🛫️ Runs `capacity run` through the shared invocation scheduler after a bounded input-observation grant. A standalone gate directory uses the direct route. */
 async function runShared(args:readonly string[],head:readonly string[],command:readonly string[],context:CapacityCommandContextV1,policy:HostCapacityPolicyV1,directory:string):Promise<number>{
  const{runSingleFlightCommandV1,explicitCapacityMemoryV1,scheduledInvocationEstimateV1}=await import("../../🧭️invocation/🗓️schedule/🟦️.ts"),controller=new AbortController(),forward=():void=>controller.abort();
  process.once("SIGINT",forward);process.once("SIGTERM",forward);
  try{
   const environment=context.environment;
+  const {withCommandFingerprintCapacityV1}=await import("../🟦️.ts");
   let prepared:Awaited<ReturnType<typeof prepareCapacityRunV1>>|undefined;
   let estimate:Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>|undefined;
   if(flag(head,"unit")!==undefined){
@@ -185,7 +188,9 @@ async function runShared(args:readonly string[],head:readonly string[],command:r
    prepared=await prepareCapacityRunV1(head,command,context,policy,newHostCapacityIdV1,controller.signal);
    estimate=await scheduledInvocationEstimateV1(["capacity",...args],()=>scheduledEstimateV1("phase:compile",512,environment),prepared.memory);
   }
-  return await runSingleFlightCommandV1({args:["capacity",...args],cwd:context.cwd??process.cwd(),environment:context.environment,write:writeDiagnosticLineV1,signal:controller.signal,...estimate?{estimate}:{},...context.onChildStart?{onAttached:context.onChildStart}:{},...context.store===undefined?{}:{store:context.store},run:scheduled=>run(head,command,context,policy,directory,scheduled.signal,prepared)});}
+  return await runSingleFlightCommandV1({args:["capacity",...args],cwd:context.cwd??process.cwd(),environment:context.environment,write:writeDiagnosticLineV1,signal:controller.signal,...estimate?{estimate}:{},...context.onChildStart?{onAttached:context.onChildStart}:{},...context.store===undefined?{}:{store:context.store},
+   fingerprintCapacity:(input,read)=>withCommandFingerprintCapacityV1({...context,...input,policy,directory},read),
+   run:scheduled=>run(head,command,context,policy,directory,scheduled.signal,prepared)});}
  catch(error){if(controller.signal.aborted)return 130;throw error;}
  finally{process.off("SIGINT",forward);process.off("SIGTERM",forward);}
 }
@@ -209,6 +214,10 @@ async function control(kind:"serve"|"rebuild",context:CapacityCommandContextV1,d
 /** 🚪️ Dispatches `repo capacity status [--json]`, `repo capacity serve`, `repo capacity rebuild` and `repo capacity run [--operation=<name>|--memory=<MB> [--cpu=<n>]|--unit=<crate>|<target>|<final|library>] [--jobs=<n>] [--class=<interactive|batch|speculative>] [--pausable] -- <command…>` (`--unit` asks for the measured peak of the compile unit, never less than `--memory`; `--pausable` lets a speculative run be stopped with SIGSTOP instead of cancelled). */
 export async function runCapacityCommandV1(args:readonly string[],given:CapacityCommandContextV1):Promise<number>{
  const boundary=args.indexOf("--"),head=args.slice(1,boundary<0?undefined:boundary),tail=boundary<0?[]:args.slice(boundary+1);
+ if(args[0]==="status"&&head.includes("--pressure-history")){
+  given.write(JSON.stringify({version:1,state:"native-unavailable"}));
+  return 2;
+ }
  const languages=["en","de"] as const,choice=chooseLanguageV1(languages,head,given.environment,given.osLanguages);
  if("refusal" in choice)throw refuseBuildV1("usage","host-capacity.language-required",{choice:languages.join("|")});
  const context=choice.source===LANGUAGE_PROTOCOL_V1.flag?{...given,environment:{...given.environment,[LANGUAGE_PROTOCOL_V1.explicitVariable]:choice.language}}:given,policy=context.policy??BUILD_HOST_CAPACITY_POLICY_V1,directory=context.directory??hostCapacityDirectoryV1(context.environment);

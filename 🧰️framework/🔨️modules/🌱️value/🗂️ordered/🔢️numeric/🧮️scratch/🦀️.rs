@@ -78,6 +78,111 @@ impl<K:Copy+Ord,V:Copy> NumericIndex<K,V>{
   self.root=None;self.nodes.pop();crate::RetainedWorkOutcome{result:Ok(PagedListReleaseOutcome::Ready(PagedListProgress{progressed:true,..Default::default()})),work}
  }
 }
+impl<K: Copy + Ord, V: Copy> NumericIndex<K, V> {
+    /// 📏️ Quotes the scalar tail or actual next released backing page.
+    pub fn retire_copy_demand(&self) -> Result<crate::RetirementDemand, crate::ValueError> {
+        if self.nodes.is_empty() { return Ok(self.nodes.next_release_demand()?); }
+        let mut demand = self.nodes.pop_source_demand()?;
+        if self.root.is_some() { demand.copy_bytes += size_of::<Option<usize>>(); }
+        Ok(demand)
+    }
+}
+
+impl<K: Copy + Ord, V: Copy> NumericIndex<K, V> {
+    /// ♻️ Returns one scalar tail or one empty page under original Work.
+    pub fn retire_copy_step(&mut self, effect: &mut crate::RetainedAllocationEffect<'_>) -> Result<crate::RetainedCloneProgress, crate::ValueError> {
+        use semio_framework_value_persistent::list::{PagedListReleaseFailure, PagedListReleaseOutcome};
+        let demand = self.retire_copy_demand()?;
+        let grant = effect.grant();
+        if grant.maximum_items == 0 || grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_release_bytes < demand.release_bytes || grant.maximum_depth < demand.depth {
+            return Ok(Default::default());
+        }
+        if self.nodes.is_empty() {
+            return match self.nodes.release_empty_page(effect).result {
+                Ok(PagedListReleaseOutcome::Denied) => Ok(Default::default()),
+                Ok(PagedListReleaseOutcome::Ready(progress)) => Ok(crate::RetainedCloneProgress {
+                    copied_items: usize::from(progress.progressed),
+                    copied_bytes: if progress.progressed { demand.copy_bytes } else { 0 },
+                    released_bytes: progress.released_allocation_bytes,
+                    ..Default::default()
+                }),
+                Err(PagedListReleaseFailure::Work(error)) => Err(error),
+                Err(PagedListReleaseFailure::Release(error)) => Err(error.into()),
+            };
+        }
+        let root_bytes = if self.root.is_some() { size_of::<Option<usize>>() } else { 0 };
+        let work = self.nodes.pop_source_work_demand()? + u64::from(root_bytes != 0);
+        if effect.remaining_work_units()? < work { return Ok(Default::default()); }
+        if root_bytes != 0 && !effect.performed(1)? { return Ok(Default::default()); }
+        let child = crate::RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes - root_bytes, ..grant };
+        let mut tail = None;
+        let mut progress = self.nodes.pop_source_step(&mut tail, &mut effect.nested(child)).result?.progress();
+        if tail.is_some() {
+            self.root = None;
+            progress.copied_bytes += root_bytes;
+        }
+        Ok(progress)
+    }
+}
+
+/// 🔎️ Stores the current node of a read-only lookup in one exclusively driven index.
+#[derive(Clone, Copy)]
+pub struct NumericCopyLookup<K> { key: K, current: Option<usize>, settled: bool }
+
+impl<K: Copy + Ord> NumericCopyLookup<K> {
+    /// 📏️ Quotes the next node visit and its scalar result before reading either.
+    pub fn demand<V: Copy>(&self, index: &NumericIndex<K, V>) -> Result<crate::RetirementDemand, crate::ValueError> {
+        if self.settled { return Err(crate::ValueError::invariant("numeric lookup was already settled")); }
+        let depth = match self.current {
+            Some(current) => index.nodes.next_get_depth_demand(current)?,
+            None => 1,
+        };
+        Ok(crate::RetirementDemand {
+            copy_bytes: 2 * size_of::<Option<usize>>() + size_of::<Option<V>>(),
+            depth,
+            ..Default::default()
+        })
+    }
+
+    /// 🛶️ Visits at most one node, returning a copied value or the end of the search distinctly from a pending turn.
+    pub fn advance<V: Copy>(
+        &mut self,
+        index: &NumericIndex<K, V>,
+        effect: &mut crate::RetainedAllocationEffect<'_>,
+    ) -> Result<(Option<Option<V>>, crate::RetainedCloneProgress), crate::ValueError> {
+        let demand = self.demand(index)?;
+        let grant = effect.grant();
+        if grant.maximum_items == 0 || grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_depth < demand.depth {
+            return Ok((None, Default::default()));
+        }
+        let work = match self.current {
+            Some(current) => 4 + index.nodes.get_source_work_demand(current)?,
+            None => 1,
+        };
+        if !effect.performed(work)? { return Ok((None, Default::default())); }
+        let result = if let Some(current) = self.current {
+            let node = index.node(current);
+            match self.key.cmp(&node.key) {
+                Ordering::Less => { self.current = node.left; None }
+                Ordering::Greater => { self.current = node.right; None }
+                Ordering::Equal => {
+                    self.current = None;
+                    Some(if node.generation == index.generation { node.value } else { None })
+                }
+            }
+        } else {
+            Some(None)
+        };
+        self.settled = result.is_some();
+        Ok((result, crate::RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+    }
+}
+
+impl<K: Copy + Ord, V: Copy> NumericIndex<K, V> {
+    /// 🧭️ Starts a resumable read while the caller owns the index without intervening mutations.
+    pub fn begin_copy_lookup(&self, key: K) -> NumericCopyLookup<K> { NumericCopyLookup { key, current: self.root, settled: false } }
+}
+
 impl<K:RetireOwned,V:RetireOwned> RetireOwned for NumericIndex<K,V>{
  type RetirementCursor=crate::retirement_fields_type!(PagedList<Node<K,V>,{usize::MAX}>,Option<usize>,u64);
  fn retirement_seed(self)->Self::RetirementCursor{crate::retirement_fields_seed!(self.nodes,self.root,self.generation)}

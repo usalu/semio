@@ -1,5 +1,5 @@
 /** 📝️ Window panes, staged args: the staged argument controls (reference, color, vector, number) and the form gate of an action. */
-import { type ActionArgControl, type ActionDefinition, argControl, actionArgNumberFacets, type ActionArgNumberFacets, referenceIdText, referenceIdValue, type ReferenceIdType } from "@semio-tech/framework";
+import { type ActionArgControl, type ActionDefinition, argControl, stagedCollectionValue, unresolvedActionArgReasons, actionArgNumberFacets, type ActionArgNumberFacets, referenceIdText, referenceIdValue, type ReferenceIdType } from "@semio-tech/framework";
 import { Icon, IconSelector, Input, SharedBorderRow, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider, Stepper, Textarea, Toggle, ToggleGroup, uiDataLabel, type TreeDataItem, type UIDialogFieldBinding, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import { type ReactElement, useState } from "../../../⚛️react-port/🟦️.ts";
 import { parseUiColorHex, uiColorHex, uiNumberCrossedBound, uiNumberDisplay, uiNumberDisplayText, uiNumberFieldKey, uiNumberKeyValue, uiNumberTypedValue } from "@semio-tech/ui-contract/component";
@@ -273,8 +273,12 @@ function renderStagedArgValueControl(def: ResolvedActionArgDef, value: unknown, 
   const fieldId = field?.id ?? def.id;
   const labelledBy = field?.labelledBy;
   switch (control.kind) {
-    case "text":
-      return <Input id={fieldId} aria-labelledby={labelledBy} required={field?.required} type="text" className="h-medium w-full min-w-0" value={typeof value === "string" ? value : ""} placeholder={control.placeholder} disabled={disabled} onChange={(event) => onChange(event.target.value)} />;
+    case "text": {
+      const collection = def.schema.kind === "array" || def.schema.kind === "object";
+      const text = typeof value === "string" ? value : collection && value != null ? JSON.stringify(value) : "";
+      const invalid = collection && unresolvedActionArgReasons([def], { [def.id]: value })[def.id] === "invalidCollection";
+      return <Input id={fieldId} aria-labelledby={labelledBy} aria-invalid={invalid || undefined} required={field?.required} type="text" className="h-medium w-full min-w-0" value={text} placeholder={def.schema.kind === "array" ? "[ … ]" : def.schema.kind === "object" ? "{ … }" : control.placeholder} disabled={disabled} onChange={(event) => onChange(collection ? stagedCollectionValue(event.target.value) : event.target.value)} />;
+    }
     case "multiline":
       return <Textarea id={fieldId} aria-labelledby={labelledBy} required={field?.required} data-staged-control="multiline" className="min-h-[4.5rem] w-full min-w-0" value={typeof value === "string" ? value : ""} disabled={disabled} onChange={(event) => onChange(event.target.value)} />;
     case "stepper": {

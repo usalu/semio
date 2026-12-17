@@ -1,0 +1,6 @@
+{
+  "active": "semio-gateway-replay-1",
+  "cancelled": "semio-gateway-replay-client-semio-gateway-replay-1",
+  "exited": "semio-gateway-initialize",
+  "retiring": "semio-gateway-replay-2"
+}

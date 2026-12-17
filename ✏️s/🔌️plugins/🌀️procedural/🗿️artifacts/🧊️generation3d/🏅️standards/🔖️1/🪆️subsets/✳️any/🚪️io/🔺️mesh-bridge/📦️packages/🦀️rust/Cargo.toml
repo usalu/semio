@@ -16,6 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-artifact-stdio-obj = { workspace = true }
 semio-framework-artifact-flow-flow = { workspace = true }
 semio-framework-diagnostic = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
 semio-framework-mesh-engine = { workspace = true }
@@ -31,5 +32,6 @@ semio-s-artifact-procedural-3d-model = { workspace = true }
 semio-framework-async = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust", features = ["testkit"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 

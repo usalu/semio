@@ -35,8 +35,10 @@ func resolveCopilotEvent(nativeEvent string, kind model.ToolKind) (model.HookEve
 		return model.HookAgentCompacting, "", nil
 	case "PreToolUse":
 		return resolvePreToolUse(kind), "", nil
-	case "PostToolUse", "PostToolUseFailure":
+	case "PostToolUse":
 		return resolvePostToolUse(kind), "", nil
+	case "PostToolUseFailure":
+		return model.HookAgentToolFailed, "", nil
 	case "beforeMCPExecution":
 		return model.HookAgentToolStarting, "", nil
 	case "afterMCPExecution":
@@ -77,8 +79,10 @@ func resolveCursorEvent(nativeEvent string, kind model.ToolKind) (model.HookEven
 		return model.HookAgentCompacting, "", nil
 	case "preToolUse":
 		return resolvePreToolUse(kind), "", nil
-	case "postToolUse", "postToolUseFailure":
+	case "postToolUse":
 		return resolvePostToolUse(kind), "", nil
+	case "postToolUseFailure":
+		return model.HookAgentToolFailed, "", nil
 	case "beforeMCPExecution":
 		return model.HookAgentToolStarting, "", nil
 	case "afterMCPExecution":
@@ -119,8 +123,10 @@ func resolveWindsurfEvent(nativeEvent string, kind model.ToolKind) (model.HookEv
 		return model.HookAgentCompacting, "", nil
 	case "preToolUse", "pre_mcp_tool_use":
 		return resolvePreToolUse(kind), "", nil
-	case "postToolUse", "postToolUseFailure", "post_mcp_tool_use":
+	case "postToolUse", "post_mcp_tool_use":
 		return resolvePostToolUse(kind), "", nil
+	case "postToolUseFailure":
+		return model.HookAgentToolFailed, "", nil
 	case "pre_read_code":
 		return model.HookAgentToolSearchStarting, "", nil
 	case "post_read_code":
@@ -155,13 +161,39 @@ func ResolveClaudeCompatibleEvent(nativeEvent string, kind model.ToolKind) (mode
 		return model.HookAgentCompacting, "", nil
 	case "preToolUse", "PreToolUse", "PermissionRequest", "TeammateIdle", "Notification":
 		return resolvePreToolUse(kind), "", nil
-	case "postToolUse", "postToolUseFailure", "PostToolUse", "PostToolUseFailure":
+	case "postToolUse", "PostToolUse":
 		return resolvePostToolUse(kind), "", nil
+	case "postToolUseFailure", "PostToolUseFailure":
+		return model.HookAgentToolFailed, "", nil
 	case "TaskCompleted":
 		return model.HookAgentToolPlanUpdatingEnded, "", nil
 	default:
 		return "", "", fmt.Errorf("unknown native event %q for claude-compatible", nativeEvent)
 	}
+}
+
+// 🔶️IsClaudeCompatible reports whether an agent-client kind reads hook output the way Claude Code does.
+func IsClaudeCompatible(kind string) bool {
+	return kind == "claude-code" || kind == "droid" || kind == "codex" || kind == "antigravity-chat"
+}
+
+// 🔶️FormatClaudeCompatibleHookOutput formats a hook result for Claude-compatible clients: a failed tool call carries its nudge as `hookSpecificOutput.additionalContext`, every other result stays the marshalled record.
+func FormatClaudeCompatibleHookOutput(hookEventName string, result model.HookResult) string {
+	message := strings.TrimSpace(result.GetMessage())
+	if (hookEventName != "PostToolUseFailure" && hookEventName != "PostToolUse") || message == "" {
+		out, _ := json.Marshal(result)
+		return string(out)
+	}
+	out, _ := json.Marshal(map[string]interface{}{"hookSpecificOutput": map[string]interface{}{"hookEventName": hookEventName, "additionalContext": message}})
+	return string(out)
+}
+
+// 🔤️ClaudeCompatibleEventFromHookEvent answers the native event name a Claude-compatible client uses for a neutral event: only a failed tool call is surfaced.
+func ClaudeCompatibleEventFromHookEvent(event model.HookEvent) string {
+	if event == model.HookAgentToolFailed {
+		return "PostToolUseFailure"
+	}
+	return ""
 }
 
 // 🔹️resolveKiroEvent maps a Kiro native event to a neutral HookEvent.
@@ -241,7 +273,8 @@ func copilotEventFromHookEvent(event model.HookEvent, parentInfo string) string 
 		model.HookAgentToolCodeEditEnded,
 		model.HookAgentToolTestEnded,
 		model.HookAgentToolBuildEnded,
-		model.HookAgentToolTerminalEnded:
+		model.HookAgentToolTerminalEnded,
+		model.HookAgentToolFailed:
 		return "PostToolUse"
 	default:
 		return ""

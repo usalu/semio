@@ -36,6 +36,7 @@
  "deadlines": [
   {"name": "minimum-beyond-what-services-leave", "availableMegabytes": 5088, "minimumMegabytes": 3600, "waitedSeconds": 300, "priority": "interactive", "expect": "refuse", "possibleMegabytes": 2836, "serviceMegabytes": 1400},
   {"name": "minimum-within-what-services-leave", "availableMegabytes": 5088, "minimumMegabytes": 2700, "waitedSeconds": 300, "priority": "interactive", "expect": "wait", "possibleMegabytes": 2836, "serviceMegabytes": 1400},
+  {"name": "minimum-outside-reach-even-without-services", "availableMegabytes": 5088, "minimumMegabytes": 4500, "waitedSeconds": 300, "priority": "interactive", "expect": "wait", "possibleMegabytes": 2836, "serviceMegabytes": 1400},
   {"name": "before-the-deadline", "availableMegabytes": 5088, "minimumMegabytes": 3600, "waitedSeconds": 60, "priority": "interactive", "expect": "wait", "possibleMegabytes": 2836, "serviceMegabytes": 1400}
  ],
  "serviceGrant": {"id": "mcp-stdio-service", "operation": "interactive-service", "reservedMegabytes": 320, "observedMegabytes": 1400, "retainReservation": true},

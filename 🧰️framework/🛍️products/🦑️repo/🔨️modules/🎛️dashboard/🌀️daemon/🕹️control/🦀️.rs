@@ -21,10 +21,14 @@ const QUIET: Duration = Duration::from_millis(250);
 /// 📋 The sessions of the workspace as the daemon lists them.
 pub fn tasks(connection: &mut Connection, within: Duration) -> std::io::Result<Vec<SessionInfo>> {
     connection.send(&ClientMsg::List {})?;
-    let deadline = Instant::now() + within;
+    let started = Instant::now();
     let mut sessions = Vec::new();
-    while Instant::now() < deadline {
-        for message in connection.receive(POLL)? {
+    loop {
+        let remaining = within.saturating_sub(started.elapsed());
+        if remaining.is_zero() { break; }
+        let messages = connection.receive(POLL.min(remaining))?;
+        if started.elapsed() >= within { break; }
+        for message in messages {
             match message {
                 Message::Control(ServerMsg::Sessions { sessions: page, more }) => { sessions.extend(page); if !more { return Ok(sessions); } }
                 Message::Disconnected(reason) => return Err(std::io::Error::other(reason)),
@@ -142,7 +146,8 @@ fn satisfied(session: &SessionInfo, wait: Wait) -> Option<bool> {
         (Wait::Exit, SessionStatus::Exited) => Some(true),
         (Wait::Exit, _) => Some(false),
         (Wait::Ready, SessionStatus::Exited) => (session.code == Some(0) && session.command.ready.is_none()).then_some(true),
-        (Wait::Ready, _) => Some(session.command.ready.is_none() && session.status == SessionStatus::Running || session.ready_url.is_some()),
+        (Wait::Ready, SessionStatus::Running) => Some(session.command.ready.is_none() || session.ready_url.is_some()),
+        (Wait::Ready, _) => Some(false),
     }
 }
 
@@ -160,17 +165,17 @@ pub fn run(connection: &mut Connection, group: SpawnGroup, wait: Wait, timeout: 
     connection.send(&group.message())?;
     let deadline = timeout.map(|timeout| Instant::now() + timeout);
     let mut seen: Vec<Option<SessionInfo>> = vec![None; ids.len()];
-    loop {
-        if cancel.load(Ordering::SeqCst) {
-            let _ = connection.send(&ClientMsg::StopGroup { group_id });
-            return Err(RunError::Cancelled);
-        }
+    'poll: loop {
+        if cancel.load(Ordering::SeqCst) { break; }
         if deadline.is_some_and(|deadline| Instant::now() >= deadline) { return Err(RunError::Timeout); }
-        for message in connection.receive(POLL)? {
+        let messages = connection.receive(POLL);
+        if cancel.load(Ordering::SeqCst) { break; }
+        for message in messages? {
             match message {
                 Message::Control(ServerMsg::SessionChanged { session }) => {
                     if let Some(index) = ids.iter().position(|id| *id == session.session_id) {
                         progress(&session);
+                        if cancel.load(Ordering::SeqCst) { break 'poll; }
                         seen[index] = Some(*session);
                     }
                 }
@@ -194,6 +199,8 @@ pub fn run(connection: &mut Connection, group: SpawnGroup, wait: Wait, timeout: 
             return Ok(Started { group_id, sessions, ready });
         }
     }
+    let _ = connection.send(&ClientMsg::StopGroup { group_id });
+    Err(RunError::Cancelled)
 }
 
 /// 🏳️ How a followed session ended its stream.
@@ -206,6 +213,7 @@ pub enum Followed {
 
 /// 📜 Writes the output of a session to `out`: what the daemon replays, then with `follow` whatever the
 /// session prints until it ends. Without `follow` it stops where the replay reaches live output.
+/// A selected session retired during replay returns `NotFound`. After replay, only that session's output extends the terminal quiet period.
 pub fn follow(connection: &mut Connection, session_id: &str, out: &mut dyn Write, follow: bool, cancel: &AtomicBool) -> std::io::Result<Followed> {
     if cancel.load(Ordering::SeqCst) { return Ok(Followed::Cancelled); }
     connection.send(&ClientMsg::Subscribe { session_id: session_id.to_string() })?;
@@ -214,22 +222,32 @@ pub fn follow(connection: &mut Connection, session_id: &str, out: &mut dyn Write
     let mut quiet_since: Option<Instant> = None;
     loop {
         if cancel.load(Ordering::SeqCst) { return Ok(Followed::Cancelled); }
-        let messages = connection.receive(POLL)?;
-        let idle = messages.is_empty();
-        for message in messages {
+        for message in connection.receive(POLL)? {
             match message {
                 Message::Output { session_id: id, data } if id == session_id => { out.write_all(&data)?; out.flush()?; quiet_since = None; }
                 Message::Control(ServerMsg::SessionChanged { session }) if session.session_id == session_id => info = Some(*session),
                 Message::Control(ServerMsg::ReplayComplete { session_id: Some(id) }) if id == session_id => replayed = true,
+                Message::Control(ServerMsg::SessionRemoved { session_id: id }) if id == session_id => {
+                    if let Some(ended) = info.filter(|current| replayed && !current.status.live()) {
+                        return Ok(Followed::Ended(ended));
+                    }
+                    return Err(std::io::Error::new(std::io::ErrorKind::NotFound,
+                        "session was removed while reading its log / Sitzung wurde beim Lesen ihres Protokolls entfernt"));
+                }
                 Message::Control(ServerMsg::Error { message, .. }) => return Err(std::io::Error::other(message)),
                 Message::Disconnected(reason) => return Err(std::io::Error::other(reason)),
                 _ => {}
             }
         }
-        let Some(current) = info.clone() else { continue };
-        if replayed && !follow { return Ok(if current.status.live() { Followed::Alive(current) } else { Followed::Ended(current) }); }
+        let Some(current) = info.as_ref() else { continue };
+        if replayed && !follow {
+            return Ok(if current.status.live() { Followed::Alive(current.clone()) } else { Followed::Ended(current.clone()) });
+        }
         if replayed && !current.status.live() {
-            if idle { let since = *quiet_since.get_or_insert_with(Instant::now); if since.elapsed() >= QUIET { return Ok(Followed::Ended(current)); } } else { quiet_since = None; }
+            let since = quiet_since.get_or_insert_with(Instant::now);
+            if since.elapsed() >= QUIET { return Ok(Followed::Ended(current.clone())); }
+        } else {
+            quiet_since = None;
         }
     }
 }
@@ -285,8 +303,9 @@ pub fn act(connection: &mut Connection, selected: &SessionInfo, action: Action, 
 pub fn logs_offline(root: &Path, session_id: &str, out: &mut dyn Write) -> std::io::Result<u64> {
     let mut reader = LogReader::open(&ipc::log_dir(root), session_id);
     let mut written = 0u64;
+    let mut chunk = Vec::new();
     loop {
-        let mut chunk = Vec::new();
+        chunk.clear();
         if reader.read(&mut chunk)? == 0 { return Ok(written); }
         out.write_all(&chunk)?;
         written += chunk.len() as u64;

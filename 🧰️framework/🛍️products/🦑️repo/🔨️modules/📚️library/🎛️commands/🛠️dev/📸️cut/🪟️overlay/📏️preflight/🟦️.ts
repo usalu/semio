@@ -1,9 +1,9 @@
-import {createHash} from "node:crypto";
-import {readFile,readdir,realpath,stat} from "node:fs/promises";
+import {readdir,realpath,stat} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
-import {checkoutSnapshotProtocolV1,requireCheckoutSnapshotRootV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {checkoutSnapshotProtocolV1,requireCheckoutSnapshotRootV1,visitCheckoutSnapshotRowLinesV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import {playgroundOverlayProgressV1} from "../⏱️progress/🟦️.ts";
 import { refuseDevV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 📏️ Refuses a projected copied entry outside the physical path bound. */
@@ -35,25 +35,31 @@ export async function inspectPlaygroundOverlayLinkV1(source:string,root:string,p
  if(isAbsolute(fromCut)||fromCut===".."||fromCut.startsWith(".."+sep))throw refuseDevV1("failed","cut.playground-source-link-escapes-the-overlay",{detail:JSON.stringify(path.slice(0,1024))});
 }
 
+/** ⏱️ Coalesces preflight reporting while retaining bounded cooperative yields. */
+export function playgroundOverlayPreflightProgressV1(control:ResourceLeaseControl,now:()=>number=()=>performance.now()){
+ const policy=schema.definitions.Policy.const,report=playgroundOverlayProgressV1(control,"playground:overlay-preflight",policy.progressIntervalMilliseconds,now);let count=0;
+ return {start:()=>report("start"),visit:()=>{checkResourceLeaseControl(control);if(++count%policy.progressEvery===0)return (async()=>{await report("progress");await control.yieldContinuation();checkResourceLeaseControl(control);})();},finish:()=>report("finish")};
+}
+
 /** 🔍️ Checks authenticated captured rows against the projected owned overlay. */
 export async function inspectPlaygroundOverlayRowsV1(workspace:string,source:string,digest:string,root:string,control:ResourceLeaseControl):Promise<void>{
  checkResourceLeaseControl(control);const proof=await requireCheckoutSnapshotRootV1(source,workspace);if(proof.digest!==digest)throw refuseDevV1("invalid","cut.actual-held-source-cut-required");
  const protocol=checkoutSnapshotProtocolV1(),rowsPath=join(source,protocol.rowsName),size=(await stat(rowsPath)).size;
  if(size>schema.definitions.Policy.const.maximumReceiptBytes)throw refuseDevV1("invalid","cut.bounded-playground-overlay-receipt-required");
- const bytes=await readFile(rowsPath);if(bytes.length!==size||createHash("sha256").update(bytes).digest("hex")!==digest)throw refuseDevV1("failed","cut.captured-overlay-receipt-changed");
  for(const name of [protocol.rowsName,protocol.receiptName])assertProjectedOverlayPathV1(root,name);
- let count=0;const progress=()=>{if(++count%schema.definitions.Policy.const.progressEvery===0)return (async()=>{await control.publish({resource:"playground:overlay-preflight",mode:"shared",elapsedMs:0});await control.yieldContinuation();checkResourceLeaseControl(control);})();};
+ const progress=playgroundOverlayPreflightProgressV1(control);await progress.start();
  const links:{path:string;target:string}[]=[];const flushLinks=async()=>{const batch=links.splice(0),results=await Promise.allSettled(batch.map(row=>inspectPlaygroundOverlayLinkV1(source,root,row.path,row.target,control)));for(const result of results)if(result.status==="rejected")throw result.reason;};
- for(const line of bytes.toString("utf8").split("\n")){
-  if(!line)continue;checkResourceLeaseControl(control);const parts=line.split("\t"),[kind,path]=parts;
+ const observed=await visitCheckoutSnapshotRowLinesV1(source,size,control.signal,line=>{
+  if(!line)return;checkResourceLeaseControl(control);const parts=line.split("\t"),[kind,path]=parts;
   if(!path||kind!=="f"&&kind!=="l"||parts.length!==(kind==="f"?4:3))throw refuseDevV1("invalid","cut.invalid-captured-overlay-receipt-row");
   assertProjectedOverlayPathV1(root,path);
   if(kind==="l"&&!path.split("/").includes("node_modules")){
-   links.push({path,target:parts[2]!});if(links.length>=schema.definitions.Policy.const.preflightConcurrency)await flushLinks();
+   links.push({path,target:parts[2]!});if(links.length>=schema.definitions.Policy.const.preflightConcurrency)return (async()=>{await flushLinks();await progress.visit();})();
   }
-  const pending=progress();if(pending)await pending;
- }
+  return progress.visit();
+ });
+ if(observed.bytes!==size||observed.digest!==digest)throw refuseDevV1("failed","cut.captured-overlay-receipt-changed");
  await flushLinks();
- await inspectPlaygroundOverlayDirectoriesV1(source,root,control,progress);
- checkResourceLeaseControl(control);
+ await inspectPlaygroundOverlayDirectoriesV1(source,root,control,progress.visit);
+ checkResourceLeaseControl(control);await progress.finish();checkResourceLeaseControl(control);
 }

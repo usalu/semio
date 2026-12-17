@@ -1,5 +1,6 @@
 //! 🗓️ Runs a capacity command as the physical scheduler ticket owner.
 use crate::scheduler;
+use super::fingerprint::Fingerprint;
 use semio_framework_capacity_run_request::{Prepared,ReservationMode};
 use semio_framework_repo_scheduler_identity::{self as identity,task_log};
 use semio_framework_repo_scheduler_ticket::{Completion,Exit,Notice,TicketPorts,TicketRequest,WorkDone};
@@ -8,6 +9,7 @@ use std::{io,path::Path,sync::{atomic::{AtomicBool,Ordering},Mutex}};
 
 pub(super) fn run(root:&Path,directory:&Path,prepared:&Prepared,record:&Value,scheduling:&Value,
     stopped:&(dyn Fn()->bool+Sync),started:&(dyn Fn()->io::Result<()>+Sync),
+    observe:impl FnOnce(&str)->Result<Fingerprint,String>,
     execute:impl FnOnce(Option<&str>,&(dyn Fn()->bool+Sync))->Result<i32,String>)->Result<i32,String>{
     let env=|name:&str|std::env::var(name).ok();
     let language=record["language"].as_str().ok_or("Missing scheduler language")?;
@@ -39,9 +41,9 @@ pub(super) fn run(root:&Path,directory:&Path,prepared:&Prepared,record:&Value,sc
             (class,learned.document())
         }
     };
-    let fingerprint=match identity::fingerprint(cwd,id,stopped,&mut |_|{}){
-        Err(error) if error.kind()==io::ErrorKind::Interrupted=>return Ok(130),
-        result=>result.map_err(|e|e.to_string())?,
+    let fingerprint=match observe(id)?{
+        Fingerprint::Ready(value)=>value,
+        Fingerprint::Stopped(code)=>return Ok(code),
     };
     let key=identity::key(&args,&fingerprint);
     let log=task_log::path(cwd,&key);

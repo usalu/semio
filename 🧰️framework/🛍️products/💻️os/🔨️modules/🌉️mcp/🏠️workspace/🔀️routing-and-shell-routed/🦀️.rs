@@ -201,7 +201,7 @@ pub fn open_plugin_artifact_channel_scoped(source: Option<&PluginComponentSource
     };
     let app_ref = semio_framework::AppRef { plugin_id: plugin_id.to_string(), app_id: app.id.clone() };
     let mut channel = PluginArtifactChannel::from_compiled(runtime, compiled, plugin_id.to_string(), descriptor, app_ref, actor_label.to_string(), host_driver_policy, operation_policy);
-    channel.bind_extension_actors(Box::new(LazyExtensionActors { host_plugin: plugin_id.to_string(), source: source.cloned(), actor_label: actor_label.to_string(), host_driver_policy, operation_policy, channels: HashMap::new() }));
+    channel.bind_extension_actors(Box::new(LazyExtensionActors { source: source.cloned(), actor_label: actor_label.to_string(), host_driver_policy, operation_policy, channels: HashMap::new() }));
     Ok(channel)
 }
 
@@ -209,10 +209,9 @@ pub fn open_plugin_artifact_channel_scoped(source: Option<&PluginComponentSource
 #[cfg(not(target_arch = "wasm32"))]
 const EXTENSION_INSTANCE: u32 = 1;
 
-/// 🎭️ The extension actors of one plugin channel: each extension plugin a guest names is opened on first use from the same component source, never before — a plugin that never invokes one pays nothing. The invoked plugin id is the extension id the guest emitted, so the model must be published in the roster (see `📡️stdio/📦️component-models/🧩️closure`).
+/// 🎭️ Lazy extension actors remain unavailable until this channel receives an authoritative enabled-owner roster.
 #[cfg(not(target_arch = "wasm32"))]
 struct LazyExtensionActors {
-    host_plugin: String,
     source: Option<PluginComponentSource>,
     actor_label: String,
     host_driver_policy: semio_plugin_host::GuestRelayDriverPolicy,
@@ -222,8 +221,8 @@ struct LazyExtensionActors {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl ExtensionActors for LazyExtensionActors {
-    fn target(&self, extension_id: &str) -> Option<ExtensionTarget<'_>> {
-        Some(ExtensionTarget { host: Some(self.host_plugin.as_str()), instance: self.channels.contains_key(extension_id).then_some(EXTENSION_INSTANCE) })
+    fn target(&self, _: &str) -> Option<ExtensionTarget<'_>> {
+        None
     }
 
     fn answer(&mut self, extension_id: &str, _route: ExtensionRoute, req: RequestId, capability: &str, payload: Vec<u8>, requester: u32, scope: &ActivationScope) -> Result<ExtensionAnswer, Fault> {
@@ -408,6 +407,7 @@ impl RoutingArtifactChannel {
             return Ok(AppRoute { plugin_id: route.plugin_id, app_id: Some(app_id) });
         }
         let channel = open_plugin_artifact_channel_scoped(self.components.as_ref(), &route.plugin_id, None, &self.actor_label, scope, self.host_driver_policy, self.operation_policy).map_err(routing_fault)?;
+        scope.checkpoint()?;
         let resolved = AppRoute { plugin_id: route.plugin_id.clone(), app_id: Some(channel.app_ref.app_id.clone()) };
         self.default_apps.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(route.plugin_id, channel.app_ref.app_id.clone());
         self.channels.lock().expect("routing channel cache lock poisoned").entry(resolved.clone()).or_insert(channel);
@@ -507,7 +507,7 @@ impl RoutingArtifactChannel {
         if changed || inbound.as_ref().is_some_and(|delivery| delivery.reseeded) {
             channel.reseed_session_document(instance);
         }
-        if let Err(fault) = channel.load_session_document(instance, artifact_id, &document.pack, &document.spr, archive.as_deref().map(Vec::as_slice), scope).and_then(|()| channel.ensure_document_backbone(instance)) {
+        if let Err(fault) = channel.load_session_document(instance, artifact_id, &document.pack, &document.spr, archive.as_deref().map(Vec::as_slice), scope).and_then(|()| channel.ensure_document_backbone(instance, scope)) {
             if let Some(delivery) = inbound {
                 delivery.restore();
             }
@@ -620,6 +620,11 @@ impl RoutingArtifactChannel {
 #[cfg(not(target_arch = "wasm32"))]
 impl ArtifactChannel for RoutingArtifactChannel {
     fn select_target(&mut self, instance: u32, capability_id: &str, target: &ActionTarget) -> Result<ActionTarget, Fault> {
+        self.select_target_scoped(instance, capability_id, target, &ActivationScope::detached())
+    }
+
+    fn select_target_scoped(&mut self, instance: u32, capability_id: &str, target: &ActionTarget, scope: &ActivationScope) -> Result<ActionTarget, Fault> {
+        scope.checkpoint()?;
         if target.instance_id.is_some() {
             return Err(Fault { code: "plugin.unavailable".to_string(), message: "live instance IDs require an attached shell".to_string() });
         }
@@ -627,7 +632,7 @@ impl ArtifactChannel for RoutingArtifactChannel {
         if target.plugin_id.as_ref().is_some_and(|id| id != &owner.plugin_id) || target.app_id.as_ref().is_some_and(|id| owner.app_id.as_ref().is_some_and(|app| app != id)) {
             return Err(Fault { code: "capability-denied".to_string(), message: "target plugin/app does not own this capability".to_string() });
         }
-        let route = self.resolved_route(AppRoute { plugin_id: owner.plugin_id, app_id: target.app_id.clone().or(owner.app_id) }, &ActivationScope::detached())?;
+        let route = self.resolved_route(AppRoute { plugin_id: owner.plugin_id, app_id: target.app_id.clone().or(owner.app_id) }, scope)?;
         let bound = self.plugin_artifacts.lock().expect("artifact bindings lock poisoned");
         let candidates: Vec<_> = bound.iter().filter(|(id, binding)| binding.plugin_id == route.plugin_id && route.app_id.as_ref().is_none_or(|app| &binding.app_id == app) && target.artifact_ref.as_ref().is_none_or(|requested| *id == requested)).collect();
         if candidates.len() > 1 || (target.artifact_ref.is_some() && candidates.is_empty()) {
@@ -646,6 +651,7 @@ impl ArtifactChannel for RoutingArtifactChannel {
             mode_id: target.mode_id.clone(),
         };
         let selected = (route, artifact);
+        scope.checkpoint()?;
         let mut targets = self.selected.lock().expect("target routing lock poisoned");
         if targets.get(&instance).is_some_and(|existing| existing != &selected) {
             return Err(Fault { code: "capability-denied".to_string(), message: "a prepared target cannot change artifact ownership".to_string() });
@@ -657,14 +663,13 @@ impl ArtifactChannel for RoutingArtifactChannel {
 
     /// 🗿️ Re-read on every exchange, never once at open: `artifact_create` binds the artifact See [design notes](README.md).
     async fn exchange(&mut self, instance: u32, commands: Vec<AppCommand>) -> Result<Vec<AppFrame>, Fault> {
-        let detached;
-        let scope = match commands.first() {
-            Some(AppCommand::Infer(command)) => command.cancel.activation(),
-            _ => {
-                detached = ActivationScope::detached();
-                &detached
-            }
-        };
+        let inference = match commands.first() { Some(AppCommand::Infer(command)) => Some(command.cancel.clone()), _ => None };
+        let detached = ActivationScope::detached();
+        let scope = inference.as_ref().map_or(&detached, |cancel| cancel.activation());
+        Box::pin(self.exchange_scoped(instance, commands, scope)).await
+    }
+
+    async fn exchange_scoped(&mut self, instance: u32, commands: Vec<AppCommand>, scope: &ActivationScope) -> Result<Vec<AppFrame>, Fault> {
         scope.checkpoint()?;
         let route = self.resolved_route(self.route_for(instance, &commands)?, scope)?;
         let session_artifact_id = self.artifact_for(Some(instance), &route);
@@ -686,12 +691,12 @@ impl ArtifactChannel for RoutingArtifactChannel {
         let channel = channels.get_mut(&route).expect("just inserted above");
         channel.bind_session_artifact(session_artifact_id.clone());
         let seeded = match session_document.filter(|_| !matches!(commands.first(), Some(AppCommand::Infer(_)))) {
-            Some((artifact_id, document)) => self.seed_session_guest(channel, instance, &artifact_id, &document, inbound, &ActivationScope::detached()),
+            Some((artifact_id, document)) => self.seed_session_guest(channel, instance, &artifact_id, &document, inbound, scope),
             None => Ok(()),
         };
         let mutates = commands.iter().any(|command| matches!(command, AppCommand::FrameworkHistory { .. } | AppCommand::TransactionCommit { .. } | AppCommand::TransactionUndo { .. } | AppCommand::TransactionRedo { .. }));
         let frames = match seeded {
-            Ok(()) => Box::pin(channel.exchange(instance, commands)).await,
+            Ok(()) => Box::pin(channel.exchange_scoped(instance, commands, scope)).await,
             Err(fault) => Err(fault),
         };
         let egress = channel.drain_backbone_egress();
@@ -816,6 +821,13 @@ impl ArtifactChannel for ShellRoutedArtifactChannel {
     }
 
 
+    fn select_target_scoped(&mut self, instance: u32, capability_id: &str, target: &ActionTarget, scope: &ActivationScope) -> Result<ActionTarget, Fault> {
+        match self.binding.resolve() {
+            ChannelKind::Shell => self.shell.select_target_scoped(instance, capability_id, target, scope),
+            ChannelKind::Headless => self.headless.select_target_scoped(instance, capability_id, target, scope),
+        }
+    }
+
     /// 💡️ An inference is not a shell command and never was: `ShellArtifactChannel` refuses See [design notes](README.md).
     async fn exchange(&mut self, instance: u32, commands: Vec<AppCommand>) -> Result<Vec<AppFrame>, Fault> {
         if matches!(commands.first(), Some(AppCommand::Infer(_))) {
@@ -827,6 +839,19 @@ impl ArtifactChannel for ShellRoutedArtifactChannel {
                 Box::pin(self.shell.exchange(instance, commands)).await
             }
             ChannelKind::Headless => Box::pin(self.headless.exchange(instance, commands)).await,
+        }
+    }
+
+    async fn exchange_scoped(&mut self, instance: u32, commands: Vec<AppCommand>, scope: &ActivationScope) -> Result<Vec<AppFrame>, Fault> {
+        if matches!(commands.first(), Some(AppCommand::Infer(_))) {
+            return Box::pin(self.headless.exchange_scoped(instance, commands, scope)).await;
+        }
+        match self.binding.resolve() {
+            ChannelKind::Shell => {
+                self.shell.pin_plugin(self.headless.plugin_id_for(instance, &commands).ok());
+                Box::pin(ArtifactChannel::exchange_scoped(&mut self.shell, instance, commands, scope)).await
+            }
+            ChannelKind::Headless => Box::pin(self.headless.exchange_scoped(instance, commands, scope)).await,
         }
     }
 
@@ -891,3 +916,24 @@ impl std::fmt::Debug for PluginArtifactBinding {
 }
 
 //#endregion 🔖️HeadlessWorkspace
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod extension_authority_laws {
+    use super::*;
+
+    #[test]
+    fn lazy_actors_without_an_enabled_owner_refuse_every_target() {
+        let actors = LazyExtensionActors {
+            source: None,
+            actor_label: "test".into(),
+            host_driver_policy: serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/host-driver-policy.json")).unwrap(),
+            operation_policy: serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/host-operation-policy.json")).unwrap(),
+            channels: HashMap::new(),
+        };
+        let rows: serde_json::Value = serde_json::from_str(include_str!("extension-authority-cases.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let target = actors.target(row["extension"].as_str().unwrap());
+            assert_eq!(target.is_some(), row["available"].as_bool().unwrap());
+        }
+    }
+}

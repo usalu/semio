@@ -26,6 +26,7 @@ semio-framework = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-framework-hash = { workspace = true }
 semio-framework-job-payload = { workspace = true }
+semio-framework-value-native-owned = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
 semio-framework-replication-command-ingress = { path = "../../../../../../../../🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/📦️packages/🦀️rust" }
 semio-framework-value-persistent = { path = "../../../../../../../../🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
@@ -43,3 +44,11 @@ semio-framework-job = { workspace = true, features = ["testkit"] }
 [[test]]
 name = "drained-original-output"
 path = "../../🏭️construction/🧪️drained/🦀️.rs"
+
+[[test]]
+name = "original-output-birth-quote"
+path = "../../🏭️construction/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "claimed-original-queue"
+path = "../../📤️original-download-custody/🧪️tests/🎟️integration.rs"

@@ -1,12 +1,13 @@
 import {expect,test} from "bun:test";
+import {readFileSync} from "node:fs";
 import Ajv from "ajv";
 import {BrowserActorActionMailboxV1} from "@semio-tech/framework/browser-bundle/action-handoff/requests";
 import {syncShellLabelLocale} from "../../🧱️elements/🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import {dispatchDirectBrowserActorAction} from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
-const base=await Bun.file("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/🧫️fixtures/🔣️.json").json();
-const schema=await Bun.file("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json").json();
+const base=JSON.parse(readFileSync("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/🧫️fixtures/🔣️.json", "utf8"));
+const schema=JSON.parse(readFileSync("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json", "utf8"));
 const {kind,payload,actionSequence,...owner}=base.request;
 
 async function exercise(reason:string,origin="gesture",propagate=false,forged=false){
@@ -18,6 +19,7 @@ async function exercise(reason:string,origin="gesture",propagate=false,forged=fa
    const result={...base.rejected,scope:sent.scope,verifiedSurfaceId:sent.verifiedSurfaceId,appChannelVersion:sent.appChannelVersion,activationGeneration:sent.activationGeneration,instanceId:sent.instanceId,surfaceRevision:sent.surfaceRevision,actionSequence:sent.actionSequence,reason};
    expect(new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/result"})(result)).toBe(true);
    expect(mailbox.settle({...result,activationGeneration:"42"})).toBe(false);
+   expect(mailbox.settle({...result,actionSequence:result.actionSequence+1})).toBe(false);
    expect(mailbox.settle(result)).toBe(true);
    return promise;
   },
@@ -30,8 +32,10 @@ test("signed actor guest faults retain exact owner, classification and notice po
  syncShellLabelLocale("en");
  const guest=await exercise(fixture.signedGuest.reason);
  expect(guest.outcome).toEqual({kind:"refused",reason:"dispatch-failed",detail:fixture.signedGuest.detail});expect(guest.notices).toHaveLength(0);
- expect((await exercise(fixture.signedGuest.reason,"user")).notices).toHaveLength(1);
- await expect(exercise(fixture.signedGuest.reason,"gesture",true)).rejects.toThrow("action-guest-refused");
- expect((await exercise(fixture.signedGuest.reason,"gesture",false,true)).outcome.reason).toBe("queue-full");
+ for(const row of fixture.origins)expect((await exercise(fixture.signedGuest.reason,row.origin)).notices).toEqual(row.notice?["Frame invalid"]:[]);
+ syncShellLabelLocale("de");expect((await exercise(fixture.signedGuest.reason,"user")).notices).toEqual(["Rahmen ungültig"]);syncShellLabelLocale("en");
+ expect((await exercise(fixture.signedGuest.reason,"gesture",true)).outcome).toEqual({kind:"refused",reason:"dispatch-failed",detail:fixture.signedGuest.detail});
+ const forged=await exercise(fixture.signedGuest.reason,"user",false,true);expect(forged.outcome.detail).toBe(fixture.signedGuest.reason);expect(forged.notices).toHaveLength(0);
+ expect((await exercise(fixture.signedGuest.transport,"gesture",false,true)).outcome.reason).toBe("queue-full");
  expect((await exercise(fixture.signedGuest.transport)).outcome.reason).toBe("queue-full");
 });

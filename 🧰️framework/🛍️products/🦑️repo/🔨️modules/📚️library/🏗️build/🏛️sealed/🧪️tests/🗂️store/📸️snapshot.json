@@ -1,0 +1,37 @@
+[
+  {
+    "prefixBytes": 0,
+    "hex": "",
+    "sizeDelta": 0,
+    "hashFrom": "actual",
+    "verified": true
+  },
+  {
+    "prefixBytes": 65535,
+    "hex": "f09f93b8",
+    "sizeDelta": 0,
+    "hashFrom": "actual",
+    "verified": true
+  },
+  {
+    "prefixBytes": 65535,
+    "hex": "f09f93",
+    "sizeDelta": 0,
+    "hashFrom": "actual",
+    "verified": false
+  },
+  {
+    "prefixBytes": 0,
+    "hex": "7b7d",
+    "sizeDelta": 1,
+    "hashFrom": "actual",
+    "verified": false
+  },
+  {
+    "prefixBytes": 0,
+    "hex": "7b7d",
+    "sizeDelta": 0,
+    "hashFrom": "different",
+    "verified": false
+  }
+]

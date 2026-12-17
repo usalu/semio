@@ -40,22 +40,31 @@ from semio_norm_vocabulary_document import (
 
 
 # region 🔖️Declared
-#: 🧭 The collection path and selectors each kind declares (`edit` of the mutation taxonomy row, read from the artifact's edit rules), keyed by kind; empty until [`declare_kinds`] ran.
+#: 🧭 The collection path and selectors each kind declares, keyed by kind.
 DECLARED = {}
 
-#: 🧭 The declared set-field kinds (`edit.rule == "set-field"`), keyed by kind; applied first when their path resolves in the document.
+#: 🧭 The ordered alternative set-field mappings of each kind.
 SETS = {}
 
 
 def declare_kinds(rows):
     """🧭 Declares the kinds of one artifact from its taxonomy rows; a kind with a declared insert, remove or id-removal rule resolves its collection from the declaration, never from its name."""
     for row in rows:
-        if row.get("edit") and "rule" not in row["edit"]:
-            raise ValueError("kind %s of %s declares an edit without a `rule` (stale taxonomy row; regenerate the mutation-leaf taxonomy from the artifact's edit rules): %s" % (row.get("kind"), row.get("artifact"), sorted(row["edit"])))
+        for edit in row.get("edits", []):
+            if "rule" not in edit:
+                raise ValueError("kind %s of %s declares an edit without a `rule`: %s" % (row.get("kind"), row.get("artifact"), sorted(edit)))
     DECLARED.clear()
     SETS.clear()
-    SETS.update({row["kind"]: row["edit"] for row in rows if row.get("edit") and row["edit"]["rule"] == "set-field"})
-    DECLARED.update({row["kind"]: row["edit"] for row in rows if row.get("edit") and row["edit"]["rule"] != "set-field"})
+    for row in rows:
+        edits = row.get("edits", [])
+        fields = [edit for edit in edits if edit["rule"] == "set-field"]
+        collections = [edit for edit in edits if edit["rule"] in ("insert-item", "remove-item", "id-removal")]
+        if fields:
+            SETS[row["kind"]] = fields
+        if len(collections) > 1:
+            raise ValueError("kind %s has ambiguous collection mappings" % row["kind"])
+        if collections:
+            DECLARED[row["kind"]] = collections[0]
 
 
 #: 📚 The rolled-section catalogue by normalised designation (see `📚️catalogue`); empty until [`declare_catalogue`] ran.
@@ -110,39 +119,54 @@ def declared_list(document, edit, arguments, kind):
     return node
 
 
-def declared_parent(document, kind, arguments):
+def declared_parent(document, edit, arguments):
     """📍 The record a declared set-field writes into: the path's `[]` segments are consumed by the selectors in order, the last segment is the field itself; `None` when the document does not carry the path."""
-    edit, node, selectors = SETS[kind], document, iter(SETS[kind]["selectors"])
+    node, selectors = document, iter(edit["selectors"])
     for segment in edit["path"].split(".")[:-1]:
         name = segment[:-2] if segment.endswith("[]") else segment
         if not isinstance(node, dict) or name not in node:
             return None
         node = node[name]
         if segment.endswith("[]"):
-            node = declared_row(node, next(selectors), arguments, kind)
+            selector = next(selectors, None)
+            if selector is None:
+                return None
+            node = declared_row(node, selector, arguments, edit["path"])
     return node if isinstance(node, dict) else None
 
 
-def declared_siblings(parent, kind, arguments):
+def declared_siblings(parent, edit, arguments):
     """👪 The `(argument, field)` pairs of the further `new<Field>` arguments a declared set-field kind carries: the rule names one field of its record, every other new-value argument writes the sibling field its name spells (`change-script-limits` is declared on `scriptLimits.timeoutMs` and also writes `maxSteps`); `None` when one names a field the record does not carry."""
-    pairs = [(argument, key_of(parent, named_field(argument))) for argument in new_value_arguments(arguments) if argument != SETS[kind]["value"]]
-    pairs.extend((argument, key_of(parent, field)) for argument, field in SETS[kind].get("companions", {}).items() if argument in arguments)
+    explicit = {item["argument"]: item["value"] for item in edit.get("arguments", []) if item["kind"] == "sibling"}
+    pairs = [(argument, key_of(parent, explicit.get(argument, named_field(argument)))) for argument in new_value_arguments(arguments) if argument != edit["value"]]
+    pairs.extend((argument, key_of(parent, field)) for argument, field in explicit.items() if argument in arguments and argument not in dict(pairs))
     return None if any(key is None for _, key in pairs) else pairs
+
+
+def declared_choice(document, kind, arguments):
+    """🎯 Selects the shortest applicable mapping; equal payload paths are alternatives, not extra writes."""
+    for edit in sorted(SETS[kind], key=lambda item: item["path"].count("[]")):
+        if edit["value"] not in arguments or any(item["kind"] == "text" and arguments.get(item["argument"]) != item["value"] for item in edit.get("arguments", [])):
+            continue
+        parent = declared_parent(document, edit, arguments)
+        if parent is not None and declared_siblings(parent, edit, arguments) is not None:
+            return edit, parent
+    return None
 
 
 def declared_get(document, kind, arguments):
     """👁️ The current value of a declared set-field."""
-    return declared_parent(document, kind, arguments).get(SETS[kind]["path"].rpartition(".")[2])
+    edit, parent = declared_choice(document, kind, arguments)
+    return parent.get(edit["path"].rpartition(".")[2])
 
 
 def declared_set(document, kind, arguments):
     """✏️ A declared set-field: the declared value argument is written to the last path segment, every further new-value argument to its sibling field of the same record."""
-    edit, parent = SETS[kind], declared_parent(document, kind, arguments)
-    if parent is None or edit["value"] not in arguments:
+    choice = declared_choice(document, kind, arguments)
+    if choice is None:
         return None
-    siblings = declared_siblings(parent, kind, arguments)
-    if siblings is None:
-        return None
+    edit, parent = choice
+    siblings = declared_siblings(parent, edit, arguments)
     field = edit["path"].rpartition(".")[2]
     if arguments[edit["value"]] is None:
         parent.pop(field, None)
@@ -155,9 +179,9 @@ def declared_set(document, kind, arguments):
 
 def declared_restore(document, kind, arguments):
     """↩️ The arguments of the declared set-field's own inverse: the declared value and every sibling argument carrying the value the base document holds."""
-    parent = declared_parent(document, kind, arguments)
-    restored = {**arguments, SETS[kind]["value"]: copy.deepcopy(parent.get(SETS[kind]["path"].rpartition(".")[2]))}
-    for argument, key in declared_siblings(parent, kind, arguments):
+    edit, parent = declared_choice(document, kind, arguments)
+    restored = {**arguments, edit["value"]: copy.deepcopy(parent.get(edit["path"].rpartition(".")[2]))}
+    for argument, key in declared_siblings(parent, edit, arguments):
         restored[argument] = copy.deepcopy(parent[key])
     return restored
 
@@ -613,11 +637,28 @@ def inverse_mutation(kinds, document, kind, arguments):
         return [] if target is None else [(kind, {**arguments, "newEvidence": copy.deepcopy(target.get("type5"))})]
     if kind in DECLARED:
         return declared_inverse(document, kind, arguments)
+    if kind in SETS:
+        for edit in SETS[kind]:
+            if edit["value"] != "":
+                continue
+            parent = declared_parent(document, edit, arguments)
+            old = None if parent is None else parent.get(edit["path"].rpartition(".")[2])
+            if old is None:
+                return []
+            for partner in kinds:
+                for candidate in SETS.get(partner, []):
+                    if candidate["path"] == edit["path"] and candidate["value"]:
+                        return [(partner, {**arguments, candidate["value"]: copy.deepcopy(old)})]
     if kind in SETS and declared_set(copy.deepcopy(document), kind, arguments) is not None:
         inverse = declared_restore(document, kind, arguments)
-        keys = [selector["key"] for selector in SETS[kind]["selectors"] if selector["kind"] == "id" and selector["key"] in arguments]
-        if SETS[kind]["path"].rpartition(".")[2] == "id" and keys and SETS[kind]["value"] in arguments:
-            inverse[keys[-1]] = arguments[SETS[kind]["value"]]
+        edit, _ = declared_choice(document, kind, arguments)
+        if inverse[edit["value"]] is None:
+            for partner in kinds:
+                if any(candidate["path"] == edit["path"] and candidate["value"] == "" for candidate in SETS.get(partner, [])):
+                    return [(partner, {key: value for key, value in arguments.items() if key != edit["value"]})]
+        keys = [selector["key"] for selector in edit["selectors"] if selector["kind"] == "id" and selector["key"] in arguments]
+        if edit["path"].rpartition(".")[2] == "id" and keys and edit["value"] in arguments:
+            inverse[keys[-1]] = arguments[edit["value"]]
         return [(kind, inverse)]
     steps, record = descent(document, kind, arguments)
     if record is not None:

@@ -1,9 +1,9 @@
 import {writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {spawnSync} from "node:child_process";
 import {matrix, root, session} from "./e2e-harness.ts";
 
 const {detailsControlId} = await import(join(root, "✏️s/🔌️plugins/🗄️stdio/🧪️tests/🎯️artifact-acceptance/🏃️browser/🎯️details/🟦️.ts"));
+const {runToolSyncV1} = await import(join(root, "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts"));
 
 export type OracleCell = {value: unknown; arrayRange: string | null; type: string; cached: unknown; bold: boolean; numberFormat: string; fill: string | null};
 export type Oracle = {strict: boolean; sheetXml: Record<string, string>; sheetNames: string[]; calcPr: string | null; recalculated: Record<string, unknown>; sheets: Record<string, {cells: Record<string, OracleCell>; merged: string[]; widths: Record<string, number>}>};
@@ -11,7 +11,7 @@ export type Oracle = {strict: boolean; sheetXml: Record<string, string>; sheetNa
 /** 🧾 Reads a saved workbook with openpyxl and recalculates it with the `formulas` library (third-party oracle, `e2e-oracle.py`). */
 export function oracle(file: string): Oracle {
   const script = join(import.meta.dir, "e2e-oracle.py");
-  const run = spawnSync("repo", ["tools", "exec", "--light", "uv", "--", "run", "-q", "--no-project", "--with", "openpyxl", "--with", "formulas", "python", "-I", "-W", "ignore", script, file], {encoding: "utf8"});
+  const run = runToolSyncV1("uv", ["run", "-q", "--no-project", "--with", "openpyxl", "--with", "formulas", "python", "-I", "-W", "ignore", script, file], {root, cwd: root, encoding: "utf8"});
   if (run.error) throw run.error;
   if (run.status !== 0) throw new Error(`XLSX oracle failed (${run.signal ?? run.status}): ${run.stderr.trim()}`);
   writeFileSync(file + ".oracle.json", run.stdout);

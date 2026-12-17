@@ -1,0 +1,34 @@
+use super::*;
+use semio_framework_value_native_decoding::native_decoding::{NativeReceivingEffectError,OriginalConstructionPostProof,OriginalEffectPostIdentity};
+
+#[derive(Clone,Copy)]
+struct DecoderIdentity{ledger:NativeAllocationIdentity,retirement:Option<u64>,work:OriginalWorkBindingIdentity,recipient:OriginalConstructionIssuerIdentity}
+#[derive(Clone,Copy)]
+struct Reservation{ordinal:u64,demand:RetirementDemand,grant:RetainedCloneGrant,work:u64,body:usize,maximum:u64,tag:u8,post:OriginalEffectPostIdentity}
+/// 🎟️ Owns a tracked receiving child and its paid reservation.
+pub struct NativeTrackedReceiving<E:NativeReceivingEffectError=ValueError>{child:NativeReceivingChild<E>,identity:Option<DecoderIdentity>,arm:Option<OriginalEffectPostIdentity>,reservation:Option<Reservation>,closing:Option<OriginalEffectPostIdentity>}
+impl<E:NativeReceivingEffectError> Default for NativeTrackedReceiving<E>{fn default()->Self{Self{child:NativeReceivingChild::default(),identity:None,arm:None,reservation:None,closing:None}}}
+impl<E:NativeReceivingEffectError> NativeTrackedReceiving<E>{
+ pub fn terminal_is_empty(&self)->bool{self.identity.is_none()&&self.arm.is_none()&&self.reservation.is_none()&&self.closing.is_none()&&self.child.terminal_is_empty()}
+ pub fn quote()->RetirementDemand{RetirementDemand{copy_bytes:2*std::mem::size_of::<Option<DecoderIdentity>>()+2*std::mem::size_of::<Option<OriginalEffectPostIdentity>>()+2*std::mem::size_of::<Option<Reservation>>(),depth:1,..Default::default()}}
+ fn identity(control:&mut NativeDecodeControl<'_>,proof:&OriginalConstructionEffectProof,effect:&RetainedAllocationEffect<'_>)->Result<DecoderIdentity,ValueError>{
+  let ledger=control.ledger_identity();let retirement=control.retirement_recipient_identity();
+  control.with_original_work_and_construction(|work,recipient|{let binding=work.binding_identity()?;if binding.source_turn().is_none()||binding!=proof.work_binding()||recipient.source_turn()!=binding.source_turn()||!proof.matches_loan(recipient)?||!proof.matches_effect(effect){return Err(ValueError::invariant("tracked decoder original loan changed"))}Ok(DecoderIdentity{ledger,retirement,work:binding,recipient:recipient.identity()})})
+ }
+ fn matches(&self,control:&mut NativeDecodeControl<'_>,proof:&OriginalConstructionEffectProof,effect:&RetainedAllocationEffect<'_>)->Result<bool,ValueError>{let actual=Self::identity(control,proof,effect)?;Ok(self.identity.is_some_and(|expected|expected.ledger==actual.ledger&&expected.retirement==actual.retirement&&expected.work==actual.work&&expected.recipient==actual.recipient))}
+ pub fn arm<'r>(&mut self,control:&mut NativeDecodeControl<'_>,proof:&OriginalConstructionEffectProof,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,ValueError>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,ValueError>,ValueError>{
+  if !self.terminal_is_empty(){return Ok(reply.complete(Err(ValueError::invariant("tracked child is occupied"))))}let identity=Self::identity(control,proof,effect)?;let quote=Self::quote();if !retained_clone::retained_clone_grant_admits(effect.grant(),quote)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}let post=OriginalEffectPostIdentity::from_effect(effect)?;if !effect.performed(1)?{return Err(ValueError::invariant("tracked arm Work denied"))}self.identity=Some(identity);self.arm=Some(post);Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:quote.copy_bytes,..Default::default()}))))
+ }
+ /// 📐️ Quotes the actual private child request headers.
+ pub fn child_arm_demand()->RetirementDemand{NativeReceivingChild::<E>::fresh_request_demand()}
+ /// 🪢️ Funds the child-owned frozen request before any semantic poll.
+ pub fn arm_child<'r>(&mut self,control:&mut NativeDecodeControl<'_>,proof:&OriginalConstructionEffectProof,arm:&OriginalConstructionPostProof<'_>,demand:RetirementDemand,grant:RetainedCloneGrant,work:u64,body:usize,maximum:u64,tag:u8,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if self.reservation.is_some()||self.closing.is_some()||!self.arm.is_some_and(|post|post.accepts_post(arm))||!self.matches(control,proof,effect)?{return Ok(reply.complete(Err(ValueError::invariant("tracked child arm changed").into())))}
+  self.child.arm_fresh_request(demand,grant,work,body,maximum,tag,effect,reply)
+ }
+ pub fn reserve_first<'r>(&mut self,control:&mut NativeDecodeControl<'_>,proof:&OriginalConstructionEffectProof,arm:&OriginalConstructionPostProof<'_>,ordinal:u64,demand:RetirementDemand,grant:RetainedCloneGrant,work:u64,body:usize,maximum:u64,tag:u8,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,ValueError>)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,ValueError>,ValueError>{
+  if ordinal!=0||work>maximum||!retained_clone::retained_clone_grant_admits(grant,demand)||self.reservation.is_some()||self.closing.is_some()||!self.child.fresh_post.is_some_and(|post|post.accepts_post(arm))||self.child.demand!=Some(demand)||self.child.grant!=Some(grant)||self.child.work!=Some(work)||self.child.ceiling!=Some(maximum)||self.child.request!=Some((body,maximum))||self.child.tag!=tag||!self.matches(control,proof,effect)?{return Ok(reply.complete(Err(ValueError::invariant("tracked reservation changed"))))}let quote=Self::quote();if !retained_clone::retained_clone_grant_admits(effect.grant(),quote)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}let post=OriginalEffectPostIdentity::from_effect(effect)?;if !effect.performed(1)?{return Err(ValueError::invariant("tracked reservation Work denied"))}self.reservation=Some(Reservation{ordinal,demand,grant,work,body,maximum,tag,post});Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:quote.copy_bytes,..Default::default()}))))
+ }
+ pub fn first_reserved(&self)->bool{self.reservation.is_some_and(|entry|entry.ordinal==0)}
+}
+impl<E:NativeReceivingEffectError> Drop for NativeTrackedReceiving<E>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"tracked child retains its original reservation")}}

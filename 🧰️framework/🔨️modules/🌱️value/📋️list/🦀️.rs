@@ -1084,6 +1084,9 @@ mod original_exact_final_extent_tests;
 #[path="🧪️tests/📃️whole-page-extent/🦀️.rs"]
 mod whole_page_extent_tests;
 
+#[path="📦bytes-span/🦀️.rs"]
+mod byte_span;
+
 #[path="📤️discard/🦀️.rs"]
 mod tail_discard;
 pub use tail_discard::PagedListDiscardDemand;

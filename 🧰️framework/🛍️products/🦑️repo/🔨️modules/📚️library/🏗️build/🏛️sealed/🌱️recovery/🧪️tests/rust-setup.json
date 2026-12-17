@@ -1,0 +1,11 @@
+[
+ {"platform":"darwin","args":["repo","tools","setup","toolchains","rust"],"dedicated":true,"kernels":1,"inherited":false,"recover":true},
+ {"platform":"darwin","args":["tools","setup","toolchains","rust"],"dedicated":true,"kernels":1,"inherited":false,"recover":true},
+ {"platform":"linux","args":["tools","setup","toolchains","rust"],"dedicated":true,"kernels":1,"inherited":false,"recover":false},
+ {"platform":"darwin","args":["tools","setup","all"],"dedicated":true,"kernels":1,"inherited":false,"recover":false},
+ {"platform":"darwin","args":["tools","setup","toolchains","rust","go"],"dedicated":true,"kernels":1,"inherited":false,"recover":false},
+ {"platform":"darwin","args":["tools","setup","toolchains","rust"],"dedicated":false,"kernels":1,"inherited":false,"recover":false},
+ {"platform":"darwin","args":["tools","setup","toolchains","rust"],"dedicated":true,"kernels":2,"inherited":false,"recover":true},
+ {"platform":"darwin","args":["tools","setup","toolchains","rust"],"dedicated":true,"kernels":0,"inherited":false,"recover":false},
+ {"platform":"darwin","args":["tools","setup","toolchains","rust"],"dedicated":true,"kernels":1,"inherited":true,"recover":false}
+]

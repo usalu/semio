@@ -1,4 +1,5 @@
 //! 🔢️ Array defaults retain initialized rows and paid child actions.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::*;
 use std::mem::{MaybeUninit,size_of};
 use crate::native_decoding::{OriginalEffectReply,OriginalEffectReplyComplete};

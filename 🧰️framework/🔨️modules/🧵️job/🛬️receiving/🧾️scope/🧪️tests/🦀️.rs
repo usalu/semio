@@ -13,3 +13,13 @@ fn an_unsettled_scope_refuses_the_next_open_and_a_receipt_below_accepted_spend_i
  let mut scope=OriginalReceivingScope::default();scope.open(grant()).unwrap();*scope.spent_mut()=progress(2,8);
  assert!(scope.open(grant()).is_err());assert!(scope.settle(grant(),progress(1,8)).is_err());
 }
+
+#[test]
+fn rejected_receipt_keeps_original_authority_and_accepted_child_until_valid_receipt(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("receipt.json")).unwrap();
+ let value=|key:&str|progress(fixture[key]["items"].as_u64().unwrap() as usize,fixture[key]["bytes"].as_u64().unwrap() as usize);
+ let mut scope=OriginalReceivingScope::default();scope.open(grant()).unwrap();*scope.spent_mut()=value("accepted");
+ assert!(scope.settle(grant(),value("rejected")).is_err());assert_eq!(scope.issued(),Some(grant()));assert_eq!(scope.spent(),value("accepted"));
+ assert!(scope.settle(RetainedCloneGrant{maximum_copy_bytes:65,..grant()},value("valid")).is_err());assert_eq!(scope.issued(),Some(grant()));assert_eq!(scope.spent(),value("accepted"));
+ assert_eq!(scope.settle(grant(),value("valid")).unwrap(),value("remaining"));assert!(scope.issued().is_none());assert_eq!(scope.spent(),RetainedCloneProgress::default());
+}

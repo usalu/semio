@@ -1,6 +1,6 @@
 import{chmodSync,lstatSync,mkdirSync,mkdtempSync,opendirSync,rmSync,unlinkSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
-import{join}from"node:path";
+import{join,sep}from"node:path";
 import imageSchema from"../../🧬️schema/🔣️.json" with { type: "json" };
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
 import{nativeImageSparseInitialBytesV1}from"../🪶️sparse/🟦️.ts";
@@ -30,7 +30,7 @@ export function observeNativeImageVolumeSilenceV1(root:string,check:()=>void=()=
  const anchor=shape==="directory"?lstatSync(directory,{bigint:true}):null;if(anchor&&!anchor.isDirectory())throw Error("Native image service directory changed during observation");
  let writable=false,logFiles=0,logBytes=0,marker:"absent"|"file"|"other"="absent";
  if(shape==="directory"){writable=permitsRwxV1(anchor!);
-  try{marker=entry(join(directory,protocol.serviceMarker));for(const name of logNames(directory,check)){try{const row=lstatSync(join(directory,name));if(row.isFile()&&row.nlink===1){logFiles++;logBytes+=row.size;}}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;let current;try{current=lstatSync(directory,{bigint:true,throwIfNoEntry:false});}catch(cause){throw new AggregateError([error,cause],"Native image service directory identity could not be retained");}if(!current?.isDirectory()||current.dev!==anchor!.dev||current.ino!==anchor!.ino)throw error;}}}catch(error){if((error as NodeJS.ErrnoException).code!=="EACCES")throw error;}}
+  try{marker=entry(join(directory,protocol.serviceMarker));for(const name of logNames(directory,check)){try{const row=lstatSync(join(directory,name));if(row.isFile()&&row.nlink===1){logFiles++;logBytes+=row.size;}}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;let current;try{current=lstatSync(directory,{bigint:true,throwIfNoEntry:false});}catch(cause){throw new AggregateError([error,cause],"Native image service directory identity could not be retained");}if(!current?.isDirectory()||current.dev!==anchor!.dev||current.ino!==anchor!.ino)throw error;}}}catch(error){const denied=error as NodeJS.ErrnoException;if(!["EACCES","EPERM"].includes(denied.code??"")||typeof denied.path!=="string"||!(denied.path===directory||denied.path.startsWith(directory+sep)))throw error;writable=false;marker="absent";logFiles=0;logBytes=0;}}
  return Object.freeze({directory:shape,writable,marker,spotlightMarker:entry(join(root,protocol.spotlightMarker)),logFiles,logBytes});
 }
 /** ⚖️ Decides the exact effects that establish the silence policy; pure and language-agnostic. */
@@ -49,7 +49,7 @@ export function decideNativeImageVolumeSilenceV1(facts:NativeImageVolumeSilenceF
 export function nativeImageVolumeSilencedV1(root:string,phase:NativeImageVolumeSilencePhaseV1,check:()=>void=()=>{}):boolean{const decision=decideNativeImageVolumeSilenceV1(observeNativeImageVolumeSilenceV1(root,check),phase);return!decision.actions.length&&decision.refusal===null;}
 /** 🔇️ Reports whether the volume carries the regular single-link `no_log` marker that removes its macOS event service. */
 export function hasNativeImageVolumeSilenceMarkerV1(root:string):boolean{return kind(join(root,protocol.serviceDirectory))==="directory"&&kind(join(root,protocol.serviceDirectory,protocol.serviceMarker))==="file";}
-const refusalText=(refusal:NativeImageVolumeSilenceRefusalV1,root:string)=>refusal==="foreign-service-directory"?"Native image service directory at "+root+" is owned by another user and cannot be silenced; once, while no process uses it, run `/usr/bin/hdiutil detach "+root+"` and recreate the image":refusal==="unsafe-service-directory"?"Native image service directory at "+root+" must be a real directory":"Native image silence markers at "+root+" must be regular single-link files";
+const refusalText=(refusal:NativeImageVolumeSilenceRefusalV1,root:string)=>refusal==="foreign-service-directory"?"Native image service directory at "+root+" is inaccessible or not writable and cannot be silenced; once, while no process uses it, run `/usr/bin/hdiutil detach "+root+"` and recreate the image":refusal==="unsafe-service-directory"?"Native image service directory at "+root+" must be a real directory":"Native image silence markers at "+root+" must be regular single-link files";
 const markerFile=(path:string)=>{try{writeFileSync(path,"",{flag:"wx",mode:protocol.markerMode});}catch(error){if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;}};
 /** 🖼️ Establishes and verifies the policy under the caller's partition lease; every effect is idempotent and touches only the service directory and one root marker, so racing readers stay safe. Prunes event logs in cancellable batches and refuses when the policy cannot be established. */
 export async function applyNativeImageVolumeSilenceV1(root:string,phase:NativeImageVolumeSilencePhaseV1,hooks:NativeImageVolumeSilenceHooksV1):Promise<NativeImageVolumeSilenceFactsV1>{

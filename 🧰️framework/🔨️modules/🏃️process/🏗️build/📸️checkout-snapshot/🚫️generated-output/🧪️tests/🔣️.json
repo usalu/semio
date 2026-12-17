@@ -1,0 +1,17 @@
+{
+ "contract": "checkout-generated-output-v1",
+ "shapes": [[".venv"], ["📦️packages", "*", "dist"], ["🔌️plugin-modules"]],
+ "paths": [
+  {"path": "a/📦️packages/🦀️rust/dist", "omitted": true},
+  {"path": "a/📦️packages/🦀️rust", "omitted": false},
+  {"path": "📦️packages/x/dist", "omitted": true},
+  {"path": "📦️packages/dist", "omitted": false},
+  {"path": "src/dist", "omitted": false},
+  {"path": "a/b/.venv", "omitted": true},
+  {"path": ".venv", "omitted": true},
+  {"path": "a/.venv2", "omitted": false},
+  {"path": "a/🧑‍💻dev/🔌️plugin-modules", "omitted": true},
+  {"path": "a/🔌️plugin-modules-x", "omitted": false},
+  {"path": "", "omitted": false}
+ ]
+}

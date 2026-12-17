@@ -22,7 +22,9 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-plugin-guest-contract = { path = "../../../../../../🧬️guest-contract/📦️packages/🦀️rust" }
 semio-plugin-abi = { path = "../../../../../../🚪️io/📦️packages/🦀️rust" }
+semio-plugin-mounted-owner = { path = "../../../../../../🏇️mounted-owner/📦️packages/🦀️rust" }
 semio-plugin-actor-host = { path = "../../../../../../🌐host/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-async = { path = "../../../../../../../../../../🔨️modules/⏳️async/📦️packages/🦀️rust" }
@@ -36,8 +38,13 @@ semio-plugin-document-media = { path = "../../../../../../🗃️document/📦�
 semio-plugin-ownership = { path = "../../../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
 semio-plugin-plugin-program = { path = "../../../../../../🏗️builder/🔌️program/📦️packages/🦀️rust" }
 semio-plugin-reactor-app = { path = "../../../../../🔌️app/📦️packages/🦀️rust" }
+semio-plugin-reactor-jobs = { path = "../../../../../💼️jobs/📦️packages/🦀️rust" }
 semio-plugin-reactor-lifecycle = { path = "../../../../../📨️pending/📦️packages/🦀️rust" }
 semio-plugin-runtime-instances = { path = "../../../../📦️instances/📦️packages/🦀️rust" }
 semio-framework = { path = "../../../../../../../../../../📦️packages/🦀️rust" }
 semio-framework-value-derive = { path = "../../../../../../../../../../🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
 semio-plugin-runtime-ops-wire = { path = "../../../🛡️wire-limits/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-job = { path = "../../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
+serde_json = "1.0.140"

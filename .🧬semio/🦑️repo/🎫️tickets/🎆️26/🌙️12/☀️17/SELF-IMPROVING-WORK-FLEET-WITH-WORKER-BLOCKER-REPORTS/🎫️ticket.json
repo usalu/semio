@@ -1,0 +1,163 @@
+{
+  "title": "Self-Improving Work Fleet with Worker Blocker Reports",
+  "emoji": "🚧",
+  "status": "open",
+  "description": "Make the work fleet self-improving. Workers report blockers (with a suggested fix) in parallel to their work through a proper repo mechanism (schema-first, event-sourced, CLI + MCP), without manual coordination. The coordinator reads aggregated blockers, triages them (dedupe, fleet-wide impact, priority) and decides on features/refactors. Prefer long-term clean solutions over ad hoc fixes.",
+  "summary": "Fleet blocker reporting is now an event-sourced repo mechanism. Workers report blockers with a suggested long-term fix in parallel to their work via MCP blocker_report or `repo blocker report`. Each machine appends to its own `.🧬semio/🦑️repo/🚧️blockers/\u003corigin\u003e.jsonl` (semio.event/1, replicated, so no last-writer-wins loss). Reports are deduplicated by fingerprint into confirmations. The coordinator reads the ranked repo://blockers or `repo blocker list` (untriaged first, then priority; score = severity × occurrences × origins × fleet scope × recency) and decides with blocker_triage or blocker_resolve.\n\nAdoption is automatic. The MCP server instructions (en/de) and the tool descriptions tell every agent to report. The skill .agents/skills/blockers/SKILL.md covers the worker and coordinator roles. A new agent.tool.failed hook event (Rust + Go) injects a blocker_report reminder after failed tool calls, installed for Claude Code through PostToolUseFailure. The coordinator brief and log of CLEAR-WORKFLEET-BLOCKERS were switched to the new protocol.\n\nSchema-first module 🚧️blockers comes with an independent Python + jsonschema oracle and 5 language-agnostic feature cases (dedupe incl. clock skew and duplicates, ranking, lifecycle, schema conformance, replay validation), wired through GraphQL, the CLI and MCP. 27 open blockers curated from the manual coordination files were imported and first-triaged (p0: half-written peer edits, replica last-writer-wins loss, no worker ready).\n\nVerification used the native cargo fallback, because `repo cargo` refuses with stale-binary-contract and the reinstall fails with the case-sensitive partition error. Tests: blockers 13/13, graphql 15/15, graphql-schema 2/2, hooks 6/6, providers 12/12. The natively built repo binary passed a CLI and MCP smoke test. Fleet rollout needs a flight install of the new binary, which is blocked by g1-server-3 (p1). Follow-ups are recorded as blockers g1-server-38 and g1-server-39 and as deferred audit items 12 and 16. See summary.md.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2843"
+  },
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY/REPO-MECHANISMS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-17 14:09:36",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "95907161be5b4d1e8f4c4cca88cc8cc2a9cdf03e",
+      "prompt": "Make the work fleet self-improving. Workers report blockers (with a suggested fix) in parallel to their work through a proper repo mechanism (schema-first, event-sourced, CLI + MCP), without manual coordination. The coordinator reads aggregated blockers, triages them (dedupe, fleet-wide impact, priority) and decides on features/refactors. Prefer long-term clean solutions over ad hoc fixes.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-17 17:24:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "95907161be5b4d1e8f4c4cca88cc8cc2a9cdf03e",
+      "summary": "Fleet blocker reporting is now an event-sourced repo mechanism. Workers report blockers with a suggested long-term fix in parallel to their work via MCP blocker_report or `repo blocker report`. Each machine appends to its own `.🧬semio/🦑️repo/🚧️blockers/\u003corigin\u003e.jsonl` (semio.event/1, replicated, so no last-writer-wins loss). Reports are deduplicated by fingerprint into confirmations. The coordinator reads the ranked repo://blockers or `repo blocker list` (untriaged first, then priority; score = severity × occurrences × origins × fleet scope × recency) and decides with blocker_triage or blocker_resolve.\n\nAdoption is automatic. The MCP server instructions (en/de) and the tool descriptions tell every agent to report. The skill .agents/skills/blockers/SKILL.md covers the worker and coordinator roles. A new agent.tool.failed hook event (Rust + Go) injects a blocker_report reminder after failed tool calls, installed for Claude Code through PostToolUseFailure. The coordinator brief and log of CLEAR-WORKFLEET-BLOCKERS were switched to the new protocol.\n\nSchema-first module 🚧️blockers comes with an independent Python + jsonschema oracle and 5 language-agnostic feature cases (dedupe incl. clock skew and duplicates, ranking, lifecycle, schema conformance, replay validation), wired through GraphQL, the CLI and MCP. 27 open blockers curated from the manual coordination files were imported and first-triaged (p0: half-written peer edits, replica last-writer-wins loss, no worker ready).\n\nVerification used the native cargo fallback, because `repo cargo` refuses with stale-binary-contract and the reinstall fails with the case-sensitive partition error. Tests: blockers 13/13, graphql 15/15, graphql-schema 2/2, hooks 6/6, providers 12/12. The natively built repo binary passed a CLI and MCP smoke test. Fleet rollout needs a flight install of the new binary, which is blocked by g1-server-3 (p1). Follow-ups are recorded as blockers g1-server-38 and g1-server-39 and as deferred audit items 12 and 16. See summary.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🧬️schema/🔣️event-kinds.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/📋️event-kinds/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/📦️packages/🐹️go/🏛️core/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🏗️repo-schema"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🎥️context-port/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/⚡️execution/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🩻️recording-context/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🧪️tests"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/📦️packages/🐹️go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🚧️blocker-verbs/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/root.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🔌️mcp-verb/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🔌️mcp-verb-handshake/🤝️handshake.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🗄️repository/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/🔣️descriptions.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧩️providers"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🪝️hooks"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📐️model/📦️packages/🐹️go/🦀️hooks/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🐹️go/🪝️hook/🐹️.go"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/⌨️cli"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🦀️.rs"
+        },
+        {
+          "path": ".agents/skills/blockers/SKILL.md"
+        },
+        {
+          "path": ".claude/settings.json"
+        },
+        {
+          "path": ".gitignore"
+        },
+        {
+          "path": "Cargo.toml"
+        },
+        {
+          "path": "Cargo.lock"
+        },
+        {
+          "path": "📋️build-owners.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🚧️blockers/g1-server.jsonl"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/CLEAR-WORKFLEET-BLOCKERS/brief.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/CLEAR-WORKFLEET-BLOCKERS/coordination.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-17 17:26:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "95907161be5b4d1e8f4c4cca88cc8cc2a9cdf03e",
+      "prompt": "Complete the fleet rollout. Workers run an older installed repo that lacks `repo blocker`, so add a byte-compatible TypeScript twin that their launcher runs from the shared worktree. Run the feature cases through the repo harness once a fresh repo is installed, and verify Go.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

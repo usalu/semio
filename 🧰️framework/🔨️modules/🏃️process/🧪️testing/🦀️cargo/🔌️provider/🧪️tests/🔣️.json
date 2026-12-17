@@ -1,0 +1,1 @@
+{"schema":"semio.cargo.published-provider-receipt-test/v1","receipt":{"version":1,"name":"semio-os-mcp","digest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","bytes":47,"permissions":493},"cases":[{"name":"real-receipt","accepted":true},{"name":"wrong-digest","accepted":false},{"name":"invented-source","accepted":false}]}

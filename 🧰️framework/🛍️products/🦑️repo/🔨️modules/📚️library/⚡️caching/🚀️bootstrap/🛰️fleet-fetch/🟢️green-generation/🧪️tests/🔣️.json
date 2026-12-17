@@ -1188,6 +1188,90 @@
           }
         }
       ]
+    },
+    {
+      "name": "matching contract must report its rejected publisher",
+      "nowMs": 1800000000000,
+      "triple": "darwin-arm64",
+      "rows": [
+        {
+          "triple": "darwin-arm64",
+          "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+          "at": 1799982000000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "a",
+            "policy": "a"
+          }
+        },
+        {
+          "triple": "darwin-arm64",
+          "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+          "at": 1799996400000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "b",
+            "policy": "b"
+          },
+          "valid": false
+        }
+      ],
+      "need": {
+        "contracts": {
+          "cargo": "b",
+          "policy": "b"
+        }
+      }
+    },
+    {
+      "name": "unsigned duplicate cannot advance the stale installed cutoff",
+      "nowMs": 1800000000000,
+      "triple": "darwin-arm64",
+      "rows": [
+        {
+          "triple": "darwin-arm64",
+          "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+          "at": 1799982000000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "a",
+            "policy": "a"
+          }
+        },
+        {
+          "triple": "darwin-arm64",
+          "source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "binary": "2222222222222222222222222222222222222222222222222222222222222222",
+          "at": 1799996400000,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "a",
+            "policy": "a"
+          }
+        },
+        {
+          "triple": "darwin-arm64",
+          "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "binary": "1111111111111111111111111111111111111111111111111111111111111111",
+          "at": 1799999999999,
+          "help": true,
+          "tool": true,
+          "contracts": {
+            "cargo": "a",
+            "policy": "a"
+          },
+          "valid": false
+        }
+      ],
+      "installed": "1111111111111111111111111111111111111111111111111111111111111111",
+      "installedStale": true
     }
   ]
 }

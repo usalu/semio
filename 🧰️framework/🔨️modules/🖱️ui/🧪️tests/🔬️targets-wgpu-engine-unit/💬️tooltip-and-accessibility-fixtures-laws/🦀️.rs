@@ -177,6 +177,10 @@ fn publish_accessibility_document(ui: &mut Ui, window_id: &str) {
 }
 
 fn publish_blur_commit_input_document(ui: &mut Ui, window_id: &str) {
+    publish_blur_commit_document(ui, window_id, "text", "");
+}
+
+fn publish_blur_commit_document(ui: &mut Ui, window_id: &str, kind: &str, value: &str) {
     let nodes = serde_json::json!([
         {
             "id": 1,
@@ -188,7 +192,7 @@ fn publish_blur_commit_input_document(ui: &mut Ui, window_id: &str) {
         {
             "id": 2,
             "key": "framework.settings.driver.saveLabel",
-            "component": { "type": "input", "kind": "text", "value": "", "commit": "blur" },
+            "component": { "type": "input", "kind": kind, "value": value, "commit": "blur" },
             "layout": { "kind": "leaf", "width": "fill", "height": "hug" },
             "style": {}, "activity": "idle", "accessibility": { "label": "Save label" },
             "bindings": [{ "trigger": "commit", "action": { "scope": "framework", "name": "setDriverSaveLabel", "version": 1 } }]

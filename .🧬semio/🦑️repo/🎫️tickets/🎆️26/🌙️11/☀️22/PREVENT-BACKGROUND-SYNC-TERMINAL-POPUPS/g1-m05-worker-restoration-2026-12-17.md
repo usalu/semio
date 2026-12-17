@@ -1,0 +1,17 @@
+# G1-M05 Worker Restoration
+
+The local replica checkout failed at startup because its materialiser imported a missing `reconcileWorkspaceMembershipV1` export. The normal store fallback also ran into Windows NFS filename decoding. Using the published pin, I reconstructed and verified all 3,767 files in `e0020727ef80ed3db6387c67112e8b5b5f2e88dea33049428a8d1c50c1811ebe`. The replica resumed with that digest, its heartbeat became fresh, and the build-agent sidecar resumed heartbeating. No live worktree source file was replaced as part of staging this snapshot.
+
+The shared bootstrap source now checks candidate files against the seal before using their bytes. It can reuse a matching worktree file, read by exact store path, read the matching content-addressed blob, or read the Windows NFS spelling of the path. If the last-good code fails to start, it can try an equally recent or newer verified seal while respecting the published floor. Four repository tests passed, including Windows NFS filename recovery, rejection of incorrect bytes and continuation past a broken last-good snapshot. The installed running bootstrap is still version 45. The bootstrap source change needs the normal fleet promotion and distribution process.
+
+G1-M05 attested `publishGround: ok` and `publishCode: 3` on the pinned digest. The receive-only rebaseline marker is present. The worker's retirement was written by `g1-server` for stale-base publishing and remains active. The supported replica command rejects self-readmission. From the coordinator or another authorized worker, run `repo replica retire g1-m05 --undo`, then confirm the probation record, receive-only catch-up and a fresh moving journal head before calling synchronization restored.
+
+After the user approved elevation, Windows installed OpenSSH Server. Its automatic SCM service runs in Session 0 and owns the only SSH listener, TCP 22977. The enabled inbound rule is scoped to the system `sshd.exe` and the local subnet. The service uses the existing fleet host identity and restricted authorized keys. The interactive OpenSSH task remains disabled.
+
+The local pinned-host-key `status` probe succeeded. The gate audit also recorded successful inbound requests from G1-M08, G1-M15 and G1-M03. A 42-second foreground trace covered the local probe and the G1-M15 and G1-M03 requests and recorded no terminal activation. The shared mesh provisioner now recognizes the fleet SCM service and skips the Windows logon-task installer. Its focused regression test passed. Fleet rollout of that source change, service restart and boot verification, managed host-key rotation and broader single-service consolidation remain pending. The coordinator's retirement was still active after the SSH cutover.
+
+[Microsoft OpenSSH Server installation](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse?pivots=windows-11)
+
+## Windows notification area
+
+The status task was idle and no notification-area app was running when the missing icon was reported. I restarted it and installed the updated app at a stable executable path so upgrades retain the same notification-area identity. Its menu now reads the registered fleet SSH service from Windows and shows its state separately from the replica daemon and build agent. The installed binary's service probe returned `fleetSsh=running`, and the tray app was running in the same interactive session as Windows Explorer. The machine still has separate worker components.

@@ -25,7 +25,7 @@ fn registered_owned_serializer_rejections_preserve_exact_read_and_options(){
  let source=Arc::new(73u32);let registry=SnapshotReadRegistryHandle::new();let revision=[7u8;32];assert!(registry.publish_authority(9,revision));
  for row in corpus["cases"].as_array().unwrap(){
   let foreign=Dialect{artifact_kind:match row["format"].as_str().unwrap(){"png"=>"png","svg"=>"svg",_=>"pdf"},standard:StandardId("1"),subset:SubsetId::ANY};
-  let lease=registry.try_issue(source.clone()).unwrap_or_else(|_|panic!("genuine captured source"));let read=SnapshotRead::new(source.clone(),lease).into_erased();
+  let lease=registry.try_issue(source.clone()).unwrap_or_else(|_|panic!("genuine captured source"));let read=SnapshotRead::new_captured(source.clone(),lease,9,revision).into_erased();
   let options=semio_framework_value::DslValue::String(format!("original-options-{}",row["id"]));let options_pointer=options.as_str().unwrap().as_ptr();
   let request=OwnedSerializerRequest{source:read,route:(semio_framework_artifact_reference::schema::ArtifactDialect::from(NATIVE),semio_framework_artifact_reference::schema::ArtifactDialect::from(foreign)),generation:if row["current"].as_bool().unwrap(){9}else{8},revision,options,children:None};
   let entry=IoEntry{from:NATIVE,into:foreign,fidelity:IoFidelity::Exact,direction:if row["direction"]=="export"{IoEntryDirection::Export}else{IoEntryDirection::Import},sniff:None,run:transport,owned_serializer:row["capability"].as_bool().unwrap().then_some(OwnedSerializerFactory{demand,admit:refuse})};

@@ -34,6 +34,7 @@
     "semio.replica.tree-epoch/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔢️epoch/🧬️schema/🔣️.json",
     "semio.repo.git.daemons/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧯️daemons/🧬️schema/🔣️.json",
     "semio://shared-worktree/replica/sidecars/healer": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧬️schema/🔣️.json",
+    "semio://shared-worktree/replica/sidecars/healer/held-release": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🧬️schema/🔣️.json",
     "semio://shared-worktree/replica/sidecars/mesh": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json",
     "semio:shared-worktree-replica-clash:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚖️clash/🧬️schema/🔣️.json",
     "semio:shared-worktree-replica-conflicts:v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📣️conflicts/🧬️schema/🔣️.json",

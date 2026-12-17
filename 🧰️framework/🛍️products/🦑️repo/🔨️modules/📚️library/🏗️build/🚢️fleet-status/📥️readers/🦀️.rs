@@ -10,6 +10,7 @@ use semio_framework_repo_fleet_status::text::policy;
 use std::time::Duration;
 
 pub use context::{host_capacity, Base, Context, Event};
+pub use fleet::scheduler_roster;
 
 #[path = "🔒️leases/🦀️.rs"]
 mod leases;
@@ -49,6 +50,10 @@ pub fn collect(base: &Base, only: Option<&[&str]>, interactive: bool, timeout: D
 
 /// 🔭️ Like `collect`, telling `observe` about the facts a reader publishes and about every outcome as it happens, so a view fills in while the slower readers still run; setting `Base::cancelled` ends the readers early.
 pub fn collect_observed(base: &Base, only: Option<&[&str]>, interactive: bool, timeout: Duration, observe: &mut dyn FnMut(Event<'_>)) -> Json { collect_with(&READERS, base, only, interactive, timeout, observe) }
+
+pub(crate) fn collect_live(base: &Base, only: Option<&[&str]>, timeout: Duration, slots: &context::ReaderSlots, observe: &mut dyn FnMut(Event<'_>)) {
+    let _ = context::collect_in_slots(&READERS, base, only, false, timeout, slots, observe);
+}
 
 /// 🧾️ The text lines of a section whose format another crate owns (the broken crates and the compile health).
 pub fn section_lines(name: &str, section: &Json, language: &str, rows: usize) -> Vec<String> {

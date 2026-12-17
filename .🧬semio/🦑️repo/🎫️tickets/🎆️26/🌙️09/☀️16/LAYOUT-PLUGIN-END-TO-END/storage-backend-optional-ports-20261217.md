@@ -1,0 +1,7 @@
+# Storage backend optional ports — 2026-12-17
+
+Run30/31 exposed missing static imports in the newly registered mounted-image and directory-partition adapters. The cleanup owner has no persistent recovered-mounted-child operation. The fixed owner has neither funded-mounted-child nor recovered-mounted-child, and cleanup lacks the recovered receiver. These are optional operations in NativeStorageOperationsV1; the platform facade already refuses a request when either operation is absent.
+
+The directory adapter now omits both unavailable mounted-child ports and their three missing imports. Its ordinary funded child remains unchanged. The mounted-image adapter omits only its unavailable recovered-mounted-child port; its existing funded-mounted-child binding remains intact. No replacement receiver or mounted storage authority is fabricated. A bounded static audit of named value imports in both adapters found no other missing directly declared exports.
+
+A 512 MiB pinned Bun builtin import through repo MCP could not start because repository runtime registry handoff was refused, so it is not counted as a passing import test. The established seeded portal Run32 subsequently passed the loader and admitted its 1792 MiB job with SEMIO_NATIVE_STORAGE_BACKEND=directory-partition, providing a real loader smoke on that path. It does not prove the missing mounted capabilities or the end-to-end Layout boot. No separate heavy probe was started.

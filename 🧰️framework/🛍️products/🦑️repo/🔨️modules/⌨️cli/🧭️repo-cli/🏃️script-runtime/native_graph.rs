@@ -5,29 +5,57 @@ use semio_framework_repo_library_build_graph::public_catalogue;
 use std::cell::RefCell;
 use semio_framework_process_stdio::WorkerOutput;
 use std::path::Path;
+use std::process::Command;
 
 #[path = "native_graph_output.rs"]
 mod output;
-/// 🌱️ Whether the arguments ask for the admitted native fresh graph stream.
-pub(super) fn requests_fresh(args: &[String], environment: &dyn Fn(&str) -> Option<String>) -> bool { output::accepts(args, environment) }
+pub(super) use output::{fresh_route, FreshRoute};
 
-/// 📄 Defers named reports to their storage owner before fresh graph publication.
-pub(super) fn reports_to_file(args: &[String]) -> bool { output::reports_to_file(args) }
-
-/// 🏭️ Seals the graph natively into the custody store of the repository (or the native directory when no store is admitted); the error is the exit code after it has been reported.
-pub(crate) fn seal(root: &Path, args: &[String], registry: &serde_json::Value, env: &dyn Fn(&str) -> Option<String>, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Report, i32> {
+/// 🎟️ Holds the graph's host booking from source discovery to the final use of the in-memory report.
+pub(crate) fn with_seal(root: &Path, executable: &Path, args: &[String], registry: &serde_json::Value,
+    env: &dyn Fn(&str) -> Option<String>, cancelled: &(dyn Fn() -> bool + Sync),
+    consume: impl FnOnce(Report, &(dyn Fn() -> bool + Sync)) -> Result<(), i32>,
+) -> Result<(), i32> {
+    use super::super::capacity_observation;
     let language = super::message_language(root, registry, args, env).map_err(|error| {
         eprintln!("{error}");
         2
     })?;
+    if cancelled() { return Err(130); }
+    let admission = capacity_observation::tool_admission(root, "graph", "generate", language, None, false).ok_or_else(|| {
+        if cancelled() { return 130; }
+        let detail = capacity_observation::take_refusal().unwrap_or_else(|| capacity_observation::unrecorded_refusal("graph"));
+        let label = if language == "de" { "Kapazitätszusage für Graph erforderlich" } else { "Graph production requires host capacity" };
+        eprintln!("{label}: {detail}");
+        1
+    })?;
+    let mut command = Command::new(executable);
+    command.current_dir(root).args(args);
+    admission.run_scoped_with_cancellation(command, cancelled, |_, scope| {
+        let stop = || cancelled() || scope.stop().is_some();
+        let result = (|| {
+            if stop() { return Err(130); }
+            let threads = scope.reserved_cpu().ok().and_then(|cpu| usize::try_from(cpu).ok()).filter(|&cpu| cpu > 0)
+                .ok_or_else(|| if stop() { 130 } else { 1 })?;
+            let report = seal(root, language, env, threads, &stop)?;
+            if stop() { return Err(130); }
+            consume(report, &stop)
+        })();
+        ((), result.err().unwrap_or(0))
+    })
+}
+
+fn seal(root: &Path, language: &str, env: &dyn Fn(&str) -> Option<String>, threads: usize, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Report, i32> {
     let say = |line: &str| eprintln!("{line}");
     let inputs = public_catalogue::producer_identity(root, cancelled).ok();
-    let options = Options { language: language.to_owned(), identity: inputs.as_ref().map(|row| row.0.clone()), implementation: inputs.as_ref().map(|row| row.1.clone()), registry_source: inputs.as_ref().map(|row| row.2.clone()), ..Options::default() };
+    if cancelled() { return Err(130); }
+    let options = Options { threads, language: language.to_owned(), identity: inputs.as_ref().map(|row| row.0.clone()), implementation: inputs.as_ref().map(|row| row.1.clone()), registry_source: inputs.as_ref().map(|row| row.2.clone()), ..Options::default() };
     let prepared = match prepare(root, &options, cancelled, &say) {
         Ok(prepared) => prepared,
         Err(Error::Cancelled) => return Err(130),
         Err(Error::Io(error)) => { eprintln!("{error}"); return Err(1); }
     };
+    if cancelled() { return Err(130); }
     let slot = RefCell::new(Some(prepared));
     let stored = inputs.is_some().then(|| super::super::graph_reset::with_store(root, env, cancelled, &say, |store, _| {
         let prepared = slot.borrow_mut().take()?;
@@ -38,6 +66,7 @@ pub(crate) fn seal(root: &Path, args: &[String], registry: &serde_json::Value, e
         Some(Ok(outcome)) => outcome,
         None => None,
     };
+    if cancelled() { return Err(130); }
     let outcome = match published {
         Some(outcome) => outcome,
         None => match slot.take() { Some(prepared) => seal_native(prepared, root, &options, &say), None => return Err(1) },
@@ -50,17 +79,19 @@ pub(crate) fn seal(root: &Path, args: &[String], registry: &serde_json::Value, e
 }
 
 /// 🏭️ Seals the graph and prints its summary or document; exits 130 once cancelled.
-pub(super) fn serve_fresh(root: &Path, args: &[String], registry: &serde_json::Value, env: &dyn Fn(&str) -> Option<String>, cancelled: &(dyn Fn() -> bool + Sync)) -> i32 {
-    let report = match seal(root, args, registry, env, cancelled) { Ok(report) => report, Err(code) => return code };
-    if cancelled() { return 130; }
-    let written = if args.iter().any(|word| word == "--json") {
-        WorkerOutput::stdout(cancelled).and_then(|stream| output::json(stream, &report.graph, cancelled))
-    } else {
-        let line = format!("generation={} projects={} targets={} edges={}\n",
-            report.generation, report.projects, report.targets, report.edges).into_bytes();
-        WorkerOutput::stdout(cancelled).and_then(|stream| stream.send(line))
-    };
-    output::exit(written, cancelled())
+pub(super) fn serve_fresh(root: &Path, executable: &Path, args: &[String], registry: &serde_json::Value,
+    env: &dyn Fn(&str) -> Option<String>, cancelled: &(dyn Fn() -> bool + Sync),
+) -> i32 {
+    with_seal(root, executable, args, registry, env, cancelled, |report, stop| {
+        let written = if args.iter().any(|word| word == "--json") {
+            WorkerOutput::stdout(stop).and_then(|stream| output::json(stream, &report.graph, stop))
+        } else {
+            let line = format!("generation={} projects={} targets={} edges={}\n",
+                report.generation, report.projects, report.targets, report.edges).into_bytes();
+            WorkerOutput::stdout(stop).and_then(|stream| stream.send(line))
+        };
+        match output::exit(written, stop()) { 0 => Ok(()), code => Err(code) }
+    }).err().unwrap_or(0)
 }
 #[cfg(test)]
 mod tests {

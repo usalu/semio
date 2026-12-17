@@ -23,6 +23,26 @@ fn finish(job:&mut ImageDecodeJob,source:&str,items:usize)->Result<(),ImageDecod
 fn take(job:&mut ImageDecodeJob)->RasterImage{job.take_result(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<RasterImage>(),maximum_depth:1,..Default::default()}).unwrap().unwrap().0}
 fn oracle(text:&str)->Vec<u8>{let bytes=if text.get(..5).is_some_and(|s|s.eq_ignore_ascii_case("data:")){let(header,body)=text.split_once(',').unwrap();let bytes=percent_encoding::percent_decode_str(body).collect::<Vec<_>>();if header.to_ascii_lowercase().ends_with(";base64"){base64::engine::general_purpose::STANDARD.decode(bytes).unwrap()}else{bytes}}else{base64::engine::general_purpose::STANDARD.decode(text).unwrap()};let mut decoder=png::Decoder::new(std::io::Cursor::new(bytes));decoder.set_transformations(png::Transformations::EXPAND|png::Transformations::STRIP_16);let mut reader=decoder.read_info().unwrap();let mut bytes=vec![0;reader.output_buffer_size()];let info=reader.next_frame(&mut bytes).unwrap();let mut rgba=Vec::new();for p in bytes[..info.buffer_size()].chunks(info.color_type.samples()){match info.color_type{png::ColorType::Grayscale=>rgba.extend_from_slice(&[p[0],p[0],p[0],255]),png::ColorType::Rgb=>rgba.extend_from_slice(&[p[0],p[1],p[2],255]),png::ColorType::GrayscaleAlpha=>rgba.extend_from_slice(&[p[0],p[0],p[0],p[1]]),png::ColorType::Rgba=>rgba.extend_from_slice(p),_=>panic!("Unexpanded oracle palette")}}rgba}
 #[test]
+fn exhausted_work_preserves_image_handoff_owners(){
+ let rows=rows();let source=input(&rows[0]["input"]);
+ for phase in ["source-handoff","decoder","image-handoff"]{
+  let mut job=ImageDecodeJob::new(source).unwrap();while job.progress().phase!=phase{let grant=funded(&job);job.advance_with(source.data,grant).unwrap();}
+  let pointer=match phase{"source-handoff"=>job.source.result().unwrap().as_ptr(),"decoder"=>job.bytes.as_ptr(),_=>job.png.as_ref().unwrap().result().unwrap().pixels.as_ptr()};let before=job.progress();let grant=funded(&job);
+  let result=effect::with_effect(grant,1,&mut None,|effect|{assert!(effect.performed(1).unwrap());job.advance(source.data,effect)}).unwrap();
+  assert_eq!(result,(before,RetainedCloneProgress::default()));let after=match phase{"source-handoff"=>job.source.result().unwrap().as_ptr(),"decoder"=>job.bytes.as_ptr(),_=>job.png.as_ref().unwrap().result().unwrap().pixels.as_ptr()};assert_eq!(after,pointer);drain(job);
+ }
+}
+#[test]
+fn encoded_source_failure_receipt_survives_image_owner(){
+ let rows:serde_json::Value=serde_json::from_str(crate::text("🖼️image/📥️decode/🧪️tests/🧫️fixtures/⚠️invalid/🔣️.json")).unwrap();let row=rows.as_array().unwrap().iter().find(|row|row["name"]=="missing data URL comma").unwrap();let source=input(&row["input"]);let mut job=ImageDecodeJob::new(source).unwrap();
+ loop{let grant=funded(&job);match job.advance_with(source.data,grant){Ok(_)=>{},Err(_)=>{assert_eq!(job.last_turn_progress(),job.source.last_turn_progress());assert!(job.last_turn_progress().copied_items>0);break}}}drain(job);
+}
+#[test]
+fn png_failure_receipt_survives_image_owner(){
+ let rows=rows();let mut input=input(&rows[0]["input"]);let body=input.data.split_once(',').map_or(input.data,|(_,body)|body);let mut encoded=base64::engine::general_purpose::STANDARD.decode(body).unwrap();let last=encoded.len()-1;encoded[last]^=1;let source=format!("data:image/png;base64,{}",base64::engine::general_purpose::STANDARD.encode(encoded));input.data=&source;input.max_source_bytes=input.max_source_bytes.max(source.len());let mut job=ImageDecodeJob::new(input).unwrap();
+ loop{let grant=funded(&job);match job.advance_with(&source,grant){Ok(_)=>{},Err(_)=>{let png=job.png.as_ref().expect("failure reaches PNG child");assert_eq!(job.last_turn_progress(),png.last_turn_progress());assert!(job.last_turn_progress().copied_items>0);break}}}drain(job);
+}
+#[test]
 fn image_sources_decode_shared_rfc_transport_and_all_png_forms(){
  let rows=rows();for row in rows.as_array().unwrap(){let expected:Vec<u8>=serde_json::from_value(row["expected"]["pixels"].clone()).unwrap();let source=input(&row["input"]);for items in [1,7,4096]{let mut job=ImageDecodeJob::new(source).unwrap();assert!(job.result().is_err());finish(&mut job,source.data,items).unwrap();let result=take(&mut job);assert_eq!(result.width,row["expected"]["width"].as_u64().unwrap()as u32);assert_eq!(result.height,row["expected"]["height"].as_u64().unwrap()as u32);assert_eq!(result.pixels,expected,"{} grant {items}",row["name"]);drain(job);drain(result);}assert_eq!(oracle(source.data),expected,"{} third-party oracle",row["name"]);}
 }

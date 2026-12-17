@@ -31,6 +31,72 @@ pub fn tree_path_within_scope(path: &str, scope: &str) -> bool {
     scope.is_empty() || path == scope || path.strip_prefix(scope).is_some_and(|suffix| suffix.starts_with('/'))
 }
 
+/// 💡️ The suggested long-term fix a blocker report carries.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BlockerSuggestionInput {
+    pub summary: String,
+    pub kind: String,
+    pub scope: String,
+}
+
+/// 🚧️ The input of a blocker report; the enum members arrive as their wire spelling.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BlockerReportInput {
+    pub summary: String,
+    pub detail: Option<String>,
+    pub category: String,
+    pub severity: String,
+    pub area: Option<String>,
+    pub suggestion: BlockerSuggestionInput,
+    pub evidence: Vec<String>,
+    pub ticket: Option<String>,
+    pub goal: Option<String>,
+    pub agent: Option<String>,
+    pub client: Option<String>,
+    pub llm: Option<String>,
+}
+
+/// 🔁️ The input of another occurrence of a known blocker.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BlockerConfirmInput {
+    pub id: String,
+    pub note: Option<String>,
+    pub ticket: Option<String>,
+    pub agent: Option<String>,
+    pub client: Option<String>,
+    pub llm: Option<String>,
+}
+
+/// 🧭️ The coordinator decision on a blocker.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BlockerTriageInput {
+    pub id: String,
+    pub decision: String,
+    pub priority: Option<String>,
+    pub duplicate_of: Option<String>,
+    pub ticket: Option<String>,
+    pub note: Option<String>,
+    pub agent: Option<String>,
+    pub client: Option<String>,
+    pub llm: Option<String>,
+}
+
+/// ✅️ The resolution of a blocker.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BlockerResolveInput {
+    pub id: String,
+    pub resolution: String,
+    pub ticket: Option<String>,
+    pub agent: Option<String>,
+    pub client: Option<String>,
+    pub llm: Option<String>,
+}
+
 /// 🔌️ The port every repo aggregate is reached through.
 ///
 /// The reference implementation declares this interface next to the domain model, because its
@@ -153,6 +219,20 @@ pub trait RepoContext {
     fn integrate(&self, source: Option<&str>, target_section: Option<&str>, target_file: Option<&str>, target_parent: Option<&str>) -> Result<File, ContextError>;
     /// 🧲️ Extracts a section into a target file.
     fn extract(&self, source_file: Option<&str>, source_section: Option<&str>, target_file: Option<&str>) -> Result<File, ContextError>;
+    /// 🚧️ The ranked blockers as `Blocker` source objects, filtered by wire-spelled status, category and origin and capped by `limit`.
+    fn blockers(&self, status: Option<&str>, category: Option<&str>, origin: Option<&str>, limit: Option<i64>) -> Result<Vec<Json>, ContextError>;
+    /// 🚨️ The `BlockerWarning` source objects of the replayed lines that were not applied.
+    fn blocker_warnings(&self) -> Result<Vec<Json>, ContextError>;
+    /// 🔦️ One blocker source object by identifier.
+    fn blocker(&self, id: &str) -> Result<Option<Json>, ContextError>;
+    /// 📣️ Reports a blocker and returns the `BlockerReport` source object.
+    fn blocker_report(&self, input: BlockerReportInput) -> Result<Json, ContextError>;
+    /// 🔁️ Confirms a blocker and returns it.
+    fn blocker_confirm(&self, input: BlockerConfirmInput) -> Result<Json, ContextError>;
+    /// 🧭️ Triages a blocker and returns it.
+    fn blocker_triage(&self, input: BlockerTriageInput) -> Result<Json, ContextError>;
+    /// ✅️ Resolves a blocker and returns it.
+    fn blocker_resolve(&self, input: BlockerResolveInput) -> Result<Json, ContextError>;
     /// 🐙️ Synchronises the management provider.
     fn sync_management(&self) -> Result<bool, ContextError>;
 }

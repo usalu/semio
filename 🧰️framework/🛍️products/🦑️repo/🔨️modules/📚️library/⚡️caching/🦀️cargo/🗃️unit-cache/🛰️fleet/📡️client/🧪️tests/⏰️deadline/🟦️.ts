@@ -2,7 +2,7 @@
  * @see ../../🟦️.ts
  * @see ../../../../../../../../../../🔨️modules/⏳️async/🔔️event-wait/🟦️.ts */
 import {afterAll,expect,test} from "bun:test";
-import {mkdtempSync,realpathSync,rmSync} from "node:fs";
+import {existsSync,mkdtempSync,realpathSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {heapStats} from "bun:jsc";
@@ -47,3 +47,15 @@ test("a request that never answers ends by its deadline, an abort of the worker'
  expect(Date.now()-started,"ended by the abort, not the deadline").toBeLessThan(900);
  expect(listening()).toBe(0);
 },30000);
+
+test("result lookup and existence checks inherit turn cancellation",async()=>{
+ const rows=(await import("./🔣️cancel.json",{with:{type:"json"}})).default;
+ for(const row of rows){let observed=false;const client=createFleetClientV1(settingsOf(),{fetch:((_url:RequestInfo|URL,init?:RequestInit)=>new Promise<Response>((done,fail)=>{let answered=false;const timer=setTimeout(()=>{answered=true;done(new Response(null,{status:404}));},100);init!.signal!.addEventListener("abort",()=>{observed=!answered;clearTimeout(timer);fail(init!.signal!.reason);},{once:true});})) as typeof fetch});
+  const stop=new AbortController(),pending=row.operation==="getResult"?client.getResult("a".repeat(64),stop.signal):row.operation==="hasResult"?client.hasResult("a".repeat(64),stop.signal):client.release("a".repeat(64),"test",stop.signal);stop.abort();const result=await pending;expect(observed,row.operation).toBe(row.aborted);expect(result===undefined?"undefined":result,row.operation).toBe(row.result);
+ }
+});
+
+test("a response after cancellation does not mark the fleet reachable",async()=>{
+ const vector=(await import("./🔣️late.json",{with:{type:"json"}})).default,stop=new AbortController(),settings=settingsOf(),client=createFleetClientV1(settings,{fetch:(async()=>{stop.abort();return new Response(null,{status:vector.status});}) as typeof fetch});
+ expect(await client.hasResult("a".repeat(64),stop.signal)).toBeUndefined();expect(existsSync(join(settings.stateDirectory,vector.marker))).toBe(false);
+});

@@ -4,6 +4,8 @@
  "factsMilliseconds": 15000,
  "start": 1000000,
  "facts": {"over": [{"origin": "w", "events": 9, "bound": 5, "source": "vcs", "share": 100}], "toolOutput": []},
+ "dirModes": {"count": 1, "sample": ["fixtures"]},
+ "changes": {"eventsPerMinute": 12, "windowMilliseconds": 60000, "events": 17},
  "steps": [
   {"note": "ok", "advance": 0, "published": true, "reads": 1},
   {"note": "ok", "advance": 5000, "published": false, "reads": 1},

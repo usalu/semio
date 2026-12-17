@@ -152,7 +152,7 @@ test("managed Wasm finals are refused only when their grant cannot carry them; o
    asks++;
    if(row.growthMegabytes===undefined)return {granted:false,reason:"timeout"};
    amounts.push(request.extraMegabytes);
-   return {granted:true,release:()=>{released++;}};
+   return {granted:true,megabytes:request.extraMegabytes,release:()=>{released++;}};
   }};
   const broker=await startAdmissionBrokerV1({physicalBytes:15*1024*MiB,reserveBytes:0,totalBytes:16*1024*MiB,parentMemoryAllowanceBytes:row.grant*MiB,history:rows,growth,available:()=>availableNow*MiB,warden:()=>"calm",cancels:()=>[],waits:{publishMilliseconds:20,progressMilliseconds:40},growthPolicy:{overheadWaitMilliseconds:20},bounds:{heartbeatMilliseconds:40,stallMilliseconds:80,queueMilliseconds:300}});
   broker.registerPass(pass);broker.observe({nonRustcBytes:row.overhead*MiB,swapOutBytesPerSecond:null});const client=connect(broker.endpoint,request);

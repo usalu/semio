@@ -121,7 +121,7 @@ test("concurrent estimates share one read of the warden cancels",async()=>{
 });
 
 test("a unit queued behind a running one while the driver's own memory grew is rescued by growth beside the running unit, not after it",async()=>{
- const asks:number[]=[],port:GrantGrowthPortV1={local:()=>host,fleet:()=>[],acquire:async ask=>{asks.push(ask.extraMegabytes);return{granted:true,release:()=>undefined};}};
+ const asks:number[]=[],port:GrantGrowthPortV1={local:()=>host,fleet:()=>[],acquire:async ask=>{asks.push(ask.extraMegabytes);return{granted:true,megabytes:ask.extraMegabytes,release:()=>undefined};}};
  const broker=await startAdmissionBrokerV1({physicalBytes:16*1024*MiB,history:history({first:300,second:300}),parentMemoryAllowanceBytes:2000*MiB,growth:port,...common,waits:{publishMilliseconds:20,progressMilliseconds:40}});
  broker.registerPass(pass);
  const first=connect(broker.endpoint,unit("first"));
@@ -139,7 +139,7 @@ test("a unit queued behind a running one while the driver's own memory grew is r
 });
 
 test("a unit that waits behind running units for the grant itself (not for the driver's memory) asks for no growth: the grant bounds the parallelism",async()=>{
- const asks:number[]=[],port:GrantGrowthPortV1={local:()=>host,fleet:()=>[],acquire:async ask=>{asks.push(ask.extraMegabytes);return{granted:true,release:()=>undefined};}};
+ const asks:number[]=[],port:GrantGrowthPortV1={local:()=>host,fleet:()=>[],acquire:async ask=>{asks.push(ask.extraMegabytes);return{granted:true,megabytes:ask.extraMegabytes,release:()=>undefined};}};
  const broker=await startAdmissionBrokerV1({physicalBytes:16*1024*MiB,history:history({first:900,second:900}),parentMemoryAllowanceBytes:1500*MiB,growth:port,...common,waits:{publishMilliseconds:20,progressMilliseconds:40}});
  broker.registerPass(pass);
  const first=connect(broker.endpoint,unit("first")),second=connect(broker.endpoint,unit("second"));

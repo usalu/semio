@@ -6,7 +6,7 @@ use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, Retirement
 use crate::{ArtifactApp, ArtifactMediaExportJobRequest, ArtifactOwnedToolJobFactory, ArtifactReservedJob, ArtifactReservedToolJob, ArtifactToolPublicationContract, MediaConstruction};
 use crate::app::{ArtifactMediaExportResult, ArtifactOutputChunks};
 use semio_framework_pack_json::{JsonBorrowedWriteCursor, JsonWriteSource};
-use crate::media_contract::ArtifactMediaExportRequestRetirement;
+use semio_plugin_decl_media_export_retirement::ArtifactMediaExportRequestRetirement;
 
 const MIME: &str = "application/json";
 type Request<S> = ArtifactMediaExportJobRequest<<S as StructuredMediaSource>::App>;

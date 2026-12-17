@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"stage":false,"abort":"capture"},{"stage":true,"abort":"capture"},{"stage":false,"abort":"publish-snapshot"},{"stage":true,"abort":"publish-snapshot"},{"stage":false,"abort":"publish-pointer"},{"stage":true,"abort":"publish-pointer"}]}

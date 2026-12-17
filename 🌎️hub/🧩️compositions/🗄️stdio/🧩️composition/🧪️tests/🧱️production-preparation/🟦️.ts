@@ -128,11 +128,20 @@ for (const row of cases.cases) test(`production preparation isolates examples: $
     expect(runStdioPreparationV1(["prepare-catalog-definition"], root, join(scratch, "x", "y"))).toBe(true);
     expect(readFileSync(catalogRust, "utf8")).toBe(catalogExpected);
     expect(readFileSync(definitionOutput)).toEqual(definitionBefore);
+    rmSync(join(scratch,"🤖️generated/🧪️editor-laws"),{recursive:true,force:true});
+    prepareStdioComposition(root,scratch,cases.selectedMain.owner);
+    const mainManifest=join(scratch,"📦️packages/🦀️rust/Cargo.toml"), mainParsed=toml.parse(readFileSync(mainManifest,"utf8")) as any;
+    const lawTests=(mainParsed.test as {name:string;path:string}[]).filter(test=>test.name.startsWith("editor_catalog_"));
+    expect(lawTests.length).toBeGreaterThanOrEqual(cases.selectedMain.minimumLawTargets);
+    const prepareRoot=join(owner,"📦️packages/🦀️rust/🛠️prepare"), declared=(JSON.parse(readFileSync(join(prepareRoot,"📋️project.json"),"utf8")) as {targets:{prepare:{outputs:string[]}}}).targets.prepare.outputs.map(path=>relative(owner,resolve(prepareRoot,path.replace("{projectRoot}/",""))));
+    for(const entry of lawTests){const path=resolve(dirname(mainManifest),entry.path);expect(existsSync(path),entry.name).toBe(true);expect(declared,entry.name).toContain(relative(scratch,path));}
+    expect(existsSync(join(scratch,"🤖️generated/🧪️editor-laws/🦀️.rs"))).toBe(true);
     const selectedRoot = join(scratch, owners.find(entry => entry.id === "stdio-text")!.root), otherRoot = join(scratch, owners.find(entry => entry.id === "stdio-cad")!.root), selectedBefore = readFileSync(selectedRoot,"utf8"), otherBefore = readFileSync(otherRoot,"utf8");
     writeFileSync(selectedRoot,"selected sentinel");writeFileSync(otherRoot,"other sentinel");
     expect(()=>prepareStdioComposition(root,scratch,"unknown-owner")).toThrow("Unknown Stdio composition owner");
     expect(readFileSync(selectedRoot,"utf8")).toBe("selected sentinel");expect(readFileSync(otherRoot,"utf8")).toBe("other sentinel");
-    prepareStdioComposition(root,scratch,"stdio-text");expect(readFileSync(selectedRoot,"utf8")).toBe(selectedBefore);expect(readFileSync(otherRoot,"utf8")).toBe("other sentinel");
+    const lawPath=resolve(dirname(mainManifest),lawTests[0]!.path),lawBefore=readFileSync(lawPath,"utf8");writeFileSync(lawPath,"law sentinel");
+    prepareStdioComposition(root,scratch,"stdio-text");expect(readFileSync(selectedRoot,"utf8")).toBe(selectedBefore);expect(readFileSync(otherRoot,"utf8")).toBe("other sentinel");expect(readFileSync(lawPath,"utf8")).toBe("law sentinel");writeFileSync(lawPath,lawBefore);
     const first=readFileSync(selectedRoot,"utf8");prepareStdioComposition(root,scratch,"stdio-text");expect(readFileSync(selectedRoot,"utf8")).toBe(first);expect(readFileSync(otherRoot,"utf8")).toBe("other sentinel");writeFileSync(otherRoot,otherBefore);
     writeFileSync(selectedRoot, "selected sentinel");
     writeFileSync(otherRoot, "other sentinel");

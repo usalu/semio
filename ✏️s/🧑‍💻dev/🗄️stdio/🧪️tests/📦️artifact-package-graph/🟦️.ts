@@ -18,6 +18,7 @@ import { readBuildGraphV1,buildPinSchema as pinSchema } from "@semio-tech/repo-l
 import {verifyStdioCargoPhaseV1} from "./🎟️phase/🟦️.ts";
 
 type CommandOwnership = Readonly<{
+  nativeModes: readonly string[];
   cargoMetadata:Readonly<{owner:string;function:string;invocation:string;custody:readonly string[];capture:string;program:string;control:string;maximumBytes:number;maximumLines:number}>;
   packageRouting:readonly Readonly<{platform:"posix"|"win32";root:string;package:string;script:string;target:string;accepted:boolean}>[];
   owners: readonly Readonly<{ id: string; path: string; exports: readonly string[] }>[];
@@ -142,6 +143,11 @@ export async function verifyStdioCommandOwnership(repoRoot = findWorkspaceRoot()
   assert.equal(project.name, fixture.registration.projectName);
   for (const [set, name] of Object.entries(STDIO_NAMED_INPUTS)) assert.deepEqual(project.namedInputs?.[name], fixture.inputs[set as keyof CommandOwnership["inputs"]], `named input ${name}`);
   const owner=join(repoRoot,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript"),{parseArgsStringToArgv}=await import(pathToFileURL(await Bun.resolve("string-argv",owner)).href),packageDirectory=dirname(join(repoRoot,fixture.registration.packagePath));
+  for (const mode of fixture.nativeModes) {
+    const target = project.targets?.[`stdio-${mode}`];
+    assert.deepEqual(parseArgsStringToArgv(target?.options?.command), ["repo", "stdio", mode], `native stdio ${mode}`);
+    assert.equal(target?.options?.cwd, ".");
+  }
   const routing=(script:string,directory:string,workspace:string,target:string,paths:Pick<typeof posix,"resolve">)=>{const argv=parseArgsStringToArgv(script);assert.deepEqual(argv.slice(0,2),["bun","--cwd"]);assert.equal(paths.resolve(directory,argv[2]!),paths.resolve(workspace));assert.deepEqual(argv.slice(3),["repo","run",target]);};
   for(const row of fixture.packageRouting){const check=()=>routing(row.script,row.package,row.root,row.target,row.platform==="win32"?win32:posix);if(row.accepted)check();else assert.throws(check);}
   const compositionRouter = fixture.routers.find((router) => router.id === "composition-package")!;

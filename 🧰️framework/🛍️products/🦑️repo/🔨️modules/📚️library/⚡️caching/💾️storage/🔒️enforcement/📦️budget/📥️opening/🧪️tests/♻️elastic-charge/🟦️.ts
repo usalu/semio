@@ -4,7 +4,7 @@ import{repositoryCacheBudgetV1}from"../../../🟦️.ts";import{repositoryCacheC
 
 test("partition opening uses the configured finite backing and keeps charge ownership",()=>{
  const opening=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8");
- expect(opening).toContain("image=await openNativePlatformStorageV1({directory:declaration.directory,leaseDirectory,filesystemBytes:declaration.filesystemBytes,maximumPhysicalBytes:declaration.capacityBytes,control});");
+ expect(opening).toContain("image=await openNativePlatformStorageV1({directory:declaration.directory,leaseDirectory,filesystemBytes:declaration.filesystemBytes,maximumPhysicalBytes:declaration.capacityBytes,control},selection);");
  expect(opening).toContain("requoteRepositoryCacheChargeOwnedV1");
 });
 test("the collector sees a stale receipt before any census, without opening an image: a foreign receipt and a missing one are not named",()=>{

@@ -1,0 +1,44 @@
+[
+  {
+    "name": "fresh closed record",
+    "mode": "fresh",
+    "now": 40000,
+    "accepted": true
+  },
+  {
+    "name": "age on the admitted boundary",
+    "mode": "fresh",
+    "now": 70000,
+    "accepted": true
+  },
+  {
+    "name": "stale by one millisecond",
+    "mode": "fresh",
+    "now": 70001,
+    "accepted": false
+  },
+  {
+    "name": "future beyond the skew budget",
+    "mode": "fresh",
+    "now": 9999,
+    "accepted": false
+  },
+  {
+    "name": "valid JSON padded beyond the read budget",
+    "mode": "oversized",
+    "now": 40000,
+    "accepted": false
+  },
+  {
+    "name": "extra publication member",
+    "mode": "extra-member",
+    "now": 40000,
+    "accepted": false
+  },
+  {
+    "name": "publication removed",
+    "mode": "missing",
+    "now": 40000,
+    "accepted": false
+  }
+]

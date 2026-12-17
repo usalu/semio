@@ -62,6 +62,6 @@ export class WorkflowRunScript extends BundleScript{
    });
   }
   await ensurePlaygroundCatalogV1(workspace,invocation);
-  return withCheckoutSnapshotV1({workspace,signal:control.signal,omitGeneratedOutputLinks:true,onEvent:message=>console.log("[workflow:source] "+message)},run);
+  return withCheckoutSnapshotV1({workspace,signal:control.signal,omitGeneratedOutputs:true,onEvent:message=>console.log("[workflow:source] "+message)},run);
  }
 }

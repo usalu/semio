@@ -1,6 +1,10 @@
 //! 🧮️ Frame transaction: the transaction phases and steps of one frame and `boot_runtime`; the frame-transaction crate of the renderer partition, above the presenter (plan section 5.2).
 use super::*;
 
+#[cfg(test)]
+#[path = "🧪️raster-drain-resume.rs"]
+mod raster_drain_resume_tests;
+
 //#region 📮️RuntimeMailbox
 pub struct FrameTransaction {
     pub retained: semio_framework_job::RetainedCloneGrant,
@@ -25,6 +29,7 @@ pub struct FrameTransaction {
     pub after_chrome: Option<AppFrameAfterChrome>,
     raster_uploads: Option<semio_renderer_wgpu_scene_state::PendingRasterUploadCursor>,
     raster_rejected: Option<semio_ui_prepared::PreparedRasterProducer>,
+    raster_pressure_cleared_on_close: bool,
 }
 
 pub enum AppFrameTransactionStep {
@@ -81,10 +86,25 @@ enum AppFrameTransactionPhase {
     BoardAuthority,
     World3dSnapshot,
     World3dAuthority,
-    RasterUploads,
+    RasterUploads(RasterDrainResume),
     Finish,
     Superseded,
     Terminal,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RasterDrainResume {
+    Build,
+    Finish,
+}
+
+impl RasterDrainResume {
+    fn after_drain(self) -> (AppFrameTransactionPhase, Option<FrameTransactionStage>) {
+        match self {
+            Self::Build => (AppFrameTransactionPhase::Build, None),
+            Self::Finish => (AppFrameTransactionPhase::Finish, Some(FrameTransactionStage::BuildRenderPackets)),
+        }
+    }
 }
 
 impl FrameTransaction {
@@ -140,6 +160,7 @@ impl FrameTransaction {
             after_chrome: None,
             raster_uploads: None,
             raster_rejected: None,
+            raster_pressure_cleared_on_close: false,
         }
     }
 
@@ -384,6 +405,22 @@ impl FrameTransaction {
                     return AppFrameTransactionStep::Pending;
                 }
                 let Some(cursor) = self.build_cursor.as_mut() else { return AppFrameTransactionStep::Pending };
+                let drain_before_paint = if matches!(cursor.phase, FrameBuildPhase::Chrome) {
+                    match semio_renderer_wgpu_scene_state::take_prepaint_raster_upload_pressure(context) {
+                        Ok(Some(pressure)) => pressure,
+                        Ok(None) => return AppFrameTransactionStep::Pending,
+                        Err(failure) => return AppFrameTransactionStep::CloseFailure(failure),
+                    }
+                } else { false };
+                if drain_before_paint {
+                    if let Err(fault) = cursor.ensure_resource_input() {
+                        runtime.record_frame_fault(fault);
+                        self.phase = AppFrameTransactionPhase::Terminal;
+                        return AppFrameTransactionStep::Fault;
+                    }
+                    self.phase = AppFrameTransactionPhase::RasterUploads(RasterDrainResume::Build);
+                    return AppFrameTransactionStep::Pending;
+                }
                 match app.frame_before_input_step(handle, directives, cursor, context) {
                     FrameBuildBoundaryStep::Pending => AppFrameTransactionStep::Pending,
                     FrameBuildBoundaryStep::Complete(partial) => {
@@ -686,7 +723,7 @@ impl FrameTransaction {
                 let Some(surface_id) = interaction.shell.surfaces.world3d_states.id_at(self.world3d_authority_cursor) else {
                     self.world3d_authority_cursor = 0;
                     self.stage = FrameTransactionStage::ReconcileTree;
-                    self.phase = AppFrameTransactionPhase::RasterUploads;
+                    self.phase = AppFrameTransactionPhase::RasterUploads(RasterDrainResume::Finish);
                     return AppFrameTransactionStep::Pending;
                 };
                 if surface_id.len() > WORLD3D_DEADLINE_ID_BYTES {
@@ -730,10 +767,12 @@ impl FrameTransaction {
                     }
                 }
             }
-            AppFrameTransactionPhase::RasterUploads => {
-                if let Some(upload) = semio_ui_wgpu_paint::take_ui_image_upload() {
-                    semio_renderer_wgpu_scene_canvas2d::queue_decoded_raster_upload("ui-image", upload.key, upload.width, upload.height, upload.pixels);
-                    return AppFrameTransactionStep::Pending;
+            AppFrameTransactionPhase::RasterUploads(resume) => {
+                if resume == RasterDrainResume::Finish {
+                    if let Some(upload) = semio_ui_wgpu_paint::take_ui_image_upload() {
+                        semio_renderer_wgpu_scene_canvas2d::queue_decoded_raster_upload("ui-image", upload.key, upload.width, upload.height, upload.pixels);
+                        return AppFrameTransactionStep::Pending;
+                    }
                 }
                 let cursor = self.raster_uploads.get_or_insert_with(Default::default);
                 let step = match cursor.step(context) {
@@ -747,18 +786,17 @@ impl FrameTransaction {
                 match step {
                     semio_renderer_wgpu_scene_state::PendingRasterUploadStep::Pending => AppFrameTransactionStep::Pending,
                     semio_renderer_wgpu_scene_state::PendingRasterUploadStep::Upload(checked_out) => {
+                        let input = match resume {
+                            RasterDrainResume::Build => self.build_cursor.as_mut().and_then(|owner| owner.resource_input.as_mut()),
+                            RasterDrainResume::Finish => self.after_chrome.as_mut().and_then(|owner| owner.resource_input.as_mut()),
+                        };
+                        let Some(input) = input else {
+                            runtime.record_frame_fault("raster upload phase lost the retained resource input");
+                            self.phase = AppFrameTransactionPhase::Terminal;
+                            return AppFrameTransactionStep::Fault;
+                        };
                         let Ok(mut producer) = checked_out.take() else {
                             runtime.record_frame_fault("frame raster producer checkout was stale");
-                            self.phase = AppFrameTransactionPhase::Terminal;
-                            return AppFrameTransactionStep::Fault;
-                        };
-                        let Some(partial) = self.after_chrome.as_mut() else {
-                            runtime.record_frame_fault("raster upload phase lost the retained chrome owner");
-                            self.phase = AppFrameTransactionPhase::Terminal;
-                            return AppFrameTransactionStep::Fault;
-                        };
-                        let Some(input) = partial.resource_input.as_mut() else {
-                            runtime.record_frame_fault("raster upload phase lost the retained resource input");
                             self.phase = AppFrameTransactionPhase::Terminal;
                             return AppFrameTransactionStep::Fault;
                         };
@@ -802,8 +840,9 @@ impl FrameTransaction {
                     }
                     semio_renderer_wgpu_scene_state::PendingRasterUploadStep::Complete => {
                         self.raster_uploads = None;
-                        self.stage = FrameTransactionStage::BuildRenderPackets;
-                        self.phase = AppFrameTransactionPhase::Finish;
+                        let (phase, stage) = resume.after_drain();
+                        self.phase = phase;
+                        if let Some(stage) = stage { self.stage = stage; }
                         AppFrameTransactionStep::Pending
                     }
                     semio_renderer_wgpu_scene_state::PendingRasterUploadStep::Fault(fault) => {
@@ -849,6 +888,16 @@ impl FrameTransaction {
     /// ♻️ Preserves the camera child's physical receipts before any other frame child is considered.
     pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure> {
         if cx.should_yield(){return Ok(InteractiveJobCloseStep::Pending{progress:Default::default()})}
+        if self.build_cursor.is_some() && !self.raster_pressure_cleared_on_close {
+            if semio_renderer_wgpu_scene_state::take_prepaint_raster_upload_pressure(cx)?.is_none() {
+                return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() });
+            }
+            let admission = semio_renderer_wgpu_scene_state::close_owned_raster_admission(cx)?;
+            if admission != (InteractiveJobCloseStep::Complete { progress: RetainedCloneProgress::default() }) {
+                return Ok(InteractiveJobCloseStep::Pending { progress: admission.progress() });
+            }
+            self.raster_pressure_cleared_on_close = true;
+        }
         let grant=cx.retained_grant();
         if self.raster_rejected.is_some() {
             return frame_received_child(semio_renderer_wgpu_scene_state::close_pending_raster_producer(&mut self.raster_rejected, cx), grant, self.raster_rejected.is_none());

@@ -19,7 +19,7 @@ path = "../../🦀️.rs"
 semio-s-artifact-gis-gisterrain-terrain-descriptor = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧭️terrain-descriptor/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gisterrain-inferences = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gisterrain-schema = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust" }
-semio-s-artifact-gis-gisterrain-relocated-engine-tests = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️relocated-engine/📦️packages/🦀️rust" }
+semio-s-artifact-gis-gisterrain-relocated-engine-tests = { package = "semio-s-artifact-gis-gisterrain-relocated-engine-tests", path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️relocated-engine/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gisterrain-operations = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚙️operations/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gisterrain-editor = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust" }
 semio-framework-composition-admission = { path = "../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }

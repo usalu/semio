@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","additionalProperties":false,"required":["compressed","swap","expected"],"properties":{"compressed":{"type":["integer","null"],"minimum":0},"swap":{"type":["integer","null"],"minimum":0},"expected":{"type":"integer","minimum":0}}}}

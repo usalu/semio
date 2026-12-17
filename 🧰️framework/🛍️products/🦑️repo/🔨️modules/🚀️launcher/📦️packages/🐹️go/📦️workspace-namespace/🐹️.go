@@ -289,6 +289,11 @@ func workspaceReadyShape(ready workspaceManagedReady, contract workspaceManagedC
 	return true
 }
 
+func workspaceDeclaredGenerationShape(target string, contract workspaceManagedContract) bool {
+	generation := filepath.Base(filepath.Dir(target))
+	return !(filepath.Base(target) != contract.rootEndpoint || len(generation) != contract.prefixUnits || !shaPattern.MatchString(generation+strings.Repeat("0", 64-len(generation))) || !workspacePathEqual(canonicalRoot(filepath.Dir(filepath.Dir(target))), canonicalRoot(contract.generationRoot)) || len(utf16.Encode([]rune(target))) > contract.maximumPathUnits)
+}
+
 // 🔌️classifyDetachedWorkspaceNamespace recognizes a managed link whose store is not attached, so that its existing owner attaches the store again; a link that names anything but a generation of the declared store is refused with its remedy.
 func classifyDetachedWorkspaceNamespace(endpoint string, contract workspaceManagedContract) (WorkspaceNamespaceClassification, error) {
 	target, err := os.Readlink(endpoint)
@@ -299,8 +304,7 @@ func classifyDetachedWorkspaceNamespace(endpoint string, contract workspaceManag
 		target = filepath.Join(filepath.Dir(endpoint), target)
 	}
 	target = filepath.Clean(target)
-	generation := filepath.Base(filepath.Dir(target))
-	if filepath.Base(target) != contract.rootEndpoint || len(generation) != contract.prefixUnits || !shaPattern.MatchString(generation+strings.Repeat("0", 64-len(generation))) || !workspacePathEqual(canonicalRoot(filepath.Dir(filepath.Dir(target))), canonicalRoot(contract.generationRoot)) || len(utf16.Encode([]rune(target))) > contract.maximumPathUnits {
+	if !workspaceDeclaredGenerationShape(target, contract) {
 		return WorkspaceNamespaceClassification{}, Failure{ID: "namespaceDangling", Values: map[string]string{"path": endpoint, "target": target, "command": "repo dependencies sync --all"}}
 	}
 	return WorkspaceNamespaceClassification{Kind: "detached"}, nil
@@ -342,6 +346,12 @@ func ClassifyWorkspaceNamespace(root string, policy WorkspaceLinksPolicy) (Works
 	}
 	generation := filepath.Base(filepath.Dir(target))
 	store, err := workspaceCanonicalDirectory(contract.generationRoot)
+	if os.IsNotExist(err) {
+		if !workspaceDeclaredGenerationShape(target, contract) {
+			return classification, Failure{ID: "namespaceDangling", Values: map[string]string{"path": endpoint, "target": target, "command": "repo dependencies sync --all"}}
+		}
+		return WorkspaceNamespaceClassification{Kind: "detached"}, nil
+	}
 	if err != nil {
 		return classification, err
 	}

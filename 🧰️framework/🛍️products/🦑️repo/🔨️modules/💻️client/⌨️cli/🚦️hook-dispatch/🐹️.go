@@ -119,6 +119,12 @@ func dispatchHook(ctx HookContext) interface{} {
 		stdoutJSON, _ := json.Marshal(stdout)
 		stderrJSON, _ := json.Marshal(stderr)
 		return HookResultAgentToolTerminalEnded{HookResultAgentBase: base, Name: firstNonEmpty(ctx.ToolName, extractToolNameFromStdin(ctx.Input)), Input: extractToolInputFromStdin(ctx.Input), Output: stdoutJSON, Command: command, PID: pidValue, Terminated: terminated, Stdout: stdoutJSON, Stderr: stderrJSON}
+	case HookAgentToolFailed:
+		toolName := firstNonEmpty(ctx.ToolName, extractToolNameFromStdin(ctx.Input))
+		if failure, _ := extractToolFailure(ctx.Input); !isTrivialToolFailure(toolName, extractTerminalCommandFromInput(ctx.Input, ctx.ToolArgs), failure) {
+			base.Message = toolFailureNudge(toolName, ctx.Extra["language"])
+		}
+		return HookResultAgentToolFailed{HookResultAgentBase: base, Name: toolName}
 	case HookAgentThinkingStarting:
 		base.Message = findNestedStringValue(decodeHookInputMap(ctx.Input), "text")
 		return HookResultAgentThinkingStarting{HookResultAgentBase: base}

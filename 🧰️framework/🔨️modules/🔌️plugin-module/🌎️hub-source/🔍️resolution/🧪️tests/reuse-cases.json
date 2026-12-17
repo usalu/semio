@@ -1,0 +1,10 @@
+[
+  {"id":"exact","loaded":{"pluginId":"flow","generationId":"g1","bundleSha256":"h1","peers":{"flow":"p1","flow-extension-brep":"p2"}},"requested":{"pluginId":"flow","generationId":"g1","bundleSha256":"h1","peers":{"flow-extension-brep":"p2","flow":"p1"}},"reuse":true},
+  {"id":"generation-changed","loaded":{"pluginId":"flow","generationId":"g1","bundleSha256":"h1","peers":{"flow":"p1"}},"requested":{"pluginId":"flow","generationId":"g2","bundleSha256":"h1","peers":{"flow":"p1"}},"reuse":false},
+  {"id":"publisher-changed","loaded":{"pluginId":"flow","generationId":"g1","bundleSha256":"h1","peers":{"flow":"p1","flow-extension-brep":"p2"}},"requested":{"pluginId":"flow","generationId":"g1","bundleSha256":"h1","peers":{"flow":"p1","flow-extension-brep":"p3"}},"reuse":false},
+  {"id":"publisher-removed","loaded":{"pluginId":"flow","generationId":"g1","bundleSha256":"h1","peers":{"flow":"p1","flow-extension-brep":"p2"}},"requested":{"pluginId":"flow","generationId":"g1","bundleSha256":"h1","peers":{"flow":"p1"}},"reuse":false},
+  {"id":"publisher-added","loaded":{"pluginId":"flow","generationId":"g1","bundleSha256":"h1","peers":{"flow":"p1"}},"requested":{"pluginId":"flow","generationId":"g1","bundleSha256":"h1","peers":{"flow":"p1","flow-extension-brep":"p2"}},"reuse":false},
+  {"id":"different-plugin","loaded":{"pluginId":"other","generationId":"g1","bundleSha256":"h1","peers":{}},"requested":{"pluginId":"flow","generationId":"g1","bundleSha256":"h1","peers":{}},"reuse":false},
+  {"id":"different-bundle","loaded":{"pluginId":"flow","generationId":"g1","bundleSha256":"h2","peers":{}},"requested":{"pluginId":"flow","generationId":"g1","bundleSha256":"h1","peers":{}},"reuse":false},
+  {"id":"no-hub-owner","loaded":null,"requested":{"pluginId":"flow","generationId":"g1","bundleSha256":"h1","peers":{}},"reuse":false}
+]

@@ -28,6 +28,20 @@ const MAXIMUM_TABLE_BYTES: usize = 16 * 1024 * 1024;
 const MAXIMUM_STATUS_BYTES: usize = 16 * 1024 * 1024;
 const SAMPLE_PARALLEL: usize = 8;
 
+/// 📋️ Observes the same live scheduler roster used for named admission.
+pub fn scheduler_roster(ctx: &Context) -> Result<serde_json::Value, &'static str> {
+    let copy = resolve::local_copy(ctx);
+    let endpoint = resolve::execution_endpoint(ctx, copy.as_ref()).ok_or("unavailable")?;
+    let scheduler = resolve::scheduler_url(ctx, &endpoint).ok_or("unavailable")?;
+    let cache = resolve::cache(ctx, copy.as_ref());
+    let fetcher = fetch::Fetcher::new(ctx, resolve::named(copy.as_ref()), cache.as_ref());
+    let response = fetcher.execution_observation(&format!("{}/status", scheduler.trim_end_matches('/')), MAXIMUM_STATUS_BYTES)
+        .map_err(|failure| if matches!(failure, Failure::TooLarge) { "invalid" } else { "unavailable" })?;
+    if !(200..300).contains(&response.status) { return Err("unavailable"); }
+    let body: serde_json::Value = serde_json::from_slice(&response.body).map_err(|_| "invalid")?;
+    Ok(body.get("workers").cloned().unwrap_or_default())
+}
+
 /// 🚨️ The text of a cache fault in the chosen language.
 pub fn fault_text(language: &str, fault: &Json) -> String {
     let kind = fault.at("kind").text();

@@ -1,0 +1,25 @@
+{
+  "cases":[
+    {
+      "name":"large mixed streams",
+      "exitCode":3,
+      "stdout":[{"chunk":"é🐙x","repeat":18000},{"chunk":"out-🧪\n","repeat":1,"splitAt":6}],
+      "stderr":[{"chunk":"ü🎫y","repeat":15000},{"chunk":"err-🧬\n","repeat":1,"splitAt":6}],
+      "truncated":true
+    },
+    {
+      "name":"small split Unicode",
+      "exitCode":0,
+      "stdout":[{"chunk":"hello 🐙\n","repeat":1,"splitAt":8}],
+      "stderr":[{"chunk":"note é\n","repeat":1,"splitAt":6}],
+      "truncated":false
+    },
+    {
+      "name":"character cap crosses a surrogate pair",
+      "exitCode":0,
+      "stdout":[{"chunk":"🐙","repeat":1},{"chunk":"a","repeat":5999}],
+      "stderr":[],
+      "truncated":true
+    }
+  ]
+}

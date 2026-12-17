@@ -2,11 +2,21 @@ import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
-import {meshEnsureDecisionV1,meshEnsureGateVersionV1,meshEnsurePickV1} from "../🟨️.mjs";
+import {meshEnsureDecisionV1,meshEnsureGateVersionV1,meshEnsurePickV1,meshEnsureLaunchV1} from "../🟨️.mjs";
+import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+import launch from "./launch.json" with {type:"json"};
+import launchSchema from "./launch.schema.json" with {type:"json"};
 import {meshNoticeV1,meshPolicyV1,meshSchemaV1} from "../../🟨️.mjs";
 import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 
 const here=import.meta.dir,fixture=JSON.parse(readFileSync(join(here,"..","..","🧪️tests","🧫️fixtures","🛰️ensure.json"),"utf8"));
+
+test("worker launch vectors agree with SQLite",()=>{
+ expect(new Ajv({strict:true}).validate(launchSchema,launch)).toBe(true);
+ const db=new Database(":memory:");
+ try{const sql=db.query("SELECT NOT ?1 AND ?2 AND NOT ?3 AS allowed");for(const row of launch){expect(meshEnsureLaunchV1(row.off,row.machine,row.busy)).toBe(row.launch);expect(Boolean((sql.get(Number(row.off),Number(row.machine),Number(row.busy)) as {allowed:number}).allowed)).toBe(row.launch);}}finally{db.close();}
+});
 
 test("the ensure fixture is valid against the mesh schema",()=>{
  expect(validateJsonSchemaSubset(meshSchemaV1.definitions.EnsureFixture,fixture,meshSchemaV1)).toEqual([]);

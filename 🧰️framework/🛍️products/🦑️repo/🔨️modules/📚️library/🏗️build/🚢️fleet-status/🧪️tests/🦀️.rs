@@ -100,3 +100,15 @@ fn the_first_error_of_a_worker_reaches_the_summary_row_and_both_languages_of_the
         assert!(format_summary(language, &summary, &around).iter().any(|line| line.contains(row_text)), "summary text {language}");
     }
 }
+
+#[test]
+fn the_heal_findings_are_the_ones_of_the_python_oracle_in_both_languages() {
+    let vectors = Json::parse(include_str!("🧫️fixtures/🩹️heals.json")).expect("heal vectors");
+    assert_eq!(vectors.at("cases").list().len(), 2);
+    for case in vectors.at("cases").list() {
+        let report = summarize(case.at("facts"), case.at("language").text());
+        let found: Vec<Json> = report.at("findings").list().iter().filter(|row| matches!(row.at("id").text(), "worker-auto-healed" | "worker-heal-failed" | "worker-replica-wedged" | "worker-publish-held" | "worker-stale-reassert" | "worker-stale-reassert-rebaselined")).cloned().collect();
+        assert_eq!(found.len(), case.at("findings").list().len(), "{}", case.at("id").text());
+        for (left, right) in found.iter().zip(case.at("findings").list()) { same(&left.pretty(), &right.pretty(), case.at("id").text()); }
+    }
+}

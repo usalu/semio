@@ -387,6 +387,7 @@ impl<PA: semio_plugin_reactor_app::PluginApp> GuestLifetimeOwner for NativeLifet
         if !self.lease.is_retired()? {
             return Ok(false);
         }
+        if !self.released[0] { crate::life_reactor_close::mark_reactor_app_retired(self.key)?; }
         if !self.released[0] && !crate::life_reactor_close::reactor_close_complete(self.key)? {
             return Ok(false);
         }

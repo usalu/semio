@@ -1,1 +1,27 @@
-[{"state":"/state","path":"/state/rust-substrate/compiler-volume/r","accepted":true},{"state":"/state","path":"/state/b/d","accepted":false},{"state":"/state","path":"/other/rust-substrate/compiler-volume/r","accepted":false},{"state":"/state","path":"/state/rust-substrate/compiler-volume/../r","accepted":false}]
+[
+  {
+    "state": "/state",
+    "path": "/state/c/r",
+    "accepted": true
+  },
+  {
+    "state": "/state",
+    "path": "/state/b/d",
+    "accepted": false
+  },
+  {
+    "state": "/state",
+    "path": "/other/c/r",
+    "accepted": false
+  },
+  {
+    "state": "/state",
+    "path": "/state/c/../r",
+    "accepted": false
+  },
+  {
+    "state": "/state",
+    "path": "/state/rust-substrate/compiler-volume/r",
+    "accepted": false
+  }
+]

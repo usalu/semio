@@ -1,0 +1,69 @@
+{
+  "chunkBytes": 65536,
+  "segmentBytes": 8388608,
+  "cases": [
+    {
+      "name": "full-segment-next-short",
+      "layout": [
+        8388608,
+        31
+      ],
+      "start": 0,
+      "beforeRead": null,
+      "expected": [
+        65536,
+        65536
+      ],
+      "padding": "A",
+      "payload": "B"
+    },
+    {
+      "name": "partial-final",
+      "layout": [
+        66000
+      ],
+      "start": 0,
+      "beforeRead": null,
+      "expected": [
+        65536,
+        464,
+        0
+      ],
+      "padding": "C",
+      "payload": "C"
+    },
+    {
+      "name": "retired-segments",
+      "layout": [
+        8388608
+      ],
+      "start": 0,
+      "beforeRead": [
+        2,
+        37
+      ],
+      "expected": [
+        37,
+        0
+      ],
+      "padding": "D",
+      "payload": "E"
+    },
+    {
+      "name": "segment-boundary",
+      "layout": [
+        8388608,
+        29
+      ],
+      "start": 8388601,
+      "beforeRead": null,
+      "expected": [
+        7,
+        29,
+        0
+      ],
+      "padding": "F",
+      "payload": "G"
+    }
+  ]
+}

@@ -40,6 +40,15 @@ test("the silence corpus is schema-valid and every decision is reproduced",()=>{
  expect(validateJsonSchemaSubset(schema.definitions.Corpus,fixture,schema)).toEqual([]);
  for(const row of fixture.cases){const decision=decideNativeImageVolumeSilenceV1(row.facts as NativeImageVolumeSilenceFactsV1,row.phase as "attach"|"open");expect({name:row.name,actions:[...decision.actions],refusal:decision.refusal}as unknown).toEqual({name:row.name,actions:row.actions,refusal:row.refusal});}
 });
+test.skipIf(process.platform==="win32"||process.getuid?.()===0)("inaccessible service metadata refuses without assuming an empty log",async()=>{
+ const root=scratchRoot(),directory=join(root,protocol.serviceDirectory);
+ try{
+  logs(root,1);writeFileSync(join(directory,protocol.serviceMarker),"");writeFileSync(join(root,protocol.spotlightMarker),"");chmodSync(directory,0);
+  const facts=observeNativeImageVolumeSilenceV1(root);
+  expect(decideNativeImageVolumeSilenceV1(facts,"open").refusal).toBe("foreign-service-directory");
+  await expect(applyNativeImageVolumeSilenceV1(root,"open",{check:()=>{}})).rejects.toThrow("hdiutil detach");
+ }finally{chmodSync(directory,0o700);rmSync(root,{recursive:true,force:true});}
+});
 test("seeded creation arguments are closed and the seed carries both markers",()=>{
  const seed=createNativeImageVolumeSilenceSeedV1();
  try{

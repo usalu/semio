@@ -8,7 +8,8 @@ use semio_repo_test_host::Adapter;
 
 #[cfg(feature = "sut")]
 mod subject {
-    pub use semio_dashboard_journey_driver::{journeys, load, workspace};
+    pub use semio_dashboard_journey_driver::{load, workspace};
+    pub use semio_dashboard_journey_driver_journeys as journeys;
     use semio_repo_test_host::{Json, Outcome};
 
     /// 🏁️ Runs one session to its end; a deviation panics and the host reports it as a failure.

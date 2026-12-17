@@ -1,0 +1,271 @@
+{
+ "version": 1,
+ "policy": {
+  "refreshMilliseconds": 1000,
+  "maximumRows": 3,
+  "maximumPending": 100,
+  "groups": {
+   "home": {
+    "en": "Home folder",
+    "de": "Home-Ordner"
+   },
+   "library": {
+    "en": "Library of the user",
+    "de": "Library des Benutzers"
+   }
+  },
+  "labels": {
+   "library:Library/Caches": {
+    "en": "Application caches",
+    "de": "Programm-Zwischenspeicher"
+   }
+  },
+  "roots": [
+   {
+    "group": "home",
+    "base": "home",
+    "path": [],
+    "children": true,
+    "skip": [
+     "Library"
+    ]
+   },
+   {
+    "group": "library",
+    "base": "home",
+    "path": [
+     "Library"
+    ],
+    "children": true
+   },
+   {
+    "group": "system",
+    "base": "root",
+    "path": [
+     "Applications"
+    ]
+   },
+   {
+    "group": "system",
+    "base": "temporary",
+    "path": []
+   }
+  ]
+ },
+ "tree": [
+  {
+   "path": "big.bin",
+   "size": 81920
+  },
+  {
+   "path": "docs/a.txt",
+   "size": 8192
+  },
+  {
+   "path": "docs/sub/b.txt",
+   "size": 16384
+  },
+  {
+   "path": "docs/loop",
+   "link": ".."
+  },
+  {
+   "path": "empty/",
+   "size": 0
+  },
+  {
+   "path": "Library/Caches/c.bin",
+   "size": 32768
+  },
+  {
+   "path": "Library/Logs/l.log",
+   "size": 8192
+  },
+  {
+   "path": "Library/note.txt",
+   "size": 4096
+  }
+ ],
+ "units": [
+  "home:big.bin",
+  "home:docs",
+  "home:empty",
+  "library:Library/Caches",
+  "library:Library/Logs",
+  "library:Library/note.txt"
+ ],
+ "bases": {
+  "home": true,
+  "temporary": null,
+  "root": null
+ },
+ "rows": [
+  {
+   "id": "home:big.bin",
+   "bytes": 81920,
+   "files": 1,
+   "state": "done",
+   "label": {
+    "en": "Home folder: big.bin",
+    "de": "Home-Ordner: big.bin"
+   }
+  },
+  {
+   "id": "library:Library/Caches",
+   "bytes": 32768,
+   "files": 1,
+   "state": "done",
+   "label": {
+    "en": "Application caches",
+    "de": "Programm-Zwischenspeicher"
+   }
+  },
+  {
+   "id": "home:docs",
+   "bytes": 24576,
+   "files": 3,
+   "state": "done",
+   "label": {
+    "en": "Home folder: docs",
+    "de": "Home-Ordner: docs"
+   }
+  }
+ ],
+ "report": {
+  "complete": true,
+  "count": 6,
+  "accountedBytes": 151552,
+  "usedBytes": 200000,
+  "unaccountedBytes": 48448,
+  "groups": [
+   "home",
+   "library"
+  ]
+ },
+ "merge": [
+  {
+   "name": "a new folder starts pending and a finished one stays",
+   "state": {
+    "version": 1,
+    "startedMs": 0,
+    "updatedMs": 0,
+    "units": {
+     "a": {
+      "done": true,
+      "bytes": 5
+     },
+     "b": {
+      "done": false,
+      "bytes": 1
+     }
+    }
+   },
+   "units": [
+    "c",
+    "a"
+   ],
+   "nowMs": 10,
+   "expect": {
+    "ids": [
+     "c",
+     "a"
+    ],
+    "done": {
+     "a": true,
+     "c": false
+    },
+    "startedMs": 0
+   }
+  },
+  {
+   "name": "a complete state older than the refresh starts over",
+   "state": {
+    "version": 1,
+    "startedMs": 0,
+    "updatedMs": 0,
+    "units": {
+     "a": {
+      "done": true,
+      "bytes": 5
+     }
+    }
+   },
+   "units": [
+    "a"
+   ],
+   "nowMs": 2000,
+   "expect": {
+    "ids": [
+     "a"
+    ],
+    "done": {
+     "a": false
+    },
+    "startedMs": 2000
+   }
+  },
+  {
+   "name": "an unfinished state is never restarted",
+   "state": {
+    "version": 1,
+    "startedMs": 0,
+    "updatedMs": 0,
+    "units": {
+     "a": {
+      "done": false,
+      "bytes": 5
+     }
+    }
+   },
+   "units": [
+    "a"
+   ],
+   "nowMs": 99999,
+   "expect": {
+    "ids": [
+     "a"
+    ],
+    "done": {
+     "a": false
+    },
+    "startedMs": 0
+   }
+  },
+  {
+   "name": "no state starts fresh",
+   "state": null,
+   "units": [
+    "a"
+   ],
+   "nowMs": 7,
+   "expect": {
+    "ids": [
+     "a"
+    ],
+    "done": {
+     "a": false
+    },
+    "startedMs": 7
+   }
+  }
+ ],
+ "snapshots": [
+  {
+   "text": "Snapshot dates for disk /:\n2026-12-16-101010\n2026-12-15-090000\n",
+   "expect": [
+    "2026-12-15-090000",
+    "2026-12-16-101010"
+   ]
+  },
+  {
+   "text": "Snapshot dates for disk /:\n",
+   "expect": []
+  },
+  {
+   "text": "garbage 2026-12-16\n  2026-01-02-030405  \n",
+   "expect": [
+    "2026-01-02-030405"
+   ]
+  }
+ ]
+}

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { signedReleaseBinaryV1 } from "../🔏️signed/🟦️.ts";
-import schema from "../🔣️.json";
+import schema from "../../../../../📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🧬️schema/🔣️.json";
 import fixture from "./🔣️.json";
 
 const digest = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
@@ -33,7 +33,7 @@ test("signing verifies the original bytes and receipts the published executable"
    expect(signed.source).not.toBe(source);
    const detail = Bun.spawnSync(["/usr/bin/codesign", "--display", "--verbose=2", signed.source]);
    expect(detail.exitCode).toBe(0);
-   expect(detail.stderr.toString()).toContain("Identifier=" + schema.definitions.platformSigning.const.identifier);
+   expect(detail.stderr.toString()).toContain("Identifier=" + schema.definitions.Policy.const.identifier);
    const verify = Bun.spawnSync(["/usr/bin/codesign", "--verify", "--strict", signed.source]);
    expect(verify.exitCode, verify.stderr.toString()).toBe(0);
   } else expect(signed).toEqual({ source, facts });

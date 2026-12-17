@@ -52,3 +52,41 @@ pub use pool_state::*;
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
+
+type VerifiedComponentReceipts = [Option<(u32, [u8; 32])>; 64];
+static VERIFIED_COMPONENTS: Mutex<VerifiedComponentReceipts> = Mutex::new([None; 64]);
+
+fn record_verified_component(receipts: &mut VerifiedComponentReceipts, instance: u32, digest: [u8; 32]) -> bool {
+    revoke_verified_component(receipts, instance);
+    if let Some(slot) = receipts.iter_mut().find(|slot| slot.is_none()) {
+        *slot = Some((instance, digest));
+        true
+    } else {
+        false
+    }
+}
+
+fn revoke_verified_component(receipts: &mut VerifiedComponentReceipts, instance: u32) {
+    if let Some(slot) = receipts.iter_mut().find(|slot| slot.as_ref().is_some_and(|(id, _)| *id == instance)) {
+        *slot = None;
+    }
+}
+
+/// 🔐 Returns the digest of the immutable component bytes consumed for a live instance.
+pub fn verified_native_instance_component(instance: u32) -> Option<[u8; 32]> {
+    VERIFIED_COMPONENTS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).iter().flatten().find(|(id, _)| *id == instance).map(|(_, digest)| *digest)
+}
+
+#[cfg(test)]
+mod verified_component_receipt_tests {
+    use super::*;
+
+    #[test]
+    fn receipt_tracks_exact_instance_and_revocation() {
+        let mut receipts = [None; 64];
+        assert!(record_verified_component(&mut receipts, 7, [3; 32]));
+        assert_eq!(receipts.iter().flatten().find(|(instance, _)| *instance == 7).map(|(_, digest)| *digest), Some([3; 32]));
+        revoke_verified_component(&mut receipts, 7);
+        assert!(receipts.iter().all(Option::is_none));
+    }
+}

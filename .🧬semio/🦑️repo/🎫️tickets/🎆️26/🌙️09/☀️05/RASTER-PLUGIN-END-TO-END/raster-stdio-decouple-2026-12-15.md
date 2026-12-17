@@ -65,3 +65,16 @@ Expected effect (not measured): the editor still links `stdio-semio-image-import
 ## Final status 2026-12-15
 
 The retry wrapper exhausted 90 attempts (`🗑️generated/stdio-decouple-top-test-7.log`, last refusal `stale-binary-contract`, reinstall still running). The base-registry removal, the peak measurement, `test -p semio-s-artifact-raster-raster` and the hub `check` remain unverified. Re-run them once `repo` reinstall finishes.
+
+## Compile fix 2026-12-16
+
+State found: the raster-io side of the split was not in the tree (raster-io lib still mounted the registry, construction and taxonomy mounts, media-bridge still held the drawing/gif/svg/dwg bridges and all stdio deps, the top crate `declaration()` and the hub were unchanged). Redone:
+- `🚪️io/🦀️.rs` (raster-io core): now only mounts binary, text, sqlite, scene-projection, `🪪️asset-and-kind` and the media-bridge re-export; registry, construction/analysis, taxonomy mounts and dwg tests are no longer mounted. Core imports reduced to what asset-and-kind needs. Cargo deps pruned (os, os-command, bmp, gif, jpg, json, png, semio, semio-base, drawing*, image-import/export, svg, tiff).
+- `🖼️media-bridge`: removed drawing dialects, bounds/page fitting, `dispatch_drawing_to_svg`, gif87a, `raster_document_json_to_svg`, `raster_document_from_dwg_drawing` (they live in `🏭️format-bridges/🏛️vector-and-gif-bridge`); `ensure_stdio_semio_and_png_registered` became `pub ensure_stdio_image_and_png_registered` (registers only semio-image io, the two image conversions and png, no longer `stdio-semio` with all subsets); `semio_io_key` is now `pub`. Cargo deps pruned (semio-os, gif, semio, semio-base, drawing*, svg).
+- `🏗️derived-construction-and-analysis`: dropped `raster_asset`/`artifact_kind` (owned by `🪪️asset-and-kind`), now only mounted by the formats crate. This removes the E0659 ambiguities and the missing-symbol errors in the formats crate.
+- svg import leaf: `semio_os::rasterize_svg_to_png_base64` -> `semio_os_host_media_raster::...` (formats has that dep, not `semio_os`).
+- formats vector bridge calls `ensure_stdio_image_and_png_registered`.
+- raster-io unit tests: bmp/png/parity/svg tests removed (they live in `🏭️format-bridges/🧪️tests`), test imports added.
+- Top crate `🦀️.rs`: `declaration(composers: &'static [semio_plugin::io::ComposerEntry])`; hub `🧩️compositions/🖨️raster/🦀️.rs` passes `artifacts::raster_formats::io_registry::entries()`; hub package `🦀️.rs` exports `raster_formats`; hub `Cargo.toml` gets the formats path dependency; sqlite snapshot test calls `declaration(&[])`.
+
+Verification: the first `check` of io + io-formats compiled the formats lib and lib test clean; only raster-io lib test had missing test imports (fixed). A second check got as far as the top crate (fixed by the declaration change). The final check/test runs could not be executed: `repo cargo` refuses with `stale-binary-contract` and the automatic reinstall fails (exit 75, another agent's edit under `🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🟦️.ts` blocks promotion of the live tree), retried for about 60 minutes.

@@ -3,6 +3,7 @@
  "area": "remote-execution-worker",
  "cases": [
   {"name": "partition directory absent", "partitionDirectory": false, "darwin": "detached", "other": "home"},
-  {"name": "partition directory without attached image", "partitionDirectory": true, "darwin": "detached", "other": "home"}
+  {"name": "partition directory without attached image", "partitionDirectory": true, "darwin": "detached", "other": "home"},
+  {"name": "anchored directory partition without attached image", "partitionDirectory": true, "anchor": true, "darwin": "home", "other": "home"}
  ]
 }

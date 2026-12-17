@@ -11,6 +11,7 @@ import {parseBuildInvocationV1} from "../🟦️.ts";
 import {withDriverWritersV1} from "../../../🧼️workspace-cleanup/🖊️driver-writers/🟦️.ts";
 import {buildBooleanOptionV1,planOnlyInvocationV1,repositoryTaskPlanOnlyV1} from "../../🧭️selection/🟦️.ts";
 import {buildOperationRequiresV1} from "../../⚙️operations/🟦️.ts";
+import {TASK_RECORDING_COMMANDS_V1} from "./🧾️success.ts";
 
 export type RepoInvocationOptionsV1=Readonly<{root:string;args:readonly string[];signal?:AbortSignal;execute:(verifiedPlanBytes?:number,phase?:Readonly<{needsDependencies:boolean;verifiedTaskExecution:boolean;residentInputs?:Readonly<{source:string;hash:string;size:number;target:string}>}>)=>Promise<void>;verifiedInputs?:(graph:unknown,request:Readonly<{arguments:readonly string[];tool:string}>)=>Promise<void>;environment?:NodeJS.ProcessEnv;write?:(line:string)=>void;store?:SchedulerStoreV1;ports?:Parameters<typeof requestInvocationPlanV1>[0]["ports"]}>;
 

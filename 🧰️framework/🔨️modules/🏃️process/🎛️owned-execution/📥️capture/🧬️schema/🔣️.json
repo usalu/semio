@@ -64,6 +64,7 @@
     }
   ],
   "definitions": {
+    "AcceptedStatuses": {"type":"array","minItems":1,"maxItems":256,"uniqueItems":true,"items":{"type":"integer","minimum":0,"maximum":255}},
     "IncompleteOutput": {
       "type": "object",
       "additionalProperties": false,

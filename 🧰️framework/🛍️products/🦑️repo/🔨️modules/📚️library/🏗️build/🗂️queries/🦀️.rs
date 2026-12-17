@@ -50,9 +50,27 @@ pub(super) fn current_graph(root:&std::path::Path, args:&[String], registry:&Val
     current(root,args,registry,env,record,None,request.file,request.project,request.task)
 }
 
-/// 📤️ Only a whole-graph report can continue through the registered report runtime.
-fn sole_current_reader(catalogue: bool, project: bool, report: bool) -> bool {
-    catalogue || project || !report
+#[derive(Debug)]
+enum PreflightRejection { Authority, WorkerContract, Language, StorageBackend }
+
+impl PreflightRejection {
+    fn code(&self) -> &'static str {
+        match self {
+            Self::Authority => "authority",
+            Self::WorkerContract => "worker-contract",
+            Self::Language => "language",
+            Self::StorageBackend => "storage-backend",
+        }
+    }
+}
+
+fn preflight<L, B>(authority:impl FnOnce()->bool, contract:impl FnOnce()->bool,
+    language:impl FnOnce()->Option<L>, backend:impl FnOnce()->Option<B>) -> Result<(L,B),PreflightRejection> {
+    if !authority() { return Err(PreflightRejection::Authority); }
+    if !contract() { return Err(PreflightRejection::WorkerContract); }
+    let language = language().ok_or(PreflightRejection::Language)?;
+    let backend = backend().ok_or(PreflightRejection::StorageBackend)?;
+    Ok((language,backend))
 }
 
 fn current(root:&std::path::Path, args:&[String], registry:&Value,
@@ -65,27 +83,23 @@ fn current(root:&std::path::Path, args:&[String], registry:&Value,
     record.as_ref()?;
     let signal = observe_cancellation()?;
     let capacity = public_catalogue::CapacityContext::from_environment(env)?;
-    let sole_reader = sole_current_reader(query.is_some(), project.is_some(), file.is_some());
     let mut served_marker=None;
     let mut read = |interrupt:&dyn Fn()->bool, authority:&dyn Fn()->bool| {
         let contract = || bounded_file(&root.join(LIVE), public_catalogue::CONTRACT.len() as u64)
             .is_some_and(|bytes| bytes==public_catalogue::CONTRACT.as_bytes());
-        let admission = (|| {
-            if !authority() || !contract() { return None; }
+        let admission = preflight(authority, &contract, || {
             let protocol = version::language_protocol(root, registry).ok()?;
-            let language = version::language(&protocol, registry["languages"].as_array()?, args, env, version::system_languages).ok()?;
-            let backend = public_catalogue::storage_backend(root, env, interrupt)?;
-            Some((language, backend))
-        })();
+            version::language(&protocol, registry["languages"].as_array()?, args, env, version::system_languages).ok()
+        }, || public_catalogue::storage_backend(root, env, interrupt));
         if interrupt() { return Some(130); }
-        let Some((language, backend)) = admission else {
-            if !sole_reader { return None; }
-            let both = ["en","de"].map(|language| public_catalogue::native_refused(language,"Admission").unwrap_or_default());
+        let (language, backend) = match admission { Ok(value) => value, Err(reason) => {
+            if query.is_none() && project.is_none() && (task.is_some() || file.is_some()) { return None; }
+            let both = ["en","de"].map(|language| public_catalogue::native_refused(language,reason.code()).unwrap_or_default());
             if let Ok(mut output)=WorkerOutput::stderr(interrupt) { let _=writeln!(output,"{} / {}",both[0],both[1]); }
             return Some(1);
-        };
+        }};
         let budget = machine_state::path(root, [".cache/b"], env);
-        let deadline = std::time::Instant::now() + public_catalogue::Query::duration();
+        let deadline = std::cell::Cell::new(std::time::Instant::now() + public_catalogue::Query::duration());
         let (phase,resource,served) = if task.is_some() {
             ("inputs.native-current.ingress","inputs.native-current.resource","inputs.native-current.ingress-served")
         } else if project.is_some() {
@@ -115,7 +129,7 @@ fn current(root:&std::path::Path, args:&[String], registry:&Value,
                     }
                 };
                 let path=projection::current::publish_existing_report_guarded(root,&budget,backend,name,answer.document.as_bytes(),
-                    deadline,interrupt,&progress,&|| current()&&held()).map_err(|error| {
+                    deadline.get(),interrupt,&progress,&|| current()&&held()).map_err(|error| {
                         changed.set(error.changed);
                         HeadError::Changed
                     })?;
@@ -124,34 +138,51 @@ fn current(root:&std::path::Path, args:&[String], registry:&Value,
                 Ok(answer)
         };
         #[cfg(unix)]
-        let publication=file.map(|name| {
+        let publication_for=||file.map(|name| {
             let publish=&publish;
             Box::new(move |answer,held:&dyn Fn()->bool|publish(name,answer,held)) as public_catalogue::ReportConsumer<'_>
         });
         #[cfg(not(unix))]
-        let publication=None::<public_catalogue::ReportConsumer<'_>>;
+        let publication_for=||None::<public_catalogue::ReportConsumer<'_>>;
+        let publication=publication_for();
         let native_query=query.as_ref().filter(|query|query.file.is_none()).map(|query|(matches!(query.subject,public_catalogue::Subject::Targets),query.json));
         let attempt = |publication| semio_framework_repo_profile::phase(phase,None,|| match (query.as_ref(),project) {
-            _ if task.is_some() => projection::current::read_task_inputs(root,&budget,backend,task.unwrap_or_default(),deadline,interrupt,&observe),
-            (Some(query),_) => public_catalogue::read(root, &budget, backend, query.subject, query.json, deadline, interrupt, &observe,publication),
-            (None,Some(name)) => projection::current::read_project(root,&budget,backend,name,file.is_some(),deadline,interrupt,&observe,publication),
-            (None,None) => projection::current::read(root, &budget, backend, file.is_some(), deadline, interrupt, &observe,publication),
+            _ if task.is_some() => projection::current::read_task_inputs(root,&budget,backend,task.unwrap_or_default(),deadline.get(),interrupt,&observe),
+            (Some(query),_) => public_catalogue::read(root, &budget, backend, query.subject, query.json, deadline.get(), interrupt, &observe,publication),
+            (None,Some(name)) => projection::current::read_project(root,&budget,backend,name,file.is_some(),deadline.get(),interrupt,&observe,publication),
+            (None,None) => projection::current::read(root, &budget, backend, file.is_some(), deadline.get(), interrupt, &observe,publication),
         });
+        let sole_reader = query.is_some() || project.is_some() || (task.is_none() && file.is_none());
         let decline = |reason:&str| {
             semio_framework_repo_profile::mark("graph.native-current.declined",Some(reason));
             let message = if sole_reader { public_catalogue::native_refused(language,reason) } else { public_catalogue::native_declined(language,reason) };
             if let Some(message)=message {
                 if let Ok(mut output)=WorkerOutput::stderr(interrupt) { let _=writeln!(output,"{message}"); }
             }
-            sole_reader.then_some(1)
+            if sole_reader { Some(1) } else { task.map(|_| 1) }
         };
         let repeatable = publication.is_none();
         let mut projected = attempt(publication);
         for _ in 0..2 {
             if repeatable && matches!(projected, Err(projection::current::HeadError::Changed | projection::current::HeadError::Incomplete))
-                && !interrupt() && std::time::Instant::now() < deadline {
+                && !interrupt() && std::time::Instant::now() < deadline.get() {
                 semio_framework_repo_profile::mark("graph.native-current.retry", Some(&format!("{:?}", projected.as_ref().err())));
                 projected = attempt(None);
+            }
+        }
+        if matches!(projected, Err(projection::current::HeadError::Unsupported)) && !changed.get() && !interrupt()
+            && public_catalogue::unsupported_reason_is("stale-for-output") {
+            semio_framework_repo_profile::mark("graph.native-current.reseal", None);
+            let sealed = {
+                let _seal = semio_framework_repo_profile::enter("graph.native-fresh.seal", None);
+                std::env::current_exe().map_err(|error| { eprintln!("{error}"); 1 }).and_then(|executable| super::script_runtime::native_graph::with_seal(root, &executable, args, registry, env, &signal, |_, _| Ok(())))
+            };
+            match sealed {
+                Ok(_) => {
+                    deadline.set(std::time::Instant::now() + public_catalogue::Query::duration());
+                    projected = attempt(publication_for());
+                }
+                Err(code) => return Some(code),
             }
         }
         let result = if interrupt() { Err(130) } else {
@@ -175,7 +206,7 @@ fn current(root:&std::path::Path, args:&[String], registry:&Value,
                     if let Some(record)=record { record.copy(message.as_bytes()); }
                     return Some(1);
                 }
-                Err(projection::current::HeadError::Cancelled) if !interrupt() && std::time::Instant::now() >= deadline => return decline("DeadlineExceeded"),
+                Err(projection::current::HeadError::Cancelled) if !interrupt() && std::time::Instant::now() >= deadline.get() => return decline("DeadlineExceeded"),
                 Err(projection::current::HeadError::Unsupported)=>return decline(&public_catalogue::unsupported_reason(language,&public_catalogue::take_unsupported_reason())),
                 Err(error)=>return decline(&format!("{error:?}")),
             };
@@ -268,11 +299,13 @@ fn scenario_document(operation:&str, language:&str, json:bool) -> Option<&'stati
 
 #[cfg(test)]
 #[test]
-fn current_query_admission_keeps_only_the_registered_report_fallback() {
-    let rows: Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/current-reader.json")).unwrap();
+fn native_preflight_matches_neutral_cases() {
+    let rows: Value = serde_json::from_str(include_str!("🧪️tests/preflight.json")).unwrap();
     for row in rows.as_array().unwrap() {
-        let observed = sole_current_reader(row["catalogue"] == true, row["project"] == true, row["report"] == true);
-        assert_eq!(observed, row["nativeOnly"] == true, "{row}");
+        let checks = row["checks"].as_array().unwrap();
+        let result = preflight(|| checks[0] == true, || checks[1] == true,
+            || checks[2].as_bool().unwrap().then_some(()), || checks[3].as_bool().unwrap().then_some(()));
+        assert_eq!(result.err().as_ref().map(PreflightRejection::code), row["reason"].as_str());
     }
 }
 

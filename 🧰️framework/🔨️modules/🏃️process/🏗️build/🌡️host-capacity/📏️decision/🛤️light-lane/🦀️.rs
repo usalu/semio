@@ -17,6 +17,11 @@ fn is_small(maximum:Number,ledger:&[Value],waiter:&Value)->bool{
         &&!request.text("label").strip_prefix("unit-growth:").is_some_and(|id|ledger.iter().any(|grant|grant.text("id")==id&&!grant.has("lentSinceMs")))&&need(request)<=maximum
 }
 
+pub(super) fn parked(policy:&Value,ledger:&[Value],waiter:&Value,now:Number)->bool{
+ let Some(lane)=policy.get("lightLane")else{return false};let borrowers:Vec<&Value>=ledger.iter().filter(|grant|grant.text("operation")!="interactive-service"&&grant["admission"].text("reason")=="lane-loan").collect();
+ !borrowers.is_empty()&&is_small(lane.number("maximumRequestMegabytes"),ledger,waiter)&&!borrowers.iter().any(|grant|grant["pid"]==waiter["pid"])&&policy["wait"].optional("agingMilliseconds").is_none_or(|aging|now-waiter["request"].optional("queuedSinceMs").unwrap_or(waiter.number("arrivedAtMs"))<aging)
+}
+
 fn queue_order_wait(id:&Value)->Value{json!({"id":id,"verdict":"wait","jobs":0,"reservedMegabytes":0,"reason":"queue-order"})}
 
 /// 🛤️ Admits the small requests of the queue at once against the declared lane (`lightLane` of the policy) and answers their decisions, the host without the lane and the rest of the queue for the heavy decision. Small requests (see `is_small`) are admitted (reason `light-lane`) in arrival order while small grants, this round's admissions and its need stay within `megabytes` and the pressure is not critical. Heavy requests see the host without the unused lane. `None` only when the policy declares no lane. Mirrors `hostLightLaneV1`.
@@ -31,7 +36,8 @@ pub(super) fn light_lane(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Val
     let ceiling=fraction((total-floor(policy,total)-reserve).max(0.),memory.number("budgetBasisPoints")).floor();
     let others:Number=ledger.iter().filter(|grant|!grant.has("lentSinceMs")&&!(!grant.yes("quiet")&&grant.number("reservedMegabytes")<=maximum)).map(|grant|grant.number("reservedMegabytes")).sum();
     let megabytes=megabytes.min((ceiling-others).max(0.));
-    let held=if ledger.iter().any(|grant|grant["admission"].text("reason")=="lane-loan"){megabytes}else{held};
+    let borrowers:Vec<&Value>=ledger.iter().filter(|grant|grant.text("operation")!="interactive-service"&&grant["admission"].text("reason")=="lane-loan").collect();
+    let held=if borrowers.is_empty(){held}else{0.};
     let mut candidates:Vec<&Value>=waiters.iter().filter(|waiter|small(waiter)).collect();
     candidates.sort_by(|left,right|left.number("arrivedAtMs").total_cmp(&right.number("arrivedAtMs")).then_with(||left["request"].text("id").cmp(right["request"].text("id"))));
     let mut taken=0.;
@@ -39,7 +45,7 @@ pub(super) fn light_lane(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Val
     for waiter in candidates{
         let request=&waiter["request"];
         let reserved=need(request);
-        if host.text("pressure")!="critical"&&held+taken+reserved<=megabytes{
+        if host.text("pressure")!="critical"&&(borrowers.is_empty()||borrowers.iter().any(|grant|grant["pid"]==waiter["pid"]))&&held+taken+reserved<=megabytes{
             taken+=reserved;
             decisions.push(json!({"id":request["id"],"verdict":"admit","jobs":request["minimumJobs"],"reservedMegabytes":reserved,"reason":"light-lane"}));
         }
@@ -47,27 +53,23 @@ pub(super) fn light_lane(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Val
     let admitted:std::collections::HashSet<&str>=decisions.iter().map(|row|row.text("id")).collect();
     let rest:Vec<Value>=waiters.iter().filter(|waiter|!admitted.contains(waiter["request"].text("id"))).cloned().collect();
     let mut heavy=host.clone();
-    heavy["availableMegabytes"]=json!((host.number("availableMegabytes")-(megabytes-held).max(0.)).max(0.));
+    heavy["availableMegabytes"]=json!((host.number("availableMegabytes")-if borrowers.is_empty(){(megabytes-held).max(0.)}else{0.}).max(0.));
     Some((decisions,heavy,rest))
 }
 
-/// 🎟️ The loan of an idle light lane: while no small request waits and no small grant runs in the lane, the head of the line whose least need fits only with the lane borrows it (reason `lane-loan`), once it waited `wait.headOfLineMilliseconds` or at once when nothing of ours runs, so a feasible heavy request never starves behind unused memory. One borrower at a time: its grant carries the reason `lane-loan`, so `light_lane` books the whole lane as taken and a small request waits (reason `queue-order`) until it ends. Other requests keep their decision without the lane.
+/// 🎟️ The loan of an idle light lane: while no small request waits and no small grant runs in the lane, the nonresident head of the line whose least need fits only with the lane borrows it (reason `lane-loan`), once it waited `wait.headOfLineMilliseconds` or at once when nothing of ours runs, so a feasible heavy request never starves behind unused memory. One borrower at a time: its grant carries the reason `lane-loan`, so `light_lane` books the whole lane as taken and a small request waits (reason `queue-order`) until it ends. Other requests keep their decision without the lane.
 /// @see ../🟦️.ts (`lendHostLaneV1`)
 pub(super) fn lend_lane(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],lane_host:&Value,evaluation:Value,now:Number,cancelled:&dyn Fn()->bool)->Option<Value>{
     let maximum=policy.get("lightLane")?.number("maximumRequestMegabytes");
     let small_ids:std::collections::HashSet<&str>=waiters.iter().filter(|waiter|is_small(maximum,ledger,waiter)).map(|waiter|waiter["request"].text("id")).collect();
     let rows=evaluation["decisions"].as_array()?;
-    if ledger.iter().any(|grant|grant["admission"].text("reason")=="lane-loan"){
-        let decisions:Vec<Value>=rows.iter().map(|row|if small_ids.contains(row.text("id"))&&row.text("verdict")=="admit"&&row.text("reason")!="light-lane"{queue_order_wait(&row["id"])}else{row.clone()}).collect();
-        let mut loaned=evaluation.clone();
-        loaned["decisions"]=json!(decisions);
-        return Some(loaned);
-    }
+    if ledger.iter().any(|grant|grant.text("operation")!="interactive-service"&&grant["admission"].text("reason")=="lane-loan"){return Some(evaluation);}
     if !small_ids.is_empty()||lane_host.number("availableMegabytes")>=host.number("availableMegabytes")||ledger.iter().any(|grant|!grant.has("lentSinceMs")&&!grant.yes("quiet")&&grant.number("reservedMegabytes")<=maximum){return Some(evaluation);}
     let queued=|id:&str|waiters.iter().find(|waiter|waiter["request"].text("id")==id);
     let Some(head)=rows.iter().find(|row|row.text("verdict")=="wait"&&row.text("reason")=="memory"&&queued(row.text("id")).is_some_and(|waiter|waiter["request"].text("priority")!="lent"))else{return Some(evaluation);};
     let head_id=head.text("id");
     let waiter=queued(head_id)?;
+    if waiter["request"].text("operation")=="interactive-service"{return Some(evaluation);}
     let alone=!ledger.iter().any(|grant|!grant.has("lentSinceMs"));
     let patient=policy["wait"].optional("headOfLineMilliseconds").is_some_and(|limit|now-waiter["request"].optional("queuedSinceMs").unwrap_or(waiter.number("arrivedAtMs"))>=limit);
     if !alone&&!patient{return Some(evaluation);}

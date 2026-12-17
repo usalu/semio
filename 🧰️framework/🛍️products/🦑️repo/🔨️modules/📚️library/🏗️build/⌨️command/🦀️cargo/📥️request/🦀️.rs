@@ -11,6 +11,9 @@ pub mod package_manifest;
 #[path = "🧭️check-route/🦀️.rs"]
 pub mod check_route;
 
+#[path = "../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🧷️locked-arguments/🦀️.rs"]
+pub mod locked_arguments;
+
 pub const CONTRACT: &str = include_str!("🧬️schema/🔣️.json");
 static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(CONTRACT).unwrap());
 static REQUEST: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
@@ -59,6 +62,7 @@ pub struct Request<'a> {
     pub kind: &'static str,
     pub fresh_lane: bool,
     pub capture: Option<&'a str>,
+    pub source_root: Option<&'a str>,
     pub hold: bool,
     pub offload: Option<&'a str>,
     pub cargo: &'a [&'a str],
@@ -71,6 +75,7 @@ impl Request<'_> {
             "parallelism":parallelism,"kind":self.kind,"cargo":self.cargo});
         if self.fresh_lane { request["freshLane"] = json!(true); }
         if let Some(path) = self.capture { request["capture"] = json!(path); }
+        if let Some(path) = self.source_root { request["sourceRoot"] = json!(path); }
         if self.hold { request["hold"] = json!(true); }
         if let Some(setting) = self.offload { request["offload"] = json!(setting); }
         request
@@ -100,7 +105,7 @@ pub fn read_request<'a>(args: &'a [&'a str], mode: Option<&str>) -> Result<Reque
     if head.iter().filter(|word| **word == hold_flag).count() > 1 { return Err(RepeatedHold); }
     let hold = head.contains(&hold_flag);
     let mut args = head.iter().copied().filter(|word| *word != fresh_flag && *word != hold_flag);
-    let [mut store, mut configuration, mut parallelism, mut capture, mut offload] = [None; 5];
+    let [mut store, mut configuration, mut parallelism, mut capture, mut source_root, mut offload] = [None; 6];
     while let Some(word) = args.next() {
         let (name, value) = word.split_once('=').map_or((word, None), |(key, value)| (key, Some(value)));
         let Some((declared, field)) = [
@@ -108,9 +113,10 @@ pub fn read_request<'a>(args: &'a [&'a str], mode: Option<&str>) -> Result<Reque
             (option("configuration"), &mut configuration),
             (option("parallelism"), &mut parallelism),
             (option("capture"), &mut capture),
+            (option("sourceRoot"), &mut source_root),
             (option("offload"), &mut offload),
         ].into_iter().find(|(flag, field)| name == *flag && field.is_none()) else { return Err(UnknownOption(word)); };
-        let path = declared == option("capture");
+        let path = declared == option("capture") || declared == option("sourceRoot");
         *field = Some(value.or_else(|| args.next()).filter(|value| !value.is_empty() && !value.starts_with(if path { "--" } else { "-" })).ok_or(MissingValue(declared))?);
     }
     if offload.is_some_and(|setting| !offload_setting(setting)) { return Err(InvalidOffload); }
@@ -130,7 +136,7 @@ pub fn read_request<'a>(args: &'a [&'a str], mode: Option<&str>) -> Result<Reque
     if cargo.len() > limit("maximumArguments") || cargo.iter().any(|word| word.contains('\0') || word.encode_utf16().count() > limit("maximumArgumentLength")) {
         return Err(ArgumentBounds);
     }
-    let request = Request { store, configuration, parallelism, kind, fresh_lane: count == 1, capture, hold, offload, cargo };
+    let request = Request { store, configuration, parallelism, kind, fresh_lane: count == 1, capture, source_root, hold, offload, cargo };
     REQUEST.is_valid_json(&request.json().to_string()).then_some(request).ok_or(InvalidRequest)
 }
 

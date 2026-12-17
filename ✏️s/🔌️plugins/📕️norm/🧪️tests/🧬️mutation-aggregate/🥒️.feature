@@ -5,7 +5,7 @@ Feature: Every norm mutation is reachable through its schema aggregate
   The document, snapshot and diff schemas of the fifteen norm artifacts are valid JSON Schemas whose closed records declare every property they require, and each artifact's mutation aggregate admits every native leaf schema exactly once; an independent strict Ajv checks the metaschema and the external-branch shape.
 
   @id-validate-document-and-diff-schema-requirements
-  @level-long
+  @level-quick
   @mode-conformance
   Scenario: Validate document and diff schema requirements
     Given the artifact facets in the language-neutral mutation-aggregate fixture
@@ -14,7 +14,7 @@ Feature: Every norm mutation is reachable through its schema aggregate
     And every closed record declares each property it requires
 
   @id-admit-every-native-leaf-exactly-once
-  @level-long
+  @level-quick
   @mode-conformance
   Scenario Outline: Admit every native leaf exactly once
     Given the artifact in the language-neutral mutation-aggregate fixture

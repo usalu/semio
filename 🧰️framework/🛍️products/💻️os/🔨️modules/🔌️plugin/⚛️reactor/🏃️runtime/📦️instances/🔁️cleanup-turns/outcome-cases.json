@@ -1,0 +1,5 @@
+[
+  {"id":"eight-cancelled","events":["cancelled","cancelled","cancelled","cancelled","cancelled","cancelled","cancelled","cancelled"],"statuses":["ready","ready","ready","ready","ready","ready","ready","fault"]},
+  {"id":"clean-resets","events":["cancelled","cancelled","complete","cancelled"],"statuses":["ready","ready","ready","ready"]},
+  {"id":"seven-cancelled","events":["cancelled","cancelled","cancelled","cancelled","cancelled","cancelled","cancelled"],"statuses":["ready","ready","ready","ready","ready","ready","ready"]}
+]

@@ -27,8 +27,8 @@ function jobStepGate(){
 /** 🎛️ Applies semantic config commands as the editor does before republishing its scene. */
 function PixelEditingOverlay(props:Omit<ComponentProps<typeof ControlledPixelEditingOverlay>,"paintTarget"|"maskValue"> & {paintTarget?:"pixels"|"mask";maskValue?:number}){
   const [pixelSelectionJson,setSelection]=useState(props.pixelSelectionJson);
-  return <ControlledPixelEditingOverlay {...props} pixelSelectionJson={pixelSelectionJson} paintTarget={props.paintTarget??"pixels"} maskValue={props.maskValue??255} dispatch={(action,args)=>{
-    const result=props.dispatch(action,args);
+  return <ControlledPixelEditingOverlay {...props} pixelSelectionJson={pixelSelectionJson} paintTarget={props.paintTarget??"pixels"} maskValue={props.maskValue??255} dispatch={(action,args,lifecycle)=>{
+    const result=lifecycle===undefined?props.dispatch(action,args):props.dispatch(action,args,lifecycle);
     const apply=async(outcome:unknown)=>{
       if(action!=="selectPixels"||(outcome&&typeof outcome==="object"&&"kind" in outcome&&["refused","superseded"].includes(String(outcome.kind))))return outcome;
       if(args!.method==="none"){setSelection(undefined);return outcome;}
@@ -49,6 +49,7 @@ function PixelEditingOverlay(props:Omit<ComponentProps<typeof ControlledPixelEdi
 }
 const editCalls=(dispatch:{mock:{calls:any[][]}})=>dispatch.mock.calls.filter(call=>["transformImage","fillSelection","maskFromSelection","paintStroke","applyFilter"].includes(call[0]));
 import fixture from "../🧫️fixtures/🖱️selection-focus/🔣️.json";
+const editTask=expect.objectContaining({taskTitle:fixture.editTaskTitle});
 
 vi.mock("@semio-tech/ui-react",async original=>({...await original<typeof import("@semio-tech/ui-react")>(),useTranslation:()=>({i18n:{resolvedLanguage:"en"}})}));
 vi.mock("../../../../📐️Canvas2dHost/📷️camera-math/🟦️.ts",()=>({canvasPinchCamera:()=>({x:0,y:0,zoom:1})}));
@@ -75,7 +76,7 @@ for(const tool of ["Color picker","Magic wand"])test(tool+(tool==="Color picker"
   await waitFor(()=>expect(dispatch.mock.calls.some(call=>call[0]===command)).toBe(true));
   expect(bitmap).toHaveBeenCalledTimes(tool==="Color picker"?1:0);expect(close).toHaveBeenCalledTimes(tool==="Color picker"?1:0);
   if(tool==="Color picker")expect(dispatch).toHaveBeenCalledWith(command,{value:row.foreground});
-  else expect(dispatch).toHaveBeenCalledWith(command,{layerId:"p",target:"pixels",width:row.width,height:row.height,method:"wand",mode:"replace",path:JSON.stringify([[row.width/2,row.height/2]]),expectedImageKey:"source"});
+  else expect(dispatch).toHaveBeenCalledWith(command,{layerId:"p",target:"pixels",width:row.width,height:row.height,method:"wand",mode:"replace",path:JSON.stringify([[row.width/2,row.height/2]]),expectedImageKey:"source"},editTask);
 });
 
 for(const tool of ["Color picker"])test(tool+" cancels encoded source preparation before browser decode",async()=>{
@@ -143,7 +144,7 @@ for(const kind of ["pixel","group"]) test(kind+" mask target dispatches coverage
   expect(dispatch.mock.calls.some(call=>call[0]==="fillSelection")).toBe(false);
   await waitFor(()=>expect(view.getByText("Edit submitted")).toBeTruthy());
   fireEvent.keyDown(canvas,{key:"a",ctrlKey:true});
-  await waitFor(()=>expect(dispatch).toHaveBeenLastCalledWith("selectPixels",{layerId:"p",target:"mask",width:3,height:1,expectedImageKey:"mask",method:"all",mode:"replace",path:"[]"}));
+  await waitFor(()=>expect(dispatch).toHaveBeenLastCalledWith("selectPixels",{layerId:"p",target:"mask",width:3,height:1,expectedImageKey:"mask",method:"all",mode:"replace",path:"[]"},editTask));
 });
 
 for(const modifier of fixture.selectionControls.keyboardModifiers)test(modifier+" selection shortcuts wait for authoritative receipt",async()=>{
@@ -157,7 +158,7 @@ for(const modifier of fixture.selectionControls.keyboardModifiers)test(modifier+
   await act(async()=>{settle({kind:"applied"});await receipt;});
   await waitFor(()=>expect(view.container.querySelector("progress")).toBeNull());
   fireEvent.keyDown(canvas,{key:"d",code:"KeyD",[modifier]:true});
-  await waitFor(()=>expect(dispatch).toHaveBeenLastCalledWith("selectPixels",{layerId:"p",target:"pixels",width,height,expectedImageKey:null,method:"none",mode:"replace",path:"[]"}));
+  await waitFor(()=>expect(dispatch).toHaveBeenLastCalledWith("selectPixels",{layerId:"p",target:"pixels",width,height,expectedImageKey:null,method:"none",mode:"replace",path:"[]"},editTask));
 });
 
 for(const row of fixture.selectionIntents)for(const cancellation of [null,...fixture.selectionCancellation])test(row.method+" "+row.mode+" "+(cancellation??"submits intrinsic intent"),async()=>{
@@ -175,7 +176,7 @@ for(const row of fixture.selectionIntents)for(const cancellation of [null,...fix
   fireEvent.pointerUp(canvas,{pointerId:1,button:0,clientX:row.end[0],clientY:row.end[1]});
   if(cancellation){expect(dispatch).not.toHaveBeenCalled();return;}
   await waitFor(()=>expect(dispatch).toHaveBeenCalledTimes(1));
-  expect(dispatch).toHaveBeenCalledWith("selectPixels",{layerId:"p",target:"pixels",width:64,height:64,expectedImageKey:null,method:row.method,mode:row.mode,path:JSON.stringify(row.path)});
+  expect(dispatch).toHaveBeenCalledWith("selectPixels",{layerId:"p",target:"pixels",width:64,height:64,expectedImageKey:null,method:row.method,mode:row.mode,path:JSON.stringify(row.path)},editTask);
 });
 
 for(const inherited of [false,true])test((inherited?"Inherited":"Own")+" layer protection preserves selection and refuses pixel and mask edits",async()=>{
@@ -194,7 +195,7 @@ for(const inherited of [false,true])test((inherited?"Inherited":"Own")+" layer p
     fireEvent.keyDown(canvas,{key:"Delete"});
   });
   fireEvent.keyDown(canvas,{key:"a",ctrlKey:true});
-  await waitFor(()=>expect(dispatch).toHaveBeenCalledWith("selectPixels",expect.objectContaining({layerId:"p",method:"all"})));
+  await waitFor(()=>expect(dispatch).toHaveBeenCalledWith("selectPixels",expect.objectContaining({layerId:"p",method:"all"}),editTask));
   expect(editCalls(dispatch)).toEqual([]);
 });
 
@@ -241,7 +242,7 @@ for(const spans of [[],[{start:1,length:2,coverage:128}]])test("restores shared 
   view.rerender(<ControlledPixelEditingOverlay {...props} documentJson={JSON.stringify({layers:[{kind:"pixel",id:"p",width:3,height:2,imageKey:"new-image"}]})} assetExtentsJson='{"new-image":{"width":3,"height":2}}'/>);
   const canvas=view.getByRole("application",{name:"Image editor"});
   fireEvent.keyDown(canvas,{key:"d",ctrlKey:true});
-  await waitFor(()=>expect(dispatch).toHaveBeenCalledWith("selectPixels",expect.objectContaining({method:"none",expectedImageKey:"new-image"})));
+  await waitFor(()=>expect(dispatch).toHaveBeenCalledWith("selectPixels",expect.objectContaining({method:"none",expectedImageKey:"new-image"}),editTask));
 });
 
 test("refused completed selection does not replace authoritative coverage",{timeout:20000},async()=>{
@@ -249,7 +250,7 @@ test("refused completed selection does not replace authoritative coverage",{time
   const host=document.createElement("div"),dispatch=vi.fn(async()=>({kind:"refused"}));
   const view=render(<ControlledPixelEditingOverlay documentJson='{"layers":[{"kind":"pixel","id":"p","width":3,"height":2}]}' assetsJson="{}" assetExtentsJson="{}" selectionJson='["p"]' activeUtility="select" brushSize={1} brushOpacity={1} brushColor="#2878dc" paintTarget="pixels" maskValue={255} camera={{current:{x:0,y:0,zoom:1}}} container={{current:host}} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/>);
   fireEvent.keyDown(view.getByRole("application",{name:"Image editor"}),{key:"a",ctrlKey:true});
-  await waitFor(()=>expect(dispatch).toHaveBeenCalledWith("selectPixels",{layerId:"p",target:"pixels",width:3,height:2,method:"all",mode:"replace",path:"[]",expectedImageKey:null}));
+  await waitFor(()=>expect(dispatch).toHaveBeenCalledWith("selectPixels",{layerId:"p",target:"pixels",width:3,height:2,method:"all",mode:"replace",path:"[]",expectedImageKey:null},editTask));
   expect(view.getByRole("alert").textContent).toContain("could not be applied");
 });
 
@@ -276,7 +277,7 @@ test("the bucket dispatches ONE parametric fillRegion click and never floods or 
   canvas.setPointerCapture=()=>{};canvas.releasePointerCapture=()=>{};canvas.hasPointerCapture=()=>true;
   act(()=>{canvas.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,button:0,clientX:50,clientY:50}));});
   await waitFor(()=>expect(dispatch.mock.calls.some(call=>call[0]==="fillRegion")).toBe(true),10_000);
-  expect(dispatch.mock.calls.filter(call=>call[0]==="fillRegion")).toEqual([["fillRegion",{layerId:"p",x:1.5,y:0.5}]]);
+  expect(dispatch.mock.calls.filter(call=>call[0]==="fillRegion")).toEqual([["fillRegion",{layerId:"p",x:1.5,y:0.5},editTask]]);
   expect(editCalls(dispatch)).toEqual([]);
 });
 
@@ -290,6 +291,17 @@ function strokeCanvas(dispatch:ComponentProps<typeof ControlledPixelEditingOverl
   return canvas;
 }
 const strokeCalls=(dispatch:ReturnType<typeof vi.fn>)=>dispatch.mock.calls.filter(call=>call[0]==="paintStroke").map(call=>call[1] as {phase?:string;gesture?:string;reason?:string;xs:number[];ys:number[]});
+
+test("a confirmed cancellation releases the editor without an error",async()=>{
+  const dispatch=vi.fn().mockResolvedValueOnce({kind:"refused",reason:"not-applied",detail:"interactive-job.cancelled"}).mockResolvedValueOnce({kind:"applied"});
+  const canvas=strokeCanvas(dispatch);
+  fireEvent.keyDown(canvas,{key:"Enter",code:"Enter"});
+  await waitFor(()=>expect(strokeCalls(dispatch)).toHaveLength(1));
+  await waitFor(()=>expect(document.body.textContent).toContain(fixture.editCancelled));
+  expect(document.querySelector('[role="alert"]')).toBeNull();
+  fireEvent.keyDown(canvas,{key:"Enter",code:"Enter"});
+  await waitFor(()=>expect(strokeCalls(dispatch)).toHaveLength(2));
+});
 
 test("a long brush stroke streams batches under one press and commits the rest",async()=>{
   const dispatch=vi.fn(),canvas=strokeCanvas(dispatch);
@@ -407,4 +419,31 @@ test("a brush press without a selected layer says so instead of silently paintin
   const canvas=view.getByRole("application",{name:"Image editor"});canvas.setPointerCapture=()=>{};
   act(()=>{canvas.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,button:0,clientX:50,clientY:50}));});
   expect(view.getByText("Select a pixel layer to edit")).toBeTruthy();expect(editCalls(dispatch)).toEqual([]);
+});
+
+for(const row of fixture.maskTools)test("mask "+row.utility+" routes its pointer seed",async()=>{
+  vi.stubGlobal("ResizeObserver",class {observe(){} disconnect(){}});
+  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
+  const host=document.createElement("div"),dispatch=vi.fn();
+  host.getBoundingClientRect=()=>({left:0,top:0,width:100,height:100} as DOMRect);
+  const view=render(<PixelEditingOverlay documentJson={JSON.stringify({layers:[{kind:"pixel",id:"p",width:2,height:2,mask:{enabled:true,linked:true,width:2,height:2}}]})} assetsJson="{}" assetExtentsJson="{}" selectionJson='["p"]' activeUtility={row.utility} paintTarget="mask" brushSize={1} brushOpacity={1} brushColor="#000000" camera={{current:{x:0,y:0,zoom:1}}} container={{current:host}} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/>);
+  const canvas=view.getByRole("application",{name:"Image editor"});canvas.setPointerCapture=()=>{};
+  expect(canvas.className).not.toContain("pointer-events-none");
+  act(()=>{canvas.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,button:0,clientX:50,clientY:50}));});
+  await waitFor(()=>expect(dispatch).toHaveBeenCalledWith(row.command,row.args,editTask));
+});
+
+for(const row of fixture.maskSampleCases)test("mask Sample Color reads "+row.name,async()=>{
+  vi.stubGlobal("ResizeObserver",class {observe(){} disconnect(){}});
+  const pixel=Uint8ClampedArray.from(row.rgba),encoded=await sharp(Buffer.from(row.rgba),{raw:{width:1,height:1,channels:4}}).png().toBuffer();
+  const decoded=await sharp(encoded).ensureAlpha().raw().toBuffer();
+  expect([...decoded]).toEqual(row.rgba);
+  vi.stubGlobal("createImageBitmap",vi.fn(async()=>({width:1,height:1,close:vi.fn()})));
+  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockImplementation(function(this:HTMLCanvasElement){return this.width===1&&this.height===1?{drawImage:vi.fn(),getImageData:()=>({data:pixel})} as unknown as CanvasRenderingContext2D:null;} as HTMLCanvasElement["getContext"]);
+  const host=document.createElement("div"),dispatch=vi.fn();host.getBoundingClientRect=()=>({left:0,top:0,width:100,height:100} as DOMRect);
+  const view=render(<PixelEditingOverlay documentJson={JSON.stringify({layers:[{kind:"pixel",id:"p",width:1,height:1,mask:{enabled:true,linked:true,width:1,height:1,...("blank" in row&&row.blank?{}:{imageKey:"mask"})}}]})} assetsJson={JSON.stringify({mask:{mime:"image/png",data:encoded.toString("base64")}})} assetExtentsJson='{"mask":{"width":1,"height":1}}' selectionJson='["p"]' activeUtility="sampleColor" paintTarget="mask" brushSize={1} brushOpacity={1} brushColor="#000000" camera={{current:{x:0,y:0,zoom:1}}} container={{current:host}} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/>);
+  const canvas=view.getByRole("application",{name:"Image editor"});canvas.setPointerCapture=()=>{};
+  act(()=>{canvas.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,button:0,clientX:50,clientY:50}));});
+  await waitFor(()=>expect(dispatch).toHaveBeenCalledWith("setMaskValue",{value:row.coverage}));
+  expect(dispatch).not.toHaveBeenCalledWith("setBrushColor",expect.anything());
 });

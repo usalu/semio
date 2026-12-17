@@ -3,6 +3,17 @@
   "$id": "https://semio.tech/framework/repo/cargo-image-auto-reclaim/v1",
   "title": "Automatic reclaim of the Rust compiler image: when the honest available space falls below the soft threshold of the ledger the single-flight reclaim of `repo cache gc` runs before more compile work is admitted",
   "definitions": {
+    "AdmissionVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capacityBytes", "volumeBytes", "unmeasured", "basisBytes"],
+      "properties": {
+        "capacityBytes": {"type": "integer", "minimum": 0},
+        "volumeBytes": {"type": "integer", "minimum": 1},
+        "unmeasured": {"type": "boolean"},
+        "basisBytes": {"anyOf": [{"type": "integer", "minimum": 1}, {"type": "null"}]}
+      }
+    },
     "Policy": {
       "const": {
         "claim": "rust-image-reclaim"

@@ -13,7 +13,7 @@ import { fixtureOriginalWorkStock } from "@semio-tech/framework/actor/retained-t
 // #region 🔌️Adapters
 import { cleanup, fireEvent, render, screen, waitFor } from "@semio-tech/ui-react/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildTaskManagerTableScene, createTaskManagerDispatcher, installTasksV1, runtimeMetricsRowsV1, spawnedJobTasksV1, taskManagerColumns, taskManagerElapsedSecondsV1, taskManagerMetricCell, taskManagerRowAction, taskManagerRows, TaskManagerPanel, TaskManagerTasksPanel, TaskManagerWindow, toolCallTasksV1, toolRunTasksV1, TASK_MANAGER_UNOBSERVED_METRIC, type TaskManagerLabels, type TaskManagerRow, type TaskManagerSourcesV1, type TaskManagerTableCell, type TaskManagerTaskV1 } from "../../🟦️.tsx";
+import { buildTaskManagerTableScene, createTaskManagerDispatcher, installTasksV1, runtimeMetricsRowsV1, spawnedJobTasksV1, taskManagerColumns, taskManagerElapsedSecondsV1, taskManagerMetricCell, taskManagerRowAction, taskManagerRows, TaskManagerPanel, TaskManagerTasksPanel, TaskManagerWindow, operationTasksV1, toolCallTasksV1, toolRunTasksV1, TASK_MANAGER_UNOBSERVED_METRIC, type TaskManagerLabels, type TaskManagerRow, type TaskManagerSourcesV1, type TaskManagerTableCell, type TaskManagerTaskV1 } from "../../🟦️.tsx";
 import { type SpawnedJobRowV1 } from "../../../🔌️PluginRuntime/💼️job-ledger/🟦️.ts";
 import { type AgentConversationEntry } from "../../../🔗️AgentBridge/🟢️shared/🟦️.tsx";
 import runningTasks from "../🧫️fixtures/🏃️running-tasks.json";
@@ -320,6 +320,26 @@ describe("running tasks", () => {
     const { container } = render(<TaskManagerTasksPanel tasks={[]} controls={NO_CONTROLS} />);
     expect(container.querySelector("[data-semio-task-manager-tasks-empty]")).not.toBeNull();
     expect(container.querySelectorAll("[role='progressbar']")).toHaveLength(0);
+  });
+
+  it("renders a localized operation with an accessible cancellation control", () => {
+    const onCancel = vi.fn();
+    const tasks = operationTasksV1([{ id: "operation:1", actionId: "exportPng", title: "Export PNG", owner: "layout", startedAtMs: Date.now(), cancelling: false }]);
+    const { container } = render(<TaskManagerTasksPanel tasks={tasks} controls={{ ...NO_CONTROLS, onCancel }} />);
+    const row = container.querySelector('[data-semio-task-manager-lane="operation"][data-semio-task-manager-action="exportPng"]');
+    expect(row).not.toBeNull();
+    expect(screen.getByRole("progressbar", { name: /Export PNG/u }).getAttribute("aria-valuenow")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Export PNG/u }));
+    expect(onCancel).toHaveBeenCalledWith(expect.objectContaining({ id: "operation:1", lane: "operation" }));
+  });
+
+  it("shows a reserved job as indeterminate without an unavailable cancel control", () => {
+    const row = { ...fixtureJobs[0]!, kind: runningTasks.reservedJob.kind, cancellable: runningTasks.reservedJob.cancellable };
+    const tasks = spawnedJobTasksV1([row]);
+    expect(tasks[0]).toMatchObject({ steps: runningTasks.reservedJob.steps, progress: runningTasks.reservedJob.progress, cancellable: runningTasks.reservedJob.cancellable });
+    const { container } = render(<TaskManagerTasksPanel tasks={tasks} controls={NO_CONTROLS} />);
+    expect(screen.getByRole("progressbar", { name: /semio\.framework\.reserved/u }).getAttribute("aria-valuenow")).toBeNull();
+    expect(container.querySelector("[data-semio-task-manager-cancel]")).toBeNull();
   });
 
   it("re-reads its sources on every notification", async () => {

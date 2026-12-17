@@ -14,6 +14,7 @@ import {openRepositoryCachePartitionAttemptV1,repositoryLeaseDirectoryV1,reposit
 import {repositoryCacheBudgetV1,repositoryPartitionBornV1,RepositoryCacheImageAbsentErrorV1,type RepositoryCacheOpenModeV1,type RepositoryCachePartitionIdV1} from "../../🟦️.ts";
 import {productProducerResourceV1,withProductRetirementExclusionV1} from "../🤲️producer/🟦️.ts";
 import {lstatSync} from "node:fs";
+import {rustPartitionPlacementV1} from "../../📂️paths/📍️placement.ts";
 import {join,resolve} from "node:path";
 const protocol=schema.$defs.InactivePublicationProtocol.const;
 /** 🗣️ Renders one declared notice in every selected language. */
@@ -39,5 +40,5 @@ const active=dependencyImageUseReasonV1(dependencyImageUsersV1(workspace,declara
 }
 
 export async function openRepositoryCachePartitionV1(workspace:string,id:RepositoryCachePartitionIdV1,control:ResourceLeaseControl,mode:RepositoryCacheOpenModeV1="create"):Promise<NativeImageStorageV1>{
- checkResourceLeaseControl(control);if(mode==="existing"&&!repositoryPartitionBornV1(workspace,id))throw new RepositoryCacheImageAbsentErrorV1(id);return openRepositoryCachePartitionAttemptV1(workspace,id,control,()=>openRepositoryCachePartitionV1(workspace,"leases",control));
+ checkResourceLeaseControl(control);const dedicated=id==="rust"&&process.platform==="darwin"&&rustPartitionPlacementV1()!==undefined;if(mode==="existing"&&!dedicated&&!repositoryPartitionBornV1(workspace,id))throw new RepositoryCacheImageAbsentErrorV1(id);return openRepositoryCachePartitionAttemptV1(workspace,id,control,()=>openRepositoryCachePartitionV1(workspace,"leases",control));
 }

@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "case",
+      "idleSessions",
+      "mode",
+      "bytes",
+      "turns",
+      "expected"
+    ],
+    "properties": {
+      "case": {
+        "type": "string",
+        "pattern": "^[a-z_]+$"
+      },
+      "idleSessions": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 128
+      },
+      "mode": {
+        "enum": [
+          "idle",
+          "hot",
+          "wrapped",
+          "lost",
+          "archive"
+        ]
+      },
+      "bytes": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "turns": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "expected": {
+        "type": "array",
+        "minItems": 5,
+        "maxItems": 5,
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

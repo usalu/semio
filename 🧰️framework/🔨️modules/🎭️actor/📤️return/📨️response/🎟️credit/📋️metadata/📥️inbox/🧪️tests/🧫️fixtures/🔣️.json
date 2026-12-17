@@ -140,6 +140,7 @@
         "slot",
         "startedAtMs",
         "actorId",
+        "activationGeneration",
         "kind",
         "firstTurn",
         "output"
@@ -184,7 +185,7 @@
       "owners": 2
     },
     "pending": {
-      "bytes": 192,
+      "bytes": 208,
       "slots": 1,
       "owners": 1
     },
@@ -245,6 +246,7 @@
         "kind",
         "requestId",
         "actorId",
+        "activationGeneration",
         "job",
         "jobKind",
         "input"
@@ -257,6 +259,7 @@
         "kind",
         "requestId",
         "actorId",
+        "activationGeneration",
         "job",
         "budget"
       ]
@@ -268,6 +271,7 @@
         "kind",
         "requestId",
         "actorId",
+        "activationGeneration",
         "job"
       ]
     },
@@ -412,6 +416,7 @@
         "ok",
         "error",
         "fault",
+        "terminalActor",
         "stack",
         "type",
         "framesBytes",

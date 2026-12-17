@@ -250,11 +250,4 @@ impl FlowEvalSession {
     pub fn extensions_in_flight(&self) -> u32 {
         self.window_tick_latches.values().map(|latch| latch.in_flight).sum()
     }
-
-    /// 📥️ Advances the genuine original completed receiver into the session-owned canonical cache.
-    pub fn next_preview_tessellate_demands(&self,receiver:&FlowPreviewCompletedReceiver,copy:usize)->Result<RetirementDemand,ValueError>{receiver.next_demands(&self.preview_mesh_by_handle,copy)}
-    pub fn resolve_preview_tessellate(&mut self,receiver:&mut FlowPreviewCompletedReceiver,address:&FlowPreviewCompletedAddress<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-        if self.closing{return Err(ValueError::literal(ValueRefusalKind::Canceled,"original preview session is closing").into())}
-        receiver.step(address,&mut self.state.preview_mesh_by_handle,cx)
-    }
 }

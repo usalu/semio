@@ -45,9 +45,9 @@ test("the component route can request a fresh Cargo lane without replacing the e
   for (const row of argsCases) {
     let independent: unknown = null;
     try {
-      const {values, tokens} = parseArgs({args:row.args, tokens:true, options:{manifest:{type:"string"}, "published-emitter":{type:"string"}, "fresh-lane":{type:"boolean"}}});
-      if (values.manifest && new Set(tokens.map(token=>token.kind==="option"?token.name:token.kind)).size===tokens.length) {
-        independent = {manifest:values.manifest, ...(values["published-emitter"]===undefined?{}:{publishedEmitter:values["published-emitter"]}), freshLane:values["fresh-lane"]===true};
+      const {values, tokens} = parseArgs({args:row.args, tokens:true, options:{manifest:{type:"string"}, "published-emitter":{type:"string"}, "fresh-lane":{type:"boolean"},facet:{type:"string"}}});
+      if (values.manifest && (values.facet===undefined || values.facet==="model" || values.facet==="browser") && new Set(tokens.map(token=>token.kind==="option"?token.name:token.kind)).size===tokens.length) {
+        independent = {manifest:values.manifest, ...(values["published-emitter"]===undefined?{}:{publishedEmitter:values["published-emitter"]}), freshLane:values["fresh-lane"]===true,facet:values.facet??"browser"};
       }
     } catch {}
     expect(independent).toEqual(row.expected);

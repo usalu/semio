@@ -14,7 +14,7 @@ pub use profile::PROFILE_ENVIRONMENT;
 
 /// 🧺️ The queue every handler thread of one served peer pulls its next payload from: the pending
 /// payloads, the condition the readers wait on, and the flag that closes the queue.
-type Frame = (Vec<u8>, Result<Request, (String, RpcError)>);
+type Frame = (Vec<u8>, Result<Request, (String, RpcError)>, Option<Context>);
 type JobQueue = (Mutex<std::collections::VecDeque<Frame>>, Condvar, AtomicBool);
 
 /// 📏 Reads one LF or CRLF frame with room for at most its two delimiter bytes.
@@ -36,11 +36,15 @@ pub fn serve(server: &Arc<Server>, peer: &str, reader: impl Read + Send, writer:
 fn serve_with_roots(server: &Arc<Server>, peer: &str, reader: impl Read + Send, writer: impl Write + Send + 'static, roots: Option<Arc<ClientRoots>>) -> Result<(), Error> {
     let output = Arc::new(Mutex::new(writer));
     let sink_output = Arc::clone(&output);
-    let sink: Sink = Arc::new(move |payload: &[u8]| {
+    let output_sink: Sink = Arc::new(move |payload: &[u8]| {
         let mut guard = sink_output.lock().unwrap_or_else(|poison| poison.into_inner());
         guard.write_all(payload).and_then(|()| guard.write_all(b"\n")).and_then(|()| guard.flush()).map_err(|_| Error::PeerDropped)
     });
-    let session = server.connect(peer, Some(Arc::clone(&sink)))?;
+    let session = server.connect(peer, Some(output_sink))?;
+    let sink: Sink = {
+        let session = Arc::clone(&session);
+        Arc::new(move |payload| session.emit(payload))
+    };
     let limits = server.config.limits;
     let jobs: Arc<JobQueue> = Arc::new((Mutex::new(std::collections::VecDeque::new()), Condvar::new(), AtomicBool::new(false)));
     let mut workers = Vec::new();
@@ -51,7 +55,7 @@ fn serve_with_roots(server: &Arc<Server>, peer: &str, reader: impl Read + Send, 
         let sink = Arc::clone(&sink);
         let roots = roots.clone();
         workers.push(std::thread::spawn(move || loop {
-            let (payload, decoded) = {
+            let (payload, decoded, registered) = {
                 let (queue, ready, closed) = &*jobs;
                 let mut guard = queue.lock().unwrap_or_else(|poison| poison.into_inner());
                 while guard.is_empty() {
@@ -67,7 +71,7 @@ fn serve_with_roots(server: &Arc<Server>, peer: &str, reader: impl Read + Send, 
             let roots_capability = roots.as_ref().and_then(|_| decoded.as_ref().ok())
                 .filter(|request| request.method == "initialize")
                 .map(|request| request.params["capabilities"]["roots"].is_object());
-            if let Ok(Some(response)) = session.dispatch_decoded(&payload, decoded) {
+            if let Ok(Some(response)) = session.dispatch_wire(&payload, decoded, registered) {
                 if sink(response.as_bytes()).is_ok() {
                     if let Some((roots, supports_roots)) = roots.as_ref().zip(roots_capability) {
                         if serde_json::from_str::<serde_json::Value>(&response).is_ok_and(|reply| reply["result"].is_object()) {
@@ -101,7 +105,7 @@ fn serve_with_roots(server: &Arc<Server>, peer: &str, reader: impl Read + Send, 
             continue;
         }
         if matches!(&decoded, Ok(request) if matches!(request.method.as_str(), "tasks/get" | "tasks/list" | "tasks/cancel")) {
-            let result = session.dispatch_decoded(&payload, decoded).and_then(|response| match response {
+            let result = session.dispatch_wire(&payload, decoded, None).and_then(|response| match response {
                 Some(response) => sink(response.as_bytes()),
                 None => Ok(()),
             });
@@ -114,11 +118,23 @@ fn serve_with_roots(server: &Arc<Server>, peer: &str, reader: impl Read + Send, 
             if let Err(error) = result { outcome = Err(error); break; }
             continue;
         }
+        let registered = match decoded.as_ref().ok().and_then(|request| request.id.as_ref()) {
+            Some(id) => match session.begin(&id.key()) {
+                Ok(context) => Some(context),
+                Err(error) => {
+                    server.handler_queued.fetch_sub(1, Ordering::SeqCst);
+                    let result = session.reject(&payload, decoded, error).and_then(|response| sink(response.as_bytes()));
+                    if let Err(error) = result { outcome = Err(error); break; }
+                    continue;
+                }
+            },
+            None => None,
+        };
         if matches!(&decoded, Ok(request) if request.method == "initialize") {
             session.expect_handshake();
         }
         let (queue, ready, _) = &*jobs;
-        queue.lock().unwrap_or_else(|poison| poison.into_inner()).push_back((std::mem::take(&mut payload), decoded));
+        queue.lock().unwrap_or_else(|poison| poison.into_inner()).push_back((std::mem::take(&mut payload), decoded, registered));
         ready.notify_one();
     }
     if let Some(roots) = &roots { roots.close(); }

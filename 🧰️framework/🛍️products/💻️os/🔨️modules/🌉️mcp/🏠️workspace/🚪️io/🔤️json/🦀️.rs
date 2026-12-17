@@ -1,5 +1,6 @@
 //! 🧵️ Probe JSON preserves original first-party cursors and all refused partial owners.
 
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_pack_json::JsonBorrowedWriteCursor;
 use semio_framework_pack_json::JsonError;
 use semio_framework_pack_json::JsonGrammarCursor;

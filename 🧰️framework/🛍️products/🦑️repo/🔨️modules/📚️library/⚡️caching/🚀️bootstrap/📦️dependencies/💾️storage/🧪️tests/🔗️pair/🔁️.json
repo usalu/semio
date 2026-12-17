@@ -1,0 +1,83 @@
+[
+  {
+    "id": "posix-pre-effect",
+    "error": "Current exact relative path descriptor changed",
+    "mutated": false,
+    "aggregate": false,
+    "repeat": false,
+    "attempts": 2,
+    "success": true
+  },
+  {
+    "id": "windows-pre-effect",
+    "error": "Current exact Windows relative path descriptor changed",
+    "mutated": false,
+    "aggregate": false,
+    "repeat": false,
+    "attempts": 2,
+    "success": true
+  },
+  {
+    "id": "posix-after-effect",
+    "error": "Current exact relative path descriptor changed",
+    "mutated": true,
+    "aggregate": false,
+    "repeat": false,
+    "attempts": 1,
+    "success": false
+  },
+  {
+    "id": "windows-after-effect",
+    "error": "Current exact Windows relative path descriptor changed",
+    "mutated": true,
+    "aggregate": false,
+    "repeat": false,
+    "attempts": 1,
+    "success": false
+  },
+  {
+    "id": "aggregate-refusal",
+    "error": "Current exact relative path descriptor changed",
+    "mutated": false,
+    "aggregate": true,
+    "repeat": false,
+    "attempts": 1,
+    "success": false
+  },
+  {
+    "id": "unrelated-refusal",
+    "error": "Different descriptor refusal",
+    "mutated": false,
+    "aggregate": false,
+    "repeat": false,
+    "attempts": 1,
+    "success": false
+  },
+  {
+    "id": "near-match-refusal",
+    "error": "Current exact relative path descriptor changed: stale custody",
+    "mutated": false,
+    "aggregate": false,
+    "repeat": false,
+    "attempts": 1,
+    "success": false
+  },
+  {
+    "id": "posix-second-failure",
+    "error": "Current exact relative path descriptor changed",
+    "mutated": false,
+    "aggregate": false,
+    "repeat": true,
+    "attempts": 2,
+    "success": false
+  },
+  {
+    "id": "windows-second-failure",
+    "error": "Current exact Windows relative path descriptor changed",
+    "mutated": false,
+    "aggregate": false,
+    "repeat": true,
+    "attempts": 2,
+    "success": false
+  }
+]

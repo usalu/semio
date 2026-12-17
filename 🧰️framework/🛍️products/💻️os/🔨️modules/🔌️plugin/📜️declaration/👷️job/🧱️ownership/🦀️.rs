@@ -26,5 +26,3 @@ pub mod original_reserved_producer_laws{include!("../🎟️birth/🧪️tests/�
 #[path="../🎟️request/♻️retirement/🧪️tests/🦀️.rs"]
 mod original_request_lease_laws;
 
-#[path="../📸️projection/🦀️.rs"]
-pub mod projection;

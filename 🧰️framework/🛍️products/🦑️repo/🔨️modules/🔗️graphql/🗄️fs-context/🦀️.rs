@@ -11,7 +11,7 @@
 
 use semio_framework_repo_codebase::{Codebase, CodebaseContext, Scope as CodebaseScope};
 use semio_framework_repo_goals::{FsGoalStore, GoalError, GoalStore, Goals, NullManagement};
-use semio_framework_repo_graphql::{parse_milestone_number, ContextError, RepoContext};
+use semio_framework_repo_graphql::{parse_milestone_number, BlockerConfirmInput, BlockerReportInput, BlockerResolveInput, BlockerTriageInput, ContextError, RepoContext};
 use semio_framework_repo_identity::{emoji_text, entity, flat};
 use semio_framework_repo_model::{
     AnalyzeMetrics, AnalyzeResult, Breach, BreachPriority, Bundle, Checkpoint, Contributor, ContributorAddInput, Definition, Draft, DraftCreateInput, File, FilterInput, FixResult, Folder, Goal,
@@ -45,6 +45,9 @@ mod refactor_operations;
 #[path = "🔄️management-sync/🦀️.rs"]
 mod management_sync;
 use management_sync::*;
+
+#[path = "🚧️blocker-commands/🦀️.rs"]
+mod blocker_commands;
 
 #[path = "🔌️repo-context-port/🦀️.rs"]
 mod repo_context_port;

@@ -143,6 +143,10 @@ impl RasterResidencyLedger {
         self.committed.contains(key) || self.candidate.contains(key) || self.previous.contains(key)
     }
 
+    pub(super) fn contains_committed_key(&self, key: RasterTextureKey) -> bool {
+        self.committed.contains(key)
+    }
+
     pub(super) fn commit(&mut self, witness: RasterTextureWitness) -> Result<(), &'static str> {
         if !self.candidate_is_sealed(witness) {
             return Err("raster keep-set candidate was not sealed before commit");

@@ -104,6 +104,10 @@ pub const MOVE_STARTING: &str = "move.starting";
 pub const MOVE_ENDED: &str = "move.ended";
 pub const POLICY_CHECK_STARTING: &str = "policy.check.starting";
 pub const POLICY_CHECK_ENDED: &str = "policy.check.ended";
+pub const BLOCKER_REPORT: &str = "blocker.report";
+pub const BLOCKER_CONFIRM: &str = "blocker.confirm";
+pub const BLOCKER_TRIAGE: &str = "blocker.triage";
+pub const BLOCKER_RESOLVE: &str = "blocker.resolve";
 
 /// 🗂️ The ordered catalog of every declared kind.
 pub const ALL_EVENT_KINDS: &[&str] = &[
@@ -177,6 +181,10 @@ pub const ALL_EVENT_KINDS: &[&str] = &[
     MOVE_ENDED,
     POLICY_CHECK_STARTING,
     POLICY_CHECK_ENDED,
+    BLOCKER_REPORT,
+    BLOCKER_CONFIRM,
+    BLOCKER_TRIAGE,
+    BLOCKER_RESOLVE,
 ];
 
 //#endregion 📋️EventKind

@@ -56,7 +56,7 @@ use semio_plugin_decl_surface::replay_envelopes_fault;
 use crate::app_testing::artifact_app_laws::settle_framework_reserved_admission;
 use semio_plugin_time_travel as time_travel;
 #[cfg(test)]
-use semio_plugin_decl_app::viewer_rejects_action;
+use semio_plugin_decl_viewer_actions::viewer_rejects_action;
 use semio_ui_contract::*;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_count::SetCount;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_label::SetLabel;

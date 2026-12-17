@@ -1,0 +1,22 @@
+[
+  {
+    "requested": false,
+    "receipt": false,
+    "parked": false
+  },
+  {
+    "requested": true,
+    "receipt": false,
+    "parked": true
+  },
+  {
+    "requested": false,
+    "receipt": true,
+    "parked": true
+  },
+  {
+    "requested": true,
+    "receipt": true,
+    "parked": true
+  }
+]

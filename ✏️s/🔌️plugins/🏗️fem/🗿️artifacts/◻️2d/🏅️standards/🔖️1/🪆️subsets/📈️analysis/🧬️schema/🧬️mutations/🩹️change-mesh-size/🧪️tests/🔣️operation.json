@@ -1,0 +1,8 @@
+{
+  "mutation": "changeMeshSize",
+  "id": "local",
+  "patch": {
+    "pointX": 4.25,
+    "clearRadius": true
+  }
+}

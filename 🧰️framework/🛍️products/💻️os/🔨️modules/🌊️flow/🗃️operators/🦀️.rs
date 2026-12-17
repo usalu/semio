@@ -18,3 +18,6 @@ pub mod extensions {
     #[path = "../🧩️extensions/🧬️schema/🦀️.rs"]
     pub mod schema;
 }
+
+#[path = "📨️on-demand/🦀️.rs"]
+pub mod on_demand;

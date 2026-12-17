@@ -1,0 +1,7 @@
+[
+  {"id":"exact","active":true,"sameRequest":true,"sameParent":true,"phase":"committed","called":true},
+  {"id":"expired","active":false,"sameRequest":true,"sameParent":true,"phase":"committed","called":false},
+  {"id":"foreign-request","active":true,"sameRequest":false,"sameParent":true,"phase":"committed","called":false},
+  {"id":"foreign-parent","active":true,"sameRequest":true,"sameParent":false,"phase":"committed","called":false},
+  {"id":"retiring","active":true,"sameRequest":true,"sameParent":true,"phase":"retiring","called":false}
+]

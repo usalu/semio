@@ -21,6 +21,7 @@
         "ledgerEnvironment": "SEMIO_FLEET_FETCH_LEDGER",
         "storeEnvironment": "SEMIO_FLEET_STORE_ROOT",
         "offEnvironment": "SEMIO_FLEET_FETCH",
+        "installReadValue": "read",
         "verifiedDirectory": ["fleet-fetch", "verified"],
         "installClaimTtlMilliseconds": 60000,
         "installClaimRenewMilliseconds": 20000,
@@ -44,6 +45,15 @@
       }
     },
     "Sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "InstallReaderCase": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "pack", "restored", "published"],
+      "properties": {
+        "mode": { "enum": ["read", "off", "on"] },
+        "pack": { "enum": ["valid", "tampered", "missing"] },
+        "restored": { "type": "boolean" }, "published": { "type": "boolean" }
+      }
+    },
     "Source": { "enum": ["local", "store", "http", "upstream"] },
     "LedgerEntry": {
       "type": "object",

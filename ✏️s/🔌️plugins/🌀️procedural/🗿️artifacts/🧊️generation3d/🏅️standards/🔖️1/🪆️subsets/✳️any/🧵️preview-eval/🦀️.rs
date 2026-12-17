@@ -52,13 +52,20 @@ pub use tessellation_receiving::{PreviewTessellateReceive,PreviewEvalReceive};
 mod window_addressing;
 pub use window_addressing::*;
 
-#[path = "🧊️preview-geometry/🦀️.rs"]
-mod preview_geometry;
-pub use preview_geometry::*;
+pub use semio_s_artifact_procedural_3d_preview_geometry::*;
+pub use semio_s_artifact_procedural_3d_response_wire as response_wire;
+
+#[path = "🧊️preview-geometry/🧵️session/🦀️.rs"]
+mod preview_geometry_session;
+pub use preview_geometry_session::*;
 
 #[path = "📦️preview-mesh-table/🦀️.rs"]
 mod preview_mesh_table;
 pub use preview_mesh_table::*;
+
+#[path = "🔎️direct-export/🦀️.rs"]
+mod direct_export;
+pub use direct_export::*;
 
 #[path = "⏱️tick-and-resolve/🦀️.rs"]
 mod tick_and_resolve;
@@ -173,76 +180,6 @@ pub fn graph_interaction_topology(
         ordered.push(TopologyNode { id: Edge.target(&wire.id), granularity: Edge.granularity().into(), parent: None });
     }
     semio_plugin::InteractionTopology { domains: [("graph".into(), semio_plugin::DomainTopology { ordered })].into() }
-}
-
-/// 🎯️ Raw IDs decoded once for matching surface geometry and authored wires.
-#[derive(Default)]
-pub struct PreviewGraphTargets<'a> {
-    nodes: std::collections::BTreeSet<&'a str>,
-    handles: std::collections::BTreeSet<&'a str>,
-    edges: std::collections::BTreeSet<&'a str>,
-}
-
-impl<'a> PreviewGraphTargets<'a> {
-    pub fn from_ids(ids: impl IntoIterator<Item = &'a String>) -> Self {
-        use semio_s_artifact_procedural_3d_model::GraphTargetKind::{self, Edge, Handle, Node};
-        let mut targets = Self::default();
-        for id in ids {
-            if let Some((kind, id)) = GraphTargetKind::parse(id) {
-                match kind { Node => &mut targets.nodes, Handle => &mut targets.handles, Edge => &mut targets.edges }.insert(id);
-            }
-        }
-        targets
-    }
-
-    pub fn marks(&self, widget: &str, port: &str) -> bool {
-        self.nodes.contains(widget) || self.handles.contains(port)
-    }
-}
-
-/// 🔌️ Geometry endpoints reached through a hovered wire or inlet.
-#[derive(Default)]
-pub struct PreviewWireHover<'a> {
-    pub ports: std::collections::BTreeSet<String>,
-    pub input_widgets: std::collections::BTreeSet<&'a str>,
-    pub output_widgets: std::collections::BTreeSet<&'a str>,
-}
-
-impl<'a> PreviewWireHover<'a> {
-    fn include_endpoint(&mut self, widget: &'a str, channel: &str, input: bool) {
-        if channel.is_empty() {
-            let widgets = if input { &mut self.input_widgets } else { &mut self.output_widgets };
-            widgets.insert(widget);
-        } else {
-            self.ports.insert(semio_s_artifact_procedural_3d_model::graph_port_id(widget, channel, input));
-        }
-    }
-
-    /// 🎯️ Checks the precise endpoint or a whole-dictionary endpoint on its own side.
-    pub fn matches(&self, widget: &str, port: &str, input: bool) -> bool {
-        let widgets = if input { &self.input_widgets } else { &self.output_widgets };
-        widgets.contains(widget) || self.ports.contains(port)
-    }
-}
-
-/// 🔗️ Projects hovered wires to both endpoints and hovered inlets to their producers.
-pub fn preview_wire_hover<'a>(
-    host: &'a semio_framework_artifact_flow_flow::FlowHostSnapshot,
-    hovered: &PreviewGraphTargets<'_>,
-) -> PreviewWireHover<'a> {
-    let mut endpoints = PreviewWireHover::default();
-    if hovered.edges.is_empty() && hovered.handles.is_empty() {
-        return endpoints;
-    }
-    for wire in &host.synapses {
-        if hovered.edges.contains(wire.id.as_str()) {
-            endpoints.include_endpoint(&wire.from, &wire.from_port, false);
-            endpoints.include_endpoint(&wire.to, &wire.to_port, true);
-        } else if hovered.handles.contains(semio_s_artifact_procedural_3d_model::graph_port_id(&wire.to, &wire.to_port, true).as_str()) {
-            endpoints.include_endpoint(&wire.from, &wire.from_port, false);
-        }
-    }
-    endpoints
 }
 
 /// 🔦️ Resolves one published graph or component hover against directional channel IDs.

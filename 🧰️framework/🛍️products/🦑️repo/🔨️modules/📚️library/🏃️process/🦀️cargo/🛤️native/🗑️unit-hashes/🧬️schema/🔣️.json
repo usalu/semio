@@ -730,6 +730,10 @@
           "en": "the wait limit is reached",
           "de": "die Wartegrenze ist erreicht"
         },
+        "reclaimReasonUnavailable": {
+          "en": "the reclaim control directory is unavailable",
+          "de": "das Kontrollverzeichnis der Freigabe ist nicht verfügbar"
+        },
         "kickIneffective": {
           "en": "Image {image} did not give back a 256 MiB test file after the in-place kick ({returned} of {written} returned). macOS only unmaps containers up to 32 GiB (measured: 34.36 GB works, 35.43 GB never does, in place or by detach and attach), so this image cannot return freed blocks. Split it into images of at most 32 GiB or accept its high-water size.",
           "de": "Das Image {image} gab nach dem direkten Anstoß eine 256-MiB-Testdatei nicht zurück ({returned} von {written} zurückgegeben). macOS gibt nur bei Containern bis 32 GiB Blöcke frei (gemessen: 34,36 GB funktionieren, 35,43 GB nie, weder direkt noch durch Lösen und Anhängen), dieses Image kann freie Blöcke also nicht zurückgeben. Teile es in Images von höchstens 32 GiB oder akzeptiere seine Höchstgröße."
@@ -939,37 +943,12 @@
         }
       }
     },
-    "ReclaimKick": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "name",
-        "logicalBytes",
-        "kicks"
-      ],
-      "properties": {
-        "name": {
-          "type": "string",
-          "minLength": 1
-        },
-        "logicalBytes": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "kicks": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 1
-        }
-      }
-    },
     "ReclaimVectors": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "vectors",
-        "followers",
-        "kicks"
+        "followers"
       ],
       "properties": {
         "vectors": {
@@ -984,13 +963,6 @@
           "minItems": 1,
           "items": {
             "$ref": "#/definitions/ReclaimFollower"
-          }
-        },
-        "kicks": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "$ref": "#/definitions/ReclaimKick"
           }
         }
       }

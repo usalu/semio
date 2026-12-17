@@ -1,0 +1,54 @@
+[
+  {
+    "previous": "old",
+    "successor": "new",
+    "state": "complete",
+    "digests": [
+      "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    ],
+    "expected": true
+  },
+  {
+    "previous": "old",
+    "successor": "old",
+    "state": "complete",
+    "digests": [
+      "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    ],
+    "expected": false
+  },
+  {
+    "previous": "old",
+    "successor": "new",
+    "state": "partial",
+    "digests": [
+      "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    ],
+    "expected": false
+  },
+  {
+    "previous": "old",
+    "successor": "new",
+    "state": "complete",
+    "digests": [],
+    "expected": false
+  },
+  {
+    "previous": "old",
+    "successor": "../bad",
+    "state": "complete",
+    "digests": [
+      "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    ],
+    "expected": false
+  },
+  {
+    "previous": "old",
+    "successor": "new",
+    "state": "complete",
+    "digests": [
+      "bad"
+    ],
+    "expected": false
+  }
+]

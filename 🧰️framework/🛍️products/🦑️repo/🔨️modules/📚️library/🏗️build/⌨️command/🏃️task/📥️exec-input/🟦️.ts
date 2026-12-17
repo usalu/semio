@@ -1,0 +1,60 @@
+import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import {withArtifactRelativeDirectoryV1,type ArtifactRelativeDirectoryV1,type ArtifactReadFileV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
+import {checkoutSnapshotProtocolV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {createRequestedIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
+import {createHash} from "node:crypto";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+
+type ExecInputManifestV1=Readonly<{version:1;files:readonly Readonly<{name:string;bytes:number;sha256:string}>[];repoChildren?:readonly (readonly string[])[]}>;
+const policy=schema.$defs.Policy.const;
+
+/** 📋️ Admits one bounded flat roster containing the exact selected script. */
+export function readExecInputManifestV1(value:unknown,script:string):ExecInputManifestV1{
+ if(validateJsonSchemaSubset(schema,value).length)throw Error("Closed exec input manifest required");
+ const row=value as ExecInputManifestV1,names=new Set<string>();let total=0;
+ for(const file of row.files){const key=file.name.normalize("NFC").toLowerCase();if(file.name==="."||file.name===".."||file.name===script+policy.manifestSuffix||file.name.endsWith(".")||file.name.endsWith(" ")||/[<>:\"|?*]/u.test(file.name)||/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(file.name)||names.has(key))throw Error("Unique portable exec input sibling names required");names.add(key);total+=file.bytes;if(!Number.isSafeInteger(total)||total>policy.maximumTotalBytes)throw Error("Bounded exec input bytes required");}
+ if(!row.files.some(file=>file.name===script))throw Error("Exact exec script must be in its input manifest");return Object.freeze({version:1,files:Object.freeze(row.files.map(file=>Object.freeze({...file}))),...row.repoChildren===undefined?{}:{repoChildren:Object.freeze(row.repoChildren.map(args=>Object.freeze([...args])))} });
+}
+
+const same=(a:ReturnType<ArtifactReadFileV1["stat"]>,b:ReturnType<ArtifactReadFileV1["stat"]>)=>a.dev===b.dev&&a.ino===b.ino&&a.mode===b.mode&&a.size===b.size&&a.nlink===b.nlink&&a.mtimeNs===b.mtimeNs&&a.ctimeNs===b.ctimeNs;
+async function bytesV1(directory:ArtifactRelativeDirectoryV1,name:string,maximum:number,check:()=>void):Promise<Buffer>{return directory.withFile(name,async file=>{const before=file.stat();if(before.size<0n||before.size>BigInt(maximum))throw Error("Bounded physical exec input required");const bytes=Buffer.alloc(Number(before.size));let at=0;while(at<bytes.length){check();const read=file.read(bytes,at,Math.min(65536,bytes.length-at),at);if(read<1)throw Error("Complete exec input bytes required");at+=read;}check();if(!same(before,file.stat()))throw Error("Exec input changed during observation");return bytes;},{maximumReadBytes:65536});}
+async function descendV1<T>(directory:ArtifactRelativeDirectoryV1,parts:readonly string[],create:boolean,body:(directory:ArtifactRelativeDirectoryV1)=>Promise<T>):Promise<T>{if(!parts.length)return body(directory);const [first,...rest]=parts;return create?directory.withNewDirectory(first!,next=>descendV1(next,rest,create,body)):directory.withDirectory(first!,next=>descendV1(next,rest,create,body));}
+function selectionV1(origin:string,root:string,request:readonly string[]):Readonly<{logical:string;physical:string;directories:readonly string[];name:string;manifestName:string}>|undefined{
+ const at=request.indexOf("--"),command=request[at+1],operand=request[at+2];if(at<0||!command||!operand||!/^repo(?:\.exe)?$/iu.test(command)||!isAbsolute(operand)||resolve(operand)!==operand)return;
+ const logical=resolve(origin,operand),part=relative(origin,logical);if(!part||part===".."||part.startsWith(".."+sep)||isAbsolute(part))throw Error("Exec script must be within its original workspace");
+ const directories=relative(origin,dirname(logical)).split(sep).filter(Boolean),first=directories[0];if(!first||!checkoutSnapshotProtocolV1().excludeRootEntries.includes(first)||[".git",".cache",".nx",".venv"].includes(first))return;
+ const name=basename(logical),manifestName=name+policy.manifestSuffix,physical=join(root,part);if(logical.length>policy.maximumPathCharacters||physical.length>policy.maximumPathCharacters||join(origin,...directories,manifestName).length>policy.maximumPathCharacters||join(root,...directories,manifestName).length>policy.maximumPathCharacters||manifestName.length>128)throw Error("Bounded exec input path required");return Object.freeze({logical,physical,directories,name,manifestName});
+}
+
+/** 📥️ Stages exact declared siblings only under a live bound exec caller. */
+export async function stageHeldExecInputsV1(invocation:ScriptInvocation,control:ResourceLeaseControl):Promise<void>{
+ requireIssuedResourceControlInvocationV1(control,invocation);const owner=await import("../../../../🎛️commands/🛠️dev/📸️cut/🌱️bootstrap/🟦️.ts"),scope=owner.heldRuntimeExecInvocationV1(invocation);if(!scope)throw Error("Live bound repository exec required");const check=()=>{requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);const live=owner.heldRuntimeExecInvocationV1(invocation);if(!live||live.origin!==scope.origin||live.executionRoot!==scope.executionRoot||live.runtimeDigest!==scope.runtimeDigest)throw Error("Exact live bound exec caller required");},selected=selectionV1(scope.origin,scope.executionRoot,scope.request);check();if(!selected)return;
+ await withArtifactRelativeDirectoryV1(scope.origin,check,source=>descendV1(source,selected.directories,false,async parent=>{
+  if(await parent.entry(selected.manifestName)===null)return;
+  const manifestBytes=await bytesV1(parent,selected.manifestName,262144,check),manifest=readExecInputManifestV1(JSON.parse(manifestBytes.toString("utf8")),selected.name);
+  for(const file of manifest.files)if(join(scope.origin,...selected.directories,file.name).length>policy.maximumPathCharacters||join(scope.executionRoot,...selected.directories,file.name).length>policy.maximumPathCharacters)throw Error("Bounded exec input path required");
+  await withArtifactRelativeDirectoryV1(scope.executionRoot,check,target=>descendV1(target,selected.directories,true,async output=>{
+   const write=async(name:string,bytes:Buffer)=>output.withNewFile(name,async file=>{let at=0;while(at<bytes.length){check();const wrote=file.write(bytes,at,Math.min(65536,bytes.length-at),at);if(wrote<1)throw Error("Complete staged exec input required");at+=wrote;}file.sync();});
+   const started=performance.now();let count=0;await write(selected.manifestName,manifestBytes);for(const file of manifest.files){const bytes=await bytesV1(parent,file.name,file.bytes,check);if(bytes.length!==file.bytes||createHash("sha256").update(bytes).digest("hex")!==file.sha256)throw Error("Exact declared exec input bytes required");await write(file.name,bytes);if(++count%16===0){await control.publish({resource:"exec:input-stage",mode:"shared",elapsedMs:performance.now()-started});await control.yieldContinuation();}}
+  }));check();
+ }));
+}
+
+/** 🔏️ Rechecks staged bytes under the received kernel scope and projects one exact exec operand. */
+export async function withVerifiedExecInputProjectionV1<T>(invocation:ScriptInvocation,control:ResourceLeaseControl,program:string,args:readonly string[],body:(args:readonly string[],executionRoot?:string,environment?:Readonly<Record<string,string>>)=>Promise<T>):Promise<T>{
+ requireIssuedResourceControlInvocationV1(control,invocation);const channel=await import("../../📥️entry/🤝️runtime-exec/🟦️.ts"),scope=channel.requireReceivedExecRuntimeV1(invocation),check=()=>{requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);const live=channel.requireReceivedExecRuntimeV1(invocation);if(live.origin!==scope.origin||live.executionRoot!==scope.executionRoot||live.runtimeDigest!==scope.runtimeDigest)throw Error("Exact live received exec runtime required");},{readNativeCallerAuthorityV1}=await import("../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts"),authority=readNativeCallerAuthorityV1(invocation.capabilities),caller=authority.original;check();
+ if(authority.role!=="build-orchestration"||!("arguments" in caller)||caller.tool!=="semio"||caller.arguments[0]!=="repo"||caller.arguments[1]!=="exec")return body(args);
+ const {readOwnedBuildInvocationV1}=await import("../../../📥️caller/🟦️.ts");readOwnedBuildInvocationV1(scope.origin,invocation,caller.arguments.slice(1));const at=caller.arguments.indexOf("--"),command=caller.arguments[at+1];if(at<0||command!==program||JSON.stringify(caller.arguments.slice(at+2))!==JSON.stringify(args))return body(args);const selected=selectionV1(scope.origin,scope.executionRoot,caller.arguments);if(!selected)return body(args);
+ return withArtifactRelativeDirectoryV1(scope.origin,check,source=>descendV1(source,selected.directories,false,async original=>{
+  if(await original.entry(selected.manifestName)===null)return body(args);
+  const manifestBytes=await bytesV1(original,selected.manifestName,262144,check),manifest=readExecInputManifestV1(JSON.parse(manifestBytes.toString("utf8")),selected.name);
+  return withArtifactRelativeDirectoryV1(scope.executionRoot,check,target=>descendV1(target,selected.directories,false,async staged=>{
+   const verify=async()=>{if(!(await bytesV1(original,selected.manifestName,262144,check)).equals(manifestBytes)||!(await bytesV1(staged,selected.manifestName,262144,check)).equals(manifestBytes))throw Error("Exact staged exec manifest required");const started=performance.now();let count=0;for(const file of manifest.files){if(join(scope.origin,...selected.directories,file.name).length>policy.maximumPathCharacters||join(scope.executionRoot,...selected.directories,file.name).length>policy.maximumPathCharacters)throw Error("Bounded exec input path required");const sourceBytes=await bytesV1(original,file.name,file.bytes,check),stagedBytes=await bytesV1(staged,file.name,file.bytes,check);if(sourceBytes.length!==file.bytes||!sourceBytes.equals(stagedBytes)||createHash("sha256").update(sourceBytes).digest("hex")!==file.sha256)throw Error("Exact original and staged exec inputs required");if(++count%16===0){await control.publish({resource:"exec:input-proof",mode:"shared",elapsedMs:performance.now()-started});await control.yieldContinuation();}}};
+   await verify();channel.requireReceivedExecRuntimeV1(invocation);check();const projected=Object.freeze([selected.physical,...args.slice(1)]);let result:T;
+   if(manifest.repoChildren){const {createHeldBuildChildRequestsV1}=await import("../../📥️entry/🤝️runtime-exec/🟦️children.ts"),nonce="0".repeat(32),validate=createHeldBuildChildRequestsV1(nonce,manifest.repoChildren);for(const [index,request] of manifest.repoChildren.entries()){validate({version:1,kind:"build-child",nonce,id:index+1,argv:request});readOwnedBuildInvocationV1(scope.origin,invocation,request);check();}const {withHeldBuildControlV1}=await import("../../📥️entry/🤝️runtime-exec/🕸️control.ts"),{runHeldExecBuildChildInvocationV1}=await import("../../../📥️caller/📤️child/🟦️.ts");result=await withHeldBuildControlV1(invocation,control,manifest.repoChildren,async(request,signal)=>{await verify();check();const childControl=createRequestedIssuedResourceControlV1(control,0,signal);await runHeldExecBuildChildInvocationV1(request,invocation,childControl);await verify();check();},connection=>body(projected,scope.executionRoot,{SEMIO_HELD_CONTROL_ENDPOINT:connection.endpoint,SEMIO_HELD_CONTROL_NONCE:connection.nonce}));}
+   else result=await body(projected,scope.executionRoot);await verify();check();return result;
+  }));
+ }));
+}

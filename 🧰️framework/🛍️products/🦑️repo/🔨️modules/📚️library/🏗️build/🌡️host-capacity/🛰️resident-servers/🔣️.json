@@ -1,8 +1,13 @@
 {
   "version": 1,
   "rows": [
-    { "segments": ["dev", "mcp", "stdio"], "serviceMegabytes": 320 },
+    { "segments": ["dev", "mcp", "stdio"], "serviceMegabytes": 1024 },
     { "segments": ["dev", "hub"], "retainReservation": true },
+    { "segments": ["dev", "playground", "bitmap"], "retainReservation": true, "grantMegabytes": 2048 },
+    { "segments": ["dev", "playground", "grid2d"], "retainReservation": true, "grantMegabytes": 2048 },
+    { "segments": ["dev", "playground", "wfc2d"], "retainReservation": true, "grantMegabytes": 2048 },
+    { "segments": ["dev", "playground", "grid3d"], "retainReservation": true, "grantMegabytes": 2048 },
+    { "segments": ["dev", "playground", "wfc3d"], "retainReservation": true, "grantMegabytes": 2048 },
     { "segments": ["dev", "playground"], "retainReservation": true, "grantMegabytes": 1024 },
     { "segments": ["dev", "storybook"] },
     { "segments": ["os", "run"], "flag": "--watch" }

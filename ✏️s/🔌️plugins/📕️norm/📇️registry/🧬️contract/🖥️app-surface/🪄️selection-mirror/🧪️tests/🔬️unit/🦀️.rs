@@ -128,3 +128,16 @@ fn interaction_picks_and_stored_checks_share_one_consistent_focus() {
         }
     }
 }
+
+#[test]
+fn preview_paint_cannot_carry_committed_store_authority() {
+    use semio_s_plugin_norm_compliance::{incremental_evaluation::EvaluationSource, LiveRequest};
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("evaluation-paint-source.json")).unwrap();
+    let source = EvaluationSource { app_instance_id: 7, generation: 52, canonical_revision: [17; 32] };
+    for row in cases {
+        let request = LiveRequest::painting(Some("norm-verified-checks")).with_source(row["committed"].as_bool().unwrap().then_some(source));
+        let paint = super::paint_request(&request, row["overlay"].as_bool().unwrap());
+        assert_eq!(paint.source(), row["retained"].as_bool().unwrap().then_some(source), "{row}");
+        assert_eq!(paint.owner(), request.owner());
+    }
+}

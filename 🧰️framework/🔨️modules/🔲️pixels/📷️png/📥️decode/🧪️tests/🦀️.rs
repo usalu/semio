@@ -20,6 +20,12 @@ fn finish(job:&mut PngDecodeJob,items:usize)->Result<(),PngDecodeError>{let init
 fn output<S: ByteReadSource + RetireOwned>(job:&mut PngDecodeJob<S>)->RasterImage{job.take_result(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<RasterImage>(),maximum_depth:1,..Default::default()}).unwrap().unwrap().0}
 fn oracle(data:&[u8])->RasterImage{let mut decoder=png::Decoder::new(std::io::Cursor::new(data));decoder.set_transformations(png::Transformations::EXPAND|png::Transformations::STRIP_16);let mut reader=decoder.read_info().unwrap();let mut bytes=vec![0;reader.output_buffer_size()];let info=reader.next_frame(&mut bytes).unwrap();let mut out=Vec::new();for pixel in bytes[..info.buffer_size()].chunks(info.color_type.samples()){match info.color_type{png::ColorType::Grayscale=>out.extend_from_slice(&[pixel[0],pixel[0],pixel[0],255]),png::ColorType::Rgb=>out.extend_from_slice(&[pixel[0],pixel[1],pixel[2],255]),png::ColorType::GrayscaleAlpha=>out.extend_from_slice(&[pixel[0],pixel[0],pixel[0],pixel[1]]),png::ColorType::Rgba=>out.extend_from_slice(pixel),_=>panic!("oracle did not expand palette")}}RasterImage{width:info.width,height:info.height,pixels:out}}
 #[test]
+fn png_reservation_refusal_retains_actual_capacity(){
+ let mut bytes=Vec::new();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32,maximum_capacity_bytes:1,maximum_depth:1,..Default::default()};
+ let(result,actual)=effect::with_effect(grant,1<<20,&mut None,|effect|{assert!(effect.performed(1).unwrap());let result=reserve_png_vec(&mut bytes,1,effect,|bytes,count|bytes.try_reserve_exact(count*2));(result,*effect.actual())});
+ let(error,retained)=result.err().expect("over-allocation must be refused");assert_eq!(error,PngDecodeError::AllocationFailed);assert!(retained>grant.maximum_capacity_bytes);assert_eq!(retained,bytes.capacity());assert_eq!(actual,Some(retained));drain(bytes);
+}
+#[test]
 fn png_decode_shared_all_depths_filters_interlace_and_huffman_under_grants(){
  let rows=rows();for row in rows.as_array().unwrap(){let expected:Vec<u8>=serde_json::from_value(row["expected"]["pixels"].clone()).unwrap();let reference=oracle(&input(&row["input"]).data);assert_eq!(reference.pixels,expected,"{} independent PNG oracle",row["name"]);for items in [1,7,4096]{let mut job=job(input(&row["input"]));finish(&mut job,items).unwrap();assert_eq!(job.result().unwrap().pixels,expected);let image=output(&mut job);assert_eq!((image.width,image.height),(reference.width,reference.height));drain(job);drain(image);}}
 }

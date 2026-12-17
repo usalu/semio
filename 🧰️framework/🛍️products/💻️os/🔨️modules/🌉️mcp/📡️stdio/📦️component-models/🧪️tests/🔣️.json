@@ -456,5 +456,16 @@
       "viaFault": false,
       "context": null
     }
-  ]
+  ],
+  "warmBuild": {
+    "pluginId": "note",
+    "cratePath": "plugins/note/packages/rust",
+    "manifest": "m1",
+    "expectedOrder": [
+      "warm",
+      "build",
+      "model-published",
+      "refresh-complete"
+    ]
+  }
 }

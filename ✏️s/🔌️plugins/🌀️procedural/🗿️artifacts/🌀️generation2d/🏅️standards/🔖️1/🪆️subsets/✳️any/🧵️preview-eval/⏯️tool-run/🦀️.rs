@@ -241,6 +241,9 @@ pub enum PreviewEvalHop {
 
 /// 🦶️ The scheduling law, read off the per-window latches of each window's own target session.
 pub fn next_preview_eval_hop(sessions: &PreviewEvalSessions<'_>, windows: &[(String, &'static str, PreviewEvalTarget)]) -> PreviewEvalHop {
+    if [PreviewEvalTarget::Document, PreviewEvalTarget::Generation].into_iter().any(|target| !sessions.get(target).preview_cancellation_terminal_is_empty()) {
+        return PreviewEvalHop::Wait;
+    }
     if let Some(index) = windows.iter().position(|(window_id, _, target)| sessions.get(*target).window_tick_owed(window_id)) {
         return PreviewEvalHop::Dispatch(index);
     }
@@ -274,6 +277,7 @@ pub struct PreviewEvalRunLink {
     /// 🧹️ The run whose job currently OWNS this link: a start retires the previous entry, so the old
     /// job's close runs after the new job installed its port, and must not quiesce the fresh evaluation.
     pub(crate) job_run: Option<u64>,
+    pub(crate) job_identity: Option<ToolRunIdentity>,
     /// 🔢️ The digest of the text each target's last hop evaluated ([`preview_eval_digest`]).
     pub(crate) evaluated: EvaluatedTargets,
     /// 🧭️ The unserved node kinds the host was last asked to activate extensions for, with the flow registry generation that answered them: a poll that finds the same kinds under the same generation asks nothing, a moved generation or a changed kind set asks again, and a servable graph clears it.
@@ -317,9 +321,11 @@ impl PreviewEvalRunLink {
 
     pub fn evaluated_digest(&self,target:PreviewEvalTarget)->Option<u64>{self.evaluated.get(&target).copied()}
 
+    pub fn active_identity(&self) -> Option<ToolRunIdentity> { self.job_identity }
+
     /// 🧹️ Whether the job of `run` is still the one this link belongs to.
-    pub(crate) fn owned_by(&self, run: u64) -> bool {
-        self.job_run == Some(run)
+    pub(crate) fn owned_by(&self, identity: ToolRunIdentity) -> bool {
+        self.job_identity == Some(identity)
     }
 
     fn attach_windows(&mut self, windows: &[PreviewEvalWindow<'_>]) {
@@ -332,6 +338,10 @@ impl PreviewEvalRunLink {
 /// 🧳️ What the run needs from the surface's retained instance operation owner.
 pub trait PreviewEvalRunOwner: std::any::Any + Send {
     fn preview_eval_parts(&mut self) -> Option<(PreviewEvalSessions<'_>, &mut PreviewEvalRunLink)>;
+    fn preview_eval_proof_bytes() -> usize;
+    fn preview_eval_started(&mut self);
+    fn preview_eval_awaiting(&self, identity: ToolRunIdentity) -> bool;
+    fn preview_eval_settled(&mut self, identity: ToolRunIdentity, successful: bool);
 }
 
 pub(crate) fn run_action_effect(action: &str, args: semio_framework_value::DslValue) -> Effect {
@@ -444,6 +454,8 @@ pub struct PreviewEvalRunJob<O: PreviewEvalRunOwner> {
     observation: PreviewEvalObservation,
     hops: u64,
     faulted: bool,
+    proof_started: bool,
+    proof_pending: bool,
     phase: PreviewEvalRunPhase,
     closing: bool,
     released: bool,
@@ -466,6 +478,7 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
             link.port = Some(port.clone());
             link.settled = None;
             link.job_run = Some(identity.id.run);
+            link.job_identity = Some(identity);
             Ok(())
         })?;
         Ok(Self {
@@ -477,6 +490,8 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
             observation: PreviewEvalObservation::default(),
             hops: 0,
             faulted: false,
+            proof_started: false,
+            proof_pending: false,
             phase: PreviewEvalRunPhase::Running,
             closing: false,
             released: false,
@@ -563,8 +578,38 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
 }
 
 impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
+    /// 🧹️ Advances each target's retained cancellation before a new hop can use its session.
+    fn drain_cancellation(&self, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        let drained = self.owner.with_mut::<O, _>(|held| {
+            let Some((mut sessions, link)) = held.preview_eval_parts() else { return Ok(Ok(false)) };
+            for target in [PreviewEvalTarget::Document, PreviewEvalTarget::Generation] {
+                let session = sessions.get_mut(target);
+                if session.preview_cancellation_terminal_is_empty() { continue; }
+                let demand = session.next_preview_cancellation_demands(cx.retained_grant().maximum_copy_bytes).map_err(|error| Fault::from(error.to_string()))?;
+                let result = semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| session.preview_cancellation_step(effect));
+                if result.is_ok() && session.preview_cancellation_terminal_is_empty() && session.resume_preview_evaluation() {
+                    for (window_id, _, window_target) in &link.windows {
+                        if *window_target == target {
+                            session.note_window_tick_outcome(window_id, true, PREVIEW_EVAL_BOOKKEEPING_GRANT).map_err(|error| Fault::from(error.to_string()))?;
+                        }
+                    }
+                    link.wake();
+                }
+                return Ok(result.map(|_| true));
+            }
+            Ok(Ok(false))
+        });
+        match drained {
+            Ok(step) => step,
+            Err(fault) => Ok(fault.code.0 == "interactive-job.instance-owner-busy"),
+        }
+    }
+}
+
+impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
     /// 🪜️ The step body; its value refusals are lifted into the original failure at the trait boundary.
     fn step_value<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
+        if !self.closing && self.drain_cancellation(cx)? { return Ok(None); }
         if self.delivered {
             let demand = self.publication.retirement_demands()?;
             let publication = &mut self.publication;
@@ -589,6 +634,63 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
         if self.phase == PreviewEvalRunPhase::Complete {
             return JobOutcomeBorrow::admit_complete(cx, None, None).map_err(Into::into);
         }
+        if !self.proof_started || self.proof_pending {
+            let grant = cx.retained_grant();
+            let copy = O::preview_eval_proof_bytes() + std::mem::size_of::<bool>() + std::mem::size_of::<Option<(u64, u32)>>();
+            if cx.should_yield() || grant.maximum_items == 0 || grant.maximum_copy_bytes < copy || grant.maximum_depth == 0 { return Ok(None); }
+            cx.consume_fuel(1);
+            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
+            let identity = self.identity;
+            if !self.proof_started {
+                let started = self.owner.with_mut::<O, _>(|held| {
+                    let Some((_, link)) = held.preview_eval_parts() else { return Ok(false) };
+                    if link.job_identity != Some(identity) { return Ok(false); }
+                    held.preview_eval_started();
+                    Ok(true)
+                });
+                match started {
+                    Ok(true) => self.proof_started = true,
+                    Ok(false) => self.stage_fault(b"generation-preview-eval.owner-replaced"),
+                    Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => {},
+                    Err(_) => self.stage_fault(b"generation-preview-eval.owner-fault"),
+                }
+                return Ok(None);
+            }
+            let settled = self.owner.with_mut::<O, _>(|held| {
+                if held.preview_eval_awaiting(identity) { return Ok((true, None)); }
+                let Some((sessions, link)) = held.preview_eval_parts() else { return Ok((false, None)) };
+                if link.job_identity != Some(identity) || next_preview_eval_hop(&sessions, &link.windows) != PreviewEvalHop::Settled { return Ok((false, None)); }
+                let mut targets: Vec<PreviewEvalTarget> = link.windows.iter().map(|(_, _, target)| *target).collect();
+                targets.sort_unstable();
+                targets.dedup();
+                let observation = observe_preview_eval(&targets.iter().map(|target| sessions.get(*target).status_json()).collect::<Vec<_>>());
+                let fault = targets.iter().any(|target| sessions.get(*target).extension_evaluate_fault().is_some());
+                let successful = targets.contains(&PreviewEvalTarget::Document) && observation.total > 0
+                    && observation.settled == observation.total && !fault
+                    && observation.nodes.values().all(|reason| *reason == PreviewEvalRunReason::Evaluated);
+                link.settled = Some((identity.id.run, identity.generation));
+                held.preview_eval_settled(identity, successful);
+                Ok((false, Some((observation, fault))))
+            });
+            match settled {
+                Ok((false, Some((observation, fault)))) => {
+                    self.proof_pending = false;
+                    self.record(observation);
+                    if fault && !self.faulted {
+                        let _ = self.writer.step(ToolRunStepKind::Danger, self.observation.stage().index(), PreviewEvalRunReason::ExtensionFault.code(), None, &[]);
+                    }
+                    self.faulted = fault;
+                    self.settle();
+                    self.stage_emit(ToolRunState::Complete);
+                }
+                Ok((true, None)) => self.port.wait(),
+                Ok((false, None)) => self.proof_pending = false,
+                Ok((true, Some(_))) => unreachable!("waiting cannot publish proof"),
+                Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => {},
+                Err(_) => self.stage_fault(b"generation-preview-eval.owner-fault"),
+            }
+            return Ok(None);
+        }
         let (port, identity) = (self.port.clone(), self.identity);
         let grant = cx.retained_grant();
         let turn = self.owner.with_mut::<O, _>(|held| {
@@ -602,8 +704,9 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
                     }
                 }
                 PreviewEvalHop::Wait => port.wait(),
-                PreviewEvalHop::Settled => link.settled = Some((identity.id.run, identity.generation)),
+                PreviewEvalHop::Settled => {},
             }
+            if matches!(hop, PreviewEvalHop::Settled) { return Ok((hop, PreviewEvalObservation::default(), false)); }
             let mut targets: Vec<PreviewEvalTarget> = link.windows.iter().map(|(_, _, target)| *target).collect();
             targets.sort_unstable();
             targets.dedup();
@@ -619,6 +722,7 @@ impl<O: PreviewEvalRunOwner> PreviewEvalRunJob<O> {
                 return Ok(None);
             }
         };
+        if matches!(hop, PreviewEvalHop::Settled) { self.proof_pending = true; return Ok(None); }
         self.record(observation);
         if extension_fault && !self.faulted {
             let _ = self.writer.step(ToolRunStepKind::Danger, self.observation.stage().index(), PreviewEvalRunReason::ExtensionFault.code(), None, &[]);
@@ -678,6 +782,7 @@ impl<O: PreviewEvalRunOwner> InteractiveJob for PreviewEvalRunJob<O> {
     }
 
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
+        if self.released && self.drain_cancellation(cx)? { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }); }
         if !self.publication.terminal_is_empty() {
             self.closing = true;
             let demand = self.publication.retirement_demands()?;
@@ -711,11 +816,12 @@ impl<O: PreviewEvalRunOwner> InteractiveJob for PreviewEvalRunJob<O> {
                 let identity = self.identity;
                 let released = self.owner.with_mut::<O, _>(|held| {
                     let Some((mut sessions, link)) = held.preview_eval_parts() else { return Ok(()) };
-                    if !link.owned_by(identity.id.run) {
+                    if !link.owned_by(identity) {
                         return Ok(());
                     }
                     link.port = None;
                     link.job_run = None;
+                    link.job_identity = None;
                     if link.settled.is_some() {
                         return Ok(());
                     }

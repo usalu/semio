@@ -1,0 +1,26 @@
+[
+  {
+    "id": "preserve-primary",
+    "detail": "actual worker fault",
+    "faulted": true,
+    "expected": "prior outcome faulted: actual worker fault"
+  },
+  {
+    "id": "missing-primary",
+    "detail": null,
+    "faulted": true,
+    "expected": "prior outcome faulted: detail unavailable"
+  },
+  {
+    "id": "normal-progress",
+    "detail": "old fault",
+    "faulted": false,
+    "expected": "awaiting-input: custody"
+  },
+  {
+    "id": "bounded-primary",
+    "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "faulted": true,
+    "expected": "prior outcome faulted: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+  }
+]

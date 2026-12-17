@@ -5,13 +5,7 @@ use super::*;
 //#region 🔖️Generation3dPlayApp
 //#region 🧵️RetainedCommands
 //#region ⏱️FlowEvalRoute
-/// ⏱️ The preview chain's OWN route: its own tool ids, its own factory and its own execution
-/// contract, because what it carries is nothing like a gesture. `flowTessellateResolve` folds one
-/// `tessellate` envelope — up to one whole [`MESH_PACK_CHUNK_BASE64_CHARS`] mesh-body chunk — and
-/// under the 8 KiB gesture quota that envelope had to be cut into 4 KiB slices, one per
-/// `flowEvalTick` round trip. Five of the eight bundled examples therefore never painted: at
-/// seconds per round trip a ten-chunk body is minutes of streaming with `phase: idle` on the
-/// surface the whole time (`📓️preview-mesh-delivery-2026-09-12.md`).
+/// ⏱️ Flow control commands use a separate bound from the paged response commands.
 pub fn generation3d_flow_eval_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(GENERATION3D_FLOW_EVAL_RAW_BYTES, GENERATION3D_RETAINED_DECODED_ITEMS, GENERATION3D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
 }
@@ -22,7 +16,7 @@ pub struct Generation3dFlowEvalJobFactory {
 
 impl Generation3dFlowEvalJobFactory {
     pub(super) fn new(controller_id: &str) -> Self {
-        Self { keys: GENERATION3D_FLOW_EVAL_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
+        Self { keys: GENERATION3D_FLOW_CONTROL_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
     }
 }
 
@@ -52,12 +46,10 @@ impl semio_framework::ToolJobFactory for Generation3dFlowEvalJobFactory {
 
 impl semio_plugin::ArtifactOwnedToolJobFactory for Generation3dFlowEvalJobFactory {
     type Owner = EditorApp<Generation3dPlayApp>;
-    const TOOL_IDS: &'static [&'static str] = GENERATION3D_FLOW_EVAL_TOOL_IDS;
+    const TOOL_IDS: &'static [&'static str] = GENERATION3D_FLOW_CONTROL_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = GENERATION_3D_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
         ArtifactToolPublicationContract { tool_id: "flowEvalTick", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
-        ArtifactToolPublicationContract { tool_id: "flowEvalResolve", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
-        ArtifactToolPublicationContract { tool_id: "flowTessellateResolve", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "flowEvalRelease", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "flowTessellateCancelResolve", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ];
@@ -74,7 +66,47 @@ impl Generation3dFlowEvalJobFactoryProofs {
         factory: "Generation3dFlowEvalJobFactory",
         factory_type: Generation3dFlowEvalJobFactory,
         contract: generation3d_flow_eval_contract(),
-        tools: ["flowEvalTick", "flowEvalResolve", "flowTessellateResolve", "flowEvalRelease", "flowTessellateCancelResolve"]
+        tools: ["flowEvalTick", "flowEvalRelease", "flowTessellateCancelResolve"]
+    }
+}
+
+/// 📬️ Response payloads use the paged command wire's independent ingress bound.
+pub struct Generation3dFlowResponseJobFactory { keys: Vec<ToolFactoryKey> }
+impl Generation3dFlowResponseJobFactory {
+    pub(super) fn new(controller: &str) -> Self { Self { keys: GENERATION3D_FLOW_RESPONSE_TOOL_IDS.iter().map(|id| ToolFactoryKey::new(controller, *id)).collect() } }
+}
+pub fn generation3d_flow_response_contract() -> ToolExecutionContract {
+    ToolExecutionContract::bounded_first_step(preview_eval::response_wire::MAXIMUM_WIRE_BYTES, GENERATION3D_RETAINED_DECODED_ITEMS, GENERATION3D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
+}
+impl semio_framework::ToolJobFactory for Generation3dFlowResponseJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<EditorApp<Generation3dPlayApp>>;
+    type Job = ArtifactRetainedCommandJob<EditorApp<Generation3dPlayApp>>;
+    fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
+    fn payload_schema_id(&self) -> &str { GENERATION3D_FLOW_EVAL_PAYLOAD_SCHEMA }
+    fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
+    fn execution_contract(&self) -> ToolExecutionContract { generation3d_flow_response_contract() }
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: preview_eval::response_wire::MAXIMUM_WIRE_BYTES, checkpoint_resume: false);
+}
+impl semio_plugin::ArtifactOwnedToolJobFactory for Generation3dFlowResponseJobFactory {
+    type Owner = EditorApp<Generation3dPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = GENERATION3D_FLOW_RESPONSE_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = GENERATION_3D_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
+        ArtifactToolPublicationContract { tool_id: "flowEvalResolve", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "flowTessellateResolve", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+    ];
+}
+pub(super) struct Generation3dFlowResponseJobFactoryProofs;
+impl Generation3dFlowResponseJobFactoryProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<Generation3dPlayApp>,
+        owner_file: "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.procedural.generation3d@1/*#editor",
+        artifact_schema: "generation.3d",
+        factory: "Generation3dFlowResponseJobFactory",
+        factory_type: Generation3dFlowResponseJobFactory,
+        contract: generation3d_flow_response_contract(),
+        tools: ["flowEvalResolve", "flowTessellateResolve"]
     }
 }
 //#endregion ⏱️FlowEvalRoute
@@ -113,6 +145,12 @@ pub struct Generation3dDocumentIoWork {
     pub(super) instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
     pub(super) consumed: bool,
     pub(super) closing: bool,
+    document: Generation3dDocumentEncoding,
+    stl: Option<crate::stl_export_work::StlWork>,
+    obj: Option<crate::obj_export_work::ObjWork>,
+}
+
+struct Generation3dDocumentEncoding {
     source_identity: Option<usize>,
     source_demand: Option<usize>,
     expand_admission: bool,
@@ -127,37 +165,11 @@ pub struct Generation3dDocumentIoWork {
     pub(super) phase: u8,
 }
 
-/// 🔬️ Which owned stage of one document work is live, for the continuation laws.
-#[cfg(feature = "testkit")]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Generation3dDocumentIoStages {
-    pub phase: u8,
-    pub source_demand: Option<usize>,
-    pub projected: bool,
-    pub writer: bool,
-    pub text: bool,
-    pub envelope: bool,
-    pub candidate: bool,
+impl Default for Generation3dDocumentEncoding {
+    fn default() -> Self { Self { source_identity:None, source_demand:None, expand_admission:false, projection:None, projected:None, writer:None, text:None, envelope:None, candidate:None, retirement:None, encoding:None, phase:0 } }
 }
 
-#[cfg(feature = "testkit")]
-impl Generation3dDocumentIoWork {
-    /// 🔬️ The stages the work owns right now.
-    pub fn stages(&self) -> Generation3dDocumentIoStages {
-        Generation3dDocumentIoStages { phase: self.phase, source_demand: self.source_demand, projected: self.projected.is_some(), writer: self.writer.is_some(), text: self.text.is_some(), envelope: self.envelope.is_some(), candidate: self.candidate.is_some() }
-    }
-
-    /// 🔬️ The paused encoder the work resumes from, lent to a law that seeds or inspects it.
-    pub fn encoding_mut(&mut self) -> &mut Option<semio_framework_value::native_encoding::NativeEncodeContinuation> {
-        &mut self.encoding
-    }
-}
-
-impl Generation3dDocumentIoWork {
-    pub fn new(tool_id: &'static str, instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
-        Self { tool_id, instance_owner, consumed: false, closing:false, source_identity:None, source_demand:None, expand_admission:false, projection:None, projected:None, writer:None, text:None, envelope:None, candidate:None, retirement:None, encoding:None, phase:0 }
-    }
-
+impl Generation3dDocumentEncoding {
     fn park_retirement(&mut self,value:Generation3dDocumentRetirement)->Result<(),semio_framework_value::ValueError>{
         match semio_framework_value::retirement::controlled::ControlledRetirement::new(value){
             Ok(owner)=>{self.retirement=Some(owner);Ok(())},
@@ -173,7 +185,7 @@ impl Generation3dDocumentIoWork {
         Ok(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:0,maximum_capacity_bytes:frontier.next_capacity_allocation_bytes(1).map_err(semio_framework_value::ValueError::from)?.unwrap_or(0),maximum_release_bytes:0,maximum_depth:1})
     }
 
-    fn text_step(&mut self,input:&ArtifactCommandInputs<'_,EditorApp<Generation3dPlayApp>>,cx:&mut semio_framework_job::StepContext<'_>)->Result<ArtifactCommandWorkStep<EditorApp<Generation3dPlayApp>>,Fault>{
+    fn text_step(&mut self,consumed:&mut bool,input:&ArtifactCommandInputs<'_,EditorApp<Generation3dPlayApp>>,cx:&mut semio_framework_job::StepContext<'_>)->Result<ArtifactCommandWorkStep<EditorApp<Generation3dPlayApp>>,Fault>{
         use semio_framework_value::NativeEncodeControl;
         let identity=input.snapshot as*const Generation3dSnapshot as usize;
         if self.source_identity.is_some_and(|source|source!=identity){return Err(Fault::from("generation3d-document-source-changed"))}
@@ -253,12 +265,46 @@ impl Generation3dDocumentIoWork {
             cx.consume_fuel(1);
             if self.phase==5&&self.retirement.is_none(){
                 let export=self.candidate.take().ok_or_else(||Fault::from("generation3d-document-output-missing"))?;
-                self.consumed=true;
+                *consumed=true;
                 return Ok(ArtifactCommandWorkStep::Complete(Emit::effect(Effect::DownloadMediaExport{filename:export.filename,mime_type:export.mime_type,data:export.data,encoding:export.encoding})));
             }
         }
         Ok(ArtifactCommandWorkStep::Progress{stage,preview:b"{}"})
     }
+}
+
+/// 🔬️ Which owned stage of one document work is live, for the continuation laws.
+#[cfg(feature = "testkit")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Generation3dDocumentIoStages {
+    pub phase: u8,
+    pub source_demand: Option<usize>,
+    pub projected: bool,
+    pub writer: bool,
+    pub text: bool,
+    pub envelope: bool,
+    pub candidate: bool,
+}
+
+#[cfg(feature = "testkit")]
+impl Generation3dDocumentIoWork {
+    /// 🔬️ The stages the work owns right now.
+    pub fn stages(&self) -> Generation3dDocumentIoStages {
+        Generation3dDocumentIoStages { phase: self.document.phase, source_demand: self.document.source_demand, projected: self.document.projected.is_some(), writer: self.document.writer.is_some(), text: self.document.text.is_some(), envelope: self.document.envelope.is_some(), candidate: self.document.candidate.is_some() }
+    }
+
+    /// 🔬️ The paused encoder the work resumes from, lent to a law that seeds or inspects it.
+    pub fn encoding_mut(&mut self) -> &mut Option<semio_framework_value::native_encoding::NativeEncodeContinuation> {
+        &mut self.document.encoding
+    }
+}
+
+impl Generation3dDocumentIoWork {
+    pub fn new(tool_id: &'static str, instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
+        Self { tool_id, instance_owner, consumed: false, closing:false, document:Generation3dDocumentEncoding::default(), stl:None, obj:None }
+    }
+
+
 }
 
 impl ArtifactCommandWork<EditorApp<Generation3dPlayApp>> for Generation3dDocumentIoWork {
@@ -283,7 +329,15 @@ impl ArtifactCommandWork<EditorApp<Generation3dPlayApp>> for Generation3dDocumen
         generation3d_bounded_extent(command, snapshot, interaction)
     }
 
-    fn work_demands(&self, _input: &ArtifactCommandInputs<'_, EditorApp<Generation3dPlayApp>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+    fn work_demands(&self, input: &ArtifactCommandInputs<'_, EditorApp<Generation3dPlayApp>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if matches!(input.command, Generation3dCommand::ExportDocument(payload) if payload.format == "stl") && self.document.phase < 4 {
+            if let Some(stl) = self.stl.as_ref() { if !stl.fallback() { return stl.demand(); } }
+            else if input.snapshot_read.source.is_some() { return Ok(semio_framework_value::RetirementDemand { copy_bytes: size_of::<Option<crate::stl_export_work::StlWork>>(), depth: 1, ..Default::default() }); }
+        }
+        if matches!(input.command, Generation3dCommand::ExportDocument(payload) if payload.format == "obj") && self.document.phase < 4 {
+            if let Some(obj) = self.obj.as_ref() { if !obj.fallback() { return obj.demand(); } }
+            else if input.snapshot_read.source.is_some() { return Ok(semio_framework_value::RetirementDemand { copy_bytes: size_of::<Option<crate::obj_export_work::ObjWork>>(), depth: 1, ..Default::default() }); }
+        }
         command_work_step_demands::<EditorApp<Generation3dPlayApp>>()
     }
 
@@ -292,9 +346,69 @@ impl ArtifactCommandWork<EditorApp<Generation3dPlayApp>> for Generation3dDocumen
     }
 
     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation3dPlayApp>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation3dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+        if self.consumed || self.closing { return Err(Fault::from("generation3d-document-io-work-repeated").into()); }
+        if matches!(input.command, Generation3dCommand::ExportDocument(payload) if payload.format == "stl")
+            && (self.stl.is_some() || input.snapshot_read.source.is_some()) && !self.stl.as_ref().is_some_and(|stl| stl.fallback()) {
+            use crate::stl_export_source::EvaluationTurn;
+            use crate::stl_export_work::{StlTurn, StlWork};
+            if self.stl.is_none() {
+                let bytes = size_of::<Option<StlWork>>();
+                let demand = semio_framework_value::RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() };
+                if cx.should_yield() || !cx.retained_work_can_enter(demand) { return Ok(ArtifactCommandWorkStep::Progress { stage: "stl-source", preview: b"{}" }); }
+                self.stl = Some(StlWork::default()); cx.consume_work(1);
+                cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
+                return Ok(ArtifactCommandWorkStep::Progress { stage: "stl-source", preview: b"{}" });
+            }
+            if self.document.phase >= 4 {
+                let document = &mut self.document; let consumed = &mut self.consumed;
+                let before_fuel = cx.fuel_remaining(); let before_receipt = cx.retained_progress();
+                let result = self.stl.as_ref().unwrap().with_live(input, &self.instance_owner, cx, |cx| document.text_step(consumed, input, cx).map_err(semio_framework_job::OriginalTurnFailure::from))?;
+                return match result {
+                    EvaluationTurn::Pending => Ok(ArtifactCommandWorkStep::Pending { stage: "stl-envelope", preview: b"{}" }),
+                    EvaluationTurn::Ready(ArtifactCommandWorkStep::Progress { .. }) if before_receipt == cx.retained_progress() && before_fuel.saturating_sub(cx.fuel_remaining()) <= 1 => Ok(ArtifactCommandWorkStep::Pending { stage: "stl-envelope", preview: b"{}" }),
+                    EvaluationTurn::Ready(step) => Ok(step),
+                    EvaluationTurn::Failed => Err(semio_framework_value::ValueError::invariant("STL evaluation failed").into()),
+                };
+            }
+            let before = cx.retained_progress();
+            match self.stl.as_mut().unwrap().advance(input, &self.instance_owner, cx)? {
+                StlTurn::Pending if cx.retained_progress() == before => return Ok(ArtifactCommandWorkStep::Pending { stage: "stl-source", preview: b"{}" }),
+                StlTurn::Pending | StlTurn::Fallback => return Ok(ArtifactCommandWorkStep::Progress { stage: "stl-source", preview: b"{}" }),
+                StlTurn::Output(envelope) => { self.document.envelope = Some(envelope); self.document.phase = 4; return Ok(ArtifactCommandWorkStep::Progress { stage: "stl-envelope", preview: b"{}" }); }
+            }
+        }
+        if matches!(input.command, Generation3dCommand::ExportDocument(payload) if payload.format == "obj")
+            && (self.obj.is_some() || input.snapshot_read.source.is_some()) && !self.obj.as_ref().is_some_and(|obj| obj.fallback()) {
+            use crate::stl_export_source::EvaluationTurn;
+            use crate::obj_export_work::{ObjTurn, ObjWork};
+            if self.obj.is_none() {
+                let bytes = size_of::<Option<ObjWork>>();
+                let demand = semio_framework_value::RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() };
+                if cx.should_yield() || !cx.retained_work_can_enter(demand) { return Ok(ArtifactCommandWorkStep::Progress { stage: "obj-source", preview: b"{}" }); }
+                self.obj = Some(ObjWork::default()); cx.consume_work(1);
+                cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
+                return Ok(ArtifactCommandWorkStep::Progress { stage: "obj-source", preview: b"{}" });
+            }
+            if self.document.phase >= 4 {
+                let document = &mut self.document; let consumed = &mut self.consumed;
+                let before_fuel = cx.fuel_remaining(); let before_receipt = cx.retained_progress();
+                let result = self.obj.as_ref().unwrap().with_live(input, &self.instance_owner, cx, |cx| document.text_step(consumed, input, cx).map_err(semio_framework_job::OriginalTurnFailure::from))?;
+                return match result {
+                    EvaluationTurn::Pending => Ok(ArtifactCommandWorkStep::Pending { stage: "obj-envelope", preview: b"{}" }),
+                    EvaluationTurn::Ready(ArtifactCommandWorkStep::Progress { .. }) if before_receipt == cx.retained_progress() && before_fuel.saturating_sub(cx.fuel_remaining()) <= 1 => Ok(ArtifactCommandWorkStep::Pending { stage: "obj-envelope", preview: b"{}" }),
+                    EvaluationTurn::Ready(step) => Ok(step),
+                    EvaluationTurn::Failed => Err(semio_framework_value::ValueError::invariant("OBJ evaluation failed").into()),
+                };
+            }
+            let before = cx.retained_progress();
+            match self.obj.as_mut().unwrap().advance(input, &self.instance_owner, cx)? {
+                ObjTurn::Pending if cx.retained_progress() == before => return Ok(ArtifactCommandWorkStep::Pending { stage: "obj-source", preview: b"{}" }),
+                ObjTurn::Pending | ObjTurn::Fallback => return Ok(ArtifactCommandWorkStep::Progress { stage: "obj-source", preview: b"{}" }),
+                ObjTurn::Output(envelope) => { self.document.envelope = Some(envelope); self.document.phase = 4; return Ok(ArtifactCommandWorkStep::Progress { stage: "obj-envelope", preview: b"{}" }); }
+            }
+        }
         let original: Result<_, Fault> = (|| {
-        if self.consumed || self.closing { return Err(Fault::from("generation3d-document-io-work-repeated")); }
-        if matches!(input.command,Generation3dCommand::ExportDocument(payload) if payload.format=="txt"){return self.text_step(input,cx)}
+        if matches!(input.command,Generation3dCommand::ExportDocument(payload) if payload.format=="txt"){return self.document.text_step(&mut self.consumed,input,cx)}
         self.consumed = true;
         let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
         let cfg = ConfigView { snapshot: input.config, window: None };
@@ -329,33 +443,35 @@ impl ArtifactCommandWork<EditorApp<Generation3dPlayApp>> for Generation3dDocumen
         original.map_err(semio_framework_job::OriginalTurnFailure::from)
     }
 
-    fn begin_close(&mut self){self.closing=true;}
+    fn begin_close(&mut self){self.closing=true; if let Some(obj)=self.obj.as_mut(){obj.begin_close();} if let Some(stl)=self.stl.as_mut(){stl.begin_close();}}
 
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
         if cx.should_yield(){return Ok(semio_framework_job::InteractiveJobCloseStep::Pending{progress:Default::default()})}
         if !self.closing{return Ok(semio_framework_job::InteractiveJobCloseStep::Blocked)}
+        if let Some(obj)=self.obj.as_mut().filter(|obj| !obj.terminal_is_empty()) { let step=obj.close_step(cx)?; return Ok(match step { semio_framework_job::InteractiveJobCloseStep::Blocked => step, _ => semio_framework_job::InteractiveJobCloseStep::Pending { progress:step.progress() } }); }
+        if let Some(stl)=self.stl.as_mut().filter(|stl| !stl.terminal_is_empty()) { let step=stl.close_step(cx)?; return Ok(match step { semio_framework_job::InteractiveJobCloseStep::Blocked => step, _ => semio_framework_job::InteractiveJobCloseStep::Pending { progress:step.progress() } }); }
         if self.terminal_is_empty(){return Ok(semio_framework_job::InteractiveJobCloseStep::Complete{progress:Default::default()})}
-        let demand={let d=self.retirement_demands(cx.retained_grant().maximum_copy_bytes)?;semio_framework_value::RetirementDemand{copy_bytes:d.maximum_copy_bytes,capacity_bytes:d.maximum_capacity_bytes,release_bytes:d.maximum_release_bytes,depth:d.maximum_depth}};
+        let demand={let d=self.document.retirement_demands(cx.retained_grant().maximum_copy_bytes)?;semio_framework_value::RetirementDemand{copy_bytes:d.maximum_copy_bytes,capacity_bytes:d.maximum_capacity_bytes,release_bytes:d.maximum_release_bytes,depth:d.maximum_depth}};
         let body=cx.retained_grant().maximum_copy_bytes;let step=semio_framework_job::close_original_effect_step(cx,demand,|effect|{let grant=effect.grant();let result=(
             ||->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_value::ValueError>{
         use semio_framework_job::InteractiveJobCloseStep;
         use semio_framework_value::retained_clone::{RetainedCloneProgress,RetainedCloneStep};
         if !self.closing{return Ok(InteractiveJobCloseStep::Blocked)}
         if grant.maximum_items==0{return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress::default()})}
-        if self.retirement.is_none(){
-            let source=if let Some(value)=self.projection.take(){Some(Generation3dDocumentRetirement::Projection(value))}
-            else if let Some(value)=self.projected.take(){Some(Generation3dDocumentRetirement::Projected(value))}
-            else if let Some(value)=self.writer.take(){Some(Generation3dDocumentRetirement::Writer(value))}
-            else if let Some(value)=self.text.take(){Some(Generation3dDocumentRetirement::Text(value))}
-            else if let Some(value)=self.envelope.take(){Some(Generation3dDocumentRetirement::Envelope(value))}
-            else{self.candidate.take().map(Generation3dDocumentRetirement::Export)};
-            if let Some(value)=source{if let Err(error)=self.park_retirement(value){return Err(error)}}
-            else{self.encoding.take();return Ok(InteractiveJobCloseStep::Complete{progress:RetainedCloneProgress::default()})}
+        if self.document.retirement.is_none(){
+            let source=if let Some(value)=self.document.projection.take(){Some(Generation3dDocumentRetirement::Projection(value))}
+            else if let Some(value)=self.document.projected.take(){Some(Generation3dDocumentRetirement::Projected(value))}
+            else if let Some(value)=self.document.writer.take(){Some(Generation3dDocumentRetirement::Writer(value))}
+            else if let Some(value)=self.document.text.take(){Some(Generation3dDocumentRetirement::Text(value))}
+            else if let Some(value)=self.document.envelope.take(){Some(Generation3dDocumentRetirement::Envelope(value))}
+            else{self.document.candidate.take().map(Generation3dDocumentRetirement::Export)};
+            if let Some(value)=source{if let Err(error)=self.document.park_retirement(value){return Err(error)}}
+            else{self.document.encoding.take();return Ok(InteractiveJobCloseStep::Complete{progress:RetainedCloneProgress::default()})}
         }
-        match self.retirement.as_mut().unwrap().step(body,effect){
+        match self.document.retirement.as_mut().unwrap().step(body,effect){
             semio_framework_value::RetainedWorkPoll::Pending{..}=>Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress::default()}),
             semio_framework_value::RetainedWorkPoll::Complete(turn)=>match turn.result.map_err(|failure|failure.into_value_error())?{
-                RetainedCloneStep::Complete(progress)=>{self.retirement.take();Ok(InteractiveJobCloseStep::Pending{progress})},
+                RetainedCloneStep::Complete(progress)=>{self.document.retirement.take();Ok(InteractiveJobCloseStep::Pending{progress})},
                 RetainedCloneStep::Progress(progress)=>Ok(InteractiveJobCloseStep::Pending{progress}),
             },
         }
@@ -363,12 +479,12 @@ impl ArtifactCommandWork<EditorApp<Generation3dPlayApp>> for Generation3dDocumen
         Ok(if self.terminal_is_empty(){semio_framework_job::InteractiveJobCloseStep::Complete{progress:step.progress()}}else{step})
     }
 
-    fn next_close_copy_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{self.retirement_demands(0).map(|grant|grant.maximum_copy_bytes)}
-    fn next_close_capacity_byte_demand(&self,copy:usize)->Result<usize,semio_framework_value::ValueError>{self.retirement_demands(copy).map(|grant|grant.maximum_capacity_bytes)}
-    fn next_close_release_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{self.retirement_demands(0).map(|grant|grant.maximum_release_bytes)}
-    fn next_close_depth_demand(&self)->Result<usize,semio_framework_value::ValueError>{self.retirement_demands(0).map(|grant|grant.maximum_depth)}
+    fn next_close_copy_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{if let Some(obj)=self.obj.as_ref().filter(|obj| !obj.terminal_is_empty()){return Ok(obj.close_demand(0)?.copy_bytes)} if let Some(stl)=self.stl.as_ref().filter(|stl| !stl.terminal_is_empty()){return Ok(stl.close_demand(0)?.copy_bytes)} self.document.retirement_demands(0).map(|grant|grant.maximum_copy_bytes)}
+    fn next_close_capacity_byte_demand(&self,copy:usize)->Result<usize,semio_framework_value::ValueError>{if let Some(obj)=self.obj.as_ref().filter(|obj| !obj.terminal_is_empty()){return Ok(obj.close_demand(copy)?.capacity_bytes)} if let Some(stl)=self.stl.as_ref().filter(|stl| !stl.terminal_is_empty()){return Ok(stl.close_demand(copy)?.capacity_bytes)} self.document.retirement_demands(copy).map(|grant|grant.maximum_capacity_bytes)}
+    fn next_close_release_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{if let Some(obj)=self.obj.as_ref().filter(|obj| !obj.terminal_is_empty()){return Ok(obj.close_demand(0)?.release_bytes)} if let Some(stl)=self.stl.as_ref().filter(|stl| !stl.terminal_is_empty()){return Ok(stl.close_demand(0)?.release_bytes)} self.document.retirement_demands(0).map(|grant|grant.maximum_release_bytes)}
+    fn next_close_depth_demand(&self)->Result<usize,semio_framework_value::ValueError>{if let Some(obj)=self.obj.as_ref().filter(|obj| !obj.terminal_is_empty()){return Ok(obj.close_demand(0)?.depth)} if let Some(stl)=self.stl.as_ref().filter(|stl| !stl.terminal_is_empty()){return Ok(stl.close_demand(0)?.depth)} self.document.retirement_demands(0).map(|grant|grant.maximum_depth)}
 
-    fn terminal_is_empty(&self)->bool{self.closing&&self.projection.is_none()&&self.projected.is_none()&&self.writer.is_none()&&self.text.is_none()&&self.envelope.is_none()&&self.candidate.is_none()&&self.retirement.is_none()&&self.encoding.is_none()}
+    fn terminal_is_empty(&self)->bool{self.closing&&self.obj.as_ref().is_none_or(|obj| obj.terminal_is_empty())&&self.stl.as_ref().is_none_or(|stl| stl.terminal_is_empty())&&self.document.projection.is_none()&&self.document.projected.is_none()&&self.document.writer.is_none()&&self.document.text.is_none()&&self.document.envelope.is_none()&&self.document.candidate.is_none()&&self.document.retirement.is_none()&&self.document.encoding.is_none()}
 }
 
 pub struct Generation3dDocumentIoJobFactory {
@@ -441,6 +557,7 @@ impl Generation3dDocumentIoJobFactoryProofs {
 /// 🧾️ The flow-evaluation and document-io factories' first-step proofs, in registration order.
 pub(super) fn generation3d_flow_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
     let mut proofs = Generation3dFlowEvalJobFactoryProofs::bounded_first_step_tool_proofs();
+    proofs.extend(Generation3dFlowResponseJobFactoryProofs::bounded_first_step_tool_proofs());
     proofs.extend(Generation3dDocumentIoJobFactoryProofs::bounded_first_step_tool_proofs());
     proofs
 }

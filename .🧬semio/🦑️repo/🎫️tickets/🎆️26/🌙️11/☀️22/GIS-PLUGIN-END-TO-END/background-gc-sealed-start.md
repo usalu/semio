@@ -1,0 +1,13 @@
+# Background GC Sealed Start
+
+The disk watermark controller launches `cache gc` with `SEMIO_CACHE_BACKGROUND=1`. The previously observed GC door was outside the warden's cancellable subjects; its exact internal phase is unknown. The sealed trampoline could promote live source and kernels before dispatch, and promotion retains captured source and base64 snapshots in memory. This is a plausible contributor to the observed footprint, not a proven attribution of the particular process.
+
+Background cache collection and explicit idle collection now use only an existing authenticated sealed implementation and partition group. They skip live promotion, detached refresh and coherence retry, and refuse with exit 75 when no usable sealed group exists. Normal commands retain their existing promotion policy. Focused tests passed: two idle tests and one background reuse/refusal test, with SQLite checks.
+
+Background `cache cas gc` uses the same stored-only path. Its focused fixture and SQLite oracle pass, and a cold invocation refuses with exit 75 without promoting source. No production collection was launched for the change.
+
+Stored-only startup removes promotion work but does not by itself prove a small memory ceiling for all verification. The watchdog and disk controller are addressed separately.
+
+A read-only stat of the ten current host pointers found snapshot files of 58,471,560–63,427,053 bytes, receipts of 2,285,426–2,434,091 bytes, and loaders of 37,448 bytes. `partitionUnusableV1` now uses a 64 KiB verifier over a stable, non-symlink descriptor, checking exact bytes, length, SHA-256 and UTF-8 validity; tree identity remains in the receipt. The writer emits canonical UTF-8, so malformed UTF-8 is refused rather than accepted through replacement decoding. Callers that need the full text retain the existing reader. A targeted test passed chunk boundaries, split Unicode, altered bytes, wrong lengths, malformed text, missing files and symlinks. These file sizes alone do not explain the observed 7.3 GiB footprint.
+
+Detached ordinary-command refreshes now identify themselves and discard inherited scheduling authority. Before retirement or source promotion they request an independent, retained speculative host grant with immediate refusal under pressure, using the existing gate directly without invoking another repository command. The reservation is twice the existing declared stage budget, and its environment makes verified promotion use one staging worker. Refusal leaves the foreground's trusted sealed execution independent. Focused tests cover refusal before staging, inherited-authority removal, full-grant requirement and the stored-only GC path. Admission is cooperative and is not a hard memory limit.

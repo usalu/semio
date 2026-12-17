@@ -62,7 +62,7 @@ semio-framework-value-derive = { workspace = true }
 semio-s-artifact-gis-gismap = { workspace = true }
 semio-s-artifact-gis-gisterrain-inferences = { path = "../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gisterrain-operations = { path = "../../../🧬️schema/⚙️operations/📦️packages/🦀️rust" }
-semio-s-artifact-gis-gisterrain-relocated-engine-tests = { path = "../../../🧬️schema/🧪️tests/🔬️relocated-engine/📦️packages/🦀️rust" }
+semio-s-artifact-gis-gisterrain-relocated-engine-tests = { package = "semio-s-artifact-gis-gisterrain-relocated-engine-tests", path = "../../../🧬️schema/🧪️tests/🔬️relocated-engine/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gisterrain-schema = { path = "../../../🧬️schema/📦️packages/🦀️rust" }
 semio-s-artifact-gis-gisterrain-terrain-descriptor = { path = "../../../🧬️schema/🧭️terrain-descriptor/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-gltf = { workspace = true }

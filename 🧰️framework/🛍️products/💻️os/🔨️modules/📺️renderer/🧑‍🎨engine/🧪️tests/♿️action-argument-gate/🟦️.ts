@@ -62,3 +62,37 @@ for (const row of fixture.cases) for (const kind of ["action", "command"] as con
     oracle.remove();
   });
 }
+
+for (const row of fixture.collectionCases) {
+  it(`stages a typed command list for ${row.id}`, () => {
+    syncShellLabelLocale("en");
+    const execute = vi.fn();
+    const command: ResolvedCommand = {
+      address: { owner: "os", commandId: "evaluateUnits" },
+      definition: {
+        id: "evaluateUnits", label: "Evaluate Units", iconId: "box", kind: "view", category: "document",
+        semantics: actionSemanticsForKind("view"), keybindings: [], inPalette: true,
+        args: [{ id: "units", required: false, label: "Units", schema: { kind: "array", items: { kind: "string", options: [] } } }],
+      },
+    };
+    let staged: Record<string, unknown> = {};
+    const panel = () => createElement(Tree, {
+      sections: buildCommandCategoryTree([command], null, { "os:evaluateUnits": staged }, execute, vi.fn(), (_, id, value) => {
+        staged = { ...staged, [id]: value };
+      }, vi.fn()).sections,
+      sortableSections: false,
+    });
+    const { container, rerender } = render(panel());
+    const input = container.querySelector("input")!;
+    if (row.text !== "") {
+      fireEvent.change(input, { target: { value: row.text } });
+      rerender(panel());
+    }
+    const button = [...container.querySelectorAll("button")].find((entry) => entry.id.endsWith("execute"))!;
+    expect(input.getAttribute("aria-invalid")).toBe(row.invalid ? "true" : null);
+    expect(button.getAttribute("aria-disabled")).toBe(row.invalid ? "true" : null);
+    fireEvent.click(button);
+    if (row.invalid) expect(execute).not.toHaveBeenCalled();
+    else expect(execute).toHaveBeenCalledExactlyOnceWith(command, row.units === undefined ? {} : { units: row.units });
+  });
+}

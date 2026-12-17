@@ -29,6 +29,17 @@ impl<'c> NativeDecodeControl<'c>{
    .ok_or_else(||ValueError::invariant("receipt consumer requires the exact resident Post"))?;
   self.receive_original_effect(demand,maximum_work,frame,authority,|control,effect,owner,action|invoke(control,effect,owner,action,&proof))
  }
+ /// 🧾️ Retains the consumer's own Post while lending the exact earlier settled Post.
+ pub fn receive_settled_receipt_effect_preserving<E,P>(
+  &mut self,original:&NativeReceivingEffect<E>,binding:semio_framework_value_native_receiving_frame::NativeReceivingConstructionBinding,
+  demand:RetirementDemand,maximum_work:u64,frame:&mut NativeReceivingEffect<P::Failure>,authority:&mut OriginalEffectAuthority<P>,
+  invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut crate::RetainedAllocationEffect<'_>,&mut OriginalEffectAuthority<P>,&mut Option<OriginalEffectAction<RetainedCloneStep,P::Failure>>,&semio_framework_value_native_outcome::OriginalConstructionPostProof<'_>,&semio_framework_value_native_receiving_frame::NativeReceivingConstructionBinding)->Result<bool,ValueError>,
+ )->Result<NativeReceivingEffectState,ValueError>
+ where E:NativeReceivingEffectError,P:OriginalEffectProducer<Output=RetainedCloneStep>,P::Failure:NativeReceivingEffectError{
+  let proof=self.with_original_work_and_construction(|work,recipient|original.settled_receipt_proof(recipient,work,binding))?
+   .ok_or_else(||ValueError::invariant("receipt consumer requires the exact resident Post"))?;
+  self.receive_original_effect_preserving_receipt_with(demand,maximum_work,frame,authority,|control,effect,owner,action,actual|invoke(control,effect,owner,action,&proof,actual))
+ }
  /// 🏭️ Completes one erased original effect turn into a pending or complete poll.
  pub fn receive_original_effect_dyn<E:NativeReceivingEffectError>(&mut self,demand:RetirementDemand,maximum_work:u64,frame:&mut NativeReceivingEffect<E>,drive:&mut dyn semio_framework_value_native_receiving_frame::OriginalProducerDrive<NativeDecodeControl<'c>,E>)->Result<NativeReceivingEffectPoll<E>,ValueError>{
   match self.drive_original_effect_dyn(demand,maximum_work,frame,drive,false,false)?{NativeReceivingEffectState::Pending{work}=>Ok(NativeReceivingEffectPoll::Pending{work}),NativeReceivingEffectState::Ready{work}=>{let mut turn=frame.take(self)?;turn.work=turn.work.checked_add(work).expect("original native completion work is already bounded by its recorded total");Ok(NativeReceivingEffectPoll::Complete(turn))}}

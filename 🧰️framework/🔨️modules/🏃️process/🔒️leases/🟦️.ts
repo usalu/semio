@@ -360,6 +360,30 @@ function releaseUnderAdmission(lease:ResourceLease|undefined,gate:ResourceLease)
 
 /** 🔑️ Fences every opener until actual identity SELECT or failed connection close settles. */
 export function acquireResourceLease(options:LeaseOptions):Promise<ResourceLease>{return traceLeaseV1(options,()=>acquireOrderedResourceLeaseV1(options));}
+
+/** 🕳️ Names the refusal of an existing-only reader that finds no lease database: nothing was ever published below the directory, so no custody can exist there. */
+export class ExistingResourceLeaseAbsentErrorV1 extends Error{constructor(){super("Existing lease database required");this.name="ExistingResourceLeaseAbsentErrorV1";}}
+
+/** 🔭️ Tells without creating, touching or recovering anything whether a database was ever published for the directory admission and for every named resource. An existing-only reader is entered only when this holds: a refusal inside an admitted scope closes the admission of the whole command, so the refusal cannot be caught and continued from. */
+export function existingResourceLeasesPublishedV1(directory:string,resources:readonly string[]):boolean{
+ const root=resolve(directory);
+ return [admissionResource,...resources].every(resource=>captureResourceLeaseCandidateV1(root,basename(resourceLeasePathV1(root,resource)))!==undefined);
+}
+
+/** 📖️ Holds an already published shared lease without creating, initializing, touching, or recovering any lease path. */
+export async function acquireExistingSharedResourceLeaseV1(input:Readonly<{directory:string;resource:string;signal:AbortSignal;control:ResourceLeaseControl}>):Promise<ResourceLease>{
+ const options:LeaseOptions=Object.freeze({...input,mode:"shared",timeoutMs:0});requireIssuedResourceControlV1(options.control!);checkResourceLeaseControl(options.control!);if(options.signal!==options.control!.signal||typeof options.resource!=="string"||!options.resource.length||options.resource.length>4096||options.resource.includes("\0")||internalLeaseResource(options.resource))throw Error("Exact existing resource reader required");
+ const directory=resolve(options.directory),order=orderGuard(options,false);let gate:ResourceLease|undefined,lease:ResourceLease|undefined,failed=false,failure:unknown;
+ const open=async(resource:string):Promise<ResourceLease>=>{
+  checkResourceLeaseControl(options.control!);const path=resourceLeasePathV1(directory,resource),candidate=captureResourceLeaseCandidateV1(directory,basename(path));if(!candidate)throw new ExistingResourceLeaseAbsentErrorV1();const header=readFileSync(path);if(header.length<100||header.subarray(0,16).toString("binary")!=="SQLite format 3\0"||header[18]!==1||header[19]!==1)throw Error("Existing rollback SQLite database required");requireResourceLeaseCandidateV1(candidate);
+  const database=await openDatabase(path,true,false);let accepted=false;try{database.exec("PRAGMA busy_timeout=0; PRAGMA trusted_schema=OFF; BEGIN");if(readOwnedResourceLeaseV1(database,directory,path)!==resource)throw Error("Exact existing lease identity required");requireResourceLeaseCandidateV1(candidate);checkResourceLeaseControl(options.control!);const issued:IssuedResourceLeaseV1={path,directory,resource,database,control:options.control,signal:options.signal,phase:"held",mode:"shared"};let released=false;const result:ResourceLease={resource,mode:"shared",release(){if(released)return;issued.phase="closing";database.close();released=true;issued.phase="closed";}};originalLeases.set(result,issued);accepted=true;return result;}finally{if(!accepted)try{database.close();}catch(error){protectAdmission(gate??{resource,mode:"shared",release(){}},database);throw error;}}
+ };
+ try{gate=await open(admissionResource);requireAdmission(gate,directory);lease=await open(options.resource);requireAdmission(gate,directory);checkResourceLeaseControl(options.control!);}catch(error){failed=true;failure=error;}
+ if(failed&&lease)try{lease.release();lease=undefined;}catch(error){if(gate)protectAdmission(gate,originalLeases.get(lease)!.database);failure=new AggregateError([failure,error],"Existing resource reader and close failed");}
+ try{releaseAdmission(gate);}catch(error){if(!failed){failed=true;failure=error;}try{lease?.release();}catch{if(gate&&lease)protectAdmission(gate,originalLeases.get(lease)!.database);}}
+ if(failed){order?.finish();throw failure;}try{order?.hold(lease!);}catch(error){lease!.release();order?.finish();throw error;}return lease!;
+}
+
 /** 🆕️ Tries a fresh claim without waiting for a holder, allowing only the declared bounded directory admission under its original control. */
 export function acquireFreshResourceLeaseV1(options:Omit<LeaseOptions,"timeoutMs"|"admissionPatienceMs">):Promise<ResourceLease>{return acquireResourceLease({...options,timeoutMs:0,admissionPatienceMs:leaseOrderPolicyV1().gate.admissionPatienceMilliseconds});}
 /** 🔁️ Tries a fresh claim again when the directory admission gate, not the resource, was what it waited for: a fresh claim never waits for a holder, but it waits up to the admission patience for the gate, and a gate kept busy for the whole patience by sweeps or openers used to fail a whole stage. A try that ended sooner met a real holder and is final at once (a fresh claim never waits for a real writer). Every try is a fresh claim (nothing is held between tries), the pause grows linearly and cancellation ends it at once. The bounds are the gate policy `freshRetryAttempts` and `freshRetryPauseMilliseconds`.

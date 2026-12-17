@@ -1,6 +1,6 @@
 import buildPolicy from "../🔣️policy.json" with {type:"json"};
 import {type HostScheduleV1,realHostScheduleV1,measuredHostPeakV1,recordHostOutcomeV1,hostGrowthLabelV1,hostRunAfterNeedV1,declareHostCapacityNeedV1,hostCapacityErrorV1,readLiveHostGrantV1,adoptUpgradedHostPlanV1,attachHostCapacityProcessV1,currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,wholeHostProbeV1,hostClassBoundV1,hostTaughtFixedMegabytesV1,hostOutgrownPeakV1,hostClassCeilingV1,hostLearnCeilingV1,hostProfileV1,createHostPhaseResizerV1,estimateHostPhasesV1,forecastHostQuietV1,formatHostCapacityV1,hostCapacityDirectoryV1,hostEstimateLineageV1,hostFloorMegabytesV1,hostRebuildSlotsV1,hostRequestPriorityV1,hostEnvironmentPriorityV1,learnableHostRunV1,newHostCapacityIdV1,quietHostRequestV1,sizeHostNeedV1,readHostEstimateStoreV1,recordHostForecastV1,recordHostPhasesV1,requestHostCapacityUpgradeV1,requestHostRebuildCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,updateHostEstimateStoreV1,withHostCapacityV1,type HostActionKindV1,type HostRunV1,type HostCapacityHandleV1,type HostCapacityPolicyV1,type HostCapacityPortsV1,type HostRequestV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
-import {schedulerTextV1} from "../🗓️scheduler/🟦️.ts";
+import {SCHEDULER_POLICY_V1,schedulerTextV1} from "../🗓️scheduler/🟦️.ts";
 import {ownedRequesterEnvironmentV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import type {HostUpgradeOutcomeV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
@@ -161,15 +161,16 @@ export function requestBuildFarmCapacityV1(input:HostCapacityPortsV1&Readonly<{p
  return Object.freeze({granted,release:cancel});
 }
 
-/** 🚪️ Gives a root command (`repo ./📜️script.ts dev playground ...`, its descriptor emitter prerequisite and the cargo and tool children it starts) a grant of the machine-wide gate for its whole life, like `repo run` has one, so no child of it is a tree without a grant that the warden may end for lacking one: a command that already runs under a grant (the inherited grant variable) or a host with the gate off asks for nothing. Answers the promise of the admission and the release. Foreground callers can require propagation of an admission failure. A retained admitted grant stays charged on cancellation until its owner explicitly releases it after cleanup; cancellation before admission still ends the wait.
+/** 🚪️ Gives a root command (`repo ./📜️script.ts dev playground ...`, its descriptor emitter prerequisite and the cargo and tool children it starts) a grant of the machine-wide gate for its whole life, like `repo run` has one, so no child of it is a tree without a grant that the warden may end for lacking one: a command that already runs under a grant (the inherited grant variable) or a host with the gate off asks for nothing. Answers the promise of the admission and the release. Foreground callers can require propagation of an admission failure. A retained admitted grant stays charged on cancellation until its owner explicitly releases it after cleanup; cancellation before admission still ends the wait. With `quietMegabytes` below `megabytes` the command is admitted quiet at that size and holds `megabytes` as the full request it grows into once any process of it asks for the upgrade (`upgradeBuildCapacityV1`) or its tree outgrows the quiet reservation; `learn` hears the finished run, `executed` telling whether it had to grow.
  * @see ../🌡️host-capacity/🟦️.ts `reserveRootCommandCapacityV1` and the warden rule `unadmittedWardenRootsV1` */
-export function reserveRootCommandCapacityV1(input:HostCapacityPortsV1&Readonly<{label:string;megabytes?:number;priority?:HostRequestV1["priority"];environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;requireAdmission?:boolean;retainReservation?:boolean;service?:boolean}>):Readonly<{granted:Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>;release:()=>void;ended:()=>Promise<void>;serve:()=>Promise<boolean>;rebuild:(signal?:AbortSignal)=>Promise<boolean>}>{
+export function reserveRootCommandCapacityV1(input:HostCapacityPortsV1&Readonly<{label:string;megabytes?:number;priority?:HostRequestV1["priority"];environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;requireAdmission?:boolean;retainReservation?:boolean;service?:boolean;quietMegabytes?:number;learn?:(run:HostRunV1)=>void|Promise<void>}>):Readonly<{granted:Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>;release:()=>void;ended:()=>Promise<void>;serve:()=>Promise<boolean>;rebuild:(signal?:AbortSignal)=>Promise<boolean>}>{
  const policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1,environment:NodeJS.ProcessEnv={...(input.environment??process.env)},inherited=environment["SEMIO_HOST_CAPACITY_GRANT"]!==undefined;
  
  const megabytes=Math.max(1,Math.ceil(input.megabytes??policy.kinds.script.megabytes)),existing=input.retainReservation===true?readLiveHostCapacityReservationV1({...environment,...input.directory===undefined?{}:{SEMIO_HOST_CAPACITY_DIRECTORY:input.directory}},policy):undefined,reuse=inherited&&(input.retainReservation!==true||existing!==undefined&&existing.retainReservation===true&&existing.reservedMegabytes>=megabytes);
  if(inherited&&!reuse){delete environment.SEMIO_HOST_CAPACITY_GRANT;delete environment.SEMIO_HOST_CAPACITY_PLAN;}
  const request:HostRequestV1=Object.freeze({id:newHostCapacityIdV1(),operation:input.service===true?"interactive-service":"command",priority:input.priority??"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,...input.retainReservation===true||input.service===true?{retainReservation:true}:{},label:input.label.replace(/\p{Cc}/gu,"").slice(0,120)||"command"}),session=currentAgentSessionV1({environment});
  if(!policy.enabled||environment["SEMIO_HOST_CAPACITY"]==="off"||reuse)return Object.freeze({granted:Promise.resolve(Object.freeze({jobs:1,megabytes,...reuse?{environment:Object.freeze(Object.fromEntries(Object.entries(environment).filter(([key,value])=>key.startsWith("SEMIO_HOST_CAPACITY_")&&typeof value==="string")) as Record<string,string>)}:{}})),release:()=>{},ended:()=>Promise.resolve(),serve:()=>Promise.resolve(false),rebuild:()=>Promise.resolve(false)});
+ const small=input.quietMegabytes!==undefined&&Math.ceil(input.quietMegabytes)<megabytes,admission:HostRequestV1=small?Object.freeze({...quietHostRequestV1(request,{quiet:true,megabytes:Math.max(1,Math.ceil(input.quietMegabytes!)),rampMilliseconds:0,samples:0,shareBasisPoints:0}),...request.retainReservation===true?{retainReservation:true}:{}}):request;
  const controller=new AbortController(),control:ResourceLeaseControl=Object.freeze({signal:controller.signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:()=>new Promise<void>(done=>setImmediate(done))});
  let release=()=>{},admitted=false;const held=new Promise<void>(done=>{release=done;});
  const cancel=()=>{if(!admitted)controller.abort(refuseCapacityV1("cancelled","root-wait-cancelled",{}, {cause:input.signal?.reason}));if(!admitted||input.retainReservation!==true)release();};
@@ -177,7 +178,7 @@ export function reserveRootCommandCapacityV1(input:HostCapacityPortsV1&Readonly<
  if(input.signal){if(input.signal.aborted)cancel();else input.signal.addEventListener("abort",cancel,{once:true});}
  let ended:Promise<void>=Promise.resolve(),taken:HostCapacityHandleV1|undefined;
  const granted=new Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>((accept,reject)=>{
-  ended=withHostCapacityV1({...input,directory:input.directory??hostCapacityDirectoryV1(environment),policy,request,control,environment,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{admitted=true;taken=handle;accept(Object.freeze({jobs:handle.jobs,megabytes:Math.floor(handle.plan.memoryMegabytes/Math.max(1,handle.jobs))||megabytes,environment:handle.environment}));await held;}).then(()=>accept(undefined),cause=>{if(input.requireAdmission)reject(cause);else accept(undefined);});
+  ended=withHostCapacityV1({...input,directory:input.directory??hostCapacityDirectoryV1(environment),policy,request:admission,...small?{upgrade:request}:{},control,environment,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{admitted=true;taken=handle;accept(Object.freeze({jobs:handle.jobs,megabytes:Math.floor(handle.plan.memoryMegabytes/Math.max(1,handle.jobs))||megabytes,environment:handle.environment}));await held;}).then(()=>accept(undefined),cause=>{if(input.requireAdmission)reject(cause);else accept(undefined);});
  });
  return Object.freeze({granted,release:finish,ended:()=>ended,serve:()=>taken?.serve?.()??Promise.resolve(false),rebuild:signal=>taken?.rebuild?.(signal)??Promise.resolve(false)});
 }
@@ -401,19 +402,14 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
  if(ports.plannedByService===true&&requested.lineage[requested.lineage.length-1]!.endsWith(":dry"))return body({args,handle:undefined,limit:undefined,report:()=>undefined});
  const diskRecovery=recoverySchema.definitions.Policy.const;
   const deferredRecovery=environment[diskRecovery.environmentChild]==="1"&&environment[diskRecovery.environmentDeferred]==="1";
-  let ask=requested,nativeImageRecovery=false,nativeFrontendRecovery=false,terminalHook=false;
-  let immediate=ports.immediate===true||deferredRecovery&&stripped[0]==="cache"&&stripped[1]==="gc";
+  let ask=requested,nativeFrontendRecovery=false,terminalHook=false;
+  const immediate=ports.immediate===true||deferredRecovery&&stripped[0]==="cache"&&stripped[1]==="gc";
  if(stripped[0]==="run"&&ports.repositoryRoot!==undefined){
   const root=ports.repositoryRoot,recovery=await import("../🚀️bootstrap/⌨️cli/🟦️.ts"),plan=recovery.readNativeRepoRecoveryPlanV1(root,stripped);
   nativeFrontendRecovery=plan?.kind==="frontend";
   terminalHook=plan?.kind==="terminal-hook";
   if(plan?.kind==="native-dependencies")ask={operation:"dependencies",preferredJobs:1,kinds:[],targets:[],lineage:hostEstimateLineageV1("dependencies",stripped[1])};
   if(terminalHook)ask={operation:"command",preferredJobs:1,kinds:[],targets:[],lineage:hostEstimateLineageV1("command",stripped[1])};
-  if(process.platform==="darwin"&&plan?.kind==="cache-image"){
-   nativeImageRecovery=recovery.admitsNativeImageDiskRecoveryV1(root,plan,environment);
-    if(deferredRecovery&&plan.target.operation!=="reclaim-wait"&&plan.target.operation!=="grow")immediate=true;
-   if(plan.target.operation==="reclaim"||plan.target.operation==="reclaim-wait"||plan.target.operation==="grow")ask={operation:"command",preferredJobs:1,kinds:[],targets:[],lineage:hostEstimateLineageV1("command",stripped[1])};
-  }
  }
  const cargoInspection=await observeBuildCargoInspectionV1(stripped,environment,policy,ports);
  const scheduledLabel=ports[scheduledInspectionLabelV1];
@@ -428,7 +424,7 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
  const installFlight=stripped[0]==="run"&&stripped[1]===HOST_INSTALL_TARGET_V1,base:HostRequestV1|undefined=sized&&Object.freeze({...sized,...scopeCapacity,...light?{light:true}:{},...installFlight?{install:true}:{},label:inspectionLabel??standardLabel});
  if(!base)return body({args,handle:undefined,limit:undefined,report:()=>undefined});
  let relief:(()=>Promise<void>)|undefined,bodyStarted=false,readSettled=false;
- if((buildCommandAdmissionV1(stripped)?.disk??true)&&!nativeImageRecovery){
+ if((buildCommandAdmissionV1(stripped)?.disk??true)){
   const disk=await import("./💽️disk/🟦️.ts");
   const diskPorts={write:ports.write,signal:ports.control?.signal,expectedBytes:observed?inspection!.cargoInspectionExpectedBytesV1:disk.expectedDiskGrowthBytesV1(environment,requested.operation),heavy:!observed&&(await import("./🧹️disk-watermark/🟦️.ts")).heavyDiskAdmissionV1(requested.operation,requested.targets),...ports.disk};
   const admitDisk=()=>disk.admitBuildDiskV1(environment,diskPorts);
@@ -473,7 +469,7 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
  }
  const stored=readHostEstimateStoreV1(directory),client=ports.plannedByService===true,phaseless=client||ports.verifiedTaskExecution===true||nativeFrontendRecovery||PHASELESS_COMMANDS_V1.includes(ask.operation),learned=phaseless?Object.freeze({...stored,classes:Object.fromEntries(Object.entries(stored.classes).filter(([name])=>!PLANNER_PHASE_CLASSES_V1.includes(name)))}) as typeof stored:stored,estimate=estimateHostPhasesV1(policy,learned,ask.lineage,base,now());
  const total=hostProfileV1(environment).totalMegabytes,capacity=Math.max(0,total-hostFloorMegabytesV1(policy,{totalMegabytes:total})),priority=base.priority!=="lent"&&hostEnvironmentPriorityV1(environment)==="speculative"?"speculative":ports.background===true&&base.priority!=="lent"?"batch":hostRequestPriorityV1(base.priority,leasePriorityClassV1(environment,{agentSession:session.agent.client!=="human",interactiveTerminal:session.agent.client==="human"}),estimate),prioritized={...base,priority};
- const planFloor=policy.operations.find(row=>row.name===ask.operation)?.shape==="tasks"?policy.estimates.nestedPlanFloorMegabytes??0:0,floor=estimate.floorMegabytes,sized=(ratioBasisPoints:number)=>sizeHostNeedV1(policy,learned,prioritized,ask.lineage,capacity,now(),{estimate,ratioBasisPoints,floorMegabytes:floor,planFloorMegabytes:planFloor,rampFrom:base}),bound=<R extends HostRequestV1>(row:R):R=>ask.operation==="cargo"?boundCargoRequestV1(row,Math.floor(capacity*policy.estimates.maximumShareBasisPoints/10000),cargoSelectionPeakHintV1(cargoPeakHintOfLineageV1(directory,ask.lineage),measuredHostPeakV1(policy,learned,ask.lineage,now())),ask.lineage[1]?.split(":")[1]):row;
+ const planFloor=Math.max(policy.operations.find(row=>row.name===ask.operation)?.shape==="tasks"?policy.estimates.nestedPlanFloorMegabytes??0:0,installFlight?policy.estimates.installFloorMegabytes??0:0),floor=estimate.floorMegabytes,sized=(ratioBasisPoints:number)=>sizeHostNeedV1(policy,learned,prioritized,ask.lineage,capacity,now(),{estimate,ratioBasisPoints,floorMegabytes:floor,planFloorMegabytes:planFloor,rampFrom:base}),bound=<R extends HostRequestV1>(row:R):R=>ask.operation==="cargo"?boundCargoRequestV1(row,Math.floor(capacity*policy.estimates.maximumShareBasisPoints/10000),cargoSelectionPeakHintV1(cargoPeakHintOfLineageV1(directory,ask.lineage),measuredHostPeakV1(policy,learned,ask.lineage,now())),ask.lineage[1]?.split(":")[1]):row;
  const taught=fixed&&!light&&observed===undefined?hostTaughtFixedMegabytesV1(policy,learned,ask.lineage,prioritized.fixedMegabytes,now()):prioritized.fixedMegabytes,request=fixed?taught>prioritized.fixedMegabytes?{...prioritized,fixedMegabytes:taught,minimumMegabytes:taught}:prioritized:bound(sized(estimate.ratioBasisPoints)),growth=!fixed&&estimate.growRatioBasisPoints<estimate.ratioBasisPoints?bound(sized(estimate.growRatioBasisPoints)):request;
  if(!fixed&&estimate.floorMegabytes>estimate.phases.execution!.megabytes)write(formatHostCapacityV1(resolveHostCapacityLanguageV1(environment),"phased",{operation:ask.operation,percent:Math.round(estimate.ratioBasisPoints/100),samples:estimate.samples,floor:estimate.floorMegabytes,phase:(estimate.phases.plan?.megabytes??0)>=(estimate.phases.assembly?.megabytes??0)?"plan":"assembly"}));
  else if(!fixed&&estimate.samples>0)write(formatHostCapacityV1(resolveHostCapacityLanguageV1(environment),"estimated",{operation:ask.operation,percent:Math.round(estimate.ratioBasisPoints/100),samples:estimate.samples}));
@@ -553,6 +549,38 @@ export function reportBuildCapacityJoinedV1(joined:BuildCapacityJoinedV1,write:(
  return buildCapacityJoinedExitV1(joined);
 }
 
+/** 🔎️ Holds host memory for a command input read and releases it before execution is scheduled. A live funded inherited grant can serve the read without a new reservation. */
+export async function withCommandFingerprintCapacityV1<T>(
+ input:HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;megabytes:number;write:(line:string)=>void;signal?:AbortSignal;directory?:string;policy?:HostCapacityPolicyV1}>,
+ work:(signal:AbortSignal)=>Promise<T>,
+):Promise<T|undefined>{
+ const {environment,megabytes,write,signal}=input,policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1;
+ signal?.throwIfAborted();
+ const directory=input.directory??hostCapacityDirectoryV1(environment),addressed={...environment,SEMIO_HOST_CAPACITY_DIRECTORY:directory};
+ const handover=environment.SEMIO_HOST_CAPACITY_HANDOVER!==undefined;
+ if(handover&&readLiveHostCapacityReservationV1(addressed,policy)===undefined)return undefined;
+ const own=handover?{...addressed,SEMIO_HOST_CAPACITY_HANDOVER:undefined}:addressed;
+ const waiting=createCapacityControlV1(),stop=signal?AbortSignal.any([signal,waiting.control.signal]):waiting.control.signal;
+ const control={...waiting.control,signal:stop},session=currentAgentSessionV1({environment:own});
+ const request:HostRequestV1={id:newHostCapacityIdV1(),operation:"command",priority:"interactive",minimumJobs:1,preferredJobs:1,
+  fixedMegabytes:megabytes,minimumMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,label:"command fingerprint"};
+ try{
+  const {readHostWardenStateV1}=await import("../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts");
+  return await withHostCapacityV1({...input,directory,environment:own,policy,request,control,write,
+   warden:input.warden??(()=>readHostWardenStateV1(directory)),
+   session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{
+   if(handle.bypassed||handle.reservedMegabytes<megabytes)return undefined;
+   if(handle.inherited){
+    const held=readLiveHostCapacityReservationV1({...own,...handle.environment},policy);
+    if(held?.id!==handle.id||held.reservedMegabytes<megabytes)return undefined;
+   }
+   const active=handle.preempted?AbortSignal.any([stop,handle.preempted]):stop;
+   active.throwIfAborted();
+   return work(active);
+  });
+ }finally{waiting.dispose();}
+}
+
 /** 🚪️ Runs an invocation under the machine-wide capacity grant (see `admitBuildCapacityV1`) and again, at once, when the gate preempted its grant to break a memory hold-and-wait: the body is told through the handle, its child processes end, the grant is released and the whole invocation is admitted anew (`rerunPreemptedV1`). A shared cargo invocation that joined the identical run of another agent never runs the body here: it resolves with a {@link BuildCapacityJoinedV1} that carries the exit of that run (a caller reports it with {@link reportBuildCapacityJoinedV1}, so a joined failure is never taken for success). */
 export async function withBuildCapacityV1<T>(...[args,environment,body,ports]:Parameters<typeof admitBuildCapacityV1<T>>):Promise<T|BuildCapacityJoinedV1>{
  const run=async(signal?:AbortSignal,scheduledLabel?:string):Promise<T>=>{
@@ -570,19 +598,27 @@ export async function withBuildCapacityV1<T>(...[args,environment,body,ports]:Pa
  if(!args.includes("cargo")||ports?.directory!==undefined&&ports.store===undefined)return run();
  const cargoArgs=(await import("../🧭️invocation/🟦️.ts")).parseBuildInvocationV1(args,environment).args;
  if(cargoArgs[0]!=="cargo"||lightCargoResolutionV1(cargoArgs))return run();
- const{runScheduledInvocationV1,cargoFingerprintV1,scheduledCargoWorkV1}=await import("../🧭️invocation/🗓️schedule/🟦️.ts"),{findWorkspaceRoot}=await import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),directory=ports?.cwd??process.cwd();
- const policy=ports?.policy??BUILD_HOST_CAPACITY_POLICY_V1,signal=ports?.control?.signal;
+ const{SCHEDULED_JOB_V1}=await import("../🗓️scheduler/🎟️ticket/🟦️.ts");
+ const signal=ports?.control?.signal;
+ if(environment[SCHEDULED_JOB_V1]!==undefined)return run(signal??new AbortController().signal);
+ const{runScheduledInvocationV1,planScheduledCargoV1}=await import("../🧭️invocation/🗓️schedule/🟦️.ts"),directory=ports?.cwd??process.cwd();
+ const policy=ports?.policy??BUILD_HOST_CAPACITY_POLICY_V1;
  const proposed=await observeBuildCargoInspectionV1(cargoArgs,environment,policy,ports??{});
  const schedule=async(inspection?:NonNullable<typeof proposed>):Promise<T|BuildCapacityJoinedV1>=>{
   signal?.throwIfAborted();
   const inspectionPolicy=inspection?.inspection.cargoInspectionCapacityV1;
-  const fingerprint=inspection===undefined?cargoFingerprintV1(ports?.repositoryRoot??findWorkspaceRoot(directory),directory,args,environment,ports?.cargoGraph===undefined?{}:{graph:ports.cargoGraph}):
-   inspection.label.slice(inspection.inspection.cargoInspectionCapacityV1.prefix.length);
+  const write=ports?.write??(line=>process.stderr.write(line+"\n"));
+  const scaled=inspection===undefined?await withCommandFingerprintCapacityV1({...ports,environment,write,policy,
+   megabytes:(ports?.store?.policy??SCHEDULER_POLICY_V1).fingerprintMegabytes,...signal?{signal}:{}},async admitted=>{
+   const{findWorkspaceRoot}=await import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+   const{cargoPlanInWorkerV1}=await import("../🧭️invocation/🗓️schedule/🦀️fingerprint/🟦️.ts");
+   return cargoPlanInWorkerV1(ports?.repositoryRoot??findWorkspaceRoot(directory),directory,args,environment,admitted,ports?.cargoGraph);
+  })??await planScheduledCargoV1(directory,directory,args,environment,null):undefined;
+  const fingerprint=inspection===undefined?scaled!.fingerprint:inspection.label.slice(inspection.inspection.cargoInspectionCapacityV1.prefix.length);
   const megabytes=policy.kinds.script.megabytes;
   const estimate=inspectionPolicy===undefined?undefined:{class:inspectionPolicy.schedulerClass,floorMegabytes:megabytes,limitMegabytes:megabytes};
-  const scaled=estimate===undefined?await scheduledCargoWorkV1(ports?.repositoryRoot??findWorkspaceRoot(directory),directory,args,environment,ports?.cargoGraph===undefined?{}:{graph:ports.cargoGraph}):undefined;
   let result:T|undefined,ran=false as boolean,joined!:BuildCapacityJoinedV1;
-  const outcome=await runScheduledInvocationV1({args,fingerprint,workspace:directory,environment,write:ports?.write??(line=>process.stderr.write(line+"\n")),
+  const outcome=await runScheduledInvocationV1({args,fingerprint,workspace:directory,environment,write,
    work:async context=>{ran=true;result=await run(context.signal,inspection?.label);const code=Number((ports?.exitCode??(()=>process.exitCode))()??0),output=environment.SEMIO_TEST_ARTIFACT_DIR;return{...Number.isInteger(code)&&code>=0&&code<=255?{code}:{},...output?{output}:{}};},...signal===undefined?{}:{signal},
    ...estimate===undefined?scaled===undefined?{}:{...scaled.class?{class:scaled.class}:{},estimate:scaled.estimate}:{estimate,privateOutput:true as const},...ports?.store===undefined?{}:{store:ports.store}});
   signal?.throwIfAborted();
@@ -612,6 +648,18 @@ export async function withRootCommandCapacityV1<T>(label:string,body:(environmen
   }
   return await body(admitted,pending,Object.freeze({serve:reservation.serve,rebuild:reservation.rebuild}));
  }finally{clearTimeout(notice);if(input.service===true&&grantId!==undefined)await learnResidentFootprintV1(label,grantId,input);reservation.release();await reservation.ended();}
+}
+
+/** ⏳️ Starts the ordinary root reservation only when independently admitted startup work needs it. */
+export async function withLazyRootCommandCapacityV1<T>(label:string,body:(environment:Readonly<Record<string,string>>,pending:()=>Promise<Readonly<Record<string,string>>>)=>Promise<T>,input:HostCapacityPortsV1&Readonly<{megabytes?:number;environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;retainReservation?:boolean;learn?:(run:HostRunV1)=>void|Promise<void>}>={}):Promise<T>{
+ let reservation:ReturnType<typeof reserveRootCommandCapacityV1>|undefined,pending:Promise<Readonly<Record<string,string>>>|undefined,live=true,completed=false;
+ const {learn,...ports}=input;
+ const start=():Promise<Readonly<Record<string,string>>>=>{
+  if(!live)return Promise.reject(refuseCapacityV1("cancelled","root-wait-cancelled"));
+  if(!pending){reservation=reserveRootCommandCapacityV1({...ports,...learn===undefined?{}:{learn:async(run:HostRunV1)=>{if(completed)await learn(run);}},label,requireAdmission:true});pending=reservation.granted.then(grant=>{if(!grant)throw refuseCapacityV1("cancelled","root-wait-cancelled");return grant.environment??{};});void pending.catch(()=>undefined);}
+  return pending;
+ };
+ try{const result=await body({},start);completed=true;return result;}finally{live=false;reservation?.release();await reservation?.ended();}
 }
 
 /** 🎓️ Teaches the class of a resident service the resident memory its grant held when it ended (never the flat reservation it asked for), so the next start books what the service measurably holds.

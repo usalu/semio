@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["instanceId", "requestSequence", "cases"],
+  "properties": {
+    "instanceId": {"type": "integer", "minimum": 1},
+    "requestSequence": {"type": "integer", "minimum": 1},
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "firstActivation", "secondActivation", "reset", "same"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "firstActivation": {"type": "integer", "minimum": 1},
+          "secondActivation": {"type": "integer", "minimum": 1},
+          "reset": {"type": "boolean"},
+          "same": {"type": "boolean"}
+        }
+      }
+    }
+  }
+}

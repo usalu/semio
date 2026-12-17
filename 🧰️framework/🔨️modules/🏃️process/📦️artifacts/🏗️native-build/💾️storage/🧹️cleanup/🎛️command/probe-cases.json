@@ -1,0 +1,7 @@
+[
+  {"id":"empty","stdout":"","stderr":"","status":1,"accepted":true},
+  {"id":"complete","stdout":"p123\ncworker\n","stderr":"","status":0,"accepted":true},
+  {"id":"partial","stdout":"p123\n","stderr":"","status":0,"accepted":false},
+  {"id":"diagnostic","stdout":"","stderr":"denied","status":1,"accepted":false},
+  {"id":"other-status","stdout":"","stderr":"","status":2,"accepted":false}
+]

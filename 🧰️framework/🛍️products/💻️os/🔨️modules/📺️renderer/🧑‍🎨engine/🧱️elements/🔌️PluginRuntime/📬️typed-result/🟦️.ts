@@ -13,6 +13,7 @@ import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.t
 
 import { type ShardEventEnvelope } from "@semio-tech/framework/actor/shard-client/wire";
 import { TYPED_OPERATION_LANE_FAULT, TYPED_OPERATION_LANE_TERMINAL, typedOperationAcknowledgements as wireTypedOperationAcknowledgements, typedOperationResult as wireTypedOperationResult } from "@semio-tech/framework/actor/wire-turn";
+import { CLAIMED_DOWNLOAD_HANDLE, CLAIMED_DOWNLOAD_MARKER_PREFIX, claimedDownloadHandle } from "../../📤️ClaimedDownload/🟦️.ts";
 import { SEGMENTED_DOWNLOAD_MARKER_PREFIX } from "../../📤️SegmentedDownload/🟦️.ts";
 import { decodeWirePack, DIRECTORY_PROJECTION_RECEIPT_SCHEMA, type WireTurnResult, type WireVariant } from "../🪝️wire-codec/🟦️.ts";
 
@@ -57,14 +58,27 @@ export const TYPED_OPERATION_PARK_CAPACITY = 32;
 
 /** 📥️ Bounds retained download metadata and completed replay witnesses per actor. */
 export const TYPED_OPERATION_DOWNLOAD_CAPACITY = 32;
-type RetainedDownload = { readonly token: TypedOperationToken; readonly payload: string; readonly effect: WireVariant; delivered: boolean };
+type DownloadPublication = { readonly payload: string; readonly effect: WireVariant; readonly claimed: boolean };
+type RetainedDownload = DownloadPublication & { readonly token: TypedOperationToken; delivered: boolean };
 
-function downloadEffect(token: TypedOperationToken, payload: Uint8Array): { readonly payload: string; readonly effect: WireVariant } {
+function downloadEffect(token: TypedOperationToken, payload: Uint8Array): DownloadPublication {
   if (payload.byteLength > 65536) throw new Error("typed-operation download metadata exceeds its bound");
   const text = new TextDecoder("utf-8", { fatal: true }).decode(payload);
   const metadata: unknown = JSON.parse(text);
-  if (!Array.isArray(metadata) || metadata.length !== 4 || typeof metadata[0] !== "string" || typeof metadata[1] !== "string" || (metadata[2] !== null && metadata[2] !== "base64" && metadata[2] !== "identity") || !Number.isSafeInteger(metadata[3]) || metadata[3] < 0) throw new Error("typed-operation download metadata is invalid");
-  return { payload: text, effect: { tag: "download-media-export", val: { filename: metadata[0], mimeType: metadata[1], data: String(token.operation), encoding: `${SEGMENTED_DOWNLOAD_MARKER_PREFIX}${metadata[2] ?? "identity"}` } } };
+  if (!Array.isArray(metadata) || metadata.length !== 4) throw new Error("typed-operation download metadata is invalid");
+  const [filename, mimeType, format, length] = metadata;
+  if (typeof filename !== "string" || typeof mimeType !== "string" || !Number.isSafeInteger(length) || length < 0) throw new Error("typed-operation download metadata is invalid");
+  const claimed = format === CLAIMED_DOWNLOAD_HANDLE;
+  const data = String(token.operation);
+  let encoding: string;
+  if (claimed) {
+    encoding = CLAIMED_DOWNLOAD_MARKER_PREFIX + token.generation + ":" + length;
+    claimedDownloadHandle(data, encoding);
+  } else {
+    if (format !== null && format !== "base64" && format !== "identity") throw new Error("typed-operation download metadata is invalid");
+    encoding = SEGMENTED_DOWNLOAD_MARKER_PREFIX + (format ?? "identity");
+  }
+  return { payload: text, claimed, effect: { tag: "download-media-export", val: { filename, mimeType, data, encoding } } };
 }
 
 /** 🚨️ Real fault code of a typed-operation fault page whose payload is not a canonical Fault JSON object, so the shell still tells the person something went wrong and names the code. */
@@ -181,6 +195,7 @@ export class TypedOperationCall {
 export class TypedOperationRouter {
   private readonly owners = new Map<string, TypedOperationCall>();
   private readonly downloads = new Map<string, RetainedDownload>();
+  private readonly claimedDownloadOwners = new Map<number, (effect: WireVariant) => void>();
   private closed = false;
   private readonly diagnosticInbox = new OperationDiagnosticInbox(32, token => {
     const original = this.owners.get(typedOperationOwnerKey(token));
@@ -256,11 +271,29 @@ export class TypedOperationRouter {
       if (!completed) throw new Error("typed-operation download custody is full");
       this.downloads.delete(completed[0]);
     }
-    this.downloads.set(key, { token: { ...token }, ...next, delivered: false });
+    const retained = { token: { ...token }, ...next, delivered: false };
+    this.downloads.set(key, retained);
+    this.publishClaimedDownload(retained);
+  }
+  private publishClaimedDownload(entry: RetainedDownload): void {
+    if (!entry.claimed || entry.delivered) return;
+    const owner = this.claimedDownloadOwners.get(entry.token.receiver);
+    if (!owner) return;
+    entry.delivered = true;
+    try { owner(entry.effect); }
+    catch (error) { this.report("interactive-job.claimed-download-observer", String(error)); }
+  }
+  subscribeClaimedDownload(receiver: number, owner: (effect: WireVariant) => void): () => void {
+    if (this.closed || this.claimedDownloadOwners.has(receiver) || this.claimedDownloadOwners.size >= TYPED_OPERATION_DOWNLOAD_CAPACITY) throw new Error("typed-operation download owner is unavailable");
+    this.claimedDownloadOwners.set(receiver, owner);
+    for (const entry of this.downloads.values()) {
+      if (entry.token.receiver === receiver) this.publishClaimedDownload(entry);
+    }
+    return () => { if (this.claimedDownloadOwners.get(receiver) === owner) this.claimedDownloadOwners.delete(receiver); };
   }
   takeDownload(receiver: number, operation: bigint): WireVariant | undefined {
-    const entry = this.downloads.get(`${receiver}/${operation}`);
-    if (!entry || entry.delivered) return undefined;
+    const entry = this.downloads.get(receiver + "/" + operation);
+    if (!entry || entry.delivered || entry.claimed) return undefined;
     entry.delivered = true;
     return entry.effect;
   }
@@ -268,7 +301,7 @@ export class TypedOperationRouter {
     const index = this.parked.findIndex((entry) => entry.call === call);
     return index === -1 ? null : this.parked.splice(index, 1)[0]!.message;
   }
-  closeAll(): void { this.closed = true; this.downloads.clear(); this.diagnosticInbox.cancelAll(); for (const call of this.live) this.close(call); }
+  closeAll(): void { this.closed = true; this.claimedDownloadOwners.clear(); this.downloads.clear(); this.diagnosticInbox.cancelAll(); for (const call of this.live) this.close(call); }
   close(call: TypedOperationCall): void {
     this.live.delete(call);
     for (const [key, owner] of [...this.owners]) if (owner === call) this.owners.delete(key);
@@ -287,17 +320,22 @@ export class TypedOperationRouter {
  * {@link teardownPluginActor}. */
 export const typedOperationRoutersByActor = new Map<string, TypedOperationRouter>();
 
+export function typedOperationRouterForActor(actorId: string): TypedOperationRouter {
+  let router = typedOperationRoutersByActor.get(actorId);
+  if (!router) {
+    router = new TypedOperationRouter();
+    typedOperationRoutersByActor.set(actorId, router);
+  }
+  return router;
+}
+
 /** 🧭️ Runs one host call under `actorId`'s typed-operation ownership scope: the call rejects with the
  * fault page parked for this exact call and never with a foreign operation's. `adopts: false` marks a call that dispatches no
  * operation (a window refresh): it never becomes the owner of an operation whose first page it happens to observe, so a refusal
  * of an action that settles while a refresh drains reaches the shell's localized notice instead of failing that refresh
  * (round 4 of ticket 26/11/22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END: `tree window refresh failed SemioFaultError: pdf page 99 does not exist`). */
 export async function withTypedOperationCall<T>(actorId: string, label: string, body: (call: TypedOperationCall) => Promise<T>, adopts = true): Promise<T> {
-  let router = typedOperationRoutersByActor.get(actorId);
-  if (!router) {
-    router = new TypedOperationRouter();
-    typedOperationRoutersByActor.set(actorId, router);
-  }
+  const router = typedOperationRouterForActor(actorId);
   const call = router.open(`${actorId}:${label}`, adopts);
   try {
     const value = await body(call);
@@ -354,7 +392,11 @@ export function consumeTypedOperationEffects(effects: readonly WireVariant[], ca
       continue;
     }
     if (page.lane !== 9) continue;
-    if (!call) consumed.push(downloadEffect(page.token, page.payload).effect);
+    if (!call) {
+      const download = downloadEffect(page.token, page.payload);
+      if (download.claimed) throw new Error("claimed download requires its original actor owner");
+      consumed.push(download.effect);
+    }
   }
   if (terminalOutput !== undefined) {
     consumed.push({ tag: terminal ? TYPED_OPERATION_TERMINAL_OUTPUT : TYPED_OPERATION_PENDING_OUTPUT, val: terminalOutput });

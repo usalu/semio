@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-ts";
+import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { advanceScriptInvocation, scriptInvocationBudget, scriptInvocationEnvironment, type ScriptInvocation } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { compilerAdmissionBudgetV1, scriptCompilerAdmissionControlV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { checkResourceLeaseControl } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -45,7 +45,7 @@ export type PlaygroundStagesV1 = {
 export type PlaygroundStageNameV1 = keyof PlaygroundStagesV1;
 
 /** 🧾️ Where one stage runs: the launch it belongs to (progress, cancellation, deadline, capacity frame) and the environment overrides its child starts from (on top of this process's environment). Without a launch (the birth of the root command) the child still runs as a reaped child of this process. */
-export type PlaygroundStageContextV1 = Readonly<{ invocation?: ScriptInvocation; environment?: NodeJS.ProcessEnv }>;
+export type PlaygroundStageContextV1 = Readonly<{ invocation?: ScriptInvocation; environment?: NodeJS.ProcessEnv; executionDirectory?: string }>;
 
 /** 🪢️ Holds the Original runtime provider until the stage capacity and its cleanup settle. */
 export function withPlaygroundStageRuntimeV1<T,I>(original:I|undefined,scope:(original:I,body:()=>Promise<T>)=>Promise<T>,capacity:(original:I|undefined)=>Promise<T>):Promise<T>{return original===undefined?capacity(undefined):scope(original,()=>capacity(original));}
@@ -60,7 +60,7 @@ export async function runPlaygroundStageV1<Stage extends PlaygroundStageNameV1>(
     writeFileSync(requestFile, JSON.stringify(request));
     const { invocation } = context, base = { ...process.env, ...context.environment }, label = protocol.label + stage;
     const entry = fileURLToPath(new URL("./📜️script.ts", import.meta.url)), args = [entry, requestFile, resultFile];
-    if (invocation === undefined) await runOwnedCommand(process.execPath, args, workspace, label, 0, { env: ownGrantEnvironmentV1(base) });
+    if (invocation === undefined) await runOwnedCommand(process.execPath, args, context.executionDirectory ?? workspace, label, 0, { env: ownGrantEnvironmentV1(base) });
     else {
       const control = scriptCompilerAdmissionControlV1(invocation, label, 0);
       const progress = async () => { checkResourceLeaseControl(control); await advanceScriptInvocation(invocation, label, "running"); checkResourceLeaseControl(control); };

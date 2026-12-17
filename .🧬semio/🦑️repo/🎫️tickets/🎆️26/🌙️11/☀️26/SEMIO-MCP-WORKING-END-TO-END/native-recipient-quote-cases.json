@@ -1,0 +1,37 @@
+[
+  {
+    "pending": true,
+    "closed": false,
+    "loans": 0,
+    "empty": false,
+    "expected": "return"
+  },
+  {
+    "pending": false,
+    "closed": true,
+    "loans": 0,
+    "empty": false,
+    "expected": "closed"
+  },
+  {
+    "pending": false,
+    "closed": false,
+    "loans": 1,
+    "empty": false,
+    "expected": "wait"
+  },
+  {
+    "pending": false,
+    "closed": false,
+    "loans": 0,
+    "empty": true,
+    "expected": "release"
+  },
+  {
+    "pending": false,
+    "closed": false,
+    "loans": 0,
+    "empty": false,
+    "expected": "recipient"
+  }
+]

@@ -47,7 +47,7 @@ const temporary=():string=>{const path=mkdtempSync(join(process.env.SEMIO_TEST_A
 const ajv=new Ajv({strict:false,allowUnionTypes:true}),validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
 const table=remoteOperationTableV1();
 const cut={"g1-m01":{segment:2,bytes:50}};
-const replica=(own:Partial<CheckoutTestReplicaV1>&{origin:string}):CheckoutTestReplicaV1=>({cut:async()=>cut,ready:async()=>({ready:true,detail:"ready"}),digest:()=>"d",...own});
+const replica=(own:Partial<CheckoutTestReplicaV1>&{origin:string}):CheckoutTestReplicaV1=>({cut:async()=>cut,ready:async()=>({ready:true,detail:"ready"}),namedSetup:async()=>({ready:true,detail:"ready"}),digest:()=>"d",...own});
 const signal=new AbortController().signal;
 const request=(extra:object={})=>({version:1 as const,kind:"operation" as const,nonce:"1".repeat(32),operation:{id:"tools setup",arguments:{targets:["all"]}},target:{kind:"worker" as const,name:"g1-m04"},cut,language:"en" as const,budget:{seconds:600,memoryMegabytes:512},...extra});
 const workerOf=(own:Partial<Parameters<typeof createRemoteOperationsV1>[0]>={})=>createRemoteOperationsV1({root:"/checkout",replica:replica({origin:"g1-m04"}),repo:"/bin/repo",environment:{PATH:"/bin",DROP:undefined},capabilities:["tools","graph"],available:async()=>20000,waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})(),directory:temporary(),...own});
@@ -98,9 +98,11 @@ test("a worker answers capability, headroom, readiness, revision and base proble
  if(ok.kind==="run"){expect(ok.argv).toEqual(["/bin/repo","tools","setup","all"]);expect(ok.cwd).toBe("/checkout");expect(ok.env).toMatchObject({PATH:"/bin",SEMIO_TEST_FILE_OFFLOAD:"never",SEMIO_LANGUAGE:"en"});expect("DROP" in ok.env).toBe(false);}
  const fault=async(begun:ReturnType<ReturnType<typeof workerOf>["begin"]>)=>{const row=await begun;expect(row.kind).toBe("refuse");return remoteFaultOfLineV1((row as {message:string}).message)!;};
  expect((await fault(workerOf({capabilities:["tools"]}).begin(request({operation:{id:"graph",arguments:{}},target:{kind:"any",capability:"graph",headroomMegabytes:1}}) as never,signal))).code).toBe("no-capability");
+ expect((await fault(workerOf({withheld:()=>["tools"]}).begin(request() as never,signal))).code,"a degraded worker withholds the capability of its failed stage").toBe("no-capability");
+ expect((await workerOf({withheld:()=>["cargo"]}).begin(request() as never,signal)).kind,"and keeps the others").toBe("run");
  const low=await fault(workerOf({available:async()=>1500}).begin(request() as never,signal));
  expect(low.code).toBe("no-headroom");expect(low.en).toContain("1500");expect(low.de).toContain("1500");
- expect((await fault(workerOf({replica:replica({origin:"g1-m04",ready:async()=>({ready:false,detail:"working"})})}).begin(request() as never,signal))).code).toBe("not-ready");
+ expect((await fault(workerOf({replica:replica({origin:"g1-m04",namedSetup:async({origin,capability},caller)=>{expect({origin,capability,caller}).toEqual({origin:"g1-m04",capability:"tools",caller:signal});return{ready:false,detail:"working"};}})}).begin(request() as never,signal))).code).toBe("not-ready");
  expect((await fault(workerOf({replica:replica({origin:"g1-m04",cut:async()=>({"g1-m01":{segment:1,bytes:1}})})}).begin(request() as never,signal))).code).toBe("behind");
  expect((await fault(workerOf().begin(request({target:{kind:"worker",name:"g1-m05"}}) as never,signal))).code).toBe("not-ready");
  const based=await fault(workerOf({replica:replica({origin:"g1-m04",digest:()=>"other"}),overlay:async()=>({directory:"/o",dispose(){}})}).begin(request({overlay:[{path:"a.ts",op:"write",base:"a".repeat(64),after:"b".repeat(64)}]}) as never,signal,async()=>new Uint8Array()));
@@ -561,4 +563,20 @@ test("upload stage vectors satisfy the authored closed schema",()=>{
  const vectors=JSON.parse(readFileSync(new URL("./upload-timeout.json",import.meta.url),"utf8"));
  expect(vectors.stages.every((row:{stage:string})=>validate(row.stage))).toBe(true);
  expect(validate("other")).toBe(false);
+});
+
+test("named remote operations decline before opening a session when setup authority declines or is absent",async()=>{
+ const controller=new AbortController(),named=request().target;
+ const basis={root:"/checkout",memoRoot:"/checkout",environment:{},id:"tools setup",arguments:{targets:["all"]},platform:"win32-x64",target:named,budget:{seconds:60,memoryMegabytes:512},language:"en",signal:controller.signal} as const;
+ let checked=0;
+ const source=replica({origin:"requester",peers:async()=>{throw Error("checkout polling must not grant named authority");},namedSetup:async(identity,caller)=>{
+  expect(identity).toEqual({origin:named.name,capability:"tools",platform:"win32-x64"});expect(caller).toBe(controller.signal);
+  checked++;return {ready:false,detail:"fixture setup refused"};
+ }});
+ const openSession=async()=>{throw Error("an unready named worker must not reach submission");};
+ expect(await runRemoteOperationV1({...basis,ports:{replica:source,openSession}})).toMatchObject({kind:"fault",fault:{code:"worker-checkout-unavailable"}});
+ expect(checked).toBe(1);
+ expect(await runRemoteOperationV1({...basis,ports:{replica:{...source,namedSetup:undefined},openSession}})).toMatchObject({kind:"fault",fault:{code:"worker-checkout-unavailable"}});
+ const missing=await workerOf({replica:replica({origin:named.name,namedSetup:undefined})}).begin(request() as never,controller.signal);
+ expect(missing.kind).toBe("refuse");
 });

@@ -1,5 +1,7 @@
 //! 📏️ The neutral queue corpus uses native framework layouts for every supported platform.
-use super::*;
+use semio_framework_value::RetirementDemand;
+use semio_plugin_decl_media::{ArtifactOutputChunks,ArtifactOutputChunksInner};
+use std::mem::size_of;
 #[test]
 fn original_output_birth_quote_matches_neutral_slot_bounds(){
  let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();

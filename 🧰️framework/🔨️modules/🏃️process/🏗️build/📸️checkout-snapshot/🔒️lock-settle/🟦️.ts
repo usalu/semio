@@ -116,7 +116,7 @@ export const stagedCargoLockEnsurerV1=(run:(args:readonly string[],cwd:string,si
   async pause(){},
   report,
  };
- return ensureCargoLockV1({workspaceRoot:dirname(manifest),manifest,receiptDirectory:null,language,offline:true,force:false},port);
+ return ensureCargoLockV1({workspaceRoot:dirname(manifest),manifest,receiptDirectory:null,language,offline:true,force:false,refresh:true},port);
 };
 /** 🔎️ Reports the Cargo home selected by the offline child when settlement fails. */
 export function snapshotCargoHomeDiagnosticV1(cwd:string,environment:Readonly<Record<string,string|undefined>>):string{

@@ -26,13 +26,19 @@ original-actor-context-testing = []
 
 [dependencies]
 semio-framework = { path = "../../../../../../../../../📦️packages/🦀️rust" }
+semio-framework-actor = { workspace = true }
 semio-framework-async = { path = "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🦀️rust" }
 semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-plugin-actor-host = { path = "../../../../../🌐host/📦️packages/🦀️rust" }
+semio-plugin-commit-witness = { path = "../../../../../👷️job/🧾️commit-witness/📦️packages/🦀️rust" }
 semio-plugin-extension = { path = "../../../../../🧩️extension/📦️packages/🦀️rust" }
 semio-plugin-reactor-app = { path = "../../../../🔌️app/📦️packages/🦀️rust" }
 semio-plugin-reactor-lifecycle = { path = "../../../../📨️pending/📦️packages/🦀️rust" }
 semio-os-kernel = { path = "../../../../../../../📦️packages/🦀️rust" }
 semio-plugin-ownership = { path = "../../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
 semio-plugin-runtime-ops = { path = "../../../../🏃️runtime/🧰️ops/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
+serde_json = { workspace = true }

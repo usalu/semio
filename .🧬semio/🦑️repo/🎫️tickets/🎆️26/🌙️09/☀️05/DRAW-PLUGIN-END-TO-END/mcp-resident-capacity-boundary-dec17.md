@@ -1,0 +1,16 @@
+# MCP Resident Capacity Boundary — December 17
+
+The root command retains its service reservation for the lifetime of the MCP command. The source does not establish a safe process-wide idle boundary at which to invoke the existing serving transition. This is a source audit; no live process, capacity policy, or reservation was changed.
+
+## Existing custody
+
+- Root `📜️script.ts` calls `withRootCommandCapacityV1` around the whole workspace command. The reservation is released and its terminal event awaited in that wrapper's cleanup. The wrapper supplies service controls, but this caller does not pass them into the MCP lifetime. The configured resident-server base is 1024 MiB; `residentServiceReservationV1` can increase it from host estimate data. The observed 1088 MiB reservation is not independently attributed by this source audit.
+- The host capacity gate's `serve` records the serving phase. Its decision owner may subsequently charge a measured service footprint after its policy delay; it does not immediately release the reservation. `rebuild(signal)` reacquires full capacity before exiting serving. Neither operation supplies a native quiescence proof.
+- The Node stdio gateway sees stdio lines, but native HTTP transport can independently receive shell WebSocket messages through `http-transport-state` and enqueue them via `BridgeHandle::record`. The stdio parser is therefore not a process-wide activity boundary. The native MCP server's request scope covers an RPC call, not all work caused by it.
+- The guest inference submit handler creates a job, spawns an OS thread, drops the join handle, and returns a job response immediately. The worker catches unwinds and reports failure, but its source offers no completion join to the capacity owner. The shared job registry has logical cancellation states; cancellation can be recorded before worker termination, so an empty logical active set would not prove physical quiescence. Shell agent conversations also use that registry, but a registry entry is not a comprehensive process lifetime lease.
+
+## Required protocol
+
+A real native-wide owner must retain issued work custody for every admission path, including stdio dispatch, shell ingress and scheduled/background workers, until their physical terminal cleanup. At idle it must atomically prevent new work from starting, establish that all such custody has drained, and send an authenticated generation-bound idle proposal over a private control channel. The parent may then invoke `serve` and acknowledge the same generation. Before starting any subsequent work, the native owner must request rebuild; the parent must await `rebuild(signal)` and acknowledge that exact generation before native admission resumes. The handshake must handle cancellation, process exit, queued ingress, jobs outliving replies, and stale acknowledgements without declaring idle on a timeout or logical job status.
+
+No existing owner or IPC protocol found in this audit proves that complete boundary. Implementing this at Node stdio or from job statuses would miss native work, so no change is safe on the evidence available. A native runtime-wide work-custody and acknowledged admission protocol is the missing production prerequisite; service capacity and measured policy remain unchanged.

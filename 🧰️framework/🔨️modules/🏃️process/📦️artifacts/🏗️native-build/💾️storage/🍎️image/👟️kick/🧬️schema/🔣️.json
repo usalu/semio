@@ -17,7 +17,16 @@
         "canaryReturnedPercent": 50,
         "canaryHostFreeMultiplier": 8,
         "maximumEffectiveContainerBytes": 34359738368,
+        "giveBack": {
+          "description": "When the images of the rust partition give freed blocks back to the host without waiting for an idle moment: after the garbage collection of the cache, after a lane image was retired, and when the birth of a lane image is short of host space (before idle lane images are retired and before the lane waits). Measured on Darwin 27.2 (UDRW, case-sensitive APFS): `diskutil image attach` forwards the trim of a volume to the backing file, `hdiutil attach` never does, a container of 36 GiB returns blocks like one of 1 GiB; APFS flushes its trim only when a volume of the container unmounts, which the sibling volume of the kick provokes without touching the busy volume.",
+          "triggers": ["gc", "retirement", "birth-short"],
+          "verdicts": ["kick", "reattach", "not-due", "backed-off", "held", "unmeasured"]
+        },
         "messages": {
+          "legacy": {
+            "en": "Image {image} is attached through the legacy attach stack (its device reports no solid state), which never unmaps: no in-place kick and no detach returns its freed blocks, whatever its size. It must be attached again through `diskutil image attach` (the exclusive reclaim cycle, `repo cache gc`, does exactly that once no build holds the image); never attach a cache image with `hdiutil attach`.",
+            "de": "Das Image {image} ist über den alten Attach-Stack angehängt (sein Gerät meldet kein Solid State), der nie freigibt: kein direkter Anstoß und kein Abhängen gibt seine freien Blöcke zurück, gleich wie groß es ist. Es muss erneut über `diskutil image attach` angehängt werden (das tut der exklusive Verdichtungszyklus, `repo cache gc`, sobald kein Build das Image hält); ein Cache-Image nie mit `hdiutil attach` anhängen."
+          },
           "ineffective": {
             "en": "Image {image} did not give back a 256 MiB test file after the in-place kick ({returned} of {written} returned). macOS only unmaps containers up to 32 GiB (measured: 34.36 GB works, 35.43 GB never does, in place or by detach and attach), so this image cannot return freed blocks. Split it into images of at most 32 GiB or accept its high-water size.",
             "de": "Das Image {image} gab nach dem direkten Anstoß eine 256-MiB-Testdatei nicht zurück ({returned} von {written} zurückgegeben). macOS gibt nur bei Containern bis 32 GiB Blöcke frei (gemessen: 34,36 GB funktionieren, 35,43 GB nie, weder direkt noch durch Lösen und Anhängen), dieses Image kann freie Blöcke also nicht zurückgeben. Teile es in Images von höchstens 32 GiB oder akzeptiere seine Höchstgröße."
@@ -33,6 +42,7 @@
             "minimumContainerBytes": 536870912,
             "infoArguments": ["info", "-plist", "<mountPoint>"],
             "containerKey": "APFSContainerReference",
+            "unmapKey": "SolidState",
             "ownerProgram": "disk-image-utility",
             "ownerArguments": ["info", "-plist"],
             "imagesKey": "images",
@@ -73,13 +83,41 @@
         "platform": {"enum": ["darwin"]},
         "image": {"type": "string", "minLength": 1},
         "outputs": {"type": "object", "description": "Successive stdout values of a command keyed by `<program name> <first argument>`; the last value repeats; an absent key prints nothing.", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
-        "expected": {"type": "array", "items": {"type": "string"}, "description": "The commands run in order, each `<program name> <arguments joined by one space>`, `<scratch>` standing for the private scratch mount point."}
+        "expected": {"type": "array", "items": {"type": "string"}, "description": "The commands run in order, each `<program name> <arguments joined by one space>`, `<scratch>` standing for the private scratch mount point."},
+        "refusal": {"type": "string", "description": "The code of the refusal the port raises instead of running to the end (the script then stops after `expected`)."}
+      }
+    },
+    "UnmapCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "solidState", "capable"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "solidState": {"type": ["boolean", "string", "null"], "description": "The `SolidState` value `diskutil info` reported for the mount point of the image; null when the key is absent (the device of the legacy attach stack)."},
+        "capable": {"type": "boolean"}
+      }
+    },
+    "PlanCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "allocatedBytes", "usedBytes", "hostFreeBytes", "sinceLastKickMilliseconds", "unmapCapable", "backedOff", "held", "measured", "verdict"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "allocatedBytes": {"type": "integer", "minimum": 0},
+        "usedBytes": {"type": "integer", "minimum": 0},
+        "hostFreeBytes": {"type": "integer", "minimum": 0},
+        "sinceLastKickMilliseconds": {"type": "integer", "minimum": 0},
+        "unmapCapable": {"type": "boolean"},
+        "backedOff": {"type": "boolean"},
+        "held": {"type": "boolean"},
+        "measured": {"type": "boolean"},
+        "verdict": {"enum": ["kick", "reattach", "not-due", "backed-off", "held", "unmeasured"]}
       }
     },
     "Corpus": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["rule", "cases", "scripts"],
+      "required": ["rule", "cases", "scripts", "unmap", "plan"],
       "properties": {
         "$comment": {"type": "string"},
         "rule": {
@@ -94,7 +132,9 @@
         },
         "minimumIntervalMilliseconds": {"type": "integer", "minimum": 0},
         "cases": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Case"}},
-        "scripts": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Script"}}
+        "scripts": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Script"}},
+        "unmap": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/UnmapCase"}},
+        "plan": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/PlanCase"}}
       }
     }
   }

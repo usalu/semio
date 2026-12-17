@@ -44,6 +44,7 @@ semio-framework-repo-commit = { path = "../../../../../📚️library/🎛️com
 semio-framework-repo-codebase = { path = "../../../../../🗂️codebase/📦️packages/🦀️rust" }
 semio-framework-repo-contributors = { path = "../../../../../🧑️contributors/📦️packages/🦀️rust" }
 semio-framework-repo-events = { path = "../../../../../📡️events/📦️packages/🦀️rust" }
+semio-framework-repo-blockers = { path = "../../../../../🚧️blockers/📦️packages/🦀️rust" }
 semio-framework-repo-graphql = { path = "../../../../../🔗️graphql/📦️packages/🦀️rust" }
 semio-framework-repo-hooks = { path = "../../../../../🪝️hooks/📦️packages/🦀️rust" }
 semio-framework-repo-identity = { path = "../../../../../🪪️identity/📦️packages/🦀️rust" }

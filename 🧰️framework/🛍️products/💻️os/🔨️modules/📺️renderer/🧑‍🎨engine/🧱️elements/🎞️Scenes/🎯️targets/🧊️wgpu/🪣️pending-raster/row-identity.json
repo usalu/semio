@@ -1,0 +1,98 @@
+[
+  {
+    "name": "same",
+    "issuer": "same",
+    "generation": 7,
+    "index": 2,
+    "start": 0,
+    "end": 4,
+    "host": "host",
+    "layer": "image",
+    "same": true,
+    "source": "same"
+  },
+  {
+    "name": "foreign issuer",
+    "issuer": "foreign",
+    "generation": 7,
+    "index": 2,
+    "start": 0,
+    "end": 4,
+    "host": "host",
+    "layer": "image",
+    "same": false,
+    "source": "same"
+  },
+  {
+    "name": "new generation",
+    "issuer": "same",
+    "generation": 8,
+    "index": 2,
+    "start": 0,
+    "end": 4,
+    "host": "host",
+    "layer": "image",
+    "same": false,
+    "source": "same"
+  },
+  {
+    "name": "other row",
+    "issuer": "same",
+    "generation": 7,
+    "index": 3,
+    "start": 0,
+    "end": 4,
+    "host": "host",
+    "layer": "image",
+    "same": false,
+    "source": "same"
+  },
+  {
+    "name": "source range changed",
+    "issuer": "same",
+    "generation": 7,
+    "index": 2,
+    "start": 1,
+    "end": 4,
+    "host": "host",
+    "layer": "image",
+    "same": false,
+    "source": "same"
+  },
+  {
+    "name": "copied prefix changed",
+    "issuer": "same",
+    "generation": 7,
+    "index": 2,
+    "start": 0,
+    "end": 4,
+    "host": "halt",
+    "layer": "image",
+    "same": false,
+    "source": "same"
+  },
+  {
+    "name": "layer length changed",
+    "issuer": "same",
+    "generation": 7,
+    "index": 2,
+    "start": 0,
+    "end": 4,
+    "host": "host",
+    "layer": "images",
+    "same": false,
+    "source": "same"
+  },
+  {
+    "name": "foreign source",
+    "issuer": "same",
+    "source": "foreign",
+    "generation": 7,
+    "index": 2,
+    "start": 0,
+    "end": 4,
+    "host": "host",
+    "layer": "image",
+    "same": false
+  }
+]

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DIN observed failure custody",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operation",
+    "context",
+    "receipt",
+    "source",
+    "observation",
+    "settlement",
+    "callback"
+  ],
+  "properties": {
+    "operation": {
+      "const": "original operation refusal"
+    },
+    "context": {
+      "const": "original context refusal"
+    },
+    "receipt": {
+      "const": "original receipt refusal"
+    },
+    "source": {
+      "const": "original source refusal"
+    },
+    "observation": {
+      "const": "original observation refusal"
+    },
+    "settlement": {
+      "const": "original settlement refusal"
+    },
+    "callback": {
+      "const": "original outer callback refusal"
+    }
+  }
+}

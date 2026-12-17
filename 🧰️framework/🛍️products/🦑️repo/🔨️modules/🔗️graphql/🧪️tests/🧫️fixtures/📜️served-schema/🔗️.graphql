@@ -14,6 +14,163 @@ type AnalyzeResult {
   metrics: AnalyzeMetrics!
 }
 
+type Blocker {
+  id: ID!
+  status: BlockerStatus!
+  summary: String!
+  detail: String
+  category: BlockerCategory!
+  severity: BlockerSeverity!
+  area: String
+  suggestion: BlockerSuggestion!
+  evidence: [String!]!
+  ticket: String
+  goal: String
+  fingerprint: String!
+  reporters: [String!]!
+  origins: [String!]!
+  confirmations: Int!
+  firstAt: Long!
+  lastAt: Long!
+  decision: BlockerDecision
+  priority: BlockerPriority
+  duplicateOf: String
+  triageTicket: String
+  resolution: String
+  score: Float!
+}
+
+enum BlockerCategory {
+  BUILD
+  TEST
+  TOOLING
+  DEPENDENCY
+  REPLICA
+  CAPACITY
+  NETWORK
+  PERMISSION
+  DOCUMENTATION
+  INSTRUCTION
+  FLAKY
+  PERFORMANCE
+  DESIGN
+  OTHER
+}
+
+input BlockerConfirmInput {
+  id: String!
+  note: String
+  ticket: String
+  agent: String
+  client: String
+  llm: String
+}
+
+enum BlockerDecision {
+  ACCEPTED
+  REJECTED
+  DUPLICATE
+  DEFERRED
+}
+
+enum BlockerPriority {
+  P0
+  P1
+  P2
+  P3
+}
+
+type BlockerReport {
+  blocker: Blocker!
+  confirmedExisting: Boolean!
+  similar: [Blocker!]!
+}
+
+input BlockerReportInput {
+  summary: String!
+  detail: String
+  category: BlockerCategory!
+  severity: BlockerSeverity!
+  area: String
+  suggestion: BlockerSuggestionInput!
+  evidence: [String!]
+  ticket: String
+  goal: String
+  agent: String
+  client: String
+  llm: String
+}
+
+input BlockerResolveInput {
+  id: String!
+  resolution: String!
+  ticket: String
+  agent: String
+  client: String
+  llm: String
+}
+
+enum BlockerSeverity {
+  BLOCKING
+  DEGRADING
+  FRICTION
+}
+
+enum BlockerStatus {
+  OPEN
+  ACCEPTED
+  DEFERRED
+  DUPLICATE
+  REJECTED
+  RESOLVED
+}
+
+type BlockerSuggestion {
+  summary: String!
+  kind: BlockerSuggestionKind!
+  scope: BlockerSuggestionScope!
+}
+
+input BlockerSuggestionInput {
+  summary: String!
+  kind: BlockerSuggestionKind!
+  scope: BlockerSuggestionScope!
+}
+
+enum BlockerSuggestionKind {
+  FIX
+  FEATURE
+  REFACTOR
+  CONFIGURATION
+  DOCUMENTATION
+  PROCESS
+}
+
+enum BlockerSuggestionScope {
+  LOCAL
+  FLEET
+}
+
+input BlockerTriageInput {
+  id: String!
+  decision: BlockerDecision!
+  priority: BlockerPriority
+  duplicateOf: String
+  ticket: String
+  note: String
+  agent: String
+  client: String
+  llm: String
+}
+
+type BlockerWarning {
+  origin: String!
+  sequence: Long!
+  kind: String!
+  key: String!
+  message: String!
+}
+
 
 type Breach {
   id: ID!
@@ -200,6 +357,7 @@ type FixResult {
   breachs: [Breach!]!
 }
 
+
 type Folder {
   id: ID!
   path: String!
@@ -311,6 +469,8 @@ type Location {
   column: Int
 }
 
+scalar Long
+
 type Mutation {
   syncManagement: Boolean!
   goalCreate(input: GoalCreateInput!): Goal
@@ -326,6 +486,10 @@ type Mutation {
   ticketClose(input: TicketCloseInput!): Ticket
   ticketReopen(input: TicketReopenInput!): Ticket
   ticketChange(input: TicketChangeInput!): Ticket
+  blockerReport(input: BlockerReportInput!): BlockerReport!
+  blockerConfirm(input: BlockerConfirmInput!): Blocker!
+  blockerTriage(input: BlockerTriageInput!): Blocker!
+  blockerResolve(input: BlockerResolveInput!): Blocker!
   contributorAdd(input: ContributorAddInput!): Contributor
   contributorRemove(github: String!): Boolean!
   folderCreate(path: String!): Folder
@@ -390,6 +554,9 @@ type Query {
   definition(path: String!, name: String!): Definition
   contributor(id: String!): Contributor
   ticket(year: Int!, month: Int!, day: Int!, slug: String!): Ticket
+  blockers(status: BlockerStatus, category: BlockerCategory, origin: String, limit: Int): [Blocker!]!
+  blocker(id: String!): Blocker
+  blockerWarnings: [BlockerWarning!]!
   policy(id: String!): Policy
   statute(id: String!): Statute
   analyze(scope: String): AnalyzeResult!

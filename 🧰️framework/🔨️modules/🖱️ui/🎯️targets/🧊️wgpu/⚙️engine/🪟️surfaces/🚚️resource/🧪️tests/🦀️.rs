@@ -93,3 +93,102 @@ fn scene_carrier_keys_are_bound_to_their_surface_kind() {
     assert!(!scene_lane_matches_surface(world, ui_contract::SurfaceKind::Canvas2d));
     assert!(!is_scene_resource_lane_key("framework.resource.v1.0000000000000001.0000000000000002.1.1"));
 }
+
+#[test]
+fn native_canvas_raster_pages_reach_verified_scene() {
+    use semio_ui_declaration::ui::{SurfaceKind, UiComponentSceneNode, UiPresence};
+    use semio_framework_value::{RetainedCloneGrant, SharedUtf8};
+    use semio_ui_scene::{Canvas2dScene, Canvas2dSceneLane, SceneDoc, SceneLaneRef, SceneResourceKind};
+    use semio_ui_retained_tree::reconcile::handoff_verified_canvas2d_raster_digest as handoff;
+
+    let fields: Vec<_> = include_str!("🔣️canvas-raster-transport.tsv").trim_end().split('\t').collect();
+    let &[window, surface, asset, layer, uri, _] = fields.as_slice() else {
+        panic!("invalid Canvas2d raster transport fixture");
+    };
+    let wire = format!("[[\"{asset}\",\"{uri}\"]]");
+    let midpoint = wire.len() / 2;
+    let parts = [&wire[..midpoint], &wire[midpoint..]];
+    let lane = Canvas2dSceneLane::RasterSources;
+    let owners = [0, 1].map(|index| format!("{surface}/{}/{index}", lane.body_key()));
+    let resources = [0, 1].map(|index| WindowResource::new(window, &owners[index], parts[index]).unwrap());
+    let whole = WindowResource::new(window, "whole", &wire).unwrap();
+    let quote = WindowLaneQuote::new(wire.len(), resources, wire.len()).unwrap();
+    let grant = quote.turn_grant();
+    let mut reader = WindowLaneResource::new(quote, whole.digest);
+
+    for (index, (resource, part)) in resources.into_iter().zip(parts).enumerate() {
+        reader.begin_segment(index, resource, window, &owners[index]).unwrap();
+        assert!(reader.acknowledge_action(index, resource, 1, grant).is_some());
+        reader.begin_page(WindowResourcePage { resource, index: 1 }).unwrap();
+        let appended = (0..3).any(|_| reader.append(part, &mut RetainedWorkLedger::new(grant), &mut None).unwrap());
+        assert!(appended);
+        reader.finish_page().unwrap();
+        assert!(reader.acknowledge_action(index, resource, 0, grant).is_some());
+    }
+
+    let mut verified = VerifiedWorldLanes::default();
+    assert!(verified.store(7, ui_contract::UiNodeId(1), surface, lane, &mut reader, grant).is_some());
+    assert!(verified.matches_kind(SceneResourceKind::Canvas2d));
+    let mut source = Some(verified.get_mut(lane).unwrap().owner.take_original().unwrap());
+    let pointer = source.as_ref().unwrap().as_ptr();
+    let layers = format!("[{{\"id\":\"{layer}\",\"image\":{{\"assetId\":\"{asset}\",\"width\":1,\"height\":1}}}}]");
+    let mut canvas = Canvas2dScene::base(0.0, 0.0, 1.0, layers.clone());
+    canvas.raster_sources_json = Some("[]".into());
+    canvas.lanes.push(SceneLaneRef {
+        lane: lane.name().into(),
+        bytes: wire.len() as u32,
+        hash: format!("{:016x}", whole.digest),
+    });
+    let mut node = UiComponentSceneNode {
+        host_id: String::new(),
+        surface_id: window.into(),
+        controller_id: String::new(),
+        component_kind: SurfaceKind::Canvas2d,
+        pane_id: None,
+        binding_id: None,
+        presence: UiPresence::default(),
+        menu: None,
+        canvas_2d: Some(canvas),
+        world_3d: None,
+        node_graph: None,
+        text_editor: None,
+        table: None,
+        paint_2d: None,
+        virtual_file_system: None,
+        tiled_map: None,
+        board2d: None,
+        icon_render: None,
+        ink_canvas: None,
+        graph_timeline: None,
+        block_list: None,
+        diff_view: None,
+        event_feed: None,
+    };
+
+    let mut displaced = None;
+    let wrong = handoff(&mut node, wire.len(), 0, &mut source, &mut displaced, grant);
+    assert!(wrong.result.unwrap().is_none());
+    assert_eq!(wrong.work, 0);
+    assert_eq!(source.as_ref().unwrap().as_ptr(), pointer);
+    let denied = RetainedCloneGrant { maximum_capacity_bytes: 0, ..grant };
+    assert!(handoff(&mut node, wire.len(), whole.digest, &mut source, &mut displaced, denied).result.is_err());
+    assert_eq!(source.as_ref().unwrap().as_ptr(), pointer);
+    assert!(displaced.is_none());
+    let settled = handoff(&mut node, wire.len(), whole.digest, &mut source, &mut displaced, grant);
+    let progress = settled.result.unwrap().unwrap();
+    assert_eq!(progress.retained_capacity_bytes, SharedUtf8::admission_demand().capacity_bytes);
+    assert!(progress.fits(grant));
+    assert!(settled.work > 0);
+    let canvas = node.canvas_2d.as_ref().unwrap();
+    assert_eq!(canvas.layers_json, layers);
+    assert_eq!(canvas.raster_sources_json.as_deref(), Some(wire.as_str()));
+    assert_eq!(canvas.raster_sources_json.as_ref().unwrap().as_ptr(), pointer);
+    assert_eq!(displaced.as_deref(), Some("[]"));
+    assert!(source.is_none());
+    let retained = canvas.raster_sources_json.as_ref().unwrap().clone();
+    let restored = Canvas2dScene::decode_pack(&canvas.encode_pack().unwrap()).unwrap();
+    assert_eq!(restored.raster_sources_json.as_deref(), Some(wire.as_str()));
+    assert_eq!(node.canvas_2d.take().unwrap().raster_sources_json.unwrap().as_ptr(), pointer);
+    assert_eq!(retained.as_ptr(), pointer);
+    assert_eq!(retained.as_str(), wire);
+}

@@ -276,3 +276,8 @@ pub fn render_mailbox_is_empty() -> bool {
 
 #[path="../../../../../🧵️job/🧪️tests/♻️close/🦀️.rs"]
 pub mod close_source;
+
+/// 🔎️ Observes the draw-side Validate ordinal for fixture-driven worker-turn laws.
+pub fn prepared_validate_cursor(job: &PreparedRenderJob) -> Option<usize> {
+    matches!(job.section, PreparationSection::Validate).then_some(job.metadata_cursor).filter(|_| !job.pipeline_overlay)
+}

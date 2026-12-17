@@ -1,0 +1,23 @@
+{
+  "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1212,
+    "pressure": "critical",
+    "swapUsedMegabytes": 2251,
+    "swapOutMegabytesPerSecond": 110.33,
+    "compressedMegabytes": 11393,
+    "compressedOwnedMegabytes": 3756,
+    "swapFreeMegabytes": 983,
+    "swapVolumeFreeMegabytes": 7100
+  },
+  "subjects": [
+    { "id": "build", "pid": 1, "kind": "cargo", "megabytes": 1500, "grantMegabytes": 2048 },
+    { "id": "desktop", "pid": 2, "kind": "desktop", "megabytes": 3000, "interactiveService": true }
+  ],
+  "cases": [
+    { "name": "critical pressure and active paging below the guard line", "availableMegabytes": 1212, "pressure": "critical", "swapOutMegabytesPerSecond": 110.33, "cancel": true },
+    { "name": "critical pressure with enough available memory", "availableMegabytes": 1700, "pressure": "critical", "swapOutMegabytesPerSecond": 110.33, "cancel": false },
+    { "name": "critical report without active paging", "availableMegabytes": 1212, "pressure": "critical", "swapOutMegabytesPerSecond": 0, "cancel": false },
+    { "name": "active paging during a warning", "availableMegabytes": 1212, "pressure": "warn", "swapOutMegabytesPerSecond": 110.33, "cancel": false }
+  ]
+}

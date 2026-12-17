@@ -59,6 +59,17 @@ export function buildOutputsGitTrackedV1(worktree,rels,spawn=run){
  return held;
 }
 
+/** 🔤️ The name of an `lsof -F` field with its `\xHH` escapes (every byte outside ASCII, so every path with an emoji) decoded back into UTF-8, so a held path is found whatever its name. */
+const lsofUnescapeV1=text=>{
+ if(!text.includes("\\x"))return text;
+ const bytes=[];
+ for(let index=0;index<text.length;){
+  if(text[index]==="\\"&&text[index+1]==="x"&&/^[0-9a-fA-F]{2}$/u.test(text.slice(index+2,index+4))){bytes.push(parseInt(text.slice(index+2,index+4),16));index+=4;}
+  else{const point=String.fromCodePoint(text.codePointAt(index));bytes.push(...Buffer.from(point,"utf8"));index+=point.length;}
+ }
+ return Buffer.from(bytes).toString("utf8");
+};
+
 /** 🕵️ The processes that hold a path of `paths` (the path or a file below it open, or a working directory or program image inside it) as `Map<path,pids>`, from one `lsof` run on macOS and Linux with `lsof` and from `/proc` on Linux without; `null` when the machine cannot tell (Windows, no `lsof` and no `/proc`, a run that ended without an answer), so a caller keeps everything it cannot prove unheld. */
 export function buildOutputsHoldersV1(paths,platform=process.platform,spawn=run,timeout=60_000){
  if(paths.length===0)return new Map();
@@ -66,7 +77,7 @@ export function buildOutputsHoldersV1(paths,platform=process.platform,spawn=run,
  const lsof=platform==="win32"?undefined:spawn("lsof",["-n","-P","-F","pn"],{timeout});
  if(lsof!==undefined&&lsof.error===undefined&&String(lsof.stdout??"")!==""){
   let pid=0;
-  for(const line of String(lsof.stdout).split("\n")){if(line.startsWith("p"))pid=Number(line.slice(1));else if(line.startsWith("n/"))names.push([line.slice(1),pid]);}
+  for(const line of String(lsof.stdout).split("\n")){if(line.startsWith("p"))pid=Number(line.slice(1));else if(line.startsWith("n/"))names.push([lsofUnescapeV1(line.slice(1)),pid]);}
  }else if(platform==="linux"&&existsSync("/proc/self")){
   try{
    for(const entry of readdirSync("/proc")){

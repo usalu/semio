@@ -1,0 +1,4 @@
+[
+  {"verb":"sign","awaits":true},
+  {"verb":"status","awaits":false}
+]

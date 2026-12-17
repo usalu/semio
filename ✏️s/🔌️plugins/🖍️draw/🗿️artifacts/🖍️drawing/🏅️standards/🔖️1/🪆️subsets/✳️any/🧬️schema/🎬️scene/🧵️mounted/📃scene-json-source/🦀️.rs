@@ -85,7 +85,7 @@ impl<'a> SceneJsonSource<'a> {
     }
 
     fn raster(&self, index: usize) -> Result<&'a RasterText, ValueError> {
-        self.assets.get(index).filter(|raster| raster.index == index).ok_or_else(source_refused)
+        self.assets.get(index).ok_or_else(source_refused)
     }
 
     fn record(&self, row: usize) -> Result<(&'a DocumentSceneNode, Option<usize>), ValueError> {
@@ -100,7 +100,7 @@ impl<'a> SceneJsonSource<'a> {
         };
         if self.assets_only {
             let resource = self.raster(row)?;
-            let asset = self.plan.assets.get(row).ok_or_else(source_refused)?;
+            let asset = self.plan.assets.get(resource.index).ok_or_else(source_refused)?;
             return match field {
                 [] => Ok(SceneJsonValue::Node(JsonWriteNode::Array(2))),
                 [0] => scalar(JsonWriteNode::String(&asset.id)),

@@ -1,0 +1,55 @@
+{
+  "valid": [
+    {
+      "kind": "node",
+      "value": "p0_l2",
+      "target": {
+        "kind": "node",
+        "id": "p0_l2"
+      }
+    },
+    {
+      "kind": "element",
+      "value": "e5",
+      "target": {
+        "kind": "element",
+        "id": "e5"
+      }
+    },
+    {
+      "kind": "region",
+      "value": "r1",
+      "target": {
+        "kind": "region",
+        "id": "r1"
+      }
+    },
+    {
+      "kind": "point",
+      "value": "[1.25,-2.5]",
+      "target": {
+        "kind": "point",
+        "at": [
+          1.25,
+          -2.5
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "targetKind": "point",
+      "value": "[1.25]"
+    },
+    {
+      "targetKind": "node",
+      "value": "p0_l2",
+      "targetId": "n1"
+    },
+    {
+      "targetKind": "point",
+      "value": "[1.25,-2.5]",
+      "x": 1.25
+    }
+  ]
+}

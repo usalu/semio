@@ -3,7 +3,7 @@
 use semio_plugin_decl_emission::ActionMeta;
 use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue;
-use semio_plugin_decl_app::tool_contract::ArtifactToolPublicationLane;
+use semio_plugin_decl_tool_records::ArtifactToolPublicationLane;
 use semio_ui_contract::BuiltNode;
 use semio_plugin_decl_emission::Emit;
 use semio_plugin_decl_app::app_emission::EphemeralEmit;

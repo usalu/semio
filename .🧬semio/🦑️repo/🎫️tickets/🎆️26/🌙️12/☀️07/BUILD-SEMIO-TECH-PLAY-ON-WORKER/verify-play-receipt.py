@@ -1,9 +1,9 @@
 """🔎 Bind the Play build receipt to its current published release cohort."""
 
+import argparse
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
-import sys
 
 
 def require(condition, message):
@@ -34,13 +34,14 @@ def tree(directory):
     return hashlib.sha256(content).hexdigest(), sum(row[1] for row in rows), len(rows), {row[0] for row in rows}
 
 
-def verify(workspace, receipt_path):
+def verify(workspace, receipt_path, machine_state=None):
     receipt = json.loads(receipt_path.read_bytes())
     require(set(receipt) == {"version", "project", "target", "entries", "links"}, "Invalid receipt shape")
     require(receipt["version"] == 1 and receipt["project"] == "@semio-tech/semio-tech-play" and receipt["target"] == "build", "Wrong build receipt identity")
     entries = receipt["entries"]
     require(isinstance(entries, list) and isinstance(receipt["links"], list), "Invalid receipt entries")
     root = PurePosixPath(".cache/b/p/m/play/release/pages")
+    pages = workspace.joinpath(*root.parts) if machine_state is None else machine_state.joinpath(*root.parts[1:])
     wanted = {name: (root / name).as_posix() for name in ("play", "map", "media", "modules", "cohort")}
     selected = {}
     for row in entries:
@@ -51,21 +52,25 @@ def verify(workspace, receipt_path):
                 selected[name] = row
     require(set(selected) == set(wanted), "Receipt does not bind the exact release cohort and families")
     for name, row in selected.items():
-        directory = workspace.joinpath(*PurePosixPath(row["path"]).parts)
+        directory = pages / name
         sha, size, files, names = tree(directory)
         require((sha, size, files) == (row["sha256"], row["bytes"], row["files"]), f"Receipt mismatch: {name}")
         require(".semio-artifact.json" in names, f"Artifact marker missing: {name}")
-    cohort_file = workspace.joinpath(*root.parts, "cohort", "🔣️cohort.json")
+    cohort_file = pages / "cohort" / "🔣️cohort.json"
     cohort = json.loads(cohort_file.read_bytes())
     require(cohort.get("version") == 1 and cohort.get("mode") == "release", "Invalid release cohort")
     members = cohort.get("pages")
     require(isinstance(members, list) and len(members) == 4 and {row.get("family") for row in members} == {"play", "map", "media", "modules"}, "Invalid cohort families")
     for row in members:
-        manifest = workspace.joinpath(*root.parts, row["family"], "🧾️page.json")
+        manifest = pages / row["family"] / "🧾️page.json"
         require(digest(manifest) == row.get("manifestSha256"), f"Cohort manifest mismatch: {row['family']}")
     return digest(cohort_file)
 
 
 if __name__ == "__main__":
-    require(len(sys.argv) == 3, "Usage: verify-play-receipt.py WORKSPACE RECEIPT")
-    print(verify(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("workspace", type=Path)
+    parser.add_argument("receipt", type=Path)
+    parser.add_argument("--machine-state", type=Path)
+    args = parser.parse_args()
+    print(verify(args.workspace.resolve(), args.receipt.resolve(), args.machine_state and args.machine_state.resolve()))

@@ -5,19 +5,26 @@ use crate::tool_contract::ArtifactToolCompletionValue;
 use semio_framework_value::{ValueError,ErasedSnapshotRetirement,retirement::{RetireOwned,RetirementCursor,RetirementStep},retained_clone::RetainedCloneProgress};
 use std::{mem::ManuallyDrop,sync::{Arc,LockResult,TryLockResult}};
 use semio_framework_value::{Slot,SlotGuard};
-struct Cell<A:ArtifactApp>{genesis_sealed:std::sync::atomic::AtomicBool,genesis_source:Option<(semio_framework_job::OperationId,semio_framework_job::Generation)>,value:Slot<Option<ArtifactToolCompletionValue<A>>>,authoring:Slot<Option<semio_plugin_decl_tool_records::OriginalAuthoringEffect>>}
+static CLAIMED_CELL_GATE:std::sync::Mutex<()>=std::sync::Mutex::new(());
+pub(crate) fn claimed_cell_gate()->Option<std::sync::MutexGuard<'static,()>>{CLAIMED_CELL_GATE.try_lock().ok()}
+struct Cell<A:ArtifactApp>{genesis_sealed:std::sync::atomic::AtomicBool,claimed_sealed:std::sync::atomic::AtomicBool,genesis_source:Option<(semio_framework_job::OperationId,semio_framework_job::Generation)>,value:Slot<Option<ArtifactToolCompletionValue<A>>>,authoring:Slot<Option<crate::tool_contract::OriginalAuthoringEffect>>,claimed:Slot<Option<semio_plugin_decl_media::OriginalDownloadCustody>>}
 #[path="🌱️birth/🦀️.rs"]
 mod birth;
 pub use birth::OriginalCompletionBirth;
 pub struct CompletionCell<A:ArtifactApp>{inner:ManuallyDrop<Arc<Cell<A>>>,returned:bool}
 impl<A:ArtifactApp> CompletionCell<A>{
-    pub fn new()->Self{Self{inner:ManuallyDrop::new(Arc::new(Cell{genesis_sealed:false.into(),genesis_source:None,value:Slot::new(None),authoring:Slot::new(None)})),returned:false}}
+    pub fn new()->Self{Self{inner:ManuallyDrop::new(Arc::new(Cell{genesis_sealed:false.into(),claimed_sealed:false.into(),genesis_source:None,value:Slot::new(None),authoring:Slot::new(None),claimed:Slot::new(None)})),returned:false}}
     pub fn try_lock(&self)->TryLockResult<SlotGuard<'_,Option<ArtifactToolCompletionValue<A>>>>{self.inner.value.try_lock()}
     pub fn lock(&self)->LockResult<SlotGuard<'_,Option<ArtifactToolCompletionValue<A>>>>{self.inner.value.lock()}
-    pub fn try_lock_authoring(&self)->TryLockResult<SlotGuard<'_,Option<semio_plugin_decl_tool_records::OriginalAuthoringEffect>>>{self.inner.authoring.try_lock()}
+    pub fn try_lock_authoring(&self)->TryLockResult<SlotGuard<'_,Option<crate::tool_contract::OriginalAuthoringEffect>>>{self.inner.authoring.try_lock()}
     pub(crate) fn genesis_source(&self)->Option<(semio_framework_job::OperationId,semio_framework_job::Generation)>{self.inner.genesis_source}
     pub(crate) fn genesis_sealed(&self)->bool{self.inner.genesis_sealed.load(std::sync::atomic::Ordering::Relaxed)}
     pub(crate) fn seal_genesis(&self){self.inner.genesis_sealed.store(true,std::sync::atomic::Ordering::Relaxed);}
+    pub(crate) fn publication_sealed(&self)->bool{self.genesis_sealed()||self.claimed_sealed()}
+    pub(crate) fn claimed_sealed(&self)->bool{self.inner.claimed_sealed.load(std::sync::atomic::Ordering::Acquire)}
+    pub(crate) fn seal_claimed(&self){self.inner.claimed_sealed.store(true,std::sync::atomic::Ordering::Release)}
+    pub(crate) fn try_lock_claimed(&self)->TryLockResult<SlotGuard<'_,Option<semio_plugin_decl_media::OriginalDownloadCustody>>>{self.inner.claimed.try_lock()}
+    fn claimed_empty(&self)->bool{matches!(self.inner.claimed.try_lock().as_deref(),Ok(None))}
     pub fn strong_count(&self)->usize{Arc::strong_count(&self.inner)}
     pub fn same_cell(&self,other:&Self)->bool{Arc::ptr_eq(&self.inner,&other.inner)}
     fn return_alias(mut self)->Option<Cell<A>>{let inner=unsafe{ManuallyDrop::take(&mut self.inner)};self.returned=true;Arc::into_inner(inner)}
@@ -25,7 +32,7 @@ impl<A:ArtifactApp> CompletionCell<A>{
     fn cold_bytes(&self)->Option<usize>{
         if self.returned||Arc::strong_count(&self.inner)!=1||Arc::weak_count(&self.inner)!=0{return None}
         let held=match self.inner.value.try_lock(){Ok(guard)=>match &*guard{None=>0,Some(value)=>value.retirement_cold_bytes()?},Err(_)=>return None};
-        if !matches!(self.inner.authoring.try_lock().as_deref(),Ok(None)){return None}
+        if !matches!(self.inner.authoring.try_lock().as_deref(),Ok(None))||!self.claimed_empty(){return None}
         semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<Cell<A>>().checked_add(held)
     }
 }
@@ -36,7 +43,7 @@ impl<A:ArtifactApp> CompletionCell<A>{
         if self.returned||Arc::strong_count(&self.inner)!=1{return false;}
         let value_held=!matches!(self.inner.value.try_lock().as_deref(),Ok(None));
         let authoring_held=!matches!(self.inner.authoring.try_lock().as_deref(),Ok(None));
-        value_held||authoring_held
+        value_held||authoring_held||!self.claimed_empty()
     }
 }
 impl<A:ArtifactApp> Drop for CompletionCell<A>{fn drop(&mut self){assert!(std::thread::panicking()||!self.drop_would_destroy_payload(),"original completion alias reached Drop without its explicit retirement return");if !self.returned{unsafe{ManuallyDrop::drop(&mut self.inner);}}}}
@@ -48,7 +55,7 @@ impl<A:ArtifactApp> CompletionRetirement<A>{
 impl<A:ArtifactApp> CompletionRetirement<A>{
     fn close_step(&mut self,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->RetirementStep{let grant=effect.grant();
         if self.terminal_is_empty(){return RetirementStep::Complete(0);}if grant.maximum_items==0{return RetirementStep::BudgetExhausted;}
-        if self.source.is_some(){let bytes=semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<Cell<A>>();if grant.maximum_release_bytes<bytes||grant.maximum_depth==0{return RetirementStep::BudgetExhausted;}
+        if self.source.is_some(){let Some(_gate)=claimed_cell_gate()else{return RetirementStep::BudgetExhausted};if !self.source.as_ref().is_some_and(CompletionCell::claimed_empty){return RetirementStep::BudgetExhausted}let bytes=semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<Cell<A>>();if grant.maximum_release_bytes<bytes||grant.maximum_depth==0{return RetirementStep::BudgetExhausted;}
             let work=match semio_framework_value::retirement::record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>return RetirementStep::Failure(error.into(),work)};let original=self.source.take().and_then(|cell|cell.return_alias());let released=if let Some(original)=original{*self.original=original.value.into_inner();drop(original.authoring.into_inner());bytes}else{0};return RetirementStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes:released,..Default::default()},work);
         }
         if self.child.is_some(){return self.child_step(body,effect);}
@@ -83,6 +90,7 @@ impl<A:ArtifactApp> RetirementCursor for CompletionRetirement<A>{
 impl<A:ArtifactApp> Drop for CompletionRetirement<A>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original completion reached Drop before its exact cell and payload returned");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.source);ManuallyDrop::drop(&mut self.original);ManuallyDrop::drop(&mut self.child);}}}}
 impl<A:ArtifactApp> RetireOwned for ArtifactToolCompletion<A>{
     type RetirementCursor=CompletionRetirement<A>;
+    fn retirement_ready(&self)->bool{self.inner.claimed_empty()}
     fn retirement_seed(self)->Self::RetirementCursor{self.retirement_cursor()}
     fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<CompletionRetirement<A>>())}
     fn retirement_cold_bytes(&self)->Option<usize>{self.inner.cold_bytes()}
@@ -109,3 +117,7 @@ pub fn derived_admit_completion_retirement<A:ArtifactApp>(value:&mut Option<Arti
  let turn=semio_framework_value::retirement::controlled::admit_typed_controlled_retirement(value,effect);
  semio_framework_value::RetainedWorkOutcome{work:turn.work,result:turn.result.map(|owner|owner.map(|(owner,progress)|(owner as Box<dyn ErasedSnapshotRetirement>,progress)))}
 }
+
+#[cfg(test)]
+#[path="🧪️tests/claimed-gate.rs"]
+mod claimed_gate_tests;

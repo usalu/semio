@@ -178,7 +178,7 @@
       "cache": true,
       "options": {
         "cwd": "🧰️framework/🔨️modules/🖱️ui/📦️packages/🦀️rust",
-        "command": "repo ./📜️script.ts generate"
+        "command": "repo ./🎚️generate.ts generate"
       }
     },
     "preview-generated": {

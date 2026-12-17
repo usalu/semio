@@ -1,0 +1,16 @@
+[
+  {
+    "name": "timestamp-only",
+    "before": "S",
+    "after": "S",
+    "captures": 1,
+    "status": "blocked"
+  },
+  {
+    "name": "material-edit",
+    "before": "S",
+    "after": "B",
+    "captures": 2,
+    "status": "promoted"
+  }
+]

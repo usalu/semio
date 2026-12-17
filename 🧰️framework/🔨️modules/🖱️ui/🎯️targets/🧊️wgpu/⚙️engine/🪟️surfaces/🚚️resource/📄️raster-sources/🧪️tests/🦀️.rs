@@ -23,7 +23,7 @@ fn corpus_matches_serde_over_the_real_manifest_index_and_retires() {
     let corpus: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("../../🧪️tests/🔣️raster-sources-range.json")).unwrap();
     for case in corpus["cases"].as_array().unwrap() {
         let wire = case["wire"].as_str().unwrap();
-        let mut scene = semio_ui_scene::Canvas2dScene::base(0.0, 0.0, 1.0, "[]".into()); scene.raster_sources_json = Some(wire.to_owned());
+    let mut scene = semio_ui_scene::Canvas2dScene::base(0.0, 0.0, 1.0, "[]".into()); scene.raster_sources_json = Some(wire.into());
         let scene = scene.split_lanes().0; let kind = semio_ui_scene::Canvas2dSceneLane::RasterSources;
         let owner = with_world_resource_owner("world", kind.body_key(), 0, str::to_owned).unwrap();
         let resource = WindowResource::new("window", &owner, wire).unwrap();
@@ -102,5 +102,85 @@ fn corpus_matches_serde_over_the_real_manifest_index_and_retires() {
             }
             index.cancel(); while !index.terminal_is_empty() { settled(run(grant(), |effect| index.close_step(4096, effect))).result.unwrap(); }
         }
+    }
+}
+
+#[test]
+fn shared_source_ranges_preserve_allocation_and_refuse_escaped_uri() {
+    let source = semio_framework_value::SharedUtf8::from(r#"[["a","data:image/png;base64,QQ=="],["b","data:\\/escaped"]]"#);
+    let limits = JsonReadLimits { maximum_bytes: 65536, maximum_allocation_bytes: 65536, maximum_depth: 8, maximum_items: 1024 };
+    let mut parser = None;
+    assert!(matches!(run(RetainedCloneGrant::default(), |effect| RasterSourcesParser::birth_shared(&source, 7, limits, &mut parser, effect)).unwrap(), RetainedCloneStep::Progress(_)));
+    run(grant(), |effect| RasterSourcesParser::birth_shared(&source, 7, limits, &mut parser, effect)).unwrap();
+    let mut parser = parser.unwrap();
+    let mut callback = |_| true; let mut control = NativeDecodeControl::new_retained(&mut callback);
+    assert!(run(grant(), |effect| parser.step_shared(&source, 8, &mut control, effect)).is_err());
+    for _ in 0..20000 { if parser.complete_shared(&source, 7) { break; } run(grant(), |effect| parser.step_shared(&source, 7, &mut control, effect)).unwrap(); }
+    assert_eq!(parser.len_shared(&source, 7), Some(2));
+    let (key, uri) = parser.row_shared(&source, 7, 0).unwrap(); assert_eq!(key, "a");
+    match uri { SharedRasterUri::Range { source, range } => { assert_eq!(&source[range.clone()], "data:image/png;base64,QQ=="); assert_eq!(source[range].as_ptr(), unsafe { source.as_ptr().add(7) }); }, _ => panic!("expected range") }
+    assert!(matches!(parser.row_shared(&source, 7, 1).unwrap().1, SharedRasterUri::Escaped { .. }));
+    let other = semio_framework_value::SharedUtf8::from(source.as_str().to_owned()); assert!(!parser.complete_shared(&other, 7));
+    parser.cancel(); while !parser.terminal_is_empty() { settled(run(grant(), |effect| parser.close_step(4096, effect))).result.unwrap(); }
+}
+
+#[test]
+fn shared_source_corpus_matches_neutral_rows() {
+    let corpus: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("../../🧪️tests/🔣️raster-sources-range.json")).unwrap();
+    for case in corpus["cases"].as_array().unwrap() {
+        let source = semio_framework_value::SharedUtf8::from(case["wire"].as_str().unwrap());
+        let limits = JsonReadLimits { maximum_bytes: 65536, maximum_allocation_bytes: 65536, maximum_depth: 8, maximum_items: 1024 };
+        let mut parser = None; run(grant(), |effect| RasterSourcesParser::birth_shared(&source, 1, limits, &mut parser, effect)).unwrap();
+        let mut parser = parser.unwrap(); let mut callback = |_| true; let mut control = NativeDecodeControl::new_retained(&mut callback);
+        let mut refused = false;
+        for _ in 0..20000 { if parser.complete_shared(&source, 1) { break; } if run(grant(), |effect| parser.step_shared(&source, 1, &mut control, effect)).is_err() { refused = true; break; } }
+        assert_eq!(!refused && parser.complete_shared(&source, 1), case["accepted"].as_bool().unwrap(), "{}", case["name"]);
+        if !refused {
+            let expected = case["rows"].as_array().unwrap(); assert_eq!(parser.len_shared(&source, 1), Some(expected.len()));
+            for (index, row) in expected.iter().enumerate() {
+                let (demand, work) = parser.row_demand_shared(&source, 1, index).unwrap();
+                let (key, uri) = with_effect(grant(), work, &mut None, |effect| { assert!(semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand)); assert!(effect.performed(work).unwrap()); parser.row_shared(&source, 1, index).unwrap() });
+                assert_eq!(key, row[0].as_str().unwrap());
+                let decoded = match uri { SharedRasterUri::Range { source, range } => source[range].to_owned(), SharedRasterUri::Escaped { start, end, decoded_bytes } => { let value: String = semio_framework_value::serde_json::from_str(&source[start..end]).unwrap(); assert_eq!(value.len(), decoded_bytes); value } };
+                assert_eq!(decoded, row[1].as_str().unwrap());
+            }
+        }
+        parser.cancel(); while !parser.terminal_is_empty() { settled(run(grant(), |effect| parser.close_step(4096, effect))).result.unwrap(); }
+    }
+}
+
+#[test]
+fn mounted_roster_keeps_paid_backing_until_parser_and_source_retire() {
+    let fixture: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("🔣️mounted-roster.json")).unwrap();
+    let source = semio_framework_value::SharedUtf8::from(fixture["wire"].as_str().unwrap());
+    let replacement = semio_framework_value::SharedUtf8::from(fixture["replacement"].as_str().unwrap());
+    let limits = JsonReadLimits { maximum_bytes: 65536, maximum_allocation_bytes: 65536, maximum_depth: 8, maximum_items: 1024 };
+    assert!(std::mem::size_of::<MountedRasterRoster>() < 128);
+    let mut roster = MountedRasterRoster::default();
+    assert!(matches!(run(RetainedCloneGrant::default(), |effect| roster.birth_step(&source, 3, limits, effect)).unwrap().step, RetainedCloneStep::Progress(progress) if progress == RetainedCloneProgress::default()));
+    for _ in 0..8 { if roster.is_born() { break; } run(grant(), |effect| roster.birth_step(&source, 3, limits, effect)).unwrap(); }
+    assert!(roster.is_born()); assert!(!roster.matches(&replacement, 3)); assert!(!roster.matches(&source, 4));
+    let mut callback = |_| true; let mut control = NativeDecodeControl::new_retained(&mut callback);
+    assert!(run(grant(), |effect| roster.step(&replacement, 3, &mut control, effect)).is_err());
+    let mut quoted=false; for _ in 0..100 { let turn=with_effect(grant(),1,&mut None,|effect|roster.step(&source,3,&mut control,effect)).unwrap(); if turn.needed_work>0 { assert!(turn.needed_items>0 && turn.needed_copy>0 && turn.needed_depth>0); quoted=true; break; } run(grant(),|effect|roster.step(&source,3,&mut control,effect)).unwrap(); } assert!(quoted);
+    for _ in 0..20000 { if roster.complete(&source, 3) { break; } run(grant(), |effect| roster.step(&source, 3, &mut control, effect)).unwrap(); }
+    let expected = fixture["rows"].as_array().unwrap(); assert_eq!(roster.len(&source, 3), Some(expected.len()));
+    for (index, row) in expected.iter().enumerate() { let (demand, work)=roster.row_demand(&source,3,index).unwrap(); let (id,uri)=with_effect(grant(),work,&mut None,|effect|{assert!(semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(),demand));assert!(effect.performed(work).unwrap());roster.row(&source,3,index).unwrap()}); assert_eq!(id,row[0].as_str().unwrap()); match uri { SharedRasterUri::Range { source, range } => assert_eq!(&source[range], row[1].as_str().unwrap()), SharedRasterUri::Escaped { .. } => assert_eq!(row[0],"b") } }
+    roster.cancel(); assert!(matches!(settled(run(RetainedCloneGrant::default(), |effect| roster.close_step(4096, effect))).result.unwrap(), RetainedCloneStep::Progress(progress) if progress == RetainedCloneProgress::default()));
+    for _ in 0..10000 { if roster.terminal_is_empty() { break; } let demand=roster.close_demand(4096).unwrap(); let work=roster.close_work_demand(4096).unwrap(); settled(with_effect(grant(),work,&mut None,|effect|{assert!(semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(),demand)); roster.close_step(4096,effect)})).result.unwrap(); }
+    assert!(roster.terminal_is_empty());
+    for _ in 0..8 { if roster.is_born() { break; } run(grant(), |effect| roster.birth_step(&replacement, 4, limits, effect)).unwrap(); } assert!(roster.matches(&replacement,4));
+    roster.cancel(); for _ in 0..10000 { if roster.terminal_is_empty() { break; } settled(run(grant(), |effect| roster.close_step(4096,effect))).result.unwrap(); } assert!(roster.terminal_is_empty());
+}
+
+#[test]
+fn mounted_roster_cancels_each_backing_birth_phase() {
+    let source=semio_framework_value::SharedUtf8::from("[]");let limits=JsonReadLimits { maximum_bytes: 4096, maximum_allocation_bytes: 4096, maximum_depth: 8, maximum_items: 32 };
+    for turns in 1..=2 {
+        let mut roster=MountedRasterRoster::default();for _ in 0..turns { run(grant(),|effect|roster.birth_step(&source,1,limits,effect)).unwrap(); }
+        assert!(!roster.is_born());assert!(!roster.terminal_is_empty());roster.cancel();
+        let demand=roster.close_demand(4096).unwrap();let work=roster.close_work_demand(4096).unwrap();let exact=RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:demand.copy_bytes, maximum_capacity_bytes:demand.capacity_bytes, maximum_release_bytes:demand.release_bytes, maximum_depth:demand.depth };
+        settled(with_effect(exact,work,&mut None,|effect|roster.close_step(4096,effect))).result.unwrap();assert!(roster.terminal_is_empty());
+        run(grant(),|effect|roster.birth_step(&source,2,limits,effect)).unwrap();roster.cancel();settled(run(grant(),|effect|roster.close_step(4096,effect))).result.unwrap();assert!(roster.terminal_is_empty());
     }
 }

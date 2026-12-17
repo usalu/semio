@@ -1,0 +1,9 @@
+{
+  "rows": [
+    { "id": "dangling-link-store-retired", "link": "dangling", "store": false, "removed": true },
+    { "id": "link-to-existing-foreign-target-store-retired", "link": "foreign", "store": false, "removed": true },
+    { "id": "link-with-store-present", "link": "store", "store": true, "removed": false },
+    { "id": "real-directory-store-retired", "link": "directory", "store": false, "removed": false },
+    { "id": "no-link-store-retired", "link": "none", "store": false, "removed": false }
+  ]
+}

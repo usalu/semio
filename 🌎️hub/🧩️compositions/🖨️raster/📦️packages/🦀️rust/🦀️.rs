@@ -19,6 +19,7 @@
 //#region 🗿️Artifacts
 mod artifacts {
     pub use semio_s_artifact_raster_raster as raster;
+    pub use semio_s_artifact_raster_raster_io_formats as raster_formats;
 }
 //#endregion 🗿️Artifacts
 

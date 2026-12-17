@@ -1,5 +1,9 @@
-"""🥡 Independent oracle for the per-unit compiler temporary directory: the first characters of the SHA-256 of each output directory, computed with hashlib.
-usage: python3 -I 🐍️.py   reads {"digestCharacters": n, "cases": [{"outDirectory": ...}]} on stdin, prints the directory names as a JSON list"""
-import hashlib, json, sys
-corpus = json.load(sys.stdin)
-print(json.dumps([hashlib.sha256(row["outDirectory"].encode("utf8")).hexdigest()[: corpus["digestCharacters"]] for row in corpus["cases"]]))
+"""🥡 Independent SQLite oracle for distinct fixed-width attempt directories."""
+import json
+import sqlite3
+import sys
+
+value = json.load(sys.stdin)
+db = sqlite3.connect(":memory:")
+answer = db.execute("select json_array_length(?1)=2 and json_extract(?1,'$[0]')<>json_extract(?1,'$[1]') and not exists(select 1 from json_each(?1) where length(value)<>?2 or substr(value,1,length(?3))<>?3)", (json.dumps(value["names"]), value["width"], value["prefix"])).fetchone()[0]
+print(json.dumps(bool(answer)))

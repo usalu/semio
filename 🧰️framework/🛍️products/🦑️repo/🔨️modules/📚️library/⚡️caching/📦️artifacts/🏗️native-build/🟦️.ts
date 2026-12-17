@@ -134,8 +134,8 @@ async function withRepositoryCargoArtifactPlanOnceV1<T>(manifest: string, args: 
   }
   const environment = selectedEnvironment;
   const yieldLane=!compilerStoreRetainedV1(root,policy.mode),report=(kind:Parameters<typeof laneMessageV1>[0],parameters:Readonly<Record<string,string|number>>)=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],environment).language;process.stderr.write(laneMessageV1(kind,parameters,language)+"\n");};
-  const heldLane=options.descriptorLaneCut===undefined?{}:{sourceCut:options.descriptorLaneCut};
-  if(yieldLane&&!options.observationOutput)await awaitCompilerProductLaneV1(root,policy.mode,control,{manifest:lanePath,command:options.command??"build",producer:options.producer,arguments:args,...heldLane,...options.descriptorLaneCut===undefined?{}:{invocation:options.invocation}},{signal:control.signal,report});
+  const heldLane=options.descriptorLaneCut!==undefined?{sourceCut:options.descriptorLaneCut}:options.descriptorLaneOrdinary!==undefined?{ordinarySourceCut:options.descriptorLaneOrdinary}:{};
+  if(yieldLane&&!options.observationOutput)await awaitCompilerProductLaneV1(root,policy.mode,control,{manifest:lanePath,command:options.command??"build",producer:options.producer,arguments:args,...heldLane,invocation:options.invocation},{signal:control.signal,report});
   return retryWhileProductLaneBusyV1(()=>profilePhaseV1("cargo.store.scope",()=>withRepositoryCompilerStoreV1(root,policy.mode,control,environment,async (store,control)=>profilePhaseV1("cargo.store.body",async()=>{
     let produced=false;
     const storage={...repositoryCargoPreparationStorageV1(root),directory:requireNativeStoragePathV1(store.root,join(store.buildDirectory,"preparation"))},preparedEnvironment={...store.environment,CARGO_NET_OFFLINE:String(options.network.offline)},request=source!==root?undefined:cargoWorkspacePreparationInvocationV1(storage,root,[options.command??"build","--manifest-path",path,...args],root,preparedEnvironment);

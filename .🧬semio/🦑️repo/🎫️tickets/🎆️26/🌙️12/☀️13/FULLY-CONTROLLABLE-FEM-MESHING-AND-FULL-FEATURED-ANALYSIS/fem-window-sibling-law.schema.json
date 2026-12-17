@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 4,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "dimension", "kind", "target", "sibling", "defaults", "edits", "expected"],
+    "properties": {
+      "id": { "type": "string" },
+      "dimension": { "enum": ["2d", "3d"] },
+      "kind": { "enum": ["model", "results"] },
+      "target": { "type": "string", "minLength": 1 },
+      "sibling": { "type": "string", "minLength": 1 },
+      "defaults": { "$ref": "#/definitions/state" },
+      "edits": { "type": "array", "minItems": 2, "items": { "$ref": "#/definitions/edit" } },
+      "expected": { "type": "object", "minProperties": 2, "additionalProperties": { "$ref": "#/definitions/state" } }
+    }
+  },
+  "definitions": {
+    "state": { "type": "object", "minProperties": 1 },
+    "edit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["window", "patch"],
+      "properties": { "window": { "type": "string", "minLength": 1 }, "patch": { "$ref": "#/definitions/state" } }
+    }
+  }
+}

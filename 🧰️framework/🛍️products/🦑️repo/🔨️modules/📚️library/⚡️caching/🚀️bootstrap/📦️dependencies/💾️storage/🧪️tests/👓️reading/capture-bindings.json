@@ -1,0 +1,6 @@
+[
+  { "name": "matching ready Source binding", "target": "managed", "declared": true, "stable": true, "omitted": true, "accepted": true },
+  { "name": "authored outside target", "target": "outside", "declared": true, "stable": true, "omitted": false, "accepted": true },
+  { "name": "another package targets an owned generation", "target": "managed", "declared": false, "stable": true, "omitted": false, "accepted": true },
+  { "name": "observed aliases change before release", "target": "managed", "declared": true, "stable": false, "omitted": true, "accepted": false }
+]

@@ -1,7 +1,8 @@
 import { parsePixelLayerSelectionV1 } from "@semio-tech/framework/pixels/selection";
+import { maskCoverage } from "../../../../../../../../🔨️modules/🔲️pixels/🧩️compositing/🗂️layers/🟦️.ts";
 /** 🧰️ Accessible pixel tools over the authoritative paint scene and command channel. */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent, type RefObject } from "../../⚛️react-port/🟦️.ts";
-import { GestureRecognizer } from "@semio-tech/framework";
+import { GestureRecognizer, type ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 import { canvasPinchCamera, type CanvasCamera } from "../../📐️Canvas2dHost/📷️camera-math/🟦️.ts";
 import { useTranslation, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import { validateExtent, type PixelImage, type PixelPoint, type SelectionMerge } from "@semio-tech/framework/pixels/editing";
@@ -16,6 +17,8 @@ const labels = {
     busy: "Preparing edit",
     submitted: "Edit submitted",
     applied: "Edit applied",
+    cancelled: "Edit cancelled",
+    taskTitle: "Image edit",
     pending: "Editing image; progress and cancellation are available in Tasks.",
     refused: "The edit could not be applied. Try again on the current image.",
     superseded: "A newer action replaced this edit.",
@@ -30,6 +33,8 @@ const labels = {
     busy: "Bearbeitung vorbereiten",
     submitted: "Bearbeitung übermittelt",
     applied: "Bearbeitung angewendet",
+    cancelled: "Bearbeitung abgebrochen",
+    taskTitle: "Bildbearbeitung",
     pending: "Bild wird bearbeitet; Fortschritt und Abbruch sind unter Aufgaben verfügbar.",
     refused: "Die Bearbeitung konnte nicht angewendet werden. Auf dem aktuellen Bild erneut versuchen.",
     superseded: "Eine neuere Aktion hat diese Bearbeitung ersetzt.",
@@ -81,14 +86,13 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
   documentJson:string;assetsJson:string;assetExtentsJson:string;selectionJson:string;pixelSelectionJson?:string;activeUtility:string;readUtility?:()=>Readonly<{value:string|null;generation:number;revision?:number;pending?:boolean}>;readTool?:()=>Readonly<{value:string|null;generation:number;revision?:number;pending?:boolean}>;brushSize:number;brushOpacity:number;brushColor:string;paintTarget:"pixels"|"mask";maskValue:number;
   selectionMerge?:SelectionMerge;camera:RefObject<{x:number;y:number;zoom:number}>;container:RefObject<HTMLDivElement|null>;
   onCameraChange:(camera:CanvasCamera)=>void;
-  dispatch:(action:string,args?:Record<string,unknown>)=>void|Promise<unknown>;onWheel:(event:WheelEvent<HTMLDivElement>)=>void;
+  dispatch:(action:string,args?:Record<string,unknown>,lifecycle?:ActionDispatchLifecycleV1)=>void|Promise<unknown>;onWheel:(event:WheelEvent<HTMLDivElement>)=>void;
 }) {
   const {i18n}=useTranslation();
   const locale=i18n.resolvedLanguage?.split("-")[0] as keyof typeof labels|undefined;
   const text=locale && labels[locale];
   const layers=useMemo(()=>{try{return (target==="mask"?maskLayers:pixelLayers)(documentJson,assetExtentsJson);}catch{return [];}},[documentJson,assetExtentsJson,target]);
-  const selectedTool=surfaceTools.get(activeUtility)??"layers";
-  const tool=target==="mask"&&(selectedTool==="bucket"||selectedTool==="wand"||selectedTool==="eyedropper")?"layers":selectedTool;
+  const tool=surfaceTools.get(activeUtility)??"layers";
   const color=brushColor;
   const setColor=(value:string)=>dispatch("setBrushColor",{value});
   const [coverage,setCoverage]=useState<{key:string;mask:Uint8Array}>();
@@ -223,12 +227,16 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     finally {if(epoch.current===version){working.current=false;setProgress(null);}}
   };
   const dispatchEdit=async(action:string,payload:Record<string,unknown>)=>{
-    submitted.current=true;setPending(true);setProgress(null);
+    submitted.current=true;
     try {
-      const result=await dispatch(action,payload);
+      const lifecycle:ActionDispatchLifecycleV1|undefined=text?{taskTitle:text.taskTitle,started:()=>{if(mounted.current){setPending(true);setProgress(null);}}}:undefined;
+      const result=await dispatch(action,payload,lifecycle);
       if(!mounted.current)return;
       const kind=result&&typeof result==="object"&&"kind" in result?result.kind:undefined;
-      if(kind==="refused")setError(text?.refused??"");
+      if(kind==="refused") {
+        if(result && typeof result==="object" && "detail" in result && result.detail==="interactive-job.cancelled")setMessage(text?.cancelled??"");
+        else setError(text?.refused??"");
+      }
       else if(kind==="superseded")setError(text?.superseded??"");
       else setMessage((kind==="applied"?text?.applied:text?.submitted)??"");
     } catch(cause) {if(mounted.current)setError(cause instanceof Error?cause.message:String(cause));}
@@ -259,7 +267,7 @@ export function PixelEditingOverlay({documentJson,assetsJson,assetExtentsJson,se
     if(tool==="wand") {if(!signal.aborted&&x>=0&&y>=0&&x<active.width&&y<active.height)await select("wand",[point]);return;}
     const image=await decodeLayer(active,assetsJson,signal,p=>setProgress(p*0.2));
     if(x<0 || y<0 || x>=image.width || y>=image.height) return;
-    if(tool==="eyedropper") {setColor("#"+[...image.pixels.slice((y*image.width+x)*4,(y*image.width+x)*4+3)].map(v=>v.toString(16).padStart(2,"0")).join(""));return;}
+    if(tool==="eyedropper") {const offset=(y*image.width+x)*4;if(target==="mask")dispatch("setMaskValue",{value:maskCoverage(image.pixels[offset]!,image.pixels[offset+1]!,image.pixels[offset+2]!,image.pixels[offset+3]!)});else setColor("#"+[...image.pixels.slice(offset,offset+3)].map(v=>v.toString(16).padStart(2,"0")).join(""));return;}
   };
   const keyboardExtent=active?{width:active.width,height:active.height}:null;
   const keyboardPaint=(event:KeyboardEvent<HTMLDivElement>):boolean=>{

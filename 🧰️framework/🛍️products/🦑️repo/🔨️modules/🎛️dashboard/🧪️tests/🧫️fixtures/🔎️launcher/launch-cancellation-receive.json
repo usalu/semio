@@ -1,0 +1,12 @@
+[
+  {"case":"pre_cancel","cancelAt":"before","wait":"ready","timeoutMs":null,"receiveError":false,"frames":[],"expected":["cancelled",[],[],0]},
+  {"case":"watch_cancel","cancelAt":"watch","wait":"ready","timeoutMs":null,"receiveError":false,"frames":[],"expected":["cancelled",["watch"],[],0]},
+  {"case":"spawn_cancel","cancelAt":"spawn","wait":"ready","timeoutMs":null,"receiveError":false,"frames":[],"expected":["cancelled",["watch","spawn","stop"],[],0]},
+  {"case":"receive_cancel_before_ready","cancelAt":"receive","wait":"ready","timeoutMs":null,"receiveError":false,"frames":["other:running","lead:running","side:running"],"expected":["cancelled",["watch","spawn","stop"],[],1]},
+  {"case":"receive_cancel_before_exit","cancelAt":"receive","wait":"exit","timeoutMs":null,"receiveError":false,"frames":["lead:exited","side:exited"],"expected":["cancelled",["watch","spawn","stop"],[],1]},
+  {"case":"receive_cancel_before_transport_error","cancelAt":"receive","wait":"ready","timeoutMs":null,"receiveError":true,"frames":[],"expected":["cancelled",["watch","spawn","stop"],[],1]},
+  {"case":"progress_cancel_before_ready","cancelAt":"progress","wait":"ready","timeoutMs":null,"receiveError":false,"frames":["other:running","lead:running","side:running"],"expected":["cancelled",["watch","spawn","stop"],["lead"],1]},
+  {"case":"ready_without_cancel","cancelAt":null,"wait":"ready","timeoutMs":null,"receiveError":false,"frames":["other:running","lead:running","side:running"],"expected":["ready",["watch","spawn"],["lead","side"],1]},
+  {"case":"exit_without_cancel","cancelAt":null,"wait":"exit","timeoutMs":null,"receiveError":false,"frames":["lead:exited","side:exited"],"expected":["ready",["watch","spawn"],["lead","side"],1]},
+  {"case":"timeout_without_cancel","cancelAt":null,"wait":"ready","timeoutMs":0,"receiveError":false,"frames":[],"expected":["timeout",["watch","spawn"],[],0]}
+]

@@ -37,13 +37,16 @@
     "reap",
     "end-orphans",
     "log",
+    "listing",
+    "sweep-lost",
+    "read",
     "shell"
    ]
   },
   "Policy": {
    "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes and whether it is allowed (`shell` is off: no blanket shell); `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry`; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
    "const": {
-    "gateVersion": 11,
+    "gateVersion": 29,
     "port": 22977,
     "mac": {
      "placeholders": [
@@ -56,9 +59,22 @@
      "file": ".cache/f/sync.json"
     },
     "lost": {
+     "description": "EN: What the gate keeps of a worktree under `directory` and the three verbs that use it. `listing` takes `{dirs}` on stdin (worktree-relative directories, `\"\"` is the root) and answers their children (name, kind, bytes, modification time) without following a link and without any ignore rule: the caller applies the ignore rules of the replica and walks one level per call; at most `maximumDirectories` directories and, once `maximumListedEntries` children were listed, no further directory (`rest` is asked again), a directory is cut at `maximumDirectoryEntries`. `sweep-lost` takes `{stamp,rows}` on stdin and moves each named file or link under `<directory>/<stamp>/` with its path kept (at most `maximumPaths` rows; a row that carries bytes and modification time is skipped as changed when the file differs); a path with `..`, an absolute path, a backslash, one longer than `maximumPathCharacters`, one below a root of `protected` (compared without case) or below a symbolic link is refused. `read` (read-only, a third verb) takes `{paths}` on stdin and answers per file path, bytes, modification time, sha256 and base64 content: at most `maximumReadPaths` paths per call, no file above `maximumReadFileBytes`, at most `maximumReadTotalBytes` in all (the paths beyond a bound come back in `rest`), nothing with a part named in `readIgnored`, below or behind a symbolic link, or whose real path leaves the worktree. `stampPattern` is the form of `stamp`; `maximumInputBytes` bounds stdin. DE: Was das Tor unter `directory` aufbewahrt und die zwei Verben, die es füllen: `listing` zählt die Kinder genannter Ordner auf (ohne Ignore-Regeln, der Aufrufer wendet sie an), `sweep-lost` verschiebt genannte Dateien unter `<directory>/<stamp>/`; Pfade außerhalb des Arbeitsbaums oder unter geschützten Wurzeln werden abgelehnt; `read` liest genannte Dateien nur lesend (`{paths}` auf stdin): höchstens `maximumReadPaths` Pfade je Aufruf, keine Datei über `maximumReadFileBytes`, insgesamt höchstens `maximumReadTotalBytes` (der Rest steht in `rest`), nichts in einem Teil aus `readIgnored`, nichts unter oder hinter einem symbolischen Link; Antwort je Datei: Pfad, Größe, Änderungszeit, sha256, base64.",
      "directory": ".cache/f/lost",
      "maximumEntries": 5000,
-     "samples": 20
+     "samples": 20,
+     "protected": [".git", ".cache"],
+     "maximumPathCharacters": 1024,
+     "maximumDirectories": 2000,
+     "maximumListedEntries": 40000,
+     "maximumDirectoryEntries": 100000,
+     "maximumPaths": 5000,
+     "maximumReadPaths": 200,
+     "maximumReadFileBytes": 1048576,
+     "maximumReadTotalBytes": 3145728,
+     "readIgnored": [".git", ".cache", "node_modules", "target"],
+     "maximumInputBytes": 4194304,
+     "stampPattern": "^[0-9a-z][0-9a-z-]{0,47}$"
     },
     "rebaseline": {
      "file": ".cache/f/boot/rebaseline.json",
@@ -141,6 +157,18 @@
       "enabled": true,
       "arguments": "none"
      },
+     "listing": {
+      "enabled": true,
+      "arguments": "none"
+     },
+     "sweep-lost": {
+      "enabled": true,
+      "arguments": "none"
+     },
+     "read": {
+      "enabled": true,
+      "arguments": "none"
+     },
      "shell": {
       "enabled": false,
       "arguments": "any"
@@ -153,21 +181,23 @@
      "service": {
       "macos": ["Library", "Logs", "semio-fleet-replica.log"]
      },
-     "entryFiles": ["shim.txt"],
+     "entryFiles": ["shim.txt"], "meshFiles": ["collect.jsonl", "gate.jsonl", "census.at"],
      "worktreeFiles": ["sync.json", "health.json", "replica-status.json", "activity.json", "boot/beat.json"]
     },
-    "agentNames": [
-     "claude",
-     "codex",
-     "droid",
-     "kiro-cli",
-     "cursor-agent",
-     "copilot",
-     "gemini",
-     "node",
-     "bun",
-     "repo"
-    ],
+    "paused": {
+     "description": "EN: The worker-local self-heal of stopped processes. The sidecar of the machine looks every `intervalMilliseconds`; a process of the user that is stopped (`T`, which is what macOS leaves behind when it pauses an application under memory pressure) for `minimumStoppedSeconds` gets SIGCONT once the memory pressure has been one of `resumeLevels` for `calmSeconds`, never one the warden holds on purpose; per process the wait between two attempts doubles from `backoffBaseMilliseconds` up to `backoffMaximumMilliseconds`, after `maximumAttempts` the process is reported as exhausted and left to the coordinator and the operators; the warden state counts as pressure evidence when younger than `stateStaleMilliseconds`. DE: Die Selbstheilung angehaltener Prozesse auf der Maschine selbst, ohne Koordinator.",
+     "intervalMilliseconds": 10000,
+     "calmSeconds": 20,
+     "minimumStoppedSeconds": 15,
+     "resumeLevels": [
+      "normal",
+      "warn"
+     ],
+     "backoffBaseMilliseconds": 20000,
+     "backoffMaximumMilliseconds": 300000,
+     "maximumAttempts": 8,
+     "stateStaleMilliseconds": 30000
+    },
     "resumeAfterSeconds": 60,
     "reapParentNames": [
      "bun",
@@ -265,6 +295,7 @@
      "runLogDays": 1,
      "viewDays": 7,
      "censusMilliseconds": 60000,
+     "remainingCensusMilliseconds": 8000,
      "statusMilliseconds": 12000,
      "statusCacheMilliseconds": 1800000,
      "removeMilliseconds": 120000,
@@ -275,9 +306,311 @@
      "cacheLedger": ["🧰️framework", "🛍️products", "🦑️repo", "🔨️modules", "📚️library", "⚡️caching", "💾️storage", "🧾️ledger", "🔣️policy.json"],
      "imageQuietMilliseconds": 900000,
      "repositoryOwnedImages": ["l", "p"],
+     "dependencyStore": [".cache", "b", "d", "m", "j"],
+     "imagesDirectory": [".cache", "b"],
+     "imageRemnantNames": ["m", "usage", "v"],
+     "imageBackingNames": ["fixed.dmg", "fixed.dir"],
      "imageDetachMilliseconds": 60000,
      "retainedBirthPrefix": "birth-",
      "retainedBirthAgeMilliseconds": 3600000,
+     "census": {
+      "budgetMilliseconds": 10000,
+      "firstSliceMilliseconds": 200, "sliceMilliseconds": 2000,
+      "refreshMilliseconds": 21600000,
+      "graceMilliseconds": 4000,
+      "snapshotMilliseconds": 8000,
+      "maximumRows": 30,
+      "maximumPending": 4000,
+      "stateFile": "census.json",
+      "groups": {
+       "home": {"en": "Home folder", "de": "Home-Ordner"},
+       "library": {"en": "Library of the user", "de": "Library des Benutzers"},
+       "temporary": {"en": "Temporary folders", "de": "Temporäre Ordner"},
+       "system": {"en": "System folders", "de": "Systemordner"}
+      },
+      "labels": {
+       "home:.cache": {"en": "Tool and build caches in the home folder", "de": "Werkzeug- und Build-Caches im Home-Ordner"},
+       "home:.cargo": {"en": "Rust toolchain downloads and registry", "de": "Rust-Werkzeugkette: Downloads und Registry"},
+       "home:.rustup": {"en": "Rust toolchains", "de": "Rust-Werkzeugketten"},
+       "home:.bun": {"en": "Bun runtime and package cache", "de": "Bun-Laufzeit und Paket-Cache"},
+       "home:.npm": {"en": "npm cache", "de": "npm-Cache"},
+       "home:.docker": {"en": "Docker data", "de": "Docker-Daten"},
+       "home:.l": {"en": "Build views and checkout snapshots", "de": "Build-Ansichten und Checkout-Schnappschüsse"},
+       "home:.local": {"en": "User data of command line tools", "de": "Benutzerdaten von Kommandozeilenwerkzeugen"},
+       "home:.Trash": {"en": "Trash", "de": "Papierkorb"},
+       "home:Documents": {"en": "Documents", "de": "Dokumente"},
+       "home:Downloads": {"en": "Downloads", "de": "Downloads"},
+       "home:Desktop": {"en": "Desktop", "de": "Schreibtisch"},
+       "home:Pictures": {"en": "Pictures", "de": "Bilder"},
+       "home:Movies": {"en": "Movies", "de": "Filme"},
+       "home:Music": {"en": "Music", "de": "Musik"},
+       "home:Applications": {"en": "Applications of the user", "de": "Programme des Benutzers"},
+       "library:Library/Caches": {"en": "Application caches", "de": "Programm-Zwischenspeicher"},
+       "library:Library/Developer": {"en": "Developer data (Xcode, simulators)", "de": "Entwicklerdaten (Xcode, Simulatoren)"},
+       "library:Library/Containers": {"en": "Sandboxed application data", "de": "Daten von Programmen in der Sandbox"},
+       "library:Library/Group Containers": {"en": "Shared application group data", "de": "Gemeinsame Gruppendaten von Programmen"},
+       "library:Library/Application Support": {"en": "Application support data", "de": "Programmdaten"},
+       "library:Library/Logs": {"en": "Logs", "de": "Protokolle"},
+       "library:Library/Mobile Documents": {"en": "iCloud Drive", "de": "iCloud Drive"},
+       "library:Library/Mail": {"en": "Mail", "de": "Mail"},
+       "library:Library/Messages": {"en": "Messages", "de": "Nachrichten"},
+       "library:Library/Saved Application State": {"en": "Saved application state", "de": "Gesicherter Programmzustand"},
+       "temporary:T": {"en": "Temporary files of the user", "de": "Temporäre Dateien des Benutzers"},
+       "temporary:C": {"en": "Cache files of the user (system managed)", "de": "Cache-Dateien des Benutzers (vom System verwaltet)"},
+       "temporary:0": {"en": "Per-user system data", "de": "Systemdaten des Benutzers"},
+       "system:/Library": {"en": "System library", "de": "Systembibliothek"},
+       "system:/Applications": {"en": "Installed applications", "de": "Installierte Programme"},
+       "system:/opt": {"en": "Optional software (Homebrew)", "de": "Optionale Software (Homebrew)"},
+       "system:/usr/local": {"en": "Local software", "de": "Lokale Software"},
+       "system:/private/var/vm": {"en": "Virtual memory swap files", "de": "Auslagerungsdateien des virtuellen Speichers"},
+       "system:/private/var/log": {"en": "System logs", "de": "Systemprotokolle"},
+       "system:/private/var/db": {"en": "System databases", "de": "Systemdatenbanken"},
+       "system:/Users/Shared": {"en": "Shared user folder", "de": "Gemeinsamer Benutzerordner"}
+      },
+      "roots": [
+       {
+        "group": "home",
+        "base": "home",
+        "path": [],
+        "children": true,
+        "skip": ["Library"]
+       },
+       {
+        "group": "library",
+        "base": "home",
+        "path": ["Library"],
+        "children": true
+       },
+       {
+        "group": "temporary",
+        "base": "temporary",
+        "path": [],
+        "children": true
+       },
+       {
+        "group": "system",
+        "base": "root",
+        "path": ["Library"]
+       },
+       {
+        "group": "system",
+        "base": "root",
+        "path": ["Applications"]
+       },
+       {
+        "group": "system",
+        "base": "root",
+        "path": ["opt"]
+       },
+       {
+        "group": "system",
+        "base": "root",
+        "path": ["usr", "local"]
+       },
+       {
+        "group": "system",
+        "base": "root",
+        "path": ["private", "var", "vm"]
+       },
+       {
+        "group": "system",
+        "base": "root",
+        "path": ["private", "var", "log"]
+       },
+       {
+        "group": "system",
+        "base": "root",
+        "path": ["private", "var", "db"]
+       },
+       {
+        "group": "system",
+        "base": "root",
+        "path": ["Users", "Shared"]
+       }
+      ],
+      "snapshots": {"command": "tmutil", "mount": "/"}
+     },
+     "emergency": {
+      "partitions": [
+       {"id": "products", "directory": ["b", "p"]},
+       {"id": "nx", "directory": ["b", "n"]},
+       {"id": "diagnostics", "directory": ["b", "o"]},
+       {"id": "rust", "directory": ["b", "r"]}
+      ],
+      "trees": [{"id": "unit-cache", "root": ".r", "directory": ["u"]}],
+      "nativeRoot": ".cache",
+      "leaseDirectory": ["b", "c"], "leasePartitionDirectory": ["b", "l"], "leaseMountedDirectory": ["m", "data"], "leaseMountedBacking": "fixed.dmg", "leaseDirectoryBacking": "fixed.dir", "leaseReceipt": "image.json",
+      "leaseResourcePrefix": "native-fixed-image:",
+      "leaseQueueFreshMilliseconds": 600000,
+      "holdersMilliseconds": 30000,
+      "sizeMilliseconds": 30000,
+      "sizeKeptMilliseconds": 5000,
+      "worktreeCacheAgeMilliseconds": 1800000,
+      "worktreeCacheMinimumBytes": 134217728,
+      "buildOutputsAgeMilliseconds": 1800000,
+      "discoverMilliseconds": 60000,
+      "buildViewsAgeMilliseconds": 1800000,
+      "releaseCommands": ["diskimages-helper"],
+      "releaseMilliseconds": 30000,
+      "backingMinimumBytes": 1073741824,
+      "identityDigestCharacters": 24,
+      "snapshots": {"command": "tmutil", "mount": "/", "urgency": 4, "minimumBytes": 1073741824, "maximumBytes": 137438953472, "milliseconds": 30000},
+      "rustContents": {"partition": ["b", "r"], "mounted": "m", "trees": [{"id": "rust-build-sessions", "directory": ["b", "r", "s"]}, {"id": "rust-target-sessions", "directory": ["t", "r", "s"]}, {"id": "rust-unit-lanes", "directory": ["u", "l"]}], "idleMilliseconds": 1800000, "scanMilliseconds": 15000}, "overlayVolume": {"directory": ".lv", "images": [".lv.sparseimage", ".lv.asif"], "lock": ".lv.lock", "identities": [".semio-overlay-volume", ".metadata_never_index", "o"], "helpers": ["diskimages-helper", "diskimagesiod"], "milliseconds": 30000, "graceMilliseconds": 3000, "detachMilliseconds": 15000},
+      "cacheAgeMilliseconds": 1800000,
+      "reclaimMilliseconds": 20000,
+      "caches": [
+       {
+        "id": "homebrew",
+        "path": ["Library", "Caches", "Homebrew"],
+        "platforms": ["darwin"],
+        "en": "Homebrew downloads",
+        "de": "Homebrew-Downloads"
+       },
+       {
+        "id": "pip-macos",
+        "path": ["Library", "Caches", "pip"],
+        "platforms": ["darwin"],
+        "en": "pip cache",
+        "de": "pip-Cache"
+       },
+       {
+        "id": "pip",
+        "path": [".cache", "pip"],
+        "platforms": ["linux"],
+        "en": "pip cache",
+        "de": "pip-Cache"
+       },
+       {
+        "id": "go-build",
+        "path": ["Library", "Caches", "go-build"],
+        "platforms": ["darwin"],
+        "en": "Go build cache",
+        "de": "Go-Build-Cache"
+       },
+       {
+        "id": "yarn",
+        "path": ["Library", "Caches", "Yarn"],
+        "platforms": ["darwin"],
+        "en": "Yarn cache",
+        "de": "Yarn-Cache"
+       },
+       {
+        "id": "pnpm",
+        "path": ["Library", "Caches", "pnpm"],
+        "platforms": ["darwin"],
+        "en": "pnpm cache",
+        "de": "pnpm-Cache"
+       },
+       {
+        "id": "node-gyp",
+        "path": ["Library", "Caches", "node-gyp"],
+        "platforms": ["darwin"],
+        "en": "node-gyp headers",
+        "de": "node-gyp-Header"
+       },
+       {
+        "id": "cocoapods",
+        "path": ["Library", "Caches", "CocoaPods"],
+        "platforms": ["darwin"],
+        "en": "CocoaPods cache",
+        "de": "CocoaPods-Cache"
+       },
+       {
+        "id": "swiftpm",
+        "path": ["Library", "Caches", "org.swift.swiftpm"],
+        "platforms": ["darwin"],
+        "en": "Swift package cache",
+        "de": "Swift-Paket-Cache"
+       },
+       {
+        "id": "cargo-registry-cache",
+        "path": [".cargo", "registry", "cache"],
+        "en": "Cargo registry downloads",
+        "de": "Cargo-Registry-Downloads"
+       },
+       {
+        "id": "cargo-registry-src",
+        "path": [".cargo", "registry", "src"],
+        "en": "Cargo registry sources",
+        "de": "Cargo-Registry-Quellen"
+       },
+       {
+        "id": "rustup-downloads",
+        "path": [".rustup", "downloads"],
+        "en": "rustup downloads",
+        "de": "rustup-Downloads"
+       },
+       {
+        "id": "rustup-tmp",
+        "path": [".rustup", "tmp"],
+        "en": "rustup temporary files",
+        "de": "rustup-Temporärdateien"
+       },
+       {
+        "id": "bun-install",
+        "path": [".bun", "install", "cache"],
+        "en": "Bun install cache",
+        "de": "Bun-Installations-Cache"
+       },
+       {
+        "id": "npm",
+        "path": [".npm", "_cacache"],
+        "en": "npm content cache",
+        "de": "npm-Inhalts-Cache"
+       },
+       {
+        "id": "xcode-derived-data",
+        "path": ["Library", "Developer", "Xcode", "DerivedData"],
+        "platforms": ["darwin"],
+        "en": "Xcode derived data",
+        "de": "Xcode-Derived-Data"
+       },
+       {
+        "id": "coresimulator-caches",
+        "path": ["Library", "Developer", "CoreSimulator", "Caches"],
+        "platforms": ["darwin"],
+        "en": "CoreSimulator caches",
+        "de": "CoreSimulator-Caches"
+       }
+      ],
+      "lost": {"directory": ".cache/f/lost", "days": 2},
+      "runs": {"directory": ".cache/f/runs", "days": 1},
+      "critical": {
+       "maximumBytes": 4294967296,
+       "volumeBasisPoints": 200,
+       "graceMilliseconds": 5000,
+       "waitMilliseconds": 10000,
+       "roots": [
+        "^(?:\"[^\"]*|'[^']*|[^\\s\"']*)[\\\\/]\\.cache[\\\\/]b[\\\\/]t[\\\\/]m[\\\\/]bun[\\\\/]",
+        "^(?:\"[^\"]*|'[^']*|[^\\s\"']*)[\\\\/]semio[\\\\/]runtimes[\\\\/]bun[\\\\/]",
+        "^(?:\\S*/)?semio-build-scheduler(?:\\.exe)?(?:\\s|$)"
+       ],
+       "identities": [
+        "^<workspace>/\\.cache/b/t/m/r/[^/]+/toolchains/[^/]+/bin/",
+        "^<workspace>/(?:\\S*/)?deps/[^/\\s]+-[0-9a-f]{16}(?:\\.exe)?(?:\\s|$)",
+        "^(?:\\S*/)?git\\s(?:.*\\s)?(?:diff|log|blame|show|status)(?:\\s|$)",
+        "^(?:/|[A-Za-z]:[\\\\/])\\S*[\\\\/]deps[\\\\/][^/\\\\\\s]+-[0-9a-f]{16}(?:\\.exe)?(?:\\s|$)",
+        "^(?:\\S*/)?(?:ld|ld64|ld\\.lld|ld64\\.lld|lld|rust-lld|wasm-ld|wasm-component-ld|mold|rust-objcopy|llvm-objcopy)(?:\\.exe)?(?:\\s|$)",
+        "^(?:\\S*/)?(?:wasm-opt|wasm-bindgen|wasm-tools|wasm-pack|wit-bindgen|wasm-strip|wasm2wat|wasm-merge|wasm-metadce|wasm-snip|wizer|twiggy)(?:\\.exe)?(?:\\s|$)",
+        "^(?:\\S*/)?(?:cargo|rustc|rustdoc|clippy-driver)(?:\\.exe)?\\s.*<workspace>/",
+        "^(?:\\S*[\\\\/])?(?:bun|node|deno|python(?:3(?:\\.\\d+)?)?)(?:\\.exe)?\\s(?:.*\\s)?[\"']?<workspace>[\\\\/]",
+        "^<workspace>[\\\\/]\\S*[\\\\/]python(?:3(?:\\.\\d+)?)?(?:\\.exe)?\\s"
+       ],
+       "never": [
+        "🛡️warden/",
+        "🛰️sidecar/(?!🚦️ready/🏃️wrapper/)",
+        "🌐️remote-execution/(?:🏃️entry|🖥️server|🗓️scheduler)/",
+        "🔁️replica/",
+        "/semio/fleet/entry/"
+       ],
+       "foreign": [
+        "(?:^|[/\\s])(?:claude|codex|Terminal|iTerm2?|Xcode|Cursor|zed|vim|nvim|emacs|subl|Code Helper|Electron)(?:\\.app|\\s|$)",
+        "(?:^|[/\\s])(?:Claude|Codex)(?:\\s|\\.|$)",
+        "mesh\\.(?:mjs|sh)",
+        "(?:^|[/\\s])sshd(?:\\s|$)"
+       ]
+      }
+     },
      "partsMilliseconds": 25000,
      "mountsMilliseconds": 5000,
      "kindMilliseconds": 3000,
@@ -542,6 +875,10 @@
     "stoppedForMs": {
      "type": "integer",
      "minimum": 0
+    },
+    "heldByWarden": {
+     "description": "EN: Whether the warden of the machine holds the process stopped on purpose; such a process is never resumed from outside. DE: Ob der Warden der Maschine den Prozess absichtlich anhält.",
+     "type": "boolean"
     }
    }
   },
@@ -1300,6 +1637,11 @@
       }
      ]
     },
+    "orphans": {
+     "description": "EN: How many orphans of the allow-listed child scripts the machine holds (`end-orphans` ends them). DE: Wie viele Waisen die Maschine hält.",
+     "type": "integer",
+     "minimum": 0
+    },
     "stopped": {
      "type": "array",
      "maxItems": 256,
@@ -1421,6 +1763,16 @@
       }
      ]
     }
+   }
+  },
+  "GatePing": {
+   "description": "EN: The local origin answering the mesh ping and its wall clock. DE: Die lokale Herkunft, die auf die Netzprüfung antwortet, und ihre Uhrzeit.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["originId", "atMs"],
+   "properties": {
+    "originId": {"anyOf": [{"$ref": "#/definitions/Origin"}, {"type": "null"}]},
+    "atMs": {"type": "integer", "minimum": 0}
    }
   },
   "MeshState": {
@@ -1685,16 +2037,28 @@
      "de": "Peer {peer} ist über das Netz nicht erreichbar: {error}"
     },
     "gate.refused": {
-     "en": "The fleet gate refused {verb} from {peer}: {reason}.",
-     "de": "Das Flottentor hat {verb} von {peer} abgelehnt: {reason}."
+     "en": "The fleet gate refused {verb} from caller {caller}: {reason}.",
+     "de": "Das Flottentor hat {verb} vom Aufrufer {caller} abgelehnt: {reason}."
     },
     "gate.done": {
-     "en": "The fleet gate ran {verb} for {peer}: {result}.",
-     "de": "Das Flottentor hat {verb} für {peer} ausgeführt: {result}."
+     "en": "The fleet gate ran {verb} for caller {caller}: {result}.",
+     "de": "Das Flottentor hat {verb} für den Aufrufer {caller} ausgeführt: {result}."
+    },
+    "lost.listed": {
+     "en": "Listed {directories} directories of the worktree ({entries} entries, {rest} left for the next call).",
+     "de": "{directories} Ordner des Arbeitsbaums aufgelistet ({entries} Einträge, {rest} für den nächsten Aufruf übrig)."
+    },
+    "lost.read": {
+     "en": "Read {files} files ({bytes} bytes) of the worktree without writing anything; {refused} refused, {rest} left for the next call.",
+     "de": "{files} Dateien ({bytes} Bytes) des Arbeitsbaums gelesen, ohne etwas zu schreiben; {refused} abgelehnt, {rest} für den nächsten Aufruf übrig."
+    },
+    "lost.swept": {
+     "en": "Moved {moved} local-only files ({bytes} bytes) under {directory}; {missing} gone, {changed} changed meanwhile, {exists} already there, {refused} refused, {failed} failed.",
+     "de": "{moved} nur lokale Dateien ({bytes} Bytes) unter {directory} verschoben; {missing} verschwunden, {changed} inzwischen geändert, {exists} schon vorhanden, {refused} abgelehnt, {failed} fehlgeschlagen."
     },
     "gate.failed": {
-     "en": "The fleet gate could not run {verb} for {peer}: {error}",
-     "de": "Das Flottentor konnte {verb} für {peer} nicht ausführen: {error}"
+     "en": "The fleet gate could not run {verb} for caller {caller}: {error}",
+     "de": "Das Flottentor konnte {verb} für den Aufrufer {caller} nicht ausführen: {error}"
     },
     "mesh.disk-stuck": {
      "en": "Disk below the {level} mark and stuck: nothing the product may remove is left ({passes} passes found nothing); {help}.",
@@ -1719,6 +2083,18 @@
     "mesh.build-output-failed": {
      "en": "Could not remove build output {path} ({size}): {error}.",
      "de": "Build-Ausgabe {path} ({size}) ließ sich nicht entfernen: {error}."
+    },
+    "mesh.dependency-link-retired": {
+     "en": "Removed the dangling dependency link {link} (to {target}): its store is gone with the retired dependency image, so the launcher starts again and the dependency owner rebuilds the store.",
+     "de": "Den ins Leere zeigenden Abhängigkeits-Link {link} (auf {target}) entfernt: sein Speicher ist mit dem zurückgezogenen Abhängigkeits-Image verschwunden, so startet der Launcher wieder und die Abhängigkeitsverwaltung baut den Speicher neu auf."
+    },
+    "mesh.image-unrecoverable-removed": {
+     "en": "Removed the build image {name}: it held a backing without a readable receipt, which no reader can use; it is a cache and is born again when a command needs it.",
+     "de": "Das Build-Image {name} entfernt: es enthielt einen Speicher ohne lesbaren Beleg, den kein Leser verwenden kann; es ist ein Cache und wird neu angelegt, sobald ein Befehl es braucht."
+    },
+    "mesh.image-remnant-removed": {
+     "en": "Removed the remnant folder of the retired build image {name}: it is born again when a command needs it.",
+     "de": "Den Rest-Ordner des zurückgezogenen Build-Images {name} entfernt: es wird neu angelegt, sobald ein Befehl es braucht."
     },
     "mesh.image-removed": {
      "en": "Retired build image {name}: {size} freed; it is a cache and is rebuilt or fetched again.",
@@ -1751,6 +2127,182 @@
     "mesh.retained-birth-kept": {
      "en": "Kept retired cache partition {name} ({size}): {reason}.",
      "de": "Zurückgestelltes Cache-Partitionsverzeichnis {name} ({size}) behalten: {reason}."
+    },
+    "mesh.emergency-started": {
+     "en": "Emergency reclaim: {free} GiB free is below the hard floor of {floor} GiB; repository-owned rebuildable partitions that nothing holds are set aside now.",
+     "de": "Notfall-Rückgewinnung: {free} GiB frei liegt unter der harten Untergrenze von {floor} GiB; vom Repository verwaltete, neu erzeugbare Partitionen, die nichts hält, werden jetzt beiseitegelegt."
+    },
+    "mesh.emergency-removed": {
+     "en": "Emergency reclaim: removed {name} ({size}); it is rebuildable and nothing held it, so the next open births a fresh one.",
+     "de": "Notfall-Rückgewinnung: {name} ({size}) entfernt; es ist neu erzeugbar und nichts hielt es, die nächste Öffnung legt ein frisches an."
+    },
+    "mesh.emergency-would-remove": {
+     "en": "Emergency reclaim would set {name} ({size}) aside and remove it; nothing holds it and no lease covers it.",
+     "de": "Notfall-Rückgewinnung würde {name} ({size}) beiseitelegen und entfernen; nichts hält es und keine Sperre deckt es."
+    },
+    "mesh.emergency-retained-mounted": {
+     "en": "Emergency reclaim: {name} ({size}) is still a mounted volume; set aside as {sibling}, the space is reclaimed after the next restart of this machine.",
+     "de": "Notfall-Rückgewinnung: {name} ({size}) ist noch ein eingehängtes Volume; als {sibling} beiseitegelegt, der Platz wird nach dem nächsten Neustart dieser Maschine frei."
+    },
+    "mesh.emergency-released": {
+     "en": "Emergency reclaim: the mounted volume of {name} was unmounted and its image helper ended; {size} is removed.",
+     "de": "Notfall-Rückgewinnung: das eingehängte Volume von {name} wurde ausgehängt und sein Image-Helfer beendet; {size} entfernt."
+    },
+    "mesh.emergency-timed-out": {
+     "en": "Emergency reclaim ran out of time while removing {name}; what is left stays set aside as {sibling} and the next collect continues.",
+     "de": "Der Notfall-Rückgewinnung ging beim Entfernen von {name} die Zeit aus; der Rest bleibt als {sibling} beiseitegelegt, das nächste collect macht weiter."
+    },
+    "mesh.emergency-failed": {
+     "en": "Emergency reclaim could not take {name} ({size}): {error}.",
+     "de": "Notfall-Rückgewinnung konnte {name} ({size}) nicht nehmen: {error}."
+    },
+    "mesh.emergency-cwd": {
+     "en": "Not blocking {name}: {holders} only have their working directory inside it and hold no file there; a rename and a removal leave that directory reference alone.",
+     "de": "Blockiert {name} nicht: {holders} haben nur ihr Arbeitsverzeichnis darin und halten dort keine Datei; Umbenennen und Entfernen lassen diese Verzeichnisreferenz unberührt."
+    },
+    "mesh.emergency-cancelled": {
+     "en": "Emergency reclaim: free space {free} GiB is below the critical floor of {critical} GiB; ended repository work {pid} ({command}) that blocked {name} ({size}). Repository work is cancellable and runs again elsewhere.",
+     "de": "Notfall-Rückgewinnung: der freie Platz {free} GiB liegt unter der kritischen Untergrenze von {critical} GiB; Repository-Arbeit {pid} ({command}) beendet, die {name} ({size}) blockierte. Repository-Arbeit ist abbrechbar und läuft anderswo erneut."
+    },
+    "mesh.emergency-cancel-failed": {
+     "en": "Emergency reclaim could not end repository work {pid} ({command}) that blocks {name} ({size}); it stays.",
+     "de": "Notfall-Rückgewinnung konnte die Repository-Arbeit {pid} ({command}) nicht beenden, die {name} ({size}) blockiert; sie bleibt."
+    },
+    "mesh.emergency-foreign": {
+     "en": "Emergency reclaim kept {name} ({size}) even below the critical floor: {holders} is not repository work (foreign, interactive or part of the fleet) and is never ended.",
+     "de": "Notfall-Rückgewinnung behielt {name} ({size}) auch unter der kritischen Untergrenze: {holders} ist keine Repository-Arbeit (fremd, interaktiv oder Teil der Flotte) und wird nie beendet."
+    },
+    "mesh.build-outputs-unverified": {
+     "en": "Build outputs were not collected: {reason}.",
+     "de": "Build-Ausgaben wurden nicht gesammelt: {reason}."
+    },
+    "mesh.emergency-not-needed": {
+     "en": "Emergency reclaim left {name} ({size}) alone: the free space is already back at the target.",
+     "de": "Notfall-Rückgewinnung ließ {name} ({size}) in Ruhe: der freie Platz liegt schon wieder am Ziel."
+    },
+    "mesh.emergency-held": {
+     "en": "Emergency reclaim kept {name} ({size}): processes {holders} hold files inside.",
+     "de": "Notfall-Rückgewinnung behielt {name} ({size}): Prozesse {holders} halten Dateien darin."
+    },
+    "mesh.emergency-leased": {
+     "en": "Emergency reclaim kept {name} ({size}): a live lease of the repository cache owner covers it.",
+     "de": "Notfall-Rückgewinnung behielt {name} ({size}): eine lebende Sperre der Repository-Cache-Verwaltung deckt es ab."
+    },
+    "mesh.emergency-holders-unknown": {
+     "en": "Emergency reclaim kept {name} ({size}): the open files of the machine could not be read, so a holder cannot be ruled out.",
+     "de": "Notfall-Rückgewinnung behielt {name} ({size}): die offenen Dateien der Maschine ließen sich nicht lesen, ein Halter ist nicht auszuschließen."
+    },
+    "mesh.emergency-leases-unknown": {
+     "en": "Emergency reclaim kept {name} ({size}): the lease directory of the repository cache owner could not be read.",
+     "de": "Notfall-Rückgewinnung behielt {name} ({size}): das Sperrverzeichnis der Repository-Cache-Verwaltung ließ sich nicht lesen."
+    },
+    "mesh.emergency-thinned": {
+     "en": "Emergency reclaim: asked the system to thin {count} local snapshots of {name} by {asked}; {freed} came back.",
+     "de": "Notfall-Rückgewinnung: das System wurde gebeten, {count} lokale Schnappschüsse von {name} um {asked} zu verdünnen; {freed} kamen zurück."
+    },
+    "mesh.emergency-thin-would": {
+     "en": "Emergency reclaim would thin {count} local snapshots of {name} by {size}.",
+     "de": "Notfall-Rückgewinnung würde {count} lokale Schnappschüsse von {name} um {size} verdünnen."
+    },
+    "mesh.emergency-thin-none": {
+     "en": "Emergency reclaim: {name} has no local snapshots to thin.",
+     "de": "Notfall-Rückgewinnung: {name} hat keine lokalen Schnappschüsse zum Verdünnen."
+    },
+    "mesh.emergency-thin-failed": {
+     "en": "Emergency reclaim could not thin the local snapshots of {name}: {error}.",
+     "de": "Notfall-Rückgewinnung konnte die lokalen Schnappschüsse von {name} nicht verdünnen: {error}."
+    },
+    "mesh.emergency-cache-emptied": {
+     "en": "Emergency reclaim: emptied the tool cache {name} ({size}), idle for {age} min; the tool rebuilds it on demand.",
+     "de": "Notfall-Rückgewinnung: Werkzeug-Cache {name} ({size}) geleert, seit {age} min unbenutzt; das Werkzeug baut ihn bei Bedarf neu auf."
+    },
+    "mesh.emergency-cache-would": {
+     "en": "Emergency reclaim would empty the tool cache {name} ({size}); nothing holds it and nothing wrote to it recently.",
+     "de": "Notfall-Rückgewinnung würde den Werkzeug-Cache {name} ({size}) leeren; nichts hält ihn und nichts schrieb zuletzt hinein."
+    },
+    "mesh.emergency-cache-young": {
+     "en": "Emergency reclaim kept the tool cache {name} ({size}): written {age} min ago, less than the {limit} min it must be idle.",
+     "de": "Notfall-Rückgewinnung behielt den Werkzeug-Cache {name} ({size}): vor {age} min beschrieben, weniger als die {limit} min Ruhe."
+    },
+    "mesh.emergency-cache-link": {
+     "en": "Emergency reclaim kept the tool cache {name} ({size}): it is a link and links are never followed.",
+     "de": "Notfall-Rückgewinnung behielt den Werkzeug-Cache {name} ({size}): er ist ein Link, und Links werden nie verfolgt."
+    },
+    "mesh.emergency-scan-timed-out": {
+     "en": "Emergency reclaim kept {name} ({size}): finding out when it was last written ran out of time.",
+     "de": "Notfall-Rückgewinnung behielt {name} ({size}): die Suche nach dem letzten Schreibzeitpunkt ging die Zeit aus."
+    },
+    "mesh.emergency-overlay-removed": {
+     "en": "Reclaim: unmounted the retired overlay volume {name} and removed {count} backing image file(s) ({size}); its overlay bases and mirrors rebuild on demand as plain folders on the boot volume.",
+     "de": "Rückgewinnung: das ausgemusterte Overlay-Volume {name} wurde ausgehängt und {count} Abbilddatei(en) ({size}) entfernt; seine Overlay-Basen und Spiegel werden bei Bedarf als gewöhnliche Ordner auf dem Startvolume neu aufgebaut."
+    },
+    "mesh.emergency-overlay-detached": {
+     "en": "Reclaim ended process {holders}, which still held the deleted backing image of the retired overlay volume {name}; the disk space of the image came back with it.",
+     "de": "Rückgewinnung beendete Prozess {holders}, der die gelöschte Abbilddatei des ausgemusterten Overlay-Volumes {name} noch hielt; der Plattenplatz der Abbilddatei kam damit zurück."
+    },
+    "mesh.emergency-overlay-would": {
+     "en": "Reclaim would unmount the retired overlay volume {name} and remove {count} backing image file(s) ({size}); nothing holds it and no land session is live.",
+     "de": "Rückgewinnung würde das ausgemusterte Overlay-Volume {name} aushängen und {count} Abbilddatei(en) ({size}) entfernen; nichts hält es und keine Land-Sitzung läuft."
+    },
+    "mesh.emergency-overlay-held": {
+     "en": "Reclaim kept the retired overlay volume {name} ({size}): process {holders} holds a file or its working directory below it.",
+     "de": "Rückgewinnung behielt das ausgemusterte Overlay-Volume {name} ({size}): Prozess {holders} hält darunter eine Datei oder sein Arbeitsverzeichnis."
+    },
+    "mesh.emergency-overlay-land": {
+     "en": "Reclaim kept the retired overlay volume {name} ({size}): the land session of process {pid} is live.",
+     "de": "Rückgewinnung behielt das ausgemusterte Overlay-Volume {name} ({size}): die Land-Sitzung von Prozess {pid} läuft."
+    },
+    "mesh.emergency-overlay-foreign": {
+     "en": "Reclaim kept {name} ({size}): a volume without any identity mark of the overlay volume (its identity file, the Spotlight marker or the bases folder) is mounted there.",
+     "de": "Rückgewinnung behielt {name} ({size}): dort ist ein Volume ohne jedes Erkennungszeichen des Overlay-Volumes (Identitätsdatei, Spotlight-Marker oder Basen-Ordner) eingehängt."
+    },
+    "mesh.emergency-overlay-image-held": {
+     "en": "Reclaim kept the backing image of {name} ({size}): {holders} still hold it open.",
+     "de": "Rückgewinnung behielt die Abbilddatei von {name} ({size}): {holders} halten sie weiter offen."
+    },
+    "mesh.emergency-overlay-unmount-failed": {
+     "en": "Reclaim could not unmount the retired overlay volume {name} ({size}): {error}.",
+     "de": "Rückgewinnung konnte das ausgemusterte Overlay-Volume {name} ({size}) nicht aushängen: {error}."
+    },
+    "mesh.emergency-overlay-failed": {
+     "en": "Reclaim could not remove every backing image of {name} ({size}): {error}.",
+     "de": "Rückgewinnung konnte nicht jede Abbilddatei von {name} ({size}) entfernen: {error}."
+    },
+    "mesh.emergency-rust-contents": {
+     "en": "Emergency reclaim: removed {removed} idle entries ({size}) of the Rust compiler partition folder {name}, kept {kept} (held by a process, leased or written within {minutes} min){failed}{left}.",
+     "de": "Notfall-Rückgewinnung: {removed} ruhende Einträge ({size}) des Ordners {name} der Rust-Compiler-Partition entfernt, {kept} behalten (von einem Prozess gehalten, verleast oder vor weniger als {minutes} min beschrieben){failed}{left}."
+    },
+    "mesh.emergency-rust-contents-would": {
+     "en": "Reclaim would remove {removed} idle entries ({size}) of the Rust compiler partition folder {name} and keep {kept} (held by a process, leased or written within {minutes} min){left}.",
+     "de": "Rückgewinnung würde {removed} ruhende Einträge ({size}) des Ordners {name} der Rust-Compiler-Partition entfernen und {kept} behalten (von einem Prozess gehalten, verleast oder vor weniger als {minutes} min beschrieben){left}."
+    },
+    "mesh.emergency-leftovers": {
+     "en": "Emergency reclaim: removed {removed} entries ({size}) of {name} older than {days} days, kept {kept}{failed}.",
+     "de": "Notfall-Rückgewinnung: {removed} Einträge ({size}) von {name} entfernt, älter als {days} Tage, {kept} behalten{failed}."
+    },
+    "mesh.census-complete": {
+     "en": "Disk census complete: {used} used, {accounted} found in {count} folders, {unaccounted} elsewhere (system volumes, snapshots, other users).",
+     "de": "Platten-Zählung vollständig: {used} belegt, {accounted} in {count} Ordnern gefunden, {unaccounted} an anderer Stelle (Systemvolumes, Schnappschüsse, andere Benutzer)."
+    },
+    "mesh.census-partial": {
+     "en": "Disk census partial: {pending} of {count} folders are still to be measured; call again to continue. Found so far {accounted} of {used} used.",
+     "de": "Platten-Zählung unvollständig: {pending} von {count} Ordnern sind noch zu messen; erneut aufrufen. Bisher {accounted} von {used} belegt gefunden."
+    },
+    "mesh.census-snapshots": {
+     "en": "{count} local snapshots on {mount}, oldest {oldest}, newest {newest}.",
+     "de": "{count} lokale Schnappschüsse auf {mount}, ältester {oldest}, neuester {newest}."
+    },
+    "mesh.census-snapshots-none": {
+     "en": "No local snapshots on {mount}.",
+     "de": "Keine lokalen Schnappschüsse auf {mount}."
+    },
+    "mesh.census-snapshots-unavailable": {
+     "en": "Local snapshots of {mount} could not be listed on this platform or right now.",
+     "de": "Die lokalen Schnappschüsse von {mount} lassen sich auf dieser Plattform oder gerade nicht auflisten."
+    },
+    "mesh.emergency-cache-removed": {
+     "en": "Emergency reclaim: removed worktree cache entry {path} ({size}), idle for {age} min.",
+     "de": "Notfall-Rückgewinnung: Worktree-Cache-Eintrag {path} ({size}) entfernt, seit {age} min unbenutzt."
     },
     "mesh.image-timed-out": {
      "en": "Build image retirement ran out of time before {name}; the next collect continues.",
@@ -1835,6 +2387,18 @@
     "mesh.roster-unusable": {
      "en": "{origin} accepts no peer: {rows} roster rows read, verdicts {reasons}.",
      "de": "{origin} nimmt keinen Peer an: {rows} Verzeichniszeilen gelesen, Urteile {reasons}."
+    },
+    "paused.resumed": {
+     "en": "{name} (pid {pid}) was stopped for {seconds} s while memory pressure is {pressure}; sent it SIGCONT (attempt {attempt}).",
+     "de": "{name} (pid {pid}) war {seconds} s angehalten, obwohl der Speicherdruck {pressure} ist; SIGCONT gesendet (Versuch {attempt})."
+    },
+    "paused.failed": {
+     "en": "{name} (pid {pid}) is stopped and SIGCONT could not be sent (attempt {attempt}, memory pressure {pressure}).",
+     "de": "{name} (pid {pid}) ist angehalten und SIGCONT konnte nicht gesendet werden (Versuch {attempt}, Speicherdruck {pressure})."
+    },
+    "paused.exhausted": {
+     "en": "{name} (pid {pid}) stays stopped after {attempts} resume attempts at memory pressure {pressure}; leaving it to the coordinator and the operators.",
+     "de": "{name} (pid {pid}) bleibt nach {attempts} Fortsetzungsversuchen bei Speicherdruck {pressure} angehalten; Koordinator und Betreiber sind gefragt."
     }
    }
   },
@@ -2092,6 +2656,9 @@
       "null"
      ]
     },
+    "census": {
+     "$ref": "#/definitions/Census"
+    },
     "stuck": {
      "type": "object",
      "additionalProperties": false,
@@ -2138,9 +2705,30 @@
        "bytes": {"type": "integer", "minimum": 0},
        "files": {"type": "integer", "minimum": 0},
        "state": {"enum": ["removed", "would-remove", "kept", "failed"]},
-       "reason": {"enum": ["young", "held", "holders-unknown", "link", "remove-failed"]},
+       "reason": {"enum": ["young", "held", "holders-unknown", "link", "remove-failed", "replicated", "tracked"]},
        "holders": {"type": "array", "items": {"type": "integer"}},
        "error": {"type": "string"}
+      }
+     }
+    },
+    "planned": {"type": "array", "items": {"type": "string"}, "description": "EN: The categories collect planned, in order of the tiers. DE: Die Kategorien, die collect plante, in der Reihenfolge der Stufen."},
+    "census": {"$ref": "#/definitions/Census"},
+    "emergency": {
+     "type": "array",
+     "description": "EN: One row per repository-owned rebuildable partition or unit cache tree that the emergency tier of collect looked at while the free space was below the hard floor, largest first: its size, the bytes it freed at once (0 for a partition set aside whose volume is still mounted) and the state. DE: Eine Zeile je vom Repository verwaltete, neu erzeugbare Partition oder Unit-Cache-Baum, den die Notfallstufe von collect ansah, solange der freie Platz unter der harten Untergrenze lag, die größte zuerst.",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "bytes", "freedBytes", "state", "notice"],
+      "properties": {
+       "id": {"type": "string"},
+       "kind": {"enum": ["partition", "retained", "tree", "snapshots", "cache", "lost", "runs", "overlay-volume", "rust-contents"]},
+       "bytes": {"type": "integer", "minimum": 0},
+       "freedBytes": {"type": "integer", "minimum": 0},
+       "state": {"enum": ["removed", "thinned", "retained-mounted", "would-remove", "kept", "failed", "timed-out", "not-needed", "absent"]},
+       "cancelled": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["pid", "command", "bytes"], "properties": {"pid": {"type": "integer"}, "command": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}, "free": {"type": "string"}, "critical": {"type": "string"}, "notice": {"$ref": "#/definitions/Notice"}}}},
+       "notice": {"$ref": "#/definitions/Notice"},
+       "cwd": {"$ref": "#/definitions/Notice"}
       }
      }
     },
@@ -2248,12 +2836,34 @@
          "newest-seals-kept",
          "young",
          "image-held",
-         "build-output-held"
+         "build-output-held",
+         "repository-held"
         ]
        }
       }
      }
     }
+   }
+  },
+  "Census": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "EN: The bounded disk census of the account (`Policy.disk.census`): the folders of the home directory, of `~/Library`, of the temporary folders and of the system, largest first, and the local snapshots of the volume. It is computed incrementally within a time budget and kept in `<mesh>/census.json`, so repeated collect calls finish it; `partial` until then. Links are never followed and no device is crossed. DE: Die begrenzte Platten-Zählung des Kontos: die Ordner des Home-Verzeichnisses, von `~/Library`, der temporären Ordner und des Systems, die größten zuerst, und die lokalen Schnappschüsse des Volumes; schrittweise innerhalb eines Zeitbudgets berechnet, bis zur Vollständigkeit `partial`.",
+   "required": ["complete", "partial", "pending", "count", "usedBytes", "accountedBytes", "unaccountedBytes", "groups", "rows", "notice"],
+   "properties": {
+    "complete": {"type": "boolean"},
+    "partial": {"type": "boolean"},
+    "pending": {"type": "integer", "minimum": 0},
+    "count": {"type": "integer", "minimum": 0},
+    "startedMs": {"type": "integer"},
+    "updatedMs": {"type": "integer"},
+    "usedBytes": {"type": ["integer", "null"], "minimum": 0},
+    "accountedBytes": {"type": "integer", "minimum": 0},
+    "unaccountedBytes": {"type": ["integer", "null"], "minimum": 0},
+    "groups": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["group", "bytes", "en", "de"], "properties": {"group": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}, "en": {"type": "string"}, "de": {"type": "string"}}}},
+    "rows": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "group", "path", "rel", "bytes", "files", "state", "unreadable", "label"], "properties": {"id": {"type": "string"}, "group": {"type": "string"}, "path": {"type": "string"}, "rel": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}, "files": {"type": "integer", "minimum": 0}, "state": {"enum": ["done", "partial", "unreadable", "blocked"]}, "unreadable": {"type": "integer", "minimum": 0}, "blocked": {"type": "string"}, "label": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string"}, "de": {"type": "string"}}}}}},
+    "snapshots": {"type": "object", "additionalProperties": false, "required": ["state", "dates", "notice"], "properties": {"state": {"enum": ["ok", "failed", "unavailable"]}, "dates": {"type": "array", "items": {"type": "string"}}, "notice": {"$ref": "#/definitions/Notice"}}},
+    "notice": {"$ref": "#/definitions/Notice"}
    }
   },
   "Mount": {
@@ -2348,6 +2958,124 @@
     "closure": {"type": "array"},
     "rfc8032": {"type": "object"},
     "signed": {"type": "object"}
+   }
+  },
+  "PausedFixture": {
+   "description": "EN: The language-agnostic cases of the self-heal plan for stopped processes (`meshPausedPlanV1`), played by `🟨️.mjs`, the Rust twin and the Python oracle. DE: Die sprachunabhängigen Fälle des Selbstheilungsplans für angehaltene Prozesse.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "cases"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "cases": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "nowMs",
+       "pressure",
+       "calmSinceMs",
+       "stopped",
+       "attempts",
+       "expected"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "nowMs": {
+        "type": "integer"
+       },
+       "pressure": {
+        "enum": [
+         "normal",
+         "warn",
+         "critical",
+         "unknown"
+        ]
+       },
+       "calmSinceMs": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "stopped": {
+        "type": "array",
+        "items": {
+         "$ref": "#/definitions/Process"
+        }
+       },
+       "attempts": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "count",
+          "atMs"
+         ],
+         "properties": {
+          "count": {
+           "type": "integer",
+           "minimum": 1
+          },
+          "atMs": {
+           "type": "integer"
+          }
+         }
+        }
+       },
+       "expected": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "calm",
+         "resume",
+         "held",
+         "waiting",
+         "exhausted"
+        ],
+        "properties": {
+         "calm": {
+          "type": "boolean"
+         },
+         "resume": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          }
+         },
+         "held": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          }
+         },
+         "waiting": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          }
+         },
+         "exhausted": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
    }
   },
   "EnsureFixture": {

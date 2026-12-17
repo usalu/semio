@@ -1,0 +1,66 @@
+{
+  "product": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "scheduler": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "cases": [
+    {
+      "args": [
+        "dev",
+        "hub",
+        "http://127.0.0.1:8789",
+        "--scheduler-cut=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "accepted": true
+    },
+    {
+      "args": [
+        "dev",
+        "hub",
+        "http://127.0.0.1:8789",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "--scheduler-cut=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "accepted": true
+    },
+    {
+      "args": [
+        "dev",
+        "hub",
+        "http://127.0.0.1:8789",
+        "--scheduler-cut=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "accepted": false
+    },
+    {
+      "args": [
+        "dev",
+        "hub",
+        "http://127.0.0.1:8789",
+        "--scheduler-cut=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "--source-cut"
+      ],
+      "accepted": false
+    },
+    {
+      "args": [
+        "dev",
+        "hub",
+        "http://127.0.0.1:8789",
+        "--scheduler-cut=bad",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "accepted": false
+    },
+    {
+      "args": [
+        "dev",
+        "hub",
+        "http://127.0.0.1:8789",
+        "--scheduler-cut=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "--scheduler-cut=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "accepted": false
+    }
+  ]
+}

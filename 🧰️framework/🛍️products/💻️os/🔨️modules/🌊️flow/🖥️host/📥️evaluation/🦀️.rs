@@ -90,10 +90,3 @@ impl FlowEvaluationReplyReceiver{
  /// 🔬️ Borrows only finite receiving-state metadata from the actual original owner.
  pub fn test_diagnostic(&self)->FlowEvaluationReplyDiagnostic{FlowEvaluationReplyDiagnostic{scan:self.scan,phase:self.phase,field:self.field,slots:self.slots,received:self.received}}
 }
-#[cfg(any(test,feature="testkit"))]
-impl FlowEvalSession{
- /// 📐️ Counts the original retained cache without creating another lease.
- pub fn test_evaluation_cache_len(&self)->Option<usize>{self.state.neural_cache.as_ref().map(|cache|cache.len())}
- /// 🕵️ Inspects one genuine cached Dictionary under its defining owner's original borrow.
- pub fn test_inspect_evaluation_cache_original<R>(&self,hash:u64,inspect:impl FnOnce(&Dictionary)->R)->Option<R>{self.state.neural_cache.as_ref().and_then(|cache|cache.inspect_original(hash,inspect))}
-}

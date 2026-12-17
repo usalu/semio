@@ -429,13 +429,14 @@ fn prefixed_build_operation(argv: &[String], is_build: &impl Fn(&str) -> bool) -
 
 /// 🧭️ Selects the prospective native owner before that owner parses its own command.
 pub fn native_build_owner(argv: &[String]) -> Option<&str> {
+    let owner = argv[native_build_operation_index(argv)?].as_str();
+    (!owner.starts_with('-')).then_some(owner)
+}
+
+fn native_build_operation_index(argv: &[String]) -> Option<usize> {
     let index = build_operation_index(argv)?;
-    let mut command = argv[index].as_str();
-    if command == "build" {
-        let nested = &argv[index + 1..];
-        command = nested[build_operation_index(nested)?].as_str();
-    }
-    (!command.starts_with('-')).then_some(command)
+    if argv[index] == "build" { return Some(index + 1 + build_operation_index(&argv[index + 1..])?); }
+    Some(index)
 }
 
 struct BuildAlias {
@@ -500,11 +501,13 @@ struct NativeHandler {
 include!(concat!(env!("OUT_DIR"), "/build-verbs.rs"));
 
 /// 🎛️ Gives only the selected operation's registered native handlers the invocation.
-fn route_subcommand<'a>(args: &'a [String], owner: &str) -> Option<&'a str> {
-    let start = build_operation_index(args)?;
-    let rest = &args[start..];
-    let at = rest.iter().position(|word| word == owner)?;
-    rest[at + 1..].iter().take_while(|word| *word != "--").find(|word| !word.starts_with('-')).map(String::as_str)
+fn route_subcommand(args: &[String]) -> Option<&str> {
+    super::version::build_options::subcommand(&args[native_build_operation_index(args)? + 1..])
+}
+
+/// 🏠️ Whether a native query may be served before the account mesh is checked.
+pub fn is_local_native_query(args: &[String]) -> bool {
+    native_build_owner(args).is_some_and(|owner| local_native_query(owner, route_subcommand(args)))
 }
 
 /// 🏛️ Whether the sealed mode variable of the environment asks to promote the implementation, which only the sealed front door does: no native handler may answer such a start, or the promotion would be skipped without a word.
@@ -519,7 +522,7 @@ pub fn run_native_build(args: &[String]) -> Option<i32> {
     let owner = native_build_owner(args)?;
     let handlers = native_handlers(owner);
     if handlers.is_empty() { return None; }
-    if query_route(owner, route_subcommand(args, owner)) { super::run_record::declare_query(); }
+    if query_route(owner, route_subcommand(args)) { super::run_record::declare_query(); }
     let result = semio_framework_repo_profile::phase("cli.native", Some(owner), || {
         handlers.iter().find_map(|handler| {
             let code = (handler.run)(args)?;
@@ -558,7 +561,7 @@ mod tests {
          let plan = super::plan_native_entrypoint(&arguments);
          let observed = (plan.kind == "build" && super::native_build_owner(&plan.arguments) == Some("stage"))
              .then(|| ingress::parse(&plan.arguments)).flatten().map(|request| {
-                 let arguments: &[String] = match request.operation { Operation::Lock => &[], Operation::Metadata { args, .. } => args };
+                 let arguments: &[String] = match request.operation { Operation::Lock => &[], Operation::Cargo { args, .. } => args };
                  serde_json::json!({"command":request.operation.name(),"stage":request.stage,"json":request.json,"arguments":arguments})
              });
          assert_eq!(serde_json::json!(observed), row["selection"], "{}", row["name"]);
@@ -571,7 +574,8 @@ mod tests {
      for row in cases.as_array().unwrap() {
          let args = serde_json::from_value::<Vec<String>>(row["args"].clone()).unwrap();
          let owner = super::native_build_owner(&args).unwrap();
-         assert_eq!(super::query_route(owner, super::route_subcommand(&args, owner)), row["query"] == true, "{args:?}");
+         assert_eq!(super::query_route(owner, super::route_subcommand(&args)), row["query"] == true, "{args:?}");
+         assert_eq!(super::is_local_native_query(&args), row["localNative"] == true, "{args:?}");
      }
  }
 

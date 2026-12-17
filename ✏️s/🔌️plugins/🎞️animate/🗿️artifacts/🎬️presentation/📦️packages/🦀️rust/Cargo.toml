@@ -16,6 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-s-artifact-animate-presentation-tile-grid = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧮️tile-grid/📦️packages/🦀️rust" }
 semio-s-artifact-animate-presentation-examples = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🎬️demo/📦️packages/🦀️rust" }
 semio-s-artifact-animate-presentation-viewer = { path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/👥️presence/🧬️schema/📦️packages/🦀️rust" }

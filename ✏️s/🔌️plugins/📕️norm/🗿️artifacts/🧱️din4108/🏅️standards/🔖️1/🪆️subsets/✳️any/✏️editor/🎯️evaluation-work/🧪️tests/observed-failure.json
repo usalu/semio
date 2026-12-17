@@ -1,0 +1,9 @@
+{
+  "operation": "original operation refusal",
+  "context": "original context refusal",
+  "receipt": "original receipt refusal",
+  "source": "original source refusal",
+  "observation": "original observation refusal",
+  "settlement": "original settlement refusal",
+  "callback": "original outer callback refusal"
+}

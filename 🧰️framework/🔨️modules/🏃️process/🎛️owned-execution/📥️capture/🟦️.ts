@@ -3,11 +3,11 @@ import{requireIssuedResourceControlV1,withIssuedResourceOperationV1,withRequeste
 import{readOwnedCommandInputV1,type OwnedCommandInputV1}from"./📥️input/🟦️.ts";
 export type{OwnedCommandInputV1}from"./📥️input/🟦️.ts";
 import {spawn} from "node:child_process";
-import { spawnOwnedBunCommandV1 } from "../📥️auxiliary/🟦️.ts";
+import {spawnOwnedBunCommandV1,readOwnedCommandAuxiliaryInputV1,publishOwnedAuxiliaryInputV1,OwnedAuxiliaryPublicationFailureV1,type OwnedCommandAuxiliaryInputV1,type OwnedAuxiliaryPipeV1} from "../📥️auxiliary/🟦️.ts";
 import {routeRegisteredCommandV1} from "../../🧰️tools/🔌️funnel/🟦️.ts";
 import {StringDecoder} from "node:string_decoder";
 import {terminateOwnedChildTree} from "../../🪓️termination/🟦️.ts";
-import {adoptOwnedChildV1} from "../../🪓️termination/🪢️adopt/🟦️.ts";
+import {reapWithParentV1} from "../../🪓️termination/🧹️reaper/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../🔒️leases/🟦️.ts";
 /** 🏁️ Admits a child that already terminated on its own: only cancellation still refuses it, because the deadline is enforced while the child runs and an expired loan must not discard a finished command (a 41 minute cargo build that exited 0 was refused after the fact). */
 export function requireCompletedCaptureAuthorityV1(control:ResourceLeaseControl|undefined,signal?:AbortSignal):void{control?.signal.throwIfAborted();signal?.throwIfAborted();}
@@ -41,15 +41,15 @@ function advanceOwnedCommandCaptureCountersV1(state:CaptureOutputCountersV1,chun
 /** 🎛️ Supplies finite output custody and the actual existing operation control. */
 /** 🔭️ Hands a caller the pid of the spawned child and the function that terminates its process tree (the capture then answers the terminal status and signal of the killed tree like any other, it is no refusal); the caller answers the function that lets go of the child, called when the capture ends. */
 export type OwnedCommandSpawnHookV1=(pid:number,kill:()=>void)=>(()=>void)|void;
-export type OwnedCommandCaptureOptionsV1=Readonly<{control:ResourceLeaseControl;output:Readonly<{maximumBytes:number;maximumLines:number;overflow?:"refuse"|"elide"}>;input?:OwnedCommandInputV1|OwnedCommandInputFramesV1;env?:Readonly<Record<string,string|undefined>>;onSpawn?:OwnedCommandSpawnHookV1}>;
-type Options=Readonly<{input?:OwnedCommandInputV1|OwnedCommandInputFramesV1;env?:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;control?:ResourceLeaseControl;output?:Readonly<{maximumBytes:number;maximumLines:number;overflow?:"refuse"|"elide"}>;onSpawn?:OwnedCommandSpawnHookV1}>;
+export type OwnedCommandCaptureOptionsV1=Readonly<{control:ResourceLeaseControl;output:Readonly<{maximumBytes:number;maximumLines:number;overflow?:"refuse"|"elide"}>;input?:OwnedCommandInputV1|OwnedCommandInputFramesV1;auxiliaryInput?:OwnedCommandAuxiliaryInputV1;env?:Readonly<Record<string,string|undefined>>;onSpawn?:OwnedCommandSpawnHookV1}>;
+type Options=Readonly<{input?:OwnedCommandInputV1|OwnedCommandInputFramesV1;auxiliaryInput?:OwnedCommandAuxiliaryInputV1;env?:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;control?:ResourceLeaseControl;output?:Readonly<{maximumBytes:number;maximumLines:number;overflow?:"refuse"|"elide"}>;onSpawn?:OwnedCommandSpawnHookV1}>;
 declare const channelBrand:unique symbol;
 /** 📡️ Identifies one privately retained actual child channel only inside its producing callback. */
 export interface OwnedCommandChannelV1{readonly pid:number|null;readonly[channelBrand]:true}
 /** 🏁️ Records the actual terminal values after the accepted child tree closes. */
 export type OwnedCommandTerminalV1=Readonly<{status:number|null;signal:string|null}>;
 type ChannelWaiter={resolve:(line:string|null)=>void;reject:(error:unknown)=>void};
-type ChannelOwner={control:ResourceLeaseControl;live:boolean;accepting:boolean;ended:boolean;streaming?:boolean;streamingInput?:boolean;sending?:boolean;inputEnded?:boolean;lines:string[];waiting:ChannelWaiter[];pending:Set<Promise<unknown>>;failures:unknown[];inputFrames:number;inputBytes:number;diagnostics:()=>string;startStream?:(sinks:OwnedCommandChannelSinksV1)=>Promise<void>;send:(input:OwnedCommandInputV1)=>Promise<void>;finishInput:()=>Promise<void>;terminal:()=>Promise<OwnedCommandTerminalV1>;close:()=>Promise<OwnedCommandTerminalV1>};
+type ChannelOwner={control:ResourceLeaseControl;live:boolean;accepting:boolean;ended:boolean;streaming?:boolean;streamingInput?:boolean;sending?:boolean;inputPending?:number;inputEnded?:boolean;lines:string[];waiting:ChannelWaiter[];pending:Set<Promise<unknown>>;failures:unknown[];inputFrames:number;inputBytes:number;diagnostics:()=>string;startStream?:(sinks:OwnedCommandChannelSinksV1)=>Promise<void>;send:(input:OwnedCommandInputV1)=>Promise<void>;finishInput:()=>Promise<void>;terminal:()=>Promise<OwnedCommandTerminalV1>;close:()=>Promise<OwnedCommandTerminalV1>};
 type ResidentChannelV1=Readonly<{sinks:OwnedCommandChannelSinksV1;handshakeMilliseconds:number;stop:AbortController}>;
 type ChannelRun={body:(channel:OwnedCommandChannelV1)=>Promise<unknown>;value?:unknown;resident?:ResidentChannelV1};
 const channelOwners=new WeakMap<OwnedCommandChannelV1,ChannelOwner>(),channelPolicy=Object.freeze({...channelSchema.definitions.Policy.const});
@@ -85,14 +85,15 @@ export function writeOwnedCommandChannelV1(channel:OwnedCommandChannelV1,input:O
  owner.sending=true;
  const work=channelWork(owner,()=>owner.send(captured)).finally(()=>{owner.sending=false;});
  void work.catch(()=>{});return work;
- }if(owner.inputFrames>=channelPolicy.maximumInputFrames||owner.inputBytes+bytes>channelPolicy.maximumInputBytes)throw Error("Owned command channel input frame or byte limit exceeded");const work=channelWork(owner,()=>owner.send(captured));owner.inputFrames++;owner.inputBytes+=bytes;return work;}catch(error){return channelFailure(error);}}
+ }if(owner.inputFrames>=channelPolicy.maximumInputFrames||owner.inputBytes+bytes>channelPolicy.maximumInputBytes)throw Error("Owned command channel input frame or byte limit exceeded");const work=channelWork(owner,()=>owner.send(captured));owner.inputFrames++;owner.inputBytes+=bytes;owner.inputPending=(owner.inputPending??0)+1;const tracked=work.finally(()=>{owner.inputPending=(owner.inputPending??1)-1;});void tracked.catch(()=>{});return tracked;}catch(error){return channelFailure(error);}}
 /** 🔚️ Finishes the original child's input and leaves its output and lifetime attached. */
 export function finishOwnedCommandChannelInputV1(channel:OwnedCommandChannelV1):Promise<void>{
  try{
   const owner=channelOf(channel);
-  if(!owner.streamingInput||owner.inputEnded||owner.sending)throw Error("Live sequential input must settle before EOF");
+  if(owner.inputEnded||owner.sending||(owner.inputPending??0)!==0)throw Error("Live sequential input must settle before EOF");
+  if(owner.pending.size>=channelPolicy.maximumPendingOperations)throw Error("Finite owned command channel pending limit exceeded");
   owner.inputEnded=true;
-  return channelWork(owner,owner.finishInput);
+  try{return channelWork(owner,owner.finishInput);}catch(error){owner.inputEnded=false;throw error;}
  }catch(error){return channelFailure(error);}
 }
 /** 🖥️ Awaits actual child closure under its unchanged Original without terminating a live child. */
@@ -134,9 +135,10 @@ function startCapture<T=never>(command:string,args:readonly string[],cwd:string,
  try{
   const control=options.control;
   if(separated){if(!control)throw Error("Actual separated capture control required");requireIssuedResourceControlV1(control);}
-  const input=options.input,output=options.output,environment=options.env,signal=options.signal;
+  const input=options.input,auxiliary=options.auxiliaryInput===undefined?undefined:readOwnedCommandAuxiliaryInputV1(options.auxiliaryInput),output=options.output,environment=options.env,signal=options.signal;
   if(input!==undefined){if(!control)throw Error("Actual input capture control required");requireIssuedResourceControlV1(control);}
-  const captured=Object.freeze({...(control?{control}:{}),...(signal?{signal}:{}),...(options.onSpawn?{onSpawn:options.onSpawn}:{}),...(input===undefined?{}:{input:readOwnedCommandInputSequenceV1(input)}),...(output?{output:Object.freeze({...output})}:{}),...(environment?{env:Object.freeze({...environment})}:{})}),argv=Object.freeze([...args]);
+  if(auxiliary!==undefined){if(!control||!conversation)throw Error("Actual owned channel control required for auxiliary source");requireIssuedResourceControlV1(control);}
+  const captured=Object.freeze({...(control?{control}:{}),...(signal?{signal}:{}),...(options.onSpawn?{onSpawn:options.onSpawn}:{}),...(input===undefined?{}:{input:readOwnedCommandInputSequenceV1(input)}),...(auxiliary===undefined?{}:{auxiliaryInput:auxiliary}),...(output?{output:Object.freeze({...output})}:{}),...(environment?{env:Object.freeze({...environment})}:{})}),argv=Object.freeze([...args]);
   if(conversation){
    const remaining=control?.remainingMilliseconds(),resident=conversation.resident;
    if(resident&&(validateJsonSchemaSubset(channelSchema.definitions.ResidentHandshakeMilliseconds,resident.handshakeMilliseconds).length||!resident.sinks||resident.sinks.streamInput===true||typeof resident.sinks.stdout?.write!=="function"||typeof resident.sinks.stderr?.write!=="function"))throw Error("Bounded resident handshake and actual owned output sinks required");
@@ -156,20 +158,22 @@ function startCapture<T=never>(command:string,args:readonly string[],cwd:string,
  }catch(error){const failure=Promise.reject(error);void failure.catch(()=>{});return failure;}
 }
 async function captureOwnedCommandLiveV1(command:string,args:readonly string[],cwd:string,options:Options,separated:boolean,conversation?:ChannelRun):Promise<Readonly<{result:OwnedCommandCaptureV1;tail:string}>>{
- const request=options.input,argv=[...args];options=Object.freeze({...options,...(options.output?{output:Object.freeze({...options.output})}:{}),...(options.env?{env:Object.freeze({...options.env})}:{})});
+ const request=options.input,auxiliary=options.auxiliaryInput,argv=[...args];options=Object.freeze({...options,...(options.output?{output:Object.freeze({...options.output})}:{}),...(options.env?{env:Object.freeze({...options.env})}:{})});
  if(options.output&&validateJsonSchemaSubset(outputSchema,options.output).length)throw Error("Owned data capture requires complete output limits");
  if(request&&!options.control||separated&&(!options.control||!options.output||options.output.maximumBytes>schema.properties.stdout.maxLength||options.output.maximumLines>schema.properties.stderr.maxLength))throw Error("Separated capture and input require finite Original control and bounded output",{cause:{version:1,program:command.slice(-256),separated,hasControl:options.control!==undefined,hasInput:request!==undefined,output:options.output}});
  const signal=options.control?.signal??options.signal;
  if(options.control){const remaining=checkResourceLeaseControl(options.control);if(options.signal&&options.signal!==signal)throw Error("Owned capture requires its original signal");if(remaining!==null&&Math.floor(remaining)<1)throw Error("Original compiler admission deadline exhausted");}signal?.throwIfAborted();
  const input=request?ownedCommandInputBytesV1(request):undefined;try{
  const routed=routeRegisteredCommandV1(command,argv,cwd,options.control?scriptResourceProcessEnvironmentV1(options.control,options.env??process.env):options.env??process.env);
- const nativeInput=input!==undefined&&typeof Bun!=="undefined"&&process.platform!=="win32";
+ const nativeInput=(input!==undefined||auxiliary!==undefined)&&typeof Bun!=="undefined"&&process.platform!=="win32";
  const child=nativeInput
-  ?spawnOwnedBunCommandV1(routed.command,routed.arguments,cwd,admissionWaitRelayEnvironmentV1(routed.environment),{input,output:true})
-  :spawn(routed.command,[...routed.arguments],{cwd,env:admissionWaitRelayEnvironmentV1(routed.environment) as NodeJS.ProcessEnv,shell:false,detached:process.platform!=="win32",stdio:[input||conversation?"pipe":"ignore","pipe","pipe"],windowsHide:true});
- const unreap=adoptOwnedChildV1(child.pid,routed.command);
+  ?spawnOwnedBunCommandV1(routed.command,routed.arguments,cwd,admissionWaitRelayEnvironmentV1(routed.environment),{input:conversation?"pipe":input??"inherit",output:true,...auxiliary?{auxiliary:true as const}:{}})
+  :spawn(routed.command,[...routed.arguments],{cwd,env:admissionWaitRelayEnvironmentV1(routed.environment) as NodeJS.ProcessEnv,shell:false,detached:process.platform!=="win32",stdio:[input||conversation?"pipe":"ignore","pipe","pipe",...auxiliary?["pipe" as const]:[]],windowsHide:true});
+ const unreap=reapWithParentV1(child.pid);
  let failed=false,stopped:unknown,closed=false,channel:ChannelOwner|undefined,rejectResidentHandshake:((error:unknown)=>void)|undefined;
  const stop=(cause:unknown)=>{if(!failed){failed=true;stopped=cause;rejectResidentHandshake?.(cause);conversation?.resident?.stop.abort(cause);}if(channel){channel.accepting=false;channelEnd(channel,{error:stopped});}if(!closed)terminateOwnedChildTree(child);};
+ const auxiliaryPipe=("auxiliary" in child?child.auxiliary:("stdio" in child?child.stdio[3]:undefined)) as OwnedAuxiliaryPipeV1|undefined;
+ const auxiliaryPublication=auxiliary?publishOwnedAuxiliaryInputV1(auxiliaryPipe,auxiliary.text,(error,phase)=>stop(new OwnedAuxiliaryPublicationFailureV1(error,phase))):Promise.resolve();
  const release=options.onSpawn!==undefined&&child.pid!==undefined?options.onSpawn(child.pid,()=>{if(!closed)terminateOwnedChildTree(child);}):undefined;
  const terminal=new Promise<OwnedCommandTerminalV1>(accept=>{child.once("error",stop);void settleOwnedChildV1(child,command).then(row=>{closed=true;if(row.kind==="lost")stop(ownedChildLostErrorV1(command,child.pid));else{const incomplete=ownedCaptureIncompleteV1(row,command);if(incomplete)stop(incomplete);}if(channel)channelEnd(channel,failed?{error:stopped}:undefined);accept(Object.freeze({status:row.code,signal:row.signal}));});});
  const started=performance.now(),streams={stdout:"",stderr:""},rawBytes={stdout:0,stderr:0},counters:CaptureOutputCountersV1={bytes:0,lines:0,open:{stdout:false,stderr:false}},decoders={stdout:new StringDecoder("utf8"),stderr:new StringDecoder("utf8")},strict={stdout:new TextDecoder("utf-8",{fatal:true}),stderr:new TextDecoder("utf-8",{fatal:true})};
@@ -227,7 +231,7 @@ async function captureOwnedCommandLiveV1(command:string,args:readonly string[],c
     }else conversation.value=await conversation.body(channelToken!);
    }catch(error){stop(error);}finally{await channel!.close();if(!failed&&channel!.failures.length)stop(channel!.failures[0]);}}result=await terminal;
  }catch(error){stop(error);result=await terminal;}
- finally{unreap();if(release)release();clearTimeout(timer);signal?.removeEventListener("abort",abort);try{await inputPublication;}catch(error){stop(error);}if(channel){await channel.close();channel.accepting=false;channel.live=false;}await publication;}
+ finally{unreap();if(release)release();clearTimeout(timer);signal?.removeEventListener("abort",abort);try{await inputPublication;await auxiliaryPublication;}catch(error){stop(error);}if(channel){await channel.close();channel.accepting=false;channel.live=false;}await publication;}
  if(failed)throw stopped;requireCompletedCaptureAuthorityV1(options.control,signal);if(!result)throw refuseProcessV1("invalid","owned-execution.actual-child-terminal-required");if(elide)for(const stream of ["stdout","stderr"]as const){const row=kept[stream];streams[stream]=row.head+(row.dropped>0?`\n[… ${row.dropped} characters elided / ${row.dropped} Zeichen ausgelassen …]\n`:"")+row.tail;}return{result:readOwnedCommandCaptureV1({version:1,...streams,stderr:stripAdmissionWaitRecordsV1(streams.stderr),...result}),tail};
  }finally{input?.fill(0);}
 }

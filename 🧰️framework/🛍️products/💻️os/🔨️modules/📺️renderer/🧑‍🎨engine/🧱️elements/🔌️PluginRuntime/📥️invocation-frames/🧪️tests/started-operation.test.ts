@@ -3,6 +3,7 @@ import { encodeAppFrame, decodeAppFrame } from "@semio-tech/framework/app-channe
 import { encodePackValue } from "@semio-tech/framework/packs";
 import { shellFrameBytes } from "../../🪝️wire-codec/🟦️.ts";
 import { createStartedOperationObserverV1 } from "../started-operation.ts";
+import { invocationFromFrames } from "../🟦️.ts";
 import fixture from "./started-operation.json";
 
 const frame = (output: unknown, seq = fixture.sequence, instance = fixture.instance) => ({
@@ -22,7 +23,17 @@ describe("started operation observation", () => {
     observe([valid]);
     expect(notify).toHaveBeenCalledTimes(1);
     expect(notify).toHaveBeenCalledWith({ operationId: fixture.operationId, generation: fixture.generation });
-    expect(decodeAppFrame(shellFrameBytes(valid, fixture.instance)!)).toHaveProperty("Invocation.in_reply_to", fixture.sequence);
+    const original = decodeAppFrame(shellFrameBytes(valid, fixture.instance)!);
+    expect(invocationFromFrames([original], [], "command").output).toEqual({ operationId: fixture.operationId, generation: fixture.generation });
+  });
+
+  it("does not observe an invocation after its command has terminated", () => {
+    const notify = vi.fn();
+    const done = { tag: "send-message", val: { target: { tag: "shell", val: fixture.instance }, payload: Array.from(encodeAppFrame({ Done: { in_reply_to: fixture.sequence } })) } };
+    const observe = createStartedOperationObserverV1(fixture.instance, fixture.sequence, notify, () => true);
+    observe([done]);
+    observe([frame({ operationId: fixture.operationId, generation: fixture.generation })]);
+    expect(notify).not.toHaveBeenCalled();
   });
 
   it("ignores retired and unaddressed calls and isolates callback failures", () => {

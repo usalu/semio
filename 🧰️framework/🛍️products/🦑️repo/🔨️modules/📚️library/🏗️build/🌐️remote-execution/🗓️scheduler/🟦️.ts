@@ -18,7 +18,7 @@ import type {RemoteExecutionPolicyV1} from "../🟦️.ts";
 import {sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 const withoutWhyV1=(state:RemoteExecutionWorkerStateV1):Omit<RemoteExecutionWorkerStateV1,"why">=>{const {why:_why,...rest}=state;return rest;};
-import {readRemoteExecutionPolicyV1,remoteExecutionControlV1,remoteExecutionPeakMegabytesV1,remoteExecutionDigestV1,remoteExecutionMatchPropertiesV1,remoteExecutionPlatformKeyV1,remoteExecutionPlatformMatchesV1,type RemoteExecutionDigestV1,type RemoteExecutionRefusalV1,type RemoteExecutionHeartbeatAnswerV1,type RemoteExecutionLinkedFinalV1,type RemoteExecutionPollAnswerV1,type RemoteExecutionPropertyV1,type RemoteExecutionTaskResultV1,type RemoteExecutionTaskStatusV1,type RemoteExecutionTaskV1,type RemoteExecutionWorkerRegisteredV1,type RemoteExecutionWorkerRegistrationV1} from "../🟦️.ts";
+import {readRemoteExecutionPolicyV1,remoteExecutionAvoidV1,remoteExecutionControlV1,remoteExecutionPeakMegabytesV1,remoteExecutionDigestV1,remoteExecutionMatchPropertiesV1,remoteExecutionPlatformKeyV1,remoteExecutionPlatformMatchesV1,type RemoteExecutionDigestV1,type RemoteExecutionRefusalV1,type RemoteExecutionHeartbeatAnswerV1,type RemoteExecutionLinkedFinalV1,type RemoteExecutionPollAnswerV1,type RemoteExecutionPropertyV1,type RemoteExecutionTaskResultV1,type RemoteExecutionTaskStatusV1,type RemoteExecutionTaskV1,type RemoteExecutionWorkerRegisteredV1,type RemoteExecutionWorkerRegistrationV1} from "../🟦️.ts";
 
 /** 🎞️ The stages an operation passes through, in the protocol's own words. */
 export type RemoteExecutionStageV1="CACHE_CHECK"|"QUEUED"|"EXECUTING"|"COMPLETED";
@@ -410,8 +410,8 @@ export class RemoteExecutionSchedulerV1{
  }
  private views():readonly PlacementWorkerV1[]{return [...this.workers.values()].map(worker=>this.workerView(worker));}
  private view(operation:Operation,held:boolean=true):PlacementOperationV1{
-  const now=this.clock(),holding=held?[...operation.holds??[]].filter(([,hold])=>now<hold.untilMs).map(([key])=>key):[];
-  return {id:operation.id,platform:operation.platform,tried:new Set([...operation.requester===undefined?[]:operation.tried,...holding]),requester:operation.requester,peakMegabytes:operation.peakMegabytes??0,...gateOf(operation)===undefined?{}:{needClass:gateOf(operation)!}};
+  const now=this.clock(),holding=held?[...operation.holds??[]].filter(([,hold])=>now<hold.untilMs).map(([key])=>key):[],asked=remoteExecutionAvoidV1(operation.platform),avoided=asked.length===0?[]:[...this.workers.values()].filter(worker=>asked.includes(worker.registration.name)||asked.includes(worker.registration.origin)).map(worker=>placementKeyV1({origin:worker.registration.origin,name:worker.registration.name}));
+  return {id:operation.id,platform:operation.platform,tried:new Set([...operation.requester===undefined?[]:operation.tried,...holding,...avoided]),requester:operation.requester,peakMegabytes:operation.peakMegabytes??0,...gateOf(operation)===undefined?{}:{needClass:gateOf(operation)!}};
  }
  /** 🧊️ Keeps a request off a worker that refused it because of the request itself (its replica was behind, its copy of the file differed) for the replica wait, and for good when that worker refuses it a second time. */
  private hold(operation:Operation,key:string):void{

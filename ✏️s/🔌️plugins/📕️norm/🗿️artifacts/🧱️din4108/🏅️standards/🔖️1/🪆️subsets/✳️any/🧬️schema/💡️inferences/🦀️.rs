@@ -237,6 +237,46 @@ fn push_referential_integrity(report: &mut CheckReport, document: &Din4108Snapsh
     }
 }
 
+/// 🏠️ The empty-zone verdict shared by scoped and unit evaluation.
+fn evaluate_zones_none(document: &Din4108Snapshot) -> Option<semio_s_plugin_norm_compliance::CheckResult> {
+    if !document.zones.is_empty() {
+        return None;
+    }
+    Some(
+        semio_s_plugin_norm_compliance::CheckResult::assess(
+            "din4108-2.summer.none",
+            "DIN 4108-2",
+            semio_s_plugin_norm_compliance::ClauseId::new("DIN 4108-2", "§8", "8.3"),
+            semio_s_plugin_norm_compliance::SubjectRef::whole(semio_s_plugin_norm_compliance::LocalizedCopy::new("Building", "Gebäude")),
+            semio_s_plugin_norm_compliance::LocalizedCopy::new("Summer heat protection S_vorh", "Sommerlicher Wärmeschutz S_vorh"),
+        )
+        .status(semio_s_plugin_norm_compliance::CheckStatus::Fail)
+        .explanation(semio_s_plugin_norm_compliance::LocalizedCopy::new(
+            "No thermal zones defined — summer heat protection cannot be demonstrated.",
+            "Keine thermischen Zonen definiert — sommerlicher Wärmeschutz ist nicht nachweisbar.",
+        ))
+        .remedy({
+            let mut remedy = semio_s_plugin_norm_compliance::Remedy::at_least(
+                semio_s_plugin_norm_compliance::SubjectRef::new(
+                    "",
+                    "zones",
+                    semio_s_plugin_norm_compliance::LocalizedCopy::new("Thermal zones", "Thermische Zonen"),
+                ),
+                semio_s_plugin_norm_compliance::Quantity::new(semio_s_plugin_norm_compliance::QuantityKind::Dimensionless, 0.0),
+                semio_s_plugin_norm_compliance::Quantity::new(semio_s_plugin_norm_compliance::QuantityKind::Dimensionless, 1.0),
+                semio_s_plugin_norm_compliance::LocalizedCopy::new(
+                    "Insert at least one thermal zone (use insertItem on `zones`).",
+                    "Mindestens eine thermische Zone einfügen (insertItem auf `zones`).",
+                ),
+            );
+            remedy.applicable = false;
+            remedy
+        })
+        .annex(semio_s_plugin_norm_compliance::AnnexChoice::De)
+        .build()
+    )
+}
+
 /// 📋️ Evaluate the complete DIN 4108 envelope subject: the ordered concatenation of every scope of [`evaluate_scoped`].
 pub fn evaluate(document: &Din4108Snapshot) -> CheckReport {
     evaluate_scoped(document, Scope::All)
@@ -253,40 +293,10 @@ pub fn evaluate_scoped(document: &Din4108Snapshot, scope: Scope<'_>) -> CheckRep
         report.push(part_2::check_summer_heat(zone, document.climate_zone, &document.elements, &document.usage));
         report.push(part_2::check_zone_transmission_loss(zone, &document.elements, &document.usage, document.t_int_c));
     }
-    if document.zones.is_empty() && scope.part("zones-none") {
-        report.push(
-            semio_s_plugin_norm_compliance::CheckResult::assess(
-                "din4108-2.summer.none",
-                "DIN 4108-2",
-                semio_s_plugin_norm_compliance::ClauseId::new("DIN 4108-2", "§8", "8.3"),
-                semio_s_plugin_norm_compliance::SubjectRef::whole(semio_s_plugin_norm_compliance::LocalizedCopy::new("Building", "Gebäude")),
-                semio_s_plugin_norm_compliance::LocalizedCopy::new("Summer heat protection S_vorh", "Sommerlicher Wärmeschutz S_vorh"),
-            )
-            .status(semio_s_plugin_norm_compliance::CheckStatus::Fail)
-            .explanation(semio_s_plugin_norm_compliance::LocalizedCopy::new(
-                "No thermal zones defined — summer heat protection cannot be demonstrated.",
-                "Keine thermischen Zonen definiert — sommerlicher Wärmeschutz ist nicht nachweisbar.",
-            ))
-            .remedy({
-                let mut remedy = semio_s_plugin_norm_compliance::Remedy::at_least(
-                    semio_s_plugin_norm_compliance::SubjectRef::new(
-                        "",
-                        "zones",
-                        semio_s_plugin_norm_compliance::LocalizedCopy::new("Thermal zones", "Thermische Zonen"),
-                    ),
-                    semio_s_plugin_norm_compliance::Quantity::new(semio_s_plugin_norm_compliance::QuantityKind::Dimensionless, 0.0),
-                    semio_s_plugin_norm_compliance::Quantity::new(semio_s_plugin_norm_compliance::QuantityKind::Dimensionless, 1.0),
-                    semio_s_plugin_norm_compliance::LocalizedCopy::new(
-                        "Insert at least one thermal zone (use insertItem on `zones`).",
-                        "Mindestens eine thermische Zone einfügen (insertItem auf `zones`).",
-                    ),
-                );
-                remedy.applicable = false;
-                remedy
-            })
-            .annex(semio_s_plugin_norm_compliance::AnnexChoice::De)
-            .build(),
-        );
+    if scope.part("zones-none") {
+        if let Some(check) = evaluate_zones_none(document) {
+            report.push(check);
+        }
     }
 
     let opaque_area = opaque_envelope_area(&document.elements);

@@ -1,0 +1,30 @@
+[
+  {
+    "name": "verified bootstrap",
+    "version": true,
+    "entry": true,
+    "locked": false,
+    "ready": true
+  },
+  {
+    "name": "wrong package version",
+    "version": false,
+    "entry": true,
+    "locked": false,
+    "ready": false
+  },
+  {
+    "name": "missing entrypoint",
+    "version": true,
+    "entry": false,
+    "locked": false,
+    "ready": false
+  },
+  {
+    "name": "repair owns lock",
+    "version": true,
+    "entry": true,
+    "locked": true,
+    "ready": false
+  }
+]

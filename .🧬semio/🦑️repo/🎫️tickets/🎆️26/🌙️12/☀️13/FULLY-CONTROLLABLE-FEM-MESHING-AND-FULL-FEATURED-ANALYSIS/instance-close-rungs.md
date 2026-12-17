@@ -1,0 +1,3 @@
+# Instance Close Rungs
+
+Projection capture now delegates to the existing ingest owner's quoted original-Source retirement. Once ordinary ladder owners and typed producers have drained, close selects the command scope and detached typed-operation reservations: the scope is reset only after its shared command source is idle and the caller pays for its fixed lease transfer, and each reservation is removed through `ToolOperations::close_detached_reservation_step` using its exact selected index and original grant. This replaces the earlier unmetered scope clear. Rustfmt parsed the edited source; the integrated build remains the typecheck and close-lifecycle fixtures remain pending.

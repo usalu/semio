@@ -26,6 +26,7 @@ semio-framework = { path = "../../../../../../../../../📦️packages/🦀️ru
 semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-plugin-actor-host = { path = "../../../../../🌐host/📦️packages/🦀️rust" }
+semio-plugin-decl-tool-records = { path = "../../../🧾️tool-records/📦️packages/🦀️rust" }
 semio-plugin-decl-views = { path = "../../../../👁️view/📦️packages/🦀️rust" }
 semio-plugin-decl-media = { path = "../../../../🎞️media/📦️packages/🦀️rust" }
 

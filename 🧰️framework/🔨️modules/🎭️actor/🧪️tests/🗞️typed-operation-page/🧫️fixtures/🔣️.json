@@ -78,11 +78,16 @@
     },
     {
       "name": "commitWitness",
-      "tag": 16
+      "tag": 17
+    },
+    {
+      "name": "hostCancel",
+      "tag": 18
     }
   ],
   "invalidTags": [
-    17,
+    16,
+    19,
     255
   ],
   "terminalTag": 10,

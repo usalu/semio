@@ -21,14 +21,18 @@ export function createPlanPinV1(roots:readonly string[]):PlanPinV1{
   return {
     pinned,
     async hold(rows,probe){
-      const check:unknown[]=[],fresh:object[]=[];
-      for(const row of rows){
-        if(!isPinned(row)){check.push(row);continue;}
-        if(held.has(row as object))continue;
-        check.push(row);fresh.push(row as object);
+      let check:unknown[]|undefined;const fresh:object[]=[];
+      for(let at=0;at<rows.length;at++){
+        const row=rows[at];
+        if(isPinned(row)){
+          if(held.has(row as object)){check??=rows.slice(0,at);continue;}
+          fresh.push(row as object);
+        }
+        check?.push(row);
       }
-      if(check.length===0)return true;
-      if(!await probe(check))return false;
+      const candidates=check??rows;
+      if(candidates.length===0)return true;
+      if(!await probe(candidates))return false;
       for(const row of fresh)held.add(row);
       return true;
     },

@@ -9,7 +9,7 @@ use semio_framework_replica_engine_follow::Budget;
 use semio_framework_replica_tiers::Tier;
 use semio_framework_replica_lock::{acquire, hand_over, paths, wall_ms, Paths, Refusal};
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, fs, io, path::{Path, PathBuf}, rc::Rc, sync::{atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering}, Arc, LazyLock}, time::{Duration, Instant}};
+use std::{collections::{BTreeMap, BTreeSet}, fs, io, path::{Path, PathBuf}, rc::Rc, sync::{atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering}, Arc, LazyLock}, time::{Duration, Instant}};
 
 #[path = "🌿️git-glue/🦀️.rs"]
 pub mod git_glue;
@@ -278,6 +278,21 @@ fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, fai
 
 struct Clock { follow: u64, health: u64, status: u64, attest: u64, persist: u64, hot: u64, walk: u64, flush: u64, probe: u64, sync: u64, retired: u64, modes: u64 }
 
+fn flush_deadline(queued: usize, added: usize, now: u64, deadline: u64, delay: u64) -> u64 {
+    if queued == 0 && added > 0 { now.saturating_add(delay) } else { deadline }
+}
+
+/// 📬️ Retains each outstanding path once while counting repeated events for the tree epoch.
+fn record_pending_paths(paths: impl IntoIterator<Item = String>, pending: &mut BTreeSet<String>, hot: &mut BTreeMap<String, u64>, now: u64) -> usize {
+    let mut events = 0;
+    for path in paths {
+        hot.insert(path.clone(), now);
+        pending.insert(path);
+        events += 1;
+    }
+    events
+}
+
 fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, supervision: &mut supervise::Supervision, fleet: &mut fleet::Fleet, pulse: Option<&beat::Pulse>, tree: &mut epoch::Epoch, phase: &Arc<Phase>, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<(), String> {
     let (worktree, origin) = (replica.settings.worktree.clone(), replica.settings.origin.clone());
     let walk_every = options.walk_seconds.unwrap_or(pace("walkSeconds")) * 1000;
@@ -285,7 +300,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
     let (mut store_ok, mut store_since, mut synced, mut dirty) = (true, wall_ms(), true, false);
     let mut retired: Option<bool> = None;
     let mut retirement_latched = false;
-    let (mut touched, mut hot): (Vec<String>, BTreeMap<String, u64>) = (Vec::new(), BTreeMap::new());
+    let (mut touched, mut hot) = (BTreeSet::<String>::new(), BTreeMap::<String, u64>::new());
     let mut walk_deferrals = 0u32;
     let mut peak = 0u64;
     let mut persist_gap = pace("persistMilliseconds");
@@ -350,7 +365,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
         if working {
             let step = (|| -> Result<(), EngineError> {
                 let queued = touched.len();
-                for path in hints::take(&worktree, now) { hot.insert(path.clone(), now); touched.push(path); }
+                let hints = hints::take(&worktree, now);
                 let seen = watched.watch(replica);
                 laps.mark("watch");
                 for line in watched.probe() { emit(line); }
@@ -358,14 +373,15 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
                 dirty |= watched.take_changed();
                 for line in seen.notices { emit(line); }
                 if seen.full { clock.walk = 0; }
-                for path in seen.paths.into_iter().chain(watched.sweep(replica, now)).chain(watched.files(replica, now)).chain(watched.recent(replica, now)) { hot.insert(path.clone(), now); touched.push(path); }
+                let paths = hints.into_iter().chain(seen.paths).chain(watched.sweep(replica, now)).chain(watched.files(replica, now)).chain(watched.recent(replica, now));
+                let events = record_pending_paths(paths, &mut touched, &mut hot, now);
                 if queued == 0 && !touched.is_empty() { noted = now; }
-                if touched.len() > queued { clock.flush = now + pace("debounceMilliseconds"); tree.bump(); }
+                if events > 0 { clock.flush = flush_deadline(queued, events, now, clock.flush, pace("debounceMilliseconds")); tree.bump(); }
                 replica.stop_checks = cancelled();
                 if !touched.is_empty() && now >= clock.flush {
-                    let list = std::mem::take(&mut touched);
+                    let list: Vec<_> = std::mem::take(&mut touched).into_iter().collect();
                     let done = replica.publish_paths(&list)?;
-                    touched = done.retry.clone();
+                    touched = done.retry.into_iter().collect();
                     clock.flush = now + pace("debounceMilliseconds");
                     if done.published + done.deleted > 0 { dirty = true; busy = true; emit(notice("published", "daemon.published", &[("published", done.published.to_string()), ("deleted", done.deleted.to_string()), ("waited", wall_ms().saturating_sub(noted).to_string())])); }
                     if replica.paused { emit(notice("blocked", "daemon.delete-breaker", &[])); }
@@ -470,8 +486,8 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
     }
     if let Some(running) = saving.take() { let _ = running.finish(); }
     if supervision.restarting() && flushes_on_restart(store_ok, synced, retired) {
-        let mut list = std::mem::take(&mut touched);
-        list.extend(watched.recent(replica, u64::MAX));
+        touched.extend(watched.recent(replica, u64::MAX));
+        let list: Vec<_> = touched.into_iter().collect();
         let _ = replica.publish_paths(&list);
         let _ = replica.save_state(&|| false);
     }

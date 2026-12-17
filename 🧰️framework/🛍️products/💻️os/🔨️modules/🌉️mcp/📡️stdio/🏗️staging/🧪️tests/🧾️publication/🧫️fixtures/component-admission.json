@@ -1,0 +1,175 @@
+{
+  "warmBuilds": [
+    {
+      "name": "a primary model and its companion",
+      "pluginId": "layout",
+      "cratePath": "plugins/layout/Cargo.toml",
+      "manifest": "{\"models\":[{\"pluginId\":\"layout\"}]}",
+      "registry": [
+        {
+          "pluginId": "layout",
+          "cratePath": "plugins/layout/Cargo.toml",
+          "consumes": [
+            "layout.extension"
+          ],
+          "contributes": [],
+          "dependsOn": []
+        },
+        {
+          "pluginId": "beams",
+          "cratePath": "plugins/beams/Cargo.toml",
+          "consumes": [],
+          "contributes": [
+            "layout.extension"
+          ],
+          "dependsOn": [],
+          "extends": "layout"
+        },
+        {
+          "pluginId": "report",
+          "cratePath": "plugins/report/Cargo.toml",
+          "consumes": [],
+          "contributes": [
+            "layout.extension"
+          ],
+          "dependsOn": [],
+          "extends": "unrelated"
+        }
+      ],
+      "expectedOrder": [
+        "warm",
+        "build:layout",
+        "build:beams",
+        "model-published",
+        "refresh-complete"
+      ]
+    },
+    {
+      "name": "an available companion when another fails",
+      "pluginId": "layout",
+      "cratePath": "plugins/layout/Cargo.toml",
+      "manifest": "{\"models\":[{\"pluginId\":\"layout\"}]}",
+      "registry": [
+        {
+          "pluginId": "layout",
+          "cratePath": "plugins/layout/Cargo.toml",
+          "consumes": [
+            "layout.extension"
+          ],
+          "contributes": [],
+          "dependsOn": []
+        },
+        {
+          "pluginId": "beams",
+          "cratePath": "plugins/beams/Cargo.toml",
+          "consumes": [],
+          "contributes": [
+            "layout.extension"
+          ],
+          "dependsOn": [],
+          "extends": "layout"
+        },
+        {
+          "pluginId": "walls",
+          "cratePath": "plugins/walls/Cargo.toml",
+          "consumes": [],
+          "contributes": [
+            "layout.extension"
+          ],
+          "dependsOn": [],
+          "extends": "layout"
+        },
+        {
+          "pluginId": "report",
+          "cratePath": "plugins/report/Cargo.toml",
+          "consumes": [],
+          "contributes": [
+            "layout.extension"
+          ],
+          "dependsOn": [],
+          "extends": "unrelated"
+        }
+      ],
+      "failedBuild": "beams",
+      "expectedOrder": [
+        "warm",
+        "build:layout",
+        "build:beams",
+        "companion-failed:beams",
+        "build:walls",
+        "model-published",
+        "refresh-complete"
+      ]
+    }
+  ],
+  "storeAdmissions": [
+    {
+      "override": true,
+      "partitionExists": false,
+      "opened": false,
+      "cancelled": false,
+      "serves": true
+    },
+    {
+      "override": false,
+      "partitionExists": false,
+      "opened": false,
+      "cancelled": false,
+      "serves": true
+    },
+    {
+      "override": true,
+      "partitionExists": false,
+      "opened": false,
+      "cancelled": true,
+      "serves": false
+    },
+    {
+      "override": true,
+      "partitionExists": true,
+      "opened": false,
+      "cancelled": false,
+      "serves": true
+    },
+    {
+      "override": false,
+      "partitionExists": true,
+      "opened": false,
+      "cancelled": false,
+      "serves": false
+    },
+    {
+      "override": false,
+      "partitionExists": true,
+      "opened": true,
+      "cancelled": false,
+      "serves": false
+    }
+  ],
+  "headAdmissions": [
+    {
+      "pluginId": "usable",
+      "head": "valid",
+      "generationExists": true,
+      "modelValid": true
+    },
+    {
+      "pluginId": "missing",
+      "head": "missing",
+      "generationExists": false,
+      "modelValid": true
+    },
+    {
+      "pluginId": "malformed",
+      "head": "valid",
+      "generationExists": true,
+      "modelValid": false
+    },
+    {
+      "pluginId": "retired",
+      "head": "valid",
+      "generationExists": false,
+      "modelValid": true
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 //! 📡️ Events, cancel and approval of inference jobs: the events and cancel handlers, the approve handler and the guest and hub approval paths. See [`super`].
 
 use super::*;
+use semio_os_mcp_wire::job_registry::JobStatus;
 
 //#region 💡️InferenceJobTools
 pub(super) fn inference_events_handler(context: &InferenceToolContext<'_>, arguments: serde_json::Value) -> CallToolResult {
@@ -34,14 +35,15 @@ pub(super) fn inference_cancel_handler(context: &InferenceToolContext<'_>, argum
         let payload = context.job(workspace, handle)?;
         let (page, interrupted) = match payload.site {
             InferenceExecutionSiteV1::Guest => {
-                job_registry().request_cancel(&payload.job_id)?;
-                (guest_job_page(&payload.job_id, 0)?, true)
+                let disposition = job_registry().request_cancel(&payload.job_id)?;
+                let interrupted = guest_cancel_local_wait_interrupted(disposition.status);
+                (guest_job_page(&payload.job_id, 0)?, interrupted)
             }
             InferenceExecutionSiteV1::Hub => {
                 let hub = hub_scope_route(&payload)?;
                 let interrupted = interrupt_inference_operation(&inference_operation_label(&hub.space_id, &payload.document_id, Some(&payload.job_id))) | interrupt_inference_operation(&inference_operation_label(&hub.space_id, &payload.document_id, None));
                 let page = workspace.cancel_hub_inference_job(&payload.document_id, &hub.route, &payload.job_id)?;
-                (hub_events_page(&handle_service(&payload), &payload.document_id, &page), interrupted)
+                (hub_events_page(&handle_service(&payload), &payload.document_id, &page), Some(interrupted))
             }
         };
         Ok((format!("cancel requested — {}", page_text(&page)), serde_json::json!({ "jobHandle": handle, "job": page_value(&page), "localWaitInterrupted": interrupted })))
@@ -162,3 +164,26 @@ fn approve_hub_job(context: &InferenceToolContext<'_>, workspace: &Arc<HeadlessW
     ))
 }
 //#endregion 💡️InferenceJobTools
+
+fn guest_cancel_local_wait_interrupted(status: JobStatus) -> Option<bool> {
+    (status == JobStatus::Cancelled).then_some(false)
+}
+
+#[cfg(test)]
+mod cancel_disposition_tests {
+    use super::*;
+
+    #[test]
+    fn guest_interrupt_claim_requires_observation() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("../../🖥️ui/📋️job-registry/cancel-disposition-cases.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let status = match row["status"].as_str().unwrap() {
+                "PENDING" => JobStatus::Pending,
+                "RUNNING" => JobStatus::Running,
+                "CANCELLED" => JobStatus::Cancelled,
+                _ => unreachable!(),
+            };
+            assert_eq!(serde_json::json!(guest_cancel_local_wait_interrupted(status)), row["localWaitInterrupted"]);
+        }
+    }
+}

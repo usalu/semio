@@ -3,9 +3,6 @@ use super::{charge::{self, Charge}, conflict, floor, fraction, hard, observation
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 
-#[path = "🧮️whole/🦀️.rs"]
-mod whole;
-
 #[derive(Clone,Copy)]
 struct Waiter<'a> {
     row:&'a Value,
@@ -111,16 +108,16 @@ struct Barrier{extra:Number,soft:bool,interactive:bool,aged:bool,head:Head}
 
 #[derive(Clone,Copy)]
 struct Budget{
-    floor:Number, cap:Number, observed:Number, budget:Number, ceiling:Number, drain:Number, load:Number,
-    unmanaged:Number, unrealized:Number, reserve:Number,
+    floor:Number, cap:Number, observed:Number, budget:Number, ceiling:Number, drain:Number, idle_drain:Number, load:Number,
+    unmanaged:Number, unrealized:Number,
 }
 
 #[derive(Clone,Copy)]
 struct Turn<'a>{
     waiter:Waiter<'a>, booked:Option<Grant<'a>>, observed:Number,budget:Number,install_observed:Number,install_budget:Number,load:Number,rampers:i64,
-    held:Number,credit:Number,slack:Number,cap:Number,policy:&'a Value,limit:Number, drained:Number,yielding:bool, least:Number,essential:bool,hard:Option<&'static str>,
+    held:Number,credit:Number,slack:Number,cap:Number,limit:Number, drained:Number, idle_drained:Number,yielding:bool, least:Number,essential:bool,hard:Option<&'static str>,
     quiet:bool,grows:bool,elastic:bool,backfilling:bool,growth:bool, resumed:Option<(observation::Tree<'a>,Number)>,
-    at:usize,rebuild:bool,
+    at:usize,rebuild:bool,heavy:bool,heavy_blocked:bool,
 }
 
 impl Turn<'_>{
@@ -136,9 +133,17 @@ impl Turn<'_>{
 
 fn admit<'a>(state:&mut State<'a>,turn:Turn<'a>,jobs:i64,reason:&str,megabytes:Number,max_bypasses:usize){
     let waiter=turn.waiter;
+    if turn.heavy_blocked{
+        wait_for_capacity(state,turn,"queue-order");
+        return;
+    }
+    if turn.heavy&&(jobs<waiter.preferred()||megabytes<waiter.need(waiter.preferred())){
+        wait_for_capacity(state,turn,"memory");
+        return;
+    }
     if let Some(key)=waiter.request.named("exclusiveKey"){state.occupied.insert(key,waiter.id); }
     if waiter.priority=="lent"{state.lent_taken+=megabytes;}
-    if super::ladder::heavy_waiter(turn.policy,turn.cap,waiter.row){state.heavy_taken=true;}
+    if turn.heavy{state.heavy_taken=true;}
     if let Some(barrier)=&mut state.barrier{barrier.extra-=megabytes;}
     state.room_observed=turn.observed-turn.install_observed-(megabytes-turn.held).max(0.);
     state.room_budget=turn.budget-turn.slack-turn.install_budget-megabytes.max(turn.held);
@@ -169,6 +174,10 @@ fn refuse<'a>(state:&mut State<'a>,turn:Turn<'a>,reason:&str,max_bypasses:usize)
         admit(state,turn,jobs,"override",turn.need(jobs),max_bypasses);
         return;
     }
+    wait_for_capacity(state,turn,reason);
+}
+
+fn wait_for_capacity<'a>(state:&mut State<'a>,turn:Turn<'a>,reason:&str){
     if turn.waiter.priority!="lent"&&turn.waiter.priority!="speculative"&&turn.least<=turn.limit&&(turn.least<=turn.drained||!turn.yielding){state.local_waits=true;state.local_need+=turn.least.min(turn.cap);}
     if !turn.grows&&!turn.elastic{state.waits=true;}
     state.decisions.push(json!({"id":turn.waiter.id,"verdict":"wait","jobs":0,"reservedMegabytes":0,"reason":reason}));
@@ -205,11 +214,12 @@ fn memory_budget<'a>(policy:&Value,host:&Value,ledger:&'a [Value],now:Number)->(
     let budget=budget_cap-active.iter().map(|grant|grant.committed).sum::<Number>();
     let persistent=persistent_megabytes(&policy["wait"],ledger);
     let drain=(host.number("availableMegabytes")+observation::total(ledger,|_|0.)).min(total)-floor-persistent;
+    let idle_drain=(drain+(floor/2.).floor()).min(budget_cap-persistent);
     let ceiling=policy["load"].number("perCoreCeiling")*host.number("cores");
     let cpu=active.iter().filter(|grant|charge::idle(&policy["memory"],grant.row,now).is_none()).map(|grant|grant.row.number("cpu")).sum::<Number>();
     let load=if !host.has("load")||host["load"].is_null(){if cpu==0.{Number::INFINITY}else{ceiling-cpu}}
         else{ceiling-host.number("load").max(cpu)};
-    (Budget{floor,cap,observed:observed_room,budget,ceiling,drain:drain.min(budget_cap-persistent),load,unmanaged,unrealized,reserve},active)
+    (Budget{floor,cap,observed:observed_room,budget,ceiling,drain:drain.min(budget_cap-persistent),idle_drain,load,unmanaged,unrealized},active)
 }
 
 /// 🎰️ How many grants sized below the default (`rampSlot`) may ramp at once: `memory.maximumRamping` or the default cargo reservations (`gates.cargo.megabytes`) that fit above the floor (`cap`), whichever is more.
@@ -368,10 +378,12 @@ pub(super) fn decide_with_plan_loans(policy:&Value,host:&Value,ledger:&[Value],w
         let essential=(request.yes("essential")&&elastic||request.yes("prerequisite"))&&replaced.is_none()
             &&!active.iter().any(|grant|grant.row["label"]==request["label"]&&grant.row["holder"]==request["holder"]&&grant.row.named("session")==waiter.session()&&grant.row.text("id")!=waiter.id);
         let minimum=minimum(waiter);
-        let least=minimum.unwrap_or_else(||waiter.need(waiter.min_jobs()));
-        let limit=fraction((b.cap-b.reserve).max(0.),basis).floor();
+        let heavy=super::ladder::heavy_waiter(policy,b.cap,waiter.row);
+        let heavy_blocked=heavy&&(state.heavy_taken||active.iter().any(|grant|grant.row.text("id")!=waiter.id&&grant.row.yes("heavy")));
+        let least=if heavy{waiter.need(waiter.preferred())}else{minimum.unwrap_or_else(||waiter.need(waiter.min_jobs()))};
+        let limit=fraction(b.cap,basis).floor();
         let infeasible=least>limit;
-        let mut turn=Turn{waiter,booked,observed:free_observed,budget:free_budget,install_observed,install_budget,load:free_load,rampers:free_rampers,held,credit,slack,cap:b.cap,policy,limit,drained:b.drain,yielding:waiter.yields(wait,now),least,essential,hard,quiet,grows,elastic,backfilling:false,growth:waiter.growth,resumed,at,rebuild};
+        let mut turn=Turn{waiter,booked,observed:free_observed,budget:free_budget,install_observed,install_budget,load:free_load,rampers:free_rampers,held,credit,slack,cap:b.cap,limit,drained:b.drain,idle_drained:b.idle_drain,yielding:waiter.yields(wait,now),least,essential,hard,quiet,grows,elastic,backfilling:false,growth:waiter.growth,resumed,at,rebuild,heavy,heavy_blocked};
         let past_starvation=waited>=wait.optional("starvedMilliseconds").unwrap_or(Number::INFINITY);
         let active_others=active.len().saturating_sub(usize::from(booked.is_some()));
         let working_others=active.iter().filter(|grant|grant.row.text("id")!=waiter.id&&grant.row.text("operation")!="interactive-service").count();
@@ -390,8 +402,7 @@ pub(super) fn decide_with_plan_loans(policy:&Value,host:&Value,ledger:&[Value],w
             &&observed(grant.row)*10_000.>=reserved(grant.row)*protocol().number("graphPlanGrowingBasisPoints")){
             refuse(&mut state,turn,"queue-order",max_bypasses);continue;
         }
-        let heavy=super::ladder::heavy_waiter(policy,b.cap,waiter.row);
-        let jobs=whole::minimum_jobs(heavy,waiter.min_jobs(),waiter.preferred());
+        let jobs=waiter.min_jobs();
         let need=turn.need(jobs);
         if rebuild&&least>limit{refuse(&mut state,turn,"never",max_bypasses);continue;}
         if let Some(reason)=hard{
@@ -400,8 +411,8 @@ pub(super) fn decide_with_plan_loans(policy:&Value,host:&Value,ledger:&[Value],w
         if waiter.priority=="speculative"&&state.local_waits&&need>b.drain-state.local_need-state.lent_taken{
             refuse(&mut state,turn,"queue-order",max_bypasses);continue;
         }
-        if heavy&&(state.heavy_taken||active.iter().any(|grant|grant.row.text("id")!=waiter.id&&grant.row.yes("heavy"))){
-            refuse(&mut state,turn,"queue-order",max_bypasses);continue;
+        if heavy_blocked{
+            wait_for_capacity(&mut state,turn,"queue-order");continue;
         }
         if waiter.priority=="lent"&&state.local_waits&&need>b.drain-state.local_need-state.lent_taken{
             refuse(&mut state,turn,"queue-order",max_bypasses);continue;
@@ -468,18 +479,18 @@ pub(super) fn decide_with_plan_loans(policy:&Value,host:&Value,ledger:&[Value],w
         if quiet&&state.plan_growth_waits&&replaced.is_none()&&!waiter.row.yes("upgrade")&&!waiter.row.yes("grow"){refuse(&mut state,turn,"queue-order",max_bypasses);continue;}
         if quiet&&state.quiet_left<=0{refuse(&mut state,turn,"quiet-limit",max_bypasses);continue;}
         if request.yes("rampSlot")&&free_rampers>=ramp_slots(policy,b.cap){refuse(&mut state,turn,"ramp",max_bypasses);continue;}
-        if infeasible&&replaced.is_none()&&!elastic&&!quiet{refuse(&mut state,turn,"never",max_bypasses);continue;}
-        if let Some((minimum,replaced))=minimum.zip(replaced).filter(|_|!heavy&&rebuild&&!turn.fits(jobs)&&(pause.is_none()||past)){
+        if minimum.is_some()&&infeasible&&replaced.is_none()&&!elastic&&!quiet{refuse(&mut state,turn,"never",max_bypasses);continue;}
+        if let Some((minimum,replaced))=minimum.zip(replaced).filter(|_|rebuild&&!turn.fits(jobs)&&(pause.is_none()||past)){
             let booking=reserved(replaced).max(need.min(held+free_observed).min(free_budget));
             if booking>=minimum{admit(&mut state,turn,jobs,"shrunk",booking,max_bypasses);continue;}
         }
-        if let Some((minimum,replaced))=minimum.zip(replaced).filter(|_|!heavy&&waiter.row.yes("upgrade")&&!rebuild&&plan&&booked.is_some()&&!turn.fits(jobs)&&pause.is_none()){
+        if let Some((minimum,replaced))=minimum.zip(replaced).filter(|_|waiter.row.yes("upgrade")&&!rebuild&&plan&&booked.is_some()&&!turn.fits(jobs)&&pause.is_none()){
             let booking=need.min(held+free_observed).min(free_budget);
             if booking>=minimum&&booking>reserved(replaced){admit(&mut state,turn,jobs,"shrunk",booking,max_bypasses);continue;}
         }
         let allotted=|candidate:i64|minimum.is_none_or(|floor|turn.need(candidate)>=floor);
         let memory_fits=turn.fits(jobs)&&allotted(jobs);
-        let shrinkable=whole::shrinking_allowed(heavy)&&minimum.is_some_and(|minimum|minimum<need)&&replaced.is_none()&&!elastic&&!quiet;
+        let shrinkable=minimum.is_some_and(|minimum|minimum<need)&&replaced.is_none()&&!elastic&&!quiet;
         let lendable=if plan_loans&&plan&&waited>=bypass&&soft.is_none(){active.iter().filter(|grant|grant.row.text("id")!=waiter.id&&!charge::retains(grant.row)&&ramping(grant.row)).map(|grant|grant.unrealized).sum()}else{0.};
         let own_lent=if plan_loans&&plan{active.iter().filter(|grant|grant.row.text("id")!=waiter.id&&grant.row.text("operation")=="graph-plan"&&grant.row["pid"]==waiter.row["pid"]&&!grant.row.yes("quiet")).map(|grant|grant.unrealized).sum()}else{0.};
         let room=free_observed.min(free_budget)+lendable+own_lent;
@@ -496,19 +507,19 @@ pub(super) fn decide_with_plan_loans(policy:&Value,host:&Value,ledger:&[Value],w
         let override_due=waited>=load_rules.number("overrideAfterMilliseconds");
         if shrunk>0.&&working_others==0&&state.admitted==0&&override_due{admit(&mut state,turn,jobs,"shrunk",shrunk,max_bypasses);continue;}
         if infeasible&&!memory_fits&&shrunk==0.&&!rebuild&&replaced.is_none()&&!elastic&&!quiet&&past_starvation{refuse(&mut state,turn,"starved",max_bypasses);continue;}
-        if !heavy&&!rebuild&&pause.is_none()&&memory_fits&&replaced.is_some(){
+        if !rebuild&&pause.is_none()&&memory_fits&&replaced.is_some(){
             let later: Number=ordered[at+1..].iter().copied().filter(|row|row.fresh()).map(|row|row.cpu(row.min_jobs())).sum();
             let cores=(preferred as Number).min(((b.ceiling-state.own+turn.booked_cpu()-later)/request.number("cpuPerJob")).floor())as i64;
             if cores>=1||first{admit(&mut state,turn,cores.max(1),"reduced",need,max_bypasses);continue;}
         }
         let reason=if !memory_fits{"memory"}else{pause.unwrap_or("load")};
-        if let Some(replaced)=replaced.filter(|_|!heavy&&!rebuild&&reason=="memory"&&state.admitted==0&&!quiet
+        if let Some(replaced)=replaced.filter(|_|!rebuild&&reason=="memory"&&state.admitted==0&&!quiet
             &&active.iter().all(|grant|grant.row.text("id")==waiter.id||grant.row.yes("quiet")&&grow.contains(grant.row.text("id")))){
             let fitted=need.min(held+free_observed).min(free_budget);
             let per=request.number("perJobMegabytes");
             let units=if per>0.{(preferred as Number).min(((fitted-request.number("fixedMegabytes"))/per).floor()).max(1.)as i64}else{preferred};
             admit(&mut state,turn,units,"override",reserved(replaced).max(fitted.min(turn.need(units))),max_bypasses);
-        }else if (reason!="memory"||pause.is_none()&&!quiet&&need<=host.number("availableMegabytes").min(turn.drained))&&!elastic&&working_others==0&&state.admitted==0&&override_due{
+        }else if (reason!="memory"||pause.is_none()&&!quiet&&turn.waiter.need(turn.waiter.min_jobs())<=host.number("availableMegabytes").min(turn.idle_drained))&&!elastic&&working_others==0&&state.admitted==0&&override_due{
             admit(&mut state,turn,jobs,"override",need,max_bypasses);
         }else{
             refuse(&mut state,turn,reason,max_bypasses);

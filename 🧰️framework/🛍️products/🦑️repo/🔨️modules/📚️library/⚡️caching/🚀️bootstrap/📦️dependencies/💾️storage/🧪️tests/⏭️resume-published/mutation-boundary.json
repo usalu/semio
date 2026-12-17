@@ -1,0 +1,5 @@
+[
+  {"name":"missing endpoint starts one publication","linked":false,"stale":false,"mutations":1},
+  {"name":"canonical binding performs no publication","linked":true,"stale":false,"mutations":0},
+  {"name":"refused exact expectation preserves the observed endpoint","linked":true,"stale":true,"mutations":0}
+]

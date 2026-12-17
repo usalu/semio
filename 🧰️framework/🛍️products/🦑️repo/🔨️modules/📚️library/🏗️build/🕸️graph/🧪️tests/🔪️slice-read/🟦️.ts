@@ -11,7 +11,7 @@ describe("selected slice read",()=>{
   expect(graphSliceReadSelectedV1({SEMIO_BUILD_GRAPH_SLICE_READ:"generation"})).toBe(false);
  });
  test("the switch is consulted after the all selection and before the generation slice",()=>{
-  const all=source.indexOf('if(options.selection.kind==="all")return withImplementationPinV1'),switched=source.indexOf("if(graphSliceReadSelectedV1())"),slice=source.indexOf("loadBuildGraphSliceV1(root,invocation,phaseControl,options)");
+  const all=source.indexOf('if(options.selection.kind==="all")return withImplementationPinV1'),switched=source.indexOf("if(graphSliceReadSelectedV1()",all),slice=source.indexOf("loadBuildGraphSliceV1(root,invocation,phaseControl,options)");
   expect(all).toBeGreaterThan(0);
   expect(switched).toBeGreaterThan(all);
   expect(slice).toBeGreaterThan(switched);

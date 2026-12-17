@@ -8,7 +8,9 @@ generate!({
     world: "actor",
     path: "../../../🧬️schema",
     async: [
-        "-import:semio:framework/pure@1.0.0#operation-begin",
+        "-import:semio:framework/pure@1.0.0#original-query-actor",
+        "-import:semio:framework/pure@1.0.0#post-apply-edge-context",
+    "-import:semio:framework/pure@1.0.0#operation-begin",
         "-import:semio:framework/pure@1.0.0#operation-progress",
         "-import:semio:framework/pure@1.0.0#operation-allocation",
         "-import:semio:framework/pure@1.0.0#operation-reserve-return",

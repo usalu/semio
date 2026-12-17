@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["cases"],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "start", "steps", "expected"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "start": {"type": "string", "pattern": "^(0|[1-9][0-9]*)$"},
+          "steps": {"type": "array", "items": {"enum": ["commit", "refuse", "edit", "reset-commit", "reset-refused", "settlement-fault"]}},
+          "expected": {"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}
+        }
+      }
+    }
+  }
+}

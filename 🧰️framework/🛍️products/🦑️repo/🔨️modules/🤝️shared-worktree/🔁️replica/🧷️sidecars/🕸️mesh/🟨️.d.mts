@@ -72,16 +72,30 @@ export function meshServiceDefinitionV1(directory: string, platform?: MeshPlatfo
 export function meshServiceStateV1(platform?: MeshPlatformV1): string;
 /** 🛎️ Installs the service definition; answers the notice when it changed something. */
 export function meshInstallServiceV1(directory: string, platform?: MeshPlatformV1): MeshRowV1 | undefined;
+/** 📥️ Installs this gate locally with its import closure; false when a newer gate is installed. */
+export function meshInstallLocalGateV1(directory: string): boolean;
 /** 🧱️ Provisions the mesh of this machine. */
 export function meshProvisionV1(input: MeshRowV1): MeshRowV1 & Readonly<{ roster: readonly MeshRowV1[] }>;
 /** 📞️ Calls a peer over ssh. */
 export function meshCallV1(input: MeshRowV1): Promise<MeshRowV1>;
 /** 🔎️ The stopped processes and zombies of this machine. */
-export function meshProcessCensusV1(directory: string, nowMs?: number, platform?: MeshPlatformV1): MeshRowV1;
+export function meshProcessCensusV1(directory: string, nowMs?: number, platform?: MeshPlatformV1, environment?: Readonly<Record<string, string | undefined>>): MeshRowV1;
+/** 📂️ The host capacity directory of the machine. */
+export function meshHostCapacityDirectoryV1(platform?: MeshPlatformV1, environment?: Readonly<Record<string, string | undefined>>): string;
+/** 🪪️ The pids the warden of the machine holds stopped on purpose. */
+export function meshWardenHeldV1(platform?: MeshPlatformV1, environment?: Readonly<Record<string, string | undefined>>, alive?: (pid: number) => boolean): Set<number>;
+/** 🌡️ The memory pressure of the machine: normal, warn, critical or unknown. */
+export function meshPressureV1(platform?: MeshPlatformV1, nowMs?: number, environment?: Readonly<Record<string, string | undefined>>, policy?: MeshRowV1): "normal" | "warn" | "critical" | "unknown";
+/** 🩹️ The plan of the self-heal for stopped processes (pure). */
+export function meshPausedPlanV1(input: MeshRowV1, policy?: MeshRowV1): Readonly<{ calm: boolean; resume: number[]; held: number[]; waiting: number[]; exhausted: number[] }>;
+/** 🛟️ One tick of the worker-local self-heal. */
+export function meshPausedHealV1(directory: string, state: Record<string, any>, options?: MeshRowV1): Readonly<{ pressure: string; plan: MeshRowV1; events: readonly MeshRowV1[] }>;
+/** 🪦️ How many orphans of the allow-listed child scripts the machine holds. */
+export function meshOrphanCountV1(platform?: MeshPlatformV1): number;
 /** 🚪️ The status of the gate. */
 export function meshGateStatusV1(directory: string, platform?: MeshPlatformV1, nowMs?: number, partsMilliseconds?: number): Readonly<{ version: 1; platform: MeshPlatformV1; wallMs: number; boot: MeshRowV1 | null; disk: MeshRowV1 | null; blocked: MeshRowV1 | null; mounts: readonly MeshRowV1[] | null; [key: string]: any }>;
 /** ▶️ Resumes the stopped agent processes `pids`. */
-export function meshResumeV1(directory: string, pids: readonly (string | number)[], platform?: MeshPlatformV1, policy?: MeshRowV1): Readonly<{ resumed: number[]; refused: number[] }>;
+export function meshResumeV1(directory: string, pids: readonly (string | number)[], platform?: MeshPlatformV1, policy?: MeshRowV1, environment?: Readonly<Record<string, string | undefined>>, kill?: (pid: number, signal: string) => unknown): Readonly<{ resumed: { pid: number; comm: string }[]; refused: number[]; held: number[] }>;
 /** 🧹️ Reaps the parents of zombies. */
 export function meshReapV1(directory: string, platform?: MeshPlatformV1, policy?: MeshRowV1): Promise<MeshRowV1>;
 /** 📜️ The answer of the read-only gate verb `log`. */
@@ -130,20 +144,32 @@ export function meshProcessAliveV1(pid: number): boolean;
 export function meshEndOrphansV1(platform?: MeshPlatformV1, options?: {worktree?: string; policy?: MeshOrphansPolicyV1; rows?: () => readonly MeshOrphanRowV1[]; kill?: (pid: number, signal: string) => boolean; sleep?: (milliseconds: number) => Promise<void>}): Promise<{ended: {pid: number}[]; count: number; killed: number[]}>;
 /** 🧭️ The bytes of the rebaseline marker. */
 export function meshRebaselineMarkerV1(atMs: number, policy?: MeshRowV1): string;
+/** 📂️ The answer of the gate verb `listing`: the children of the directories `{dirs}` of the stdin JSON below the worktree, bounded and resumable through `rest`. */
+export function meshListingV1(stream: AsyncIterable<Buffer>, platform?: MeshPlatformV1, policy?: MeshRowV1): Promise<MeshRowV1>;
+/** 📖️ The answer of the gate verb `read`: the files `{paths}` of the stdin JSON, whole and read-only, bounded per call, per file and in all. */
+export function meshReadV1(stream: AsyncIterable<Buffer>, platform?: MeshPlatformV1, policy?: MeshRowV1): Promise<MeshRowV1>;
+/** 🧺️ The answer of the gate verb `sweep-lost`: moves the files `{rows}` of the stdin JSON under `<worktree>/.cache/f/lost/<stamp>/`. */
+export function meshSweepLostV1(stream: AsyncIterable<Buffer>, platform?: MeshPlatformV1, policy?: MeshRowV1, nowMs?: number): Promise<MeshRowV1>;
 /** 🔄️ Marks (or with `cancel` unmarks) this worktree for a receive-only rebaseline and restarts the replica. */
 export function meshRebaselineV1(cancel: boolean, platform?: MeshPlatformV1, nowMs?: number, restart?: (platform?: MeshPlatformV1) => MeshRowV1): MeshRowV1;
 /** 📦️ The bytes of the adoption stream of this directory. */
 export function meshAdoptStreamV1(directory: string): Generator<Uint8Array>;
+/** 🚰️ The stdin writer that streams the sealed snapshot `digest` of the store into the gate verb `adopt`. */
+export function meshAdoptStdinV1(storeRoot: string, digest: string): (stdin: NodeJS.WritableStream) => void;
 /** 📥️ Adopts the code of `digest` from `stream`. */
 export function meshAdoptV1(digest: string, stream: AsyncIterable<Uint8Array> | Iterable<Uint8Array>, platform?: MeshPlatformV1, restart?: (platform: MeshPlatformV1) => unknown): Promise<MeshRowV1>;
 /** 🖼️ One build image of a retirement round and what became of it. */
 export type MeshImageRowV1 = Readonly<{ name: string; bytes: number; freedBytes: number; state: string; notice: MeshRowV1 }>;
 /** 🗑️ What a collect round did. */
-export type MeshCollectResultV1 = Readonly<{ floorBytes: number; freeBeforeBytes: number | null; freeAfterBytes: number | null; freedBytes: number; reached: boolean; cancelled?: boolean; steps: MeshRowV1[]; remaining: MeshRowV1[]; blocked: MeshRowV1[]; images: MeshImageRowV1[]; outputs?: MeshBuildOutputRowV1[] }>;
+export type MeshCollectResultV1 = Readonly<{ floorBytes: number; freeBeforeBytes: number | null; freeAfterBytes: number | null; freedBytes: number; reached: boolean; cancelled?: boolean; steps: MeshRowV1[]; remaining: MeshRowV1[]; blocked: MeshRowV1[]; images: MeshImageRowV1[]; emergency?: MeshEmergencyRowV1[]; planned?: string[]; outputs?: MeshBuildOutputRowV1[] }>;
+/** 🚨️ One row of the emergency tier of collect: a repository-owned rebuildable partition or tree, its bytes, the bytes freed at once and what happened. */
+export type MeshEmergencyRowV1 = Readonly<{ id: string; kind: "partition" | "retained" | "tree"; bytes: number; freedBytes: number; state: "removed" | "retained-mounted" | "would-remove" | "kept" | "failed" | "timed-out" | "not-needed" | "absent"; notice: Readonly<Record<string, unknown>> }>;
 /** 🖼️ The seams of the build image retirement of collect: free bytes, mounted, open holders, plain detach, cancellation and the spent time budget; each defaults to the system. */
 export type MeshBuildOutputRowV1 = Readonly<{ rel: string; kind: "directory" | "log"; bytes: number; files: number; state: "removed" | "would-remove" | "kept" | "failed"; reason?: string; holders?: number[]; error?: string }>;
 export interface MeshImagePortsV1 {
+  only?: readonly string[];
   outputs?: Partial<BuildOutputsPortsV1>;
+  emergency?: Partial<import("./🚨️emergency/🟨️.mjs").EmergencyPortsV1>;
   free?(): number | null;
   mounted?(mount: string): boolean;
   open?(mount: string): readonly number[];
@@ -158,13 +184,19 @@ export function meshReclaimV1(floorBytes?: number, policy?: MeshRowV1): Readonly
 /** 🗃️ The collectable ledger trees of the worktree cache (native, tree, quiet or pid custody). */
 export function meshLedgerTreesV1(worktree: string, ledger?: readonly string[]): MeshRowV1[];
 /** 🗂️ Removes the unheld, aged, rebuildable entries of the ledger trees; stops when cancelled or the deadline passes. */
-export function meshCollectLedgerV1(directory: string, worktree: string, nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean): Readonly<{ bytes: number; files: number; note?: string }>;
+export function meshCollectLedgerV1(directory: string, worktree: string, nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean, emergency?: boolean): Readonly<{ bytes: number; files: number; note?: string }>;
 /** 🗑️ Removes the `birth-*` partitions the cache opener set aside once they are unmounted and quiet for the declared age. */
 export function meshCollectRetainedBirthsV1(directory: string, roots: readonly string[], nowMs: number, deadline: number, ports: MeshImagePortsV1, cancelled: () => boolean): Readonly<{ bytes: number; files: number; note?: string }>;
 /** 🖼️ Retires build images below the reclaim trigger, least recently written first, never a held or recently written one. */
 export function meshRetireImagesV1(directory: string, category: Readonly<{ roots: readonly string[] }>, floorBytes: number, nowMs: number, deadline: number, ports: MeshImagePortsV1): MeshImageRowV1[];
 /** 🗑️ Collects the disk of this machine. */
 export function meshCollectV1(directory: string, platform?: MeshPlatformV1, environment?: Record<string, string | undefined>, floorBytes?: number, nowMs?: number, imagePorts?: MeshImagePortsV1): MeshCollectResultV1;
+/** 🗃️ How many gate transcripts are kept. */
+export const meshTranscriptRetentionV1: Readonly<{ keep: number; slack: number }>;
+/** 📼️ One gate transcript. */
+export type MeshTranscriptV1 = Readonly<{ version: 1; id: string; peer: string; atMs: number; finishedAtMs: number; durationMs: number; command: string; exitCode: 0 | 1 | 77; stdout: string; stderr: string }>;
+/** 💾️ Writes one owner-only gate transcript. */
+export function meshWriteTranscriptV1(directory: string, record: MeshTranscriptV1, retention?: Readonly<{ keep: number; slack: number }>): "present" | "failed";
 /** 🚪️ Runs one gated command for a peer. */
 export function meshGateV1(peer: string, command: string | undefined, directory?: string, platform?: MeshPlatformV1): Promise<Readonly<{ status: number; answer: MeshRowV1 }>>;
 /** 📋️ The report of the serve loop. */

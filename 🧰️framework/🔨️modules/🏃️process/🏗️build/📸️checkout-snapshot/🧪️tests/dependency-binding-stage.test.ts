@@ -48,7 +48,7 @@ test("a source cut omits only the reserved dependency link of a package owner",a
   expect(JSON.parse(independently.stdout)).toEqual(expected);
   const request={workspace,state,entries:[...new Set(cases.map(row=>row.owner.split("/")[0]!))],environment:{SEMIO_LANGUAGE:"en"},retention:{minimumFreeBytes:0},observation:{settleMilliseconds:0}};
   const unfiltered=await captureCheckoutSnapshotV1(request);
-  const filtered=await captureCheckoutSnapshotV1({...request,omitGeneratedOutputLinks:true,omitGeneratedDependencyBindingLink:path=>expected.includes(relative(workspace,path).split(sep).join("/"))});
+  const filtered=await captureCheckoutSnapshotV1({...request,omitGeneratedOutputs:true,omitGeneratedDependencyBindingLink:path=>expected.includes(relative(workspace,path).split(sep).join("/"))});
   const rowsOf=(snapshot:{root:string})=>readFileSync(join(snapshot.root,checkoutSnapshotProtocolV1().rowsName),"utf8").split("\n").filter(Boolean).map(line=>{const [kind,path]=line.split("\t");return {kind:kind==="l"?"link":"file",path:path!};});
   const filteredRows=rowsOf(filtered),paths=new Set(filteredRows.map(row=>row.path));
   expect(rowsOf(unfiltered).map(row=>row.path).filter(path=>!paths.has(path)).sort()).toEqual(expected);

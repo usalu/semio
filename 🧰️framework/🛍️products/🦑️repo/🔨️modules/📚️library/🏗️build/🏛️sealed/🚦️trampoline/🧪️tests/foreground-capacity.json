@@ -1,0 +1,8 @@
+[
+  {"startup":"no-pointer","admission":"grant","captures":["door"]},
+  {"startup":"no-pointer","admission":"refuse","captures":[]},
+  {"startup":"no-pointer","admission":"cancel","captures":[]},
+  {"startup":"missing-kernel","admission":"grant","captures":["kernel"]},
+  {"startup":"missing-kernel","admission":"refuse","captures":[]},
+  {"startup":"missing-kernel","admission":"cancel","captures":[]}
+]

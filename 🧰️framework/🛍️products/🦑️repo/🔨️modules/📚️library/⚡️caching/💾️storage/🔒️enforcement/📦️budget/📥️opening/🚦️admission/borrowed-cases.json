@@ -1,0 +1,6 @@
+[
+  {"name":"live original","live":true,"sameRoot":true,"sameControl":true,"accepted":true},
+  {"name":"wrong root","live":true,"sameRoot":false,"sameControl":true,"accepted":false},
+  {"name":"foreign control","live":true,"sameRoot":true,"sameControl":false,"accepted":false},
+  {"name":"expired child","live":false,"sameRoot":true,"sameControl":true,"accepted":false}
+]

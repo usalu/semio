@@ -1,0 +1,82 @@
+[
+  {
+    "name": "exact",
+    "valid": true,
+    "request": {
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "lane": "qc2bbd7",
+      "laneInode": "2540922",
+      "productKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "observed": {
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "caseSensitive": true,
+      "lane": "qc2bbd7",
+      "laneInode": "2540922",
+      "productKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "activeHolders": 0
+    }
+  },
+  {
+    "name": "holders",
+    "valid": false,
+    "request": {
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "lane": "qc2bbd7",
+      "laneInode": "2540922",
+      "productKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "observed": {
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "caseSensitive": true,
+      "lane": "qc2bbd7",
+      "laneInode": "2540922",
+      "productKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "activeHolders": 1
+    }
+  },
+  {
+    "name": "wrong-source",
+    "valid": false,
+    "request": {
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "lane": "qc2bbd7",
+      "laneInode": "2540922",
+      "productKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "observed": {
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "caseSensitive": true,
+      "lane": "qc2bbd7",
+      "laneInode": "2540922",
+      "productKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "activeHolders": 0
+    }
+  },
+  {
+    "name": "folded",
+    "valid": false,
+    "request": {
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "lane": "qc2bbd7",
+      "laneInode": "2540922",
+      "productKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "observed": {
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "caseSensitive": false,
+      "lane": "qc2bbd7",
+      "laneInode": "2540922",
+      "productKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "activeHolders": 0
+    }
+  }
+]

@@ -1,4 +1,12 @@
 {
+  "collectionCases": [
+    {"id":"unset","text":""},
+    {"id":"all-explicitly-excluded","text":"[]","units":[]},
+    {"id":"selected","text":"[\"part:zones-none\"]","units":["part:zones-none"]},
+    {"id":"invalid-json","text":"[\"part:zones-none\"","invalid":true},
+    {"id":"invalid-item","text":"[42]","invalid":true},
+    {"id":"invalid-shape","text":"{\"unit\":\"part:zones-none\"}","invalid":true}
+  ],
   "utilityCases": [
     { "id": "reserved-ready", "action": "paste", "staged": { "position": 3 }, "expectedDisabled": false, "expectedNativeDisabled": false, "expectedRowDisabled": false },
     { "id": "reserved-missing", "action": "paste", "staged": {}, "expectedDisabled": true, "expectedNativeDisabled": false, "expectedRowDisabled": false },

@@ -1,0 +1,56 @@
+[
+  {
+    "id": "exact-empty",
+    "cut": true,
+    "control": true,
+    "selection": true,
+    "observations": true,
+    "recipes": 0,
+    "expected": true
+  },
+  {
+    "id": "recipe",
+    "cut": true,
+    "control": true,
+    "selection": true,
+    "observations": true,
+    "recipes": 1,
+    "expected": false
+  },
+  {
+    "id": "foreign-cut",
+    "cut": false,
+    "control": true,
+    "selection": true,
+    "observations": true,
+    "recipes": 0,
+    "expected": false
+  },
+  {
+    "id": "foreign-control",
+    "cut": true,
+    "control": false,
+    "selection": true,
+    "observations": true,
+    "recipes": 0,
+    "expected": false
+  },
+  {
+    "id": "changed-selection",
+    "cut": true,
+    "control": true,
+    "selection": false,
+    "observations": true,
+    "recipes": 0,
+    "expected": false
+  },
+  {
+    "id": "changed-observation",
+    "cut": true,
+    "control": true,
+    "selection": true,
+    "observations": false,
+    "recipes": 0,
+    "expected": false
+  }
+]

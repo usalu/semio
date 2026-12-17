@@ -87,7 +87,7 @@ export interface SelectionConstraint {
   value: CatalogueValue;
 }
 
-export type PartNumberRule = { kind: "literal"; value: string; } | { kind: "table"; rows: { [key: string]: string }[]; output_column: string; } | { kind: "script"; function_id: string; source: string; };
+export type PartNumberRule = { kind: "literal"; value: string; } | { kind: "table"; rows: { [key: string]: string }[]; outputColumn: string; } | { kind: "script"; functionId: string; source: string; };
 
 export interface ProductGroup {
   id: string;
@@ -357,8 +357,8 @@ export const parseProductIndex: NormWireReader<ProductIndex> = normWireObject<Pr
 export const parseSelectionConstraint: NormWireReader<SelectionConstraint> = normWireObject<SelectionConstraint>({ id: normWireRequired(normWireString), propertyId: normWireRequired(normWireString), operator: normWireRequired(normWireRef(() => parseIso16757ConstraintOperator)), value: normWireRequired(normWireRef(() => parseCatalogueValue)) });
 export const parsePartNumberRule: NormWireReader<PartNumberRule> = normWireTagged<PartNumberRule, "kind">("kind", {
   "literal": normWireObject<{ kind: "literal"; value: string; }>({ kind: normWireRequired(normWireLiteral("literal")), value: normWireRequired(normWireString) }),
-  "table": normWireObject<{ kind: "table"; rows: { [key: string]: string }[]; output_column: string; }>({ kind: normWireRequired(normWireLiteral("table")), rows: normWireRequired(normWireArray(normWireMap(normWireString))), output_column: normWireRequired(normWireString) }),
-  "script": normWireObject<{ kind: "script"; function_id: string; source: string; }>({ kind: normWireRequired(normWireLiteral("script")), function_id: normWireRequired(normWireString), source: normWireRequired(normWireString) }),
+  "table": normWireObject<{ kind: "table"; rows: { [key: string]: string }[]; outputColumn: string; }>({ kind: normWireRequired(normWireLiteral("table")), rows: normWireRequired(normWireArray(normWireMap(normWireString))), outputColumn: normWireRequired(normWireString) }),
+  "script": normWireObject<{ kind: "script"; functionId: string; source: string; }>({ kind: normWireRequired(normWireLiteral("script")), functionId: normWireRequired(normWireString), source: normWireRequired(normWireString) }),
 });
 export const parseProductGroup: NormWireReader<ProductGroup> = normWireObject<ProductGroup>({ id: normWireRequired(normWireString), names: normWireRequired(normWireRef(() => parseNames)), dictionarySubjectId: normWireDefault(normWireNullable(normWireString), () => null) });
 export const parseIso16757SubjectKind: NormWireReader<Iso16757SubjectKind> = normWireLiteral("ProductGroup", "ProductClass", "ProductSpecialization", "CatalogueMetadata", "ManufacturerMetadata", "PropertyBlock", "Port", "Inlet", "Outlet", "InOutlet");

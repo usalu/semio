@@ -1,0 +1,20 @@
+[
+  {
+    "name": "retire a mounted child from its directory parent",
+    "parentBackend": "directory",
+    "childBackend": "mounted-image",
+    "retireBackend": "mounted-image"
+  },
+  {
+    "name": "retire an ordinary directory child",
+    "parentBackend": "directory",
+    "childBackend": "directory",
+    "retireBackend": "directory"
+  },
+  {
+    "name": "retire an ordinary mounted child",
+    "parentBackend": "mounted-image",
+    "childBackend": "mounted-image",
+    "retireBackend": "mounted-image"
+  }
+]

@@ -78,10 +78,18 @@ func runHookExecutionInner(client, eventStr, toolName, toolArgs, filePath, paren
 		ToolArgs:   toolArgs,
 		FilePath:   filePath,
 		ParentInfo: parentInfo,
+		Extra:      map[string]string{"language": resolveHookLanguage()},
 		Input:      input,
 	}
 	result := RunHook(hctx)
 	provider := GetAgentClientProvider(client)
+	if event == HookAgentToolFailed && provider != nil && isClaudeCompatibleClient(provider.Kind()) {
+		hookEventName := firstNonEmpty(extractHookEventNameFromStdin(input), "PostToolUseFailure")
+		if strings.TrimSpace(result.GetMessage()) != "" {
+			fmt.Fprintln(stdout, provider.FormatHookOutput(hookEventName, result))
+		}
+		return nil
+	}
 	if provider != nil && provider.Kind() == "copilot-chat" {
 		hookEventName := extractHookEventNameFromStdin(input)
 		if hookEventName == "" {
@@ -142,6 +150,7 @@ Accepts neutral repo events or native client events (inlet adapter resolves to n
   agent.tool.build.ended       Build completed
   agent.tool.terminal.starting Terminal command starting (supports blocking)
   agent.tool.terminal.ended    Terminal command completed
+  agent.tool.failed            Tool call failed (nudges the agent to report a blocker)
   agent.thinking.starting      Agent thinking started
   agent.thinking.ended         Agent thinking completed (cursor: afterAgentThought)
 
@@ -215,11 +224,20 @@ func ResolveHookEvent(name string, client string, toolName string, input json.Ra
 	if toolName == "Glob" && len(input) > 0 {
 		kind = ToolKindGeneric
 	}
-	provider := GetAgentClientProvider(client)
-	if provider != nil {
-		return provider.ResolveNativeEvent(name, kind)
+	resolve := resolveClaudeCompatibleEvent
+	if provider := GetAgentClientProvider(client); provider != nil {
+		resolve = provider.ResolveNativeEvent
 	}
-	return resolveClaudeCompatibleEvent(name, kind)
+	event, parent, err := resolve(name, kind)
+	if err != nil {
+		return event, parent, err
+	}
+	if isToolEndedEvent(event) {
+		if _, failed := extractToolFailure(input); failed {
+			return HookAgentToolFailed, parent, nil
+		}
+	}
+	return event, parent, nil
 }
 
 // 🔹️RunHook runs a hook.

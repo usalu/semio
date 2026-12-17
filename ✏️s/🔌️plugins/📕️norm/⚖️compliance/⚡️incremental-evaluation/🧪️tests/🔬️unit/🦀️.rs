@@ -91,6 +91,468 @@ pub(crate) fn base() -> Doc {
     }
 }
 
+semio_s_plugin_norm_compliance::live_report!(mod committed_paint(Doc) = Mock);
+
+#[test]
+fn explicit_selection_reruns_exact_units_in_stable_order_and_rejects_unknown() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("explicit-selection.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let mut session = EvaluationSession::<Mock>::open(base());
+        let initial = session.plan(&ChangedSet::all(), &[], session.token());
+        assert_eq!(session.run(&initial, &mut |_| {}), RunOutcome::Completed);
+        let before = session.shared_report();
+        let selected = row["units"].as_array().map(|ids| ids.iter().map(|id| id.as_str().unwrap().to_string()).collect::<Vec<_>>());
+        let mut done = Vec::new();
+        let token = session.token();
+        let actual = session.run_selected(selected.as_deref(), &token, &mut |event| if let SessionEvent::Done(unit) = event { assert!(unit.rerun); done.push(unit.id.0); });
+        assert_eq!(actual.is_ok(), row["accepted"].as_bool().unwrap());
+        assert_eq!(serde_json::to_value(done).unwrap(), row["expected"]);
+        assert_eq!(*session.report(), *before);
+        assert!(session.is_settled());
+    }
+}
+
+#[test]
+fn cancelled_explicit_selection_keeps_unfinished_selected_units_stale() {
+    let mut session = EvaluationSession::<Mock>::open(base());
+    let initial = session.plan(&ChangedSet::all(), &[], session.token());
+    assert_eq!(session.run(&initial, &mut |_| {}), RunOutcome::Completed);
+    let selected = vec!["member:m1".to_string(), "member:m3".to_string()];
+    let handle = session.cancel_handle(); let token = handle.token();
+    let outcome = session.run_selected(Some(&selected), &token, &mut |event| if matches!(event, SessionEvent::Done(_)) { handle.cancel(); }).unwrap();
+    assert_eq!(outcome, RunOutcome::Cancelled);
+    assert!(!session.is_stale(&UnitId::new("member", "m1")));
+    assert!(session.is_stale(&UnitId::new("member", "m3")));
+    assert!(session.progress().cancelled);
+}
+
+#[test]
+fn explicit_selection_preserves_unselected_staleness_and_precancelled_state() {
+    let mut session = EvaluationSession::<Mock>::open(base());
+    let initial = session.plan(&ChangedSet::all(), &[], session.token());
+    assert_eq!(session.run(&initial, &mut |_| {}), RunOutcome::Completed);
+    let mut edited = base(); edited.gamma += 0.1;
+    session.update(edited, &ChangedSet::at(["gamma"], vec![]), &[]);
+    let selected = vec!["global:label".to_string()]; let token = session.token();
+    assert_eq!(session.run_selected(Some(&selected), &token, &mut |_| {}).unwrap(), RunOutcome::Completed);
+    assert!(!session.is_stale(&UnitId::new("global", "label")));
+    assert!(session.is_stale(&UnitId::new("member", "m1")));
+    let handle = session.cancel_handle(); let token = handle.token(); handle.cancel();
+    assert_eq!(session.run_selected(Some(&selected), &token, &mut |_| {}).unwrap(), RunOutcome::Cancelled);
+    assert!(!session.is_stale(&UnitId::new("global", "label")));
+    assert!(session.is_stale(&UnitId::new("member", "m1")));
+}
+
+#[test]
+fn selection_cursor_rejects_late_generations_and_stays_cancelled() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("selection-generation.json")).unwrap();
+    let units = Mock::units(&base());
+    for row in rows.as_array().unwrap() {
+        let selected = row["selected"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_string()).collect::<Vec<_>>();
+        let mut cursor = SelectedGeneration::new(&units, Some(&selected), row["generation"].as_u64().unwrap()).unwrap();
+        for step in row["steps"].as_array().unwrap() {
+            let actual = match cursor.next(&units, step["generation"].as_u64().unwrap(), step["cancel"].as_bool().unwrap()) {
+                SelectionAdvance::Unit(index) => units[index].id.0.as_str(), SelectionAdvance::Finished => "finished", SelectionAdvance::Superseded => "superseded", SelectionAdvance::Cancelled => "cancelled",
+            };
+            assert_eq!(actual, step["result"].as_str().unwrap());
+        }
+    }
+}
+
+#[test]
+fn shared_selected_session_rejects_old_steps_and_rechecks_source_authority() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("selected-session.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let document = base(); let shared = SharedEvaluation::<Mock>::new(document.clone());
+        shared.report_for(&document, &CancelToken::never());
+        let selected = vec!["member:m1".to_string(), "member:m3".to_string()];
+        if row["intervening"] == "owner-pre-cancel" {
+            let owner = shared.cancel_handle();
+            let caller = owner.token();
+            let revision = shared.revision();
+            owner.cancel();
+            let mut run = shared.admit_selected(&document, Some(&selected), &caller, &|| true).unwrap();
+            let outcome = run.step(&|| true, &mut |_| {});
+            assert_eq!(if outcome == SelectionAdvance::Cancelled { "cancelled" } else { "unexpected" }, row["expected"].as_str().unwrap());
+            assert_eq!(shared.revision(), revision);
+            continue;
+        }
+        let token = CancelHandle::default(); let request = token.token();
+        let mut run = shared.admit_selected(&document, Some(&selected), &request, &|| true).unwrap();
+        let mut done = Vec::new();
+        assert!(matches!(run.step(&|| true, &mut |event| if let SessionEvent::Done(unit) = event { done.push(unit.id.0); }), SelectionAdvance::Unit(_)));
+        assert_eq!(done, ["member:m1"]);
+        let mut replacement = None;
+        match row["intervening"].as_str().unwrap() {
+            "run" => { shared.report_for(&document, &CancelToken::never()); },
+            "update" => { let mut newer = document.clone(); newer.gamma += 1.0; shared.report_for(&newer, &CancelToken::never()); },
+            "replace" => { replacement = Some(shared.admit_selected(&document, Some(&selected), &request, &|| true).unwrap()); },
+            "cancel" => token.cancel(),
+            "owner-cancel" => shared.cancel_handle().cancel(),
+            "source" => {},
+            _ => panic!("unknown case"),
+        }
+        let before = shared.progress();
+        let outcome = run.step(&|| row["intervening"] != "source", &mut |_| {});
+        let observed = match outcome { SelectionAdvance::Superseded => "superseded", SelectionAdvance::Cancelled => "cancelled", _ => "unexpected" };
+        assert_eq!(observed, row["expected"].as_str().unwrap(), "{}", row["id"]);
+        if matches!(row["intervening"].as_str(), Some("run" | "update" | "replace")) { assert_eq!(shared.progress(), before); }
+        assert_eq!(run.step(&|| true, &mut |_| {}), outcome);
+        drop(replacement);
+    }
+    let document = base(); let shared = SharedEvaluation::<Mock>::new(document.clone()); let mut other = document.clone(); other.gamma += 1.0;
+    let selected = vec!["member:m1".to_string()]; let invalid = vec!["missing:unit".to_string()];
+    let mut live = shared.admit_selected(&document, Some(&selected), &CancelToken::never(), &|| true).unwrap();
+    assert!(shared.admit_selected(&other, None, &CancelToken::never(), &|| true).is_err());
+    assert!(shared.admit_selected(&document, None, &CancelToken::never(), &|| false).is_err());
+    assert!(shared.admit_selected(&document, Some(&invalid), &CancelToken::never(), &|| true).is_err());
+    assert!(matches!(live.step(&|| true, &mut |_| {}), SelectionAdvance::Unit(_)));
+}
+
+#[test]
+fn owned_selected_session_returns_original_command_ids_after_a_late_step() {
+    fn assert_send<T: Send>() {} assert_send::<OwnedSharedSelectedSession<Mock>>();
+    let rows: serde_json::Value = serde_json::from_str(include_str!("owned-selection.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let document = base(); let shared = Arc::new(SharedEvaluation::<Mock>::new(document.clone()));
+        let source = EvaluationSource { app_instance_id: 3, generation: 7, canonical_revision: [9; 32] };
+        if let Some(worker) = shared.background_from_source(&document, source).unwrap() { worker.join(); }
+        let values = row["units"].as_array().unwrap();
+        let mut ids = Vec::with_capacity(values.len() + 4);
+        ids.extend(values.iter().map(|value| value.as_str().unwrap().to_string()));
+        let allocation = ids.as_ptr(); let capacity = ids.capacity(); let first_text = ids.first().map(|id| id.as_ptr());
+        let requested = if row["id"] == "wrong-source" { EvaluationSource { generation: 8, ..source } } else { source };
+        let outcome = shared.admit_selected_owned(requested, Some(ids), &CancelToken::never(), &|| row["id"] != "stale-source");
+        if let Some(expected) = row["error"].as_str() {
+            let (error, recovered) = match outcome { Err(value) => value, Ok(_) => panic!("unknown id was admitted") };
+            let recovered = recovered.unwrap(); assert_eq!(error, expected);
+            assert_eq!((recovered.as_ptr(), recovered.capacity(), recovered.first().map(|id| id.as_ptr())), (allocation, capacity, first_text));
+            continue;
+        }
+        let mut run = match outcome { Ok(run) => run, Err(_) => panic!("valid selection was refused") };
+        let weak = Arc::downgrade(&shared); drop(shared);
+        let shared = weak.upgrade().expect("owned run retains its session");
+        let mut seen = Vec::new();
+        assert!(matches!(run.step(&|| true, &mut |event| if let SessionEvent::Done(unit) = event { seen.push(unit.id.0); }), SelectionAdvance::Unit(_)));
+        assert_eq!(seen.first().map(String::as_str), row["first"].as_str());
+        let mut newer = document.clone(); newer.gamma += 1.0; shared.report_for(&newer, &CancelToken::never());
+        assert_eq!(run.step(&|| true, &mut |_| {}), SelectionAdvance::Superseded);
+        assert_eq!(row["late"], "superseded");
+        let custody = run.close(); let (owner, recovered, _, _) = custody.into_parts(); let recovered = recovered.unwrap();
+        assert!(Arc::ptr_eq(&owner, &shared));
+        assert_eq!((recovered.as_ptr(), recovered.capacity(), recovered.first().map(|id| id.as_ptr())), (allocation, capacity, first_text));
+    }
+}
+
+#[test]
+fn owned_selection_keeps_empty_distinct_from_absent() {
+    let document = base(); let shared = Arc::new(SharedEvaluation::<Mock>::new(document.clone()));
+    let source = EvaluationSource { app_instance_id: 3, generation: 7, canonical_revision: [9; 32] };
+    if let Some(worker) = shared.background_from_source(&document, source).unwrap() { worker.join(); }
+    let empty: Vec<String> = Vec::with_capacity(4); let allocation = empty.as_ptr(); let capacity = empty.capacity();
+    let mut run = match shared.admit_selected_owned(source, Some(empty), &CancelToken::never(), &|| true) { Ok(run) => run, Err(_) => panic!("empty selection was refused") };
+    assert_eq!(run.step(&|| true, &mut |_| {}), SelectionAdvance::Finished);
+    let (_, ids, _, _) = run.close().into_parts(); let ids = ids.unwrap();
+    assert!(ids.is_empty()); assert_eq!((ids.as_ptr(), ids.capacity()), (allocation, capacity));
+    let mut all = match shared.admit_selected_owned(source, None, &CancelToken::never(), &|| true) { Ok(run) => run, Err(_) => panic!("whole selection was refused") };
+    assert!(matches!(all.step(&|| true, &mut |_| {}), SelectionAdvance::Unit(_)));
+    let (_, ids, _, _) = all.close().into_parts(); assert!(ids.is_none());
+}
+
+#[test]
+fn committed_paint_binds_exact_source_and_rejects_older_observations() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("committed-source.json")).unwrap();
+    let initial = EvaluationSource { app_instance_id: 3, generation: 7, canonical_revision: [9; 32] };
+    let request = LiveRequest::painting(Some("source")).with_source(Some(initial));
+    assert_eq!(request.with_token(CancelToken::never()).source(), Some(initial));
+    for row in rows.as_array().unwrap() {
+        for cooperative in [false, true] {
+            let document = base(); let shared = Arc::new(SharedEvaluation::<Mock>::new(document.clone()));
+            if cooperative { shared.step_background_from_source(&document, std::time::Duration::from_secs(1), Some(initial)).unwrap(); }
+            else if let Some(worker) = shared.background_from_source(&document, initial).unwrap() { worker.join(); }
+            let source = EvaluationSource { app_instance_id: row["instance"].as_u64().unwrap() as u32, generation: row["generation"].as_u64().unwrap(), canonical_revision: [row["revision"].as_u64().unwrap() as u8; 32] };
+            let mut observed = document.clone(); if row["changed"].as_bool().unwrap() { observed.gamma += 1.0; }
+            let accepted = if cooperative { shared.step_background_from_source(&observed, std::time::Duration::from_secs(1), Some(source)).is_ok() }
+                else { match shared.background_from_source(&observed, source) { Ok(worker) => { if let Some(worker) = worker { worker.join(); } true }, Err(_) => false } };
+            assert_eq!(accepted, row["accepted"].as_bool().unwrap(), "{} cooperative={cooperative}", row["id"]);
+            let expected = if accepted { source } else { initial };
+            let owned = shared.admit_selected_owned(expected, Some(vec![]), &CancelToken::never(), &|| true);
+            let owned = match owned { Ok(owned) => owned, Err(_) => panic!("expected source was not bound") };
+            let _ = owned.close().into_parts();
+            if expected != source {
+                let ids = vec!["member:m1".to_string()]; let pointer = ids.as_ptr();
+                let rejected = match shared.admit_selected_owned(source, Some(ids), &CancelToken::never(), &|| true) { Err(value) => value, Ok(_) => panic!("stale source was admitted") };
+                assert_eq!(rejected.0, "evaluation-document-stale"); assert_eq!(rejected.1.unwrap().as_ptr(), pointer);
+            }
+        }
+    }
+}
+
+#[test]
+fn live_report_responsive_binds_source_for_owned_admission() {
+    let document = base(); let source = EvaluationSource { app_instance_id: 3, generation: 7, canonical_revision: [9; 32] };
+    let request = LiveRequest::new("window:committed-paint-fixture", CancelToken::never()).with_source(Some(source));
+    committed_paint::responsive(&document, std::time::Duration::from_secs(1), &request);
+    let run = match committed_paint::admit_selected_owned(request.owner(), source, Some(vec![]), &CancelToken::never(), &|| true) { Ok(run) => run, Err(_) => panic!("paint did not bind its committed source") };
+    let _ = run.close().into_parts();
+    let mut stale_document = document.clone(); stale_document.gamma += 1.0;
+    let stale = request.clone().with_source(Some(EvaluationSource { generation: 6, ..source }));
+    let (stale_report, settled) = committed_paint::responsive(&stale_document, std::time::Duration::ZERO, &stale);
+    assert!(!settled);
+    assert!(stale_report.checks.is_empty());
+    let run = match committed_paint::admit_selected_owned(request.owner(), source, Some(vec![]), &CancelToken::never(), &|| true) { Ok(run) => run, Err(_) => panic!("old paint replaced the bound source") };
+    let _ = run.close().into_parts(); committed_paint::retire(request.owner());
+}
+
+#[test]
+fn selected_handoff_fences_authority_and_returns_displaced_owner() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("selected-handoff.json")).unwrap();
+    let pool = SessionPool::<Mock>::new();
+    let document = Doc::default();
+    let source = EvaluationSource { app_instance_id: 3, generation: 7, canonical_revision: [9; 32] };
+    let shared = pool.session_of("window:handoff", || document.clone());
+    if let Some(worker) = shared.background_from_source(&document, source).unwrap() { worker.join(); }
+    assert!(shared.settled());
+    let unit = fixture["unit"].as_str().unwrap();
+    let mut reservation = match pool.reserve_window("handoff", source, Some(vec![unit.to_owned()]), &|| true) { Ok(value) => value, Err(_) => panic!("reservation") };
+    let pending = loop { match pool.candidate_window("handoff", &mut reservation, unit, false, &|| true) { CandidatePoll::Pending => {}, CandidatePoll::Ready(value) => break value, _ => panic!("candidate") } };
+    let produced = vec![result("paid", 1.0, 4.0)];
+    let pointer = produced.as_ptr();
+    let producer = match pool.handoff_window("handoff", &mut reservation, &pending, produced, false, &|| false, |_| panic!("stale authority must not transfer")) { Handoff::Refused(owner) => owner, _ => panic!("expected refusal") };
+    assert_eq!(producer.as_ptr() == pointer, fixture["refusalKeepsOwner"].as_bool().unwrap());
+    let displaced = match pool.handoff_window("handoff", &mut reservation, &pending, producer, false, &|| true, Ok) { Handoff::Accepted(owner) => owner, _ => panic!("expected handoff") };
+    assert_eq!(displaced.len(), 1);
+    assert_eq!(shared.settled(), fixture["aggregateSettled"].as_bool().unwrap());
+    let (old_report, old_settled) = shared.report_from_source(source).unwrap();
+    assert_eq!(old_settled, fixture["aggregateSettled"].as_bool().unwrap());
+    assert_eq!(old_report.checks[0].id, fixture["reportBefore"].as_str().unwrap());
+    let revision = shared.revision();
+    if let Some(worker) = shared.background_from_source(&document, source).unwrap() { worker.join(); }
+    let (refreshed_report, refreshed_settled) = shared.report_from_source(source).unwrap();
+    assert_eq!(refreshed_settled, fixture["paintSettled"].as_bool().unwrap());
+    assert_eq!(refreshed_report.checks[0].id, fixture["reportAfter"].as_str().unwrap());
+    assert_eq!(shared.revision(), revision);
+    let duplicate = Vec::<CheckResult>::new();
+    assert_eq!(matches!(pool.handoff_window("handoff", &mut reservation, &pending, duplicate, false, &|| true, |_| panic!("duplicate must not transfer")), Handoff::Refused(_)), fixture["duplicateRefused"].as_bool().unwrap());
+    let _ = reservation.close();
+    let mut second = match pool.reserve_window("handoff", source, Some(vec![unit.to_owned()]), &|| true) { Ok(value) => value, Err(_) => panic!("second reservation") };
+    let next = loop { match pool.candidate_window("handoff", &mut second, unit, false, &|| true) { CandidatePoll::Pending => {}, CandidatePoll::Ready(value) => break value, _ => panic!("second candidate") } };
+    let returned = match pool.handoff_window("handoff", &mut second, &next, displaced, false, &|| true, Ok) { Handoff::Accepted(owner) => owner, _ => panic!("second handoff") };
+    assert_eq!(returned.as_ptr() == pointer, fixture["acceptedSwapsOwner"].as_bool().unwrap());
+    let _ = second.close();
+    let mut third = match pool.reserve_window("handoff", source, Some(vec![unit.to_owned()]), &|| true) { Ok(value) => value, Err(_) => panic!("third reservation") };
+    let last = loop { match pool.candidate_window("handoff", &mut third, unit, false, &|| true) { CandidatePoll::Pending => {}, CandidatePoll::Ready(value) => break value, _ => panic!("third candidate") } };
+    pool.cancel("window:handoff");
+    let returned = match pool.handoff_window("handoff", &mut third, &last, returned, false, &|| true, |_| panic!("cancelled transfer")) { Handoff::Refused(owner) => owner, _ => panic!("cancel must refuse") };
+    assert_eq!(returned.as_ptr(), pointer);
+    pool.retire("window:handoff");
+    let returned = match pool.handoff_window("handoff", &mut third, &last, returned, false, &|| true, |_| panic!("retired transfer")) { Handoff::Refused(owner) => owner, _ => panic!("retire must refuse") };
+    assert_eq!(returned.as_ptr(), pointer);
+    let _ = third.close();
+}
+
+#[test]
+fn newer_committed_source_on_equal_document_supersedes_an_owned_selection() {
+    let document = base(); let shared = Arc::new(SharedEvaluation::<Mock>::new(document.clone()));
+    let old = EvaluationSource { app_instance_id: 3, generation: 7, canonical_revision: [9; 32] };
+    let new = EvaluationSource { generation: 8, canonical_revision: [10; 32], ..old };
+    if let Some(worker) = shared.background_from_source(&document, old).unwrap() { worker.join(); }
+    let mut run = match shared.admit_selected_owned(old, Some(vec!["member:m1".into(), "member:m3".into()]), &CancelToken::never(), &|| true) { Ok(run) => run, Err(_) => panic!("initial source was not bound") };
+    assert!(matches!(run.step(&|| true, &mut |_| {}), SelectionAdvance::Unit(_)));
+    if let Some(worker) = shared.background_from_source(&document, new).unwrap() { worker.join(); }
+    assert_eq!(run.step(&|| true, &mut |_| {}), SelectionAdvance::Superseded);
+    let _ = run.close().into_parts();
+    assert!(shared.admit_selected_owned(old, None, &CancelToken::never(), &|| true).is_err());
+    let current = match shared.admit_selected_owned(new, None, &CancelToken::never(), &|| true) { Ok(run) => run, Err(_) => panic!("new source was not bound") };
+    let _ = current.close().into_parts();
+}
+
+#[test]
+fn document_replacement_clears_the_committed_source_marker() {
+    let document = base(); let shared = Arc::new(SharedEvaluation::<Mock>::new(document.clone()));
+    let source = EvaluationSource { app_instance_id: 3, generation: 7, canonical_revision: [9; 32] };
+    if let Some(worker) = shared.background_from_source(&document, source).unwrap() { worker.join(); }
+    let mut changed = document.clone(); changed.gamma += 1.0; shared.report_for(&changed, &CancelToken::never());
+    let ids = vec!["member:m1".to_string()]; let pointer = ids.as_ptr();
+    let rejected = match shared.admit_selected_owned(source, Some(ids), &CancelToken::never(), &|| true) { Err(value) => value, Ok(_) => panic!("a replaced document kept its source marker") };
+    assert_eq!(rejected.0, "evaluation-document-stale"); assert_eq!(rejected.1.unwrap().as_ptr(), pointer);
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("committed-source.json")).unwrap();
+    let older = rows.iter().find(|row| row["id"] == "older-source").unwrap();
+    let stale = EvaluationSource {
+        app_instance_id: older["instance"].as_u64().unwrap() as u32,
+        generation: older["generation"].as_u64().unwrap(),
+        canonical_revision: [older["revision"].as_u64().unwrap() as u8; 32],
+    };
+    assert!(shared.background_from_source(&document, stale).is_err());
+    assert!(shared.step_background_from_source(&document, std::time::Duration::ZERO, Some(stale)).is_err());
+    if let Some(worker) = shared.background_from_source(&document, source).unwrap() { worker.join(); }
+    let current = match shared.admit_selected_owned(source, None, &CancelToken::never(), &|| true) {
+        Ok(run) => run,
+        Err(_) => panic!("a committed repaint did not restore its source marker"),
+    };
+    let _ = current.close().into_parts();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+mod selected_source_race {
+    use super::*;
+    use std::sync::atomic::AtomicBool;
+    static STARTED: AtomicBool = AtomicBool::new(false);
+    static RELEASE: AtomicBool = AtomicBool::new(false);
+    static CURRENT: AtomicBool = AtomicBool::new(true);
+
+    #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+    struct Document { value: u32 }
+    struct Source;
+    impl UnitSource for Source {
+        type Document = Document;
+        fn units(_: &Document) -> Vec<CheckUnit<Document>> {
+            vec![CheckUnit::new(UnitId::new("source", "race"), vec![], ReadSet::new(["value"]), CostTier::T2, |_: &Document| {
+                STARTED.store(true, Ordering::SeqCst);
+                while !RELEASE.load(Ordering::SeqCst) { std::thread::yield_now(); }
+                Vec::new()
+            })]
+        }
+    }
+
+    #[test]
+    fn source_change_during_a_unit_cannot_commit_its_result() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("selected-session.json")).unwrap();
+        let expected = rows.as_array().unwrap().iter().find(|row| row["id"] == "source-during-unit").unwrap()["expected"].as_str().unwrap();
+        STARTED.store(false, Ordering::SeqCst); RELEASE.store(false, Ordering::SeqCst); CURRENT.store(true, Ordering::SeqCst);
+        let document = Document { value: 1 }; let shared = SharedEvaluation::<Source>::new(document.clone());
+        let outcome = std::thread::scope(|scope| {
+            let worker = scope.spawn(|| {
+                let mut run = shared.admit_selected(&document, None, &CancelToken::never(), &|| CURRENT.load(Ordering::SeqCst)).unwrap();
+                run.step(&|| CURRENT.load(Ordering::SeqCst), &mut |_| {})
+            });
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while !STARTED.load(Ordering::SeqCst) && std::time::Instant::now() < deadline { std::thread::yield_now(); }
+            let started = STARTED.load(Ordering::SeqCst);
+            CURRENT.store(false, Ordering::SeqCst); RELEASE.store(true, Ordering::SeqCst);
+            let outcome = worker.join().unwrap(); assert!(started); outcome
+        });
+        let observed = if outcome == SelectionAdvance::Superseded { "superseded" } else { "unexpected" };
+        assert_eq!(observed, expected); assert_eq!(shared.revision(), 0); assert!(shared.progress().cancelled);
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+mod cooperative_fence {
+    use super::*;
+    use std::sync::atomic::AtomicBool;
+
+    static OLD_WAIT: AtomicBool = AtomicBool::new(false);
+    static NEW_WAIT: AtomicBool = AtomicBool::new(false);
+    static OLD_STARTED: AtomicBool = AtomicBool::new(false);
+    static NEW_STARTED: AtomicBool = AtomicBool::new(false);
+
+    #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+    struct Document { value: u32 }
+    struct Source;
+    impl UnitSource for Source {
+        type Document = Document;
+        fn units(_: &Document) -> Vec<CheckUnit<Document>> {
+            (0..2).map(|index| CheckUnit::new(UnitId::new("cooperative", &index.to_string()), vec![], ReadSet::new(["value"]), CostTier::T2, move |document: &Document| {
+                if index == 0 {
+                    let (wait, started) = if document.value == 1 { (&OLD_WAIT, &OLD_STARTED) } else { (&NEW_WAIT, &NEW_STARTED) };
+                    started.store(true, Ordering::SeqCst);
+                    while wait.load(Ordering::SeqCst) { std::thread::yield_now(); }
+                }
+                Vec::new()
+            })).collect()
+        }
+    }
+
+    fn wait_started(flag: &AtomicBool) {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while !flag.load(Ordering::SeqCst) && std::time::Instant::now() < deadline { std::thread::yield_now(); }
+        if !flag.load(Ordering::SeqCst) { OLD_WAIT.store(false, Ordering::SeqCst); NEW_WAIT.store(false, Ordering::SeqCst); panic!("cooperative fence worker did not start"); }
+    }
+
+    #[test]
+    fn superseded_cooperative_work_cannot_clear_a_newer_run() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("cooperative-fence.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let block_old = case["blockOld"].as_bool().unwrap();
+            OLD_STARTED.store(false, Ordering::SeqCst); NEW_STARTED.store(false, Ordering::SeqCst);
+            OLD_WAIT.store(block_old, Ordering::SeqCst); NEW_WAIT.store(true, Ordering::SeqCst);
+            let shared = Arc::new(SharedEvaluation::<Source>::new(Document { value: 0 }));
+            let old = if block_old {
+                let shared = shared.clone();
+                Some(std::thread::spawn(move || shared.step_background(&Document { value: 1 }, std::time::Duration::ZERO)))
+            } else {
+                assert!(!shared.step_background(&Document { value: 1 }, std::time::Duration::ZERO)); None
+            };
+            if block_old { wait_started(&OLD_STARTED); }
+            if case["id"] == "cancelled-current" {
+                shared.cancel_handle().cancel(); OLD_WAIT.store(false, Ordering::SeqCst); NEW_WAIT.store(false, Ordering::SeqCst);
+                old.unwrap().join().unwrap();
+                assert_eq!(shared.progress().cancelled, case["clearCurrent"].as_bool().unwrap()); assert!(shared.progress().running.is_empty()); assert!(!shared.settled());
+                continue;
+            }
+            let newer = shared.commit_background(Document { value: 2 }, &ChangedSet::all(), &[]);
+            wait_started(&NEW_STARTED);
+            if let Some(old) = old { OLD_WAIT.store(false, Ordering::SeqCst); old.join().unwrap(); }
+            else { shared.step_background(&Document { value: 2 }, std::time::Duration::ZERO); }
+            let duplicate = shared.background(&Document { value: 2 });
+            let spawned = duplicate.is_some();
+            NEW_WAIT.store(false, Ordering::SeqCst);
+            let _ = newer.join(); if let Some(duplicate) = duplicate { let _ = duplicate.join(); }
+            assert_eq!(spawned, case["duplicate"].as_bool().unwrap(), "{}", case["id"]);
+            assert_eq!(spawned, case["clearCurrent"].as_bool().unwrap(), "{}", case["id"]);
+            assert!(shared.settled());
+        }
+    }
+}
+
+static OWNER_CLONES: AtomicUsize = AtomicUsize::new(0);
+static OWNER_VALUES: std::sync::Mutex<Vec<u32>> = std::sync::Mutex::new(Vec::new());
+static OWNER_WAIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static OWNER_STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static OWNER_TICK: AtomicUsize = AtomicUsize::new(0);
+
+#[derive(Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+struct RevisionDocument { value: u32 }
+
+impl Clone for RevisionDocument {
+    fn clone(&self) -> Self { OWNER_CLONES.fetch_add(1, Ordering::SeqCst); Self { value: self.value } }
+}
+
+struct RevisionSource;
+impl UnitSource for RevisionSource {
+    type Document = RevisionDocument;
+    fn units(_: &RevisionDocument) -> Vec<CheckUnit<RevisionDocument>> {
+        (0..3).map(|index| CheckUnit::streaming(UnitId::new("revision", &index.to_string()), vec![], ReadSet::new(["value"]), CostTier::T2, move |document: &RevisionDocument, progress, _| {
+            OWNER_VALUES.lock().unwrap().push(document.value);
+            if document.value == 17 && index == 0 && OWNER_WAIT.load(Ordering::SeqCst) { OWNER_STARTED.store(true, Ordering::SeqCst); while OWNER_WAIT.load(Ordering::SeqCst) { std::thread::yield_now(); } progress.report(OWNER_TICK.load(Ordering::SeqCst) as f32 / 1000.0); }
+            Vec::new()
+        })).collect()
+    }
+}
+
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn detached_jobs_share_the_revision_owner_without_cloning_the_document() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("revision-owner.json")).unwrap();
+    let values = fixture["revisions"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u32).collect::<Vec<_>>();
+    OWNER_TICK.store(fixture["progress"]["supersededPermille"].as_u64().unwrap() as usize, Ordering::SeqCst);
+    OWNER_CLONES.store(0, Ordering::SeqCst); OWNER_VALUES.lock().unwrap().clear(); OWNER_STARTED.store(false, Ordering::SeqCst); OWNER_WAIT.store(true, Ordering::SeqCst);
+    let shared = Arc::new(SharedEvaluation::<RevisionSource>::new(RevisionDocument { value: 0 }));
+    let first = shared.commit_background(RevisionDocument { value: values[0] }, &ChangedSet::all(), &[]);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while !OWNER_STARTED.load(Ordering::SeqCst) && std::time::Instant::now() < deadline { std::thread::yield_now(); }
+    if !OWNER_STARTED.load(Ordering::SeqCst) { OWNER_WAIT.store(false, Ordering::SeqCst); panic!("first unit did not start"); }
+    let second = shared.commit_background(RevisionDocument { value: values[1] }, &ChangedSet::all(), &[]);
+    let second_outcome = second.join(); OWNER_WAIT.store(false, Ordering::SeqCst);
+    assert_eq!(second_outcome, RunOutcome::Completed); assert_eq!(first.join(), RunOutcome::Cancelled);
+    assert_eq!(u64::from(shared.progress().running_permille), fixture["progress"]["currentPermille"].as_u64().unwrap());
+    let expected = fixture["overlapObserved"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u32).collect::<Vec<_>>();
+    assert_eq!(*OWNER_VALUES.lock().unwrap(), expected);
+    assert_eq!(serde_json::to_value(&*OWNER_VALUES.lock().unwrap()).unwrap(), fixture["overlapObserved"]);
+    assert_eq!(OWNER_CLONES.load(Ordering::SeqCst), fixture["documentClones"].as_u64().unwrap() as usize);
+}
+
 struct Rng(u64);
 
 impl Rng {

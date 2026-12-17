@@ -211,6 +211,7 @@ pub(super) struct AppPresentedRetirement {
     pub(super) previous: Option<semio_ui_prepared::PreparedRenderPacket>,
     pub(super) completed_frame: Option<AppFramePresentation>,
     pub(super) raster: RasterCandidateRetirement,
+    pub(super) raster_upload_ack: Option<(ui_gpu::RasterTextureWitness, usize)>,
     pub(super) acknowledged_eviction: usize,
     pub(super) acknowledged_upload_scan: usize,
     pub(super) acknowledged_versions: [u64; ui_gpu::MESH_GPU_KEEP_VERSION_CAPACITY],

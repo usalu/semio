@@ -1,19 +1,27 @@
 use semio_renderer_wgpu_contracts::{AdmittedSurfaceMap, RasterUploadRefusal};
 use semio_renderer_wgpu_scene_canvas2d::{canvas_apply_blend_mode, canvas_gradient_color_at, canvas_layer_should_render, draw_checkerboard, push_linear_gradient_fill, push_radial_gradient_fill, queue_canvas_image_upload, queue_canvas_image_upload_sized, queue_canvas_image_upload_with, render_canvas_shape_fill};
-use semio_renderer_wgpu_scene_state::{CanvasFillJson, CanvasGradientStopJson, CanvasLayer, PENDING_RASTER_CLOSE_OWNER, PENDING_RASTER_STATE, PendingRasterQueue, PendingRasterQueueToken, PendingRasterUploadCursor, PendingRasterUploadStep, RASTER_FIXTURE_GRANT, RASTER_UPLOADS_PER_SURFACE_CAPACITY, Viewport, begin_pending_raster_authority_close, pending_raster_fixture_caller};
+use semio_renderer_wgpu_scene_state::{CanvasFillJson, CanvasGradientStopJson, CanvasLayer, PENDING_RASTER_CLOSE_OWNER, PENDING_RASTER_STATE, PendingRasterQueue, PendingRasterQueueToken, PendingRasterSurface, PendingRasterUploadCursor, PendingRasterUploadStep, RASTER_FIXTURE_GRANT, RASTER_UPLOADS_PER_SURFACE_CAPACITY, Viewport, begin_pending_raster_authority_close, pending_raster_fixture_caller};
 use semio_renderer_wgpu_scene_tables::{Paint2dFlatLayer, paint2d_navigator_fit_viewport, paint2d_navigator_overlay_rect};
 use semio_ui_prepared::{PreparedRasterProducer, PreparedRasterReservation};
 use semio_ui_theme::geometry::Rect;
 use semio_ui_theme::{Rgba, Theme};
 
 fn pending_raster_len(surface_id: &str) -> usize {
-    PENDING_RASTER_STATE.with(|cell| cell.borrow().get(surface_id).map_or(0, |surface| surface.queue.len()))
+    PENDING_RASTER_STATE.with(|cell| cell.borrow().as_ref().and_then(|map| map.get(surface_id)).map_or(0, |surface| surface.queue.len()))
+}
+
+fn prepare_fixture_surface(surface_id: &str) {
+    PENDING_RASTER_STATE.with(|cell| {
+        let mut state = cell.borrow_mut();
+        let map = state.get_or_insert_with(AdmittedSurfaceMap::default);
+        assert!(map.get_or_insert_with(surface_id.to_owned(), PendingRasterSurface::default).is_some());
+    });
 }
 
 fn clear_pending_rasters(surface_id: &str) {
     let mut caller = pending_raster_fixture_caller();
     PENDING_RASTER_STATE.with(|cell| {
-        if let Some(surface) = cell.borrow_mut().get_mut(surface_id) {
+        if let Some(surface) = cell.borrow_mut().as_mut().and_then(|map| map.get_mut(surface_id)) {
             surface.queue.close_all(RASTER_FIXTURE_GRANT);
             if let Some(reservation) = surface.admission.take() {
                 let mut rejected = reservation.reject("test admission retirement", Vec::new());
@@ -36,8 +44,8 @@ fn clear_pending_rasters(surface_id: &str) {
 
 fn reset_pending_raster_authority() {
     PENDING_RASTER_STATE.with(|cell| {
-        assert!(cell.borrow().terminal_is_empty());
-        *cell.borrow_mut() = AdmittedSurfaceMap::default();
+        assert!(cell.borrow().as_ref().is_none_or(|map| map.terminal_is_empty()));
+        *cell.borrow_mut() = Some(AdmittedSurfaceMap::default());
     });
     PENDING_RASTER_CLOSE_OWNER.with(|cell| assert!(cell.borrow().is_none()));
 }
@@ -78,6 +86,7 @@ fn checked_out_drop_hands_back_exact_fifo_owner_and_rejects_aba() {
     while !caller.refreshed_turn(RASTER_FIXTURE_GRANT, |cx| authority.close_step(cx)).unwrap() {}
     reset_pending_raster_authority();
     let surface_id = "raster-checkout-handback";
+    prepare_fixture_surface(surface_id);
     let data_url = tiny_png_data_url(1, 2, 3);
     assert!(queue_canvas_image_upload(surface_id, "layer", &data_url).is_some());
     let mut cursor = PendingRasterUploadCursor::default();
@@ -89,8 +98,8 @@ fn checked_out_drop_hands_back_exact_fifo_owner_and_rejects_aba() {
         }
     };
     let stale = PendingRasterQueueToken { slot: checked.queue.slot, epoch: checked.queue.epoch.saturating_sub(1) };
-    assert!(!PENDING_RASTER_STATE.with(|cell| cell.borrow_mut().get_token_mut(checked.surface).is_some_and(|surface| surface.queue.hand_back(stale))), "stale queue generation cannot reopen the checked-out slot");
-    let generation = PENDING_RASTER_STATE.with(|cell| cell.borrow().get(surface_id).and_then(|surface| surface.queue.slots[usize::from(surface.queue.head)].as_ref()).map(PreparedRasterProducer::source_generation).unwrap());
+    assert!(!PENDING_RASTER_STATE.with(|cell| cell.borrow_mut().as_mut().and_then(|map| map.get_token_mut(checked.surface)).is_some_and(|surface| surface.queue.hand_back(stale))), "stale queue generation cannot reopen the checked-out slot");
+    let generation = PENDING_RASTER_STATE.with(|cell| cell.borrow().as_ref().and_then(|map| map.get(surface_id)).and_then(|surface| surface.queue.slots.as_ref().and_then(|slots| slots[usize::from(surface.queue.head)].as_ref())).map(PreparedRasterProducer::source_generation).unwrap());
     drop(checked);
     let mut second = PendingRasterUploadCursor::default();
     let checked = loop {
@@ -115,6 +124,7 @@ fn checked_out_drop_hands_back_exact_fifo_owner_and_rejects_aba() {
 #[test]
 fn admission_saturation_runs_no_hash_dimension_or_pixel_materialization() {
     use std::cell::Cell;
+    prepare_fixture_surface("raster-predecode-saturation");
 
     let mut reservations = Vec::with_capacity(256);
     for index in 0..256 {
@@ -157,6 +167,7 @@ fn an_undecodable_source_is_a_typed_refusal_that_never_blocks_the_next_image() {
     while !caller.refreshed_turn(RASTER_FIXTURE_GRANT, |cx| authority.close_step(cx)).unwrap() {}
     reset_pending_raster_authority();
     let surface_id = "raster-undecodable-source";
+    prepare_fixture_surface(surface_id);
     let refused = queue_canvas_image_upload_sized(surface_id, "broken", "data:image/png;base64,AAAA").0;
     assert!(matches!(refused, Err(RasterUploadRefusal::Invalid(_))), "an undecodable source is the image's own typed refusal: {refused:?}");
     assert!(queue_canvas_image_upload(surface_id, "valid", &tiny_png_data_url(4, 5, 6)).is_some(), "the refusal does not block the next image on the same surface");
@@ -177,12 +188,13 @@ fn an_undecodable_source_is_a_typed_refusal_that_never_blocks_the_next_image() {
     }
     assert_eq!(uploads, 1, "exactly the valid image uploads");
     caller.retire(RASTER_FIXTURE_GRANT);
-    assert!(PENDING_RASTER_STATE.with(|cell| cell.borrow().get(surface_id).is_some_and(|surface| surface.refused.iter().all(Option::is_none))), "the refusal retired within the pass");
+    assert!(PENDING_RASTER_STATE.with(|cell| cell.borrow().as_ref().and_then(|map| map.get(surface_id)).is_some_and(|surface| surface.refused.iter().all(Option::is_none))), "the refusal retired within the pass");
 }
 
 #[test]
 fn realm_close_retires_pending_rasters_before_terminal_and_allows_clean_reopen_fixture() {
     let surface_id = "raster-realm-close";
+    prepare_fixture_surface(surface_id);
     let data_url = tiny_png_data_url(7, 8, 9);
     assert!(queue_canvas_image_upload(surface_id, "layer", &data_url).is_some());
     let mut close = begin_pending_raster_authority_close();
@@ -213,6 +225,7 @@ fn tiny_png_data_url(r: u8, g: u8, b: u8) -> String {
 #[test]
 fn queue_canvas_image_upload_requeues_stable_key_without_unbounded_digest() {
     let surface_id = "raster-frame-cost-test-unchanged";
+    prepare_fixture_surface(surface_id);
     let data_url = tiny_png_data_url(10, 20, 30);
     let first = queue_canvas_image_upload(surface_id, "layer-a", &data_url);
     assert!(first.is_some());
@@ -227,6 +240,7 @@ fn queue_canvas_image_upload_requeues_stable_key_without_unbounded_digest() {
 #[test]
 fn queue_canvas_image_upload_redecodes_when_source_changes() {
     let surface_id = "raster-frame-cost-test-changed";
+    prepare_fixture_surface(surface_id);
     let png_a = tiny_png_data_url(10, 20, 30);
     let png_b = tiny_png_data_url(200, 100, 50);
     queue_canvas_image_upload(surface_id, "layer-a", &png_a);

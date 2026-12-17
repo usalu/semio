@@ -1,0 +1,14 @@
+[
+  { "name": "unmanaged-compile", "tool": "rustc", "unit": true, "managed": false, "broker": null, "pass": null, "exit": 37 },
+  { "name": "managed-probe", "tool": "rustc", "unit": false, "managed": true, "broker": null, "pass": null, "exit": 37 },
+  { "name": "managed-no-binding", "tool": "rustc", "unit": true, "managed": true, "broker": null, "pass": null, "exit": 2 },
+  { "name": "broker-without-pass", "tool": "rustc", "unit": true, "managed": false, "broker": "socket", "pass": null, "exit": 2 },
+  { "name": "pass-without-broker", "tool": "rustc", "unit": true, "managed": false, "broker": null, "pass": "cargo", "exit": 2 },
+  { "name": "empty-broker", "tool": "rustc", "unit": true, "managed": true, "broker": "", "pass": "cargo", "exit": 2 },
+  { "name": "empty-pass", "tool": "rustc", "unit": true, "managed": true, "broker": "socket", "pass": "", "exit": 2 },
+  { "name": "undecodable-pass", "tool": "rustc", "unit": true, "managed": true, "broker": "socket", "pass": "cargo", "passEncoding": "native-bytes", "exit": 2 },
+  { "name": "post-link-probe", "tool": "wasm-opt", "unit": false, "managed": true, "broker": "socket", "pass": null, "exit": 37 },
+  { "name": "post-link-no-pass", "tool": "wasm-opt", "unit": true, "managed": true, "broker": "socket", "pass": null, "exit": 2 },
+  { "name": "complete-binding", "tool": "rustc", "unit": true, "managed": false, "broker": "socket", "pass": "cargo", "exit": 37 },
+  { "name": "native-os-endpoint", "tool": "rustc", "unit": true, "managed": true, "broker": "native-path", "pass": "cargo", "exit": 37 }
+]

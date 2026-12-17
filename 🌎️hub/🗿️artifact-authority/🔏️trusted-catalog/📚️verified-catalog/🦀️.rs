@@ -14,6 +14,12 @@ pub struct VerifiedTrustedCatalog {
     pub generation_id: String,
 }
 
+/// 🧷️ A catalog-resolved child target; it neither grants creation nor owns a fresh identity.
+pub struct VerifiedChildCreationSelectionV1 {
+    pub(crate) parent_space: String, pub(crate) parent_document: String, pub(crate) catalog_generation: String,
+    pub(crate) owner: String, pub(crate) slot: String, pub(crate) target: VerifiedDocumentOpenSelectionV1,
+}
+
 impl VerifiedTrustedCatalog {
     /// 📦️ Returns selected packages in deterministic dependency-first order.
     pub fn packages(&self) -> &[VerifiedTrustedPackage] {
@@ -174,6 +180,36 @@ impl VerifiedTrustedCatalog {
         kinds.sort_by(|left, right| left.kind_id.cmp(&right.kind_id));
         let catalog = SpaceArtifactCreationCatalogV1 { schema: "semio.hub.space-artifact-creation-catalog/v1".into(), space_id: space_id.into(), catalog_generation_id: self.generation_id.clone(), kinds };
         catalog.validate().then_some(catalog)
+    }
+
+    /// 🪆️ Resolves only an exact declared slot on the current writable parent selection; this does not issue a grant.
+    pub fn declared_child_slot_for_parent(&self, descriptor: &DocumentDescriptor, surface_id: &str, generation: &str, owner: &str, slot: &str, dialect: &semio_framework::ArtifactDialect) -> Option<&semio_framework::ChildSlotDeclaration> {
+        if generation != self.generation_id { return None; }
+        let selection = self.resolve_document_open(descriptor, Some(surface_id), true)?;
+        let package = self.selection_package(&selection)?;
+        let mut matches = package.descriptor.manifest.child_slots.iter().filter(|row| row.parent_kind == selection.artifact.kind && row.parent_schema == selection.artifact.schema && row.app_id == selection.surface.app_id && row.owner == owner && row.slot == slot);
+        let found = matches.next()?;
+        (matches.next().is_none() && &found.child_dialect == dialect && [&found.child_kind, &found.child_schema].iter().all(|value| !value.is_empty() && value.len() <= 256 && !value.chars().any(char::is_control))).then_some(found)
+    }
+
+    /// 🪆️ Resolves the slot's exact signed target using the normal unique creation selector.
+    pub fn child_creation_selection_for_parent(&self, descriptor: &DocumentDescriptor, surface_id: &str, generation: &str, owner: &str, slot: &str, dialect: &semio_framework::ArtifactDialect) -> Option<VerifiedChildCreationSelectionV1> {
+        let declared = self.declared_child_slot_for_parent(descriptor, surface_id, generation, owner, slot, dialect)?;
+        if [descriptor.space_id.as_str(), descriptor.document_id.as_str(), declared.child_kind.as_str(), declared.child_schema.as_str(), slot].iter().any(|value| value.is_empty() || value.len() > 256 || value.chars().any(char::is_control)) || owner.len() > 256 || owner.chars().any(char::is_control) { return None }
+        let target = self.artifact_creation_selection(&declared.child_kind)?;
+        if target.artifact.schema != declared.child_schema || target.parent_dialect != declared.child_dialect || self.selection_package(target).is_none() { return None }
+        Some(VerifiedChildCreationSelectionV1 { parent_space: descriptor.space_id.clone(), parent_document: descriptor.document_id.clone(), catalog_generation: generation.into(), owner: owner.into(), slot: slot.into(), target: target.clone() })
+    }
+
+    /// 📚️ Resolves the signed slot's own dialect, never a caller-selected target.
+    pub fn child_creation_selection_for_signed_slot(&self, descriptor: &DocumentDescriptor, surface_id: &str, generation: &str, owner: &str, slot: &str) -> Option<VerifiedChildCreationSelectionV1> {
+        if generation != self.generation_id { return None }
+        let parent = self.resolve_document_open(descriptor, Some(surface_id), true)?;
+        let package = self.selection_package(&parent)?;
+        let mut rows = package.descriptor.manifest.child_slots.iter().filter(|row| row.parent_kind == parent.artifact.kind && row.parent_schema == parent.artifact.schema && row.app_id == parent.surface.app_id && row.owner == owner && row.slot == slot);
+        let row = rows.next()?;
+        if rows.next().is_some() { return None }
+        self.child_creation_selection_for_parent(descriptor, surface_id, generation, owner, slot, &row.child_dialect)
     }
 
     /// 🧱 Returns the verified bytes of the current selection only. It is deliberately not a package

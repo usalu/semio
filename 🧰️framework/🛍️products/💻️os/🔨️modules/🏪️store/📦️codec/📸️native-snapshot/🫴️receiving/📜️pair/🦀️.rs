@@ -1,5 +1,5 @@
 //! 📜️ Original Pack and committed SPR receive together without replacing their supplied source authority.
-use semio_framework_value_native_owned::native_decoding::NativeDecodeCloseControl;
+use semio_framework_value_native_decoding::NativeDecodeCloseControl;
 use super::{OriginalArtifactPackReceiving,OriginalArtifactSnapshotReceiving};
 use semio_os_spr::history::{HistoryLog,RetainedHistorySourceBirth,RetainedHistorySourcePartial,RetainedHistorySourceDecode,RetainedHistoryOpMetaFault};
 pub use protocol::codec::HistoryReadLimits as OriginalArtifactHistoryReadLimits;

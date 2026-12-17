@@ -9,6 +9,7 @@ import{compileJsonSchemaSubset}from"../../../../../../../../../../🔨️modules
 import{CLOSURE_SETTLE_V1,createClosureSettlerV1}from"../../🟨️.mjs";
 import{PLAN_STAGE_POLICY_V1}from"../../../../../🧠️memory/🪜️plan-stage/🟨️.mjs";
 import{WALK_FARM_V1,createWalkFarmV1,offloadClosureRecipeV1,partIdOfV1,walkFarmCapV1,walkFarmSizeV1}from"../🟨️.mjs";
+import{ownerWalkFarmBindingV1}from"../../../../📥️inference/🔎️owner-discovery/🏭️farm/🟨️.mjs";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import{createNodeStoreV1}from"../../../💾️store/🟨️.mjs";
 import{openDeriverV1}from"./🧫️child/🟨️.mjs";
@@ -170,8 +171,12 @@ test("captured walk children receive the snapshot and cannot silently start a fi
  try{farm.warm();expect(starts).toHaveLength(1);expect(starts[0].command).toBe("runtime");expect(starts[0].args).toEqual(["loader","digest","--semio-role=walk-farm-child"]);expect(starts[0].text).toBe("snapshot evidence");expect(JSON.parse(starts[0].options.env.SEMIO_WALK_FARM_CHILD)).toEqual({root:"/farm",module:null});expect(starts[0].options.env.CAPTURED_TEST).toBe("1");}
  finally{farm.close();}
  expect(()=>createWalkFarmV1({root:"/farm",size:1,launch,module:"/live.mjs"})).toThrow();
- const owners=createWalkFarmV1({root:"/farm",size:1,launch,moduleName:"owner-deriver",spawn});
+ const binding=ownerWalkFarmBindingV1(undefined,launch);
+ expect(binding).toEqual({launch,moduleName:"owner-deriver"});
+ const owners=createWalkFarmV1({root:"/farm",size:1,...binding,spawn});
  try{owners.warm();expect(JSON.parse(starts.at(-1)!.options.env.SEMIO_WALK_FARM_CHILD)).toEqual({root:"/farm",module:"owner-deriver"});}
  finally{owners.close();}
  expect(()=>createWalkFarmV1({root:"/farm",size:1,launch,moduleName:"unknown-deriver"})).toThrow();
+ expect(()=>createWalkFarmV1({root:"/farm",size:1,...ownerWalkFarmBindingV1("/foreign.mjs",launch),spawn})).toThrow("exact registered deriver");
+ expect(ownerWalkFarmBindingV1("/ordinary.mjs",null)).toEqual({launch:null,module:"/ordinary.mjs"});
 });

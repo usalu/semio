@@ -41,5 +41,26 @@
     "mode": "sensitive",
     "loss": "none",
     "accepted": true
+  },
+  {
+    "id": "case-sensitive mounted APFS starts its writer",
+    "backend": "mounted-image",
+    "mode": "sensitive",
+    "loss": "none",
+    "accepted": true
+  },
+  {
+    "id": "case-folding mounted APFS cannot start its writer",
+    "backend": "mounted-image",
+    "mode": "fold-safe",
+    "loss": "none",
+    "accepted": false
+  },
+  {
+    "id": "lost mounted custody cannot start the writer",
+    "backend": "mounted-image",
+    "mode": "sensitive",
+    "loss": "recheck",
+    "accepted": false
   }
 ]

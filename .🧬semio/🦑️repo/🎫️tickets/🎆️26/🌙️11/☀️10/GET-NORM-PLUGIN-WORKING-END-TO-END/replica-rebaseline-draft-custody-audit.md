@@ -1,0 +1,7 @@
+# Replica rebaseline and draft custody
+
+The named lost directories have `g1-m08` HLCs, but local replica status also identifies this machine as `g1-m08`. An HLC in a lost path alone is not proof of a remote delete. The engine's receive-only rebaseline sweep mints local HLCs for files absent from its manifest, copies them under `lost`, and removes them unless it recognizes an edit after rebaseline. Other follow paths can also keep overwritten content, and the checked conflict and held journals did not identify these HLCs. Exact per-path incoming operations were not established.
+
+The local directed-restart record says the machine was retired for stale-base-write and restarted for receive-only rebaseline; a later resync marker exists. Shared ticket and source files do not acquire an active-draft exclusion from this policy. Boundary local-only protection covers `.cache/f` and `🗑️generated`, but it is local output custody, not shared live-source protection; ticket cleanup rules also do not guard replica apply.
+
+The existing checkout snapshot owner can capture and hold an authenticated immutable source cut under its shared snapshot lease, without changing Git or pausing the replica. That preserves the admitted cut for its lifetime but does not stop or automatically reverse live-path rebaseline. A held source cut is not proof that subsequent draft edits were captured. No supported per-draft live-path pin was found, and this audit made no changes to replica state.

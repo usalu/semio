@@ -32,6 +32,9 @@ semio-os-flow-extensions = { path = "../../🧩️extensions/🕸️wasm/📦️
 semio-os-flow-host-core = { path = "../../🖥️host/🧱️flow-host-model/📦️packages/🦀️rust" }
 semio-os-flow-host-read = { path = "../../🖥️host/📥️evaluation-source/🔎️read/📦️packages/🦀️rust" }
 semio-os-flow-host-session = { path = "../../🖥️host/🎞️session/📦️packages/🦀️rust" }
+semio-os-flow-host-preview-status = { path = "../../🖥️host/🔭️preview-status/📦️packages/🦀️rust" }
+semio-os-flow-host-invocation = { path = "../../🖥️host/📤️publication/📡️invocation/📦️packages/🦀️rust" }
+semio-os-flow-host-receiving = { path = "../../🖥️host/📥️receiving/📦️packages/🦀️rust" }
 semio-os-flow-host = { path = "../../🖥️host/📦️packages/🦀️rust" }
 semio-os-kernel = { path = "../../../../📦️packages/🦀️rust" }
 semio-os-infinite = { path = "../../../♾️infinite/📦️packages/🦀️rust" }

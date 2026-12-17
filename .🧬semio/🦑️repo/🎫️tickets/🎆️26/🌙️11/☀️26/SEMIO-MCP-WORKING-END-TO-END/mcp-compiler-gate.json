@@ -1,0 +1,1 @@
+[{"id":"warm","present":true,"refused":false,"cancel":false,"events":["present"]},{"id":"cold","present":false,"refused":false,"cancel":false,"events":["present","gate","birth"]},{"id":"denied","present":false,"refused":true,"cancel":false,"events":["present","gate"]},{"id":"cancel-after-gate","present":false,"refused":false,"cancel":true,"events":["present","gate"]}]

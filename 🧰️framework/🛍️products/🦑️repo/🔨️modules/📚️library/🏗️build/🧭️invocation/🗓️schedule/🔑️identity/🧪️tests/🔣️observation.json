@@ -1,0 +1,18 @@
+{
+  "reservations": [
+    {"asked": null, "booked": 512, "entries": 50000},
+    {"asked": 0, "booked": 1, "entries": 97},
+    {"asked": 96, "booked": 96, "entries": 9375},
+    {"asked": 128, "booked": 128, "entries": 12500},
+    {"asked": 256, "booked": 256, "entries": 25000},
+    {"asked": 512, "booked": 512, "entries": 50000},
+    {"asked": 1536, "booked": 512, "entries": 50000}
+  ],
+  "walk": [
+    {"limit": 0, "rows": null},
+    {"limit": 2, "rows": null},
+    {"limit": 4, "rows": null},
+    {"limit": 5, "rows": 2},
+    {"limit": 8, "rows": 2}
+  ]
+}

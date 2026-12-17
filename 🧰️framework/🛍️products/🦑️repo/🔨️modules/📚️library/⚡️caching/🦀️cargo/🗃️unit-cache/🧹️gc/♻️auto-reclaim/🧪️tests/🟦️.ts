@@ -7,8 +7,9 @@ import schema from "../🧬️schema/🔣️.json";
 import nativeSchema from "../../../../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json";
 import nativeFlow from "../../../../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🧫️fixtures/reclaim.json";
 import fixture from "./🧫️fixtures/🔣️.json";
-import {autoReclaimTextV1,collectRustImageV1,requestRustImageReclaimV1,RUST_IMAGE_RECLAIM_POLICY_V1,rustImageReclaimRuleV1,type RustImageReclaimRequestV1} from "../🟦️.ts";
-import type {NativeReclaimRunV1} from "../../🦀️native/🟦️.ts";
+import admission from "./🧫️fixtures/admission.json";
+import {autoReclaimTextV1,collectRustImageV1,requestRustImageReclaimV1,RUST_IMAGE_RECLAIM_POLICY_V1,rustImageReclaimRuleV1,rustImageAdmissionReclaimRuleV1,type RustImageReclaimRequestV1} from "../🟦️.ts";
+import type {NativeReclaimResultV1,NativeReclaimRunV1} from "../../🦀️native/🟦️.ts";
 import {cacheLedgerV1,cacheReclaimShareBytesV1} from "../../../../../💾️storage/🧾️ledger/🟦️.ts";
 import {incrementalLockPathV1} from "../../🌱️incremental/🟦️.ts";
 const noNative=async()=>({code:0,stdout:"bytes=0\n"});
@@ -73,6 +74,15 @@ test("a request asks the native area to reclaim the unit root of its image, answ
  }finally{rmSync(image,{recursive:true,force:true});}
 });
 
+test("an unavailable native claim returns its distinct wire outcome and forwards the report",async()=>{
+ const image=scratch(),root=join(image,"u");mkdirSync(root,{recursive:true});
+ try{
+  const seen:Seen[]=[],lines:string[]=[],done:NativeReclaimResultV1={outcome:"unavailable",availableBytes:2*GIB,freedBytes:0};
+  const result=await requestRustImageReclaimV1(base(root,lines,{measure:()=>volume(2*GIB),reclaim:scripted(seen,done,{lines:["reclaim control unavailable"]})}));
+  expect(result).toEqual(done);expect(lines).toEqual(["reclaim control unavailable"]);expect(seen[0]!.answers).toHaveLength(1);
+ }finally{rmSync(image,{recursive:true,force:true});}
+});
+
 test("a failing native request throws, a cancelled one throws the reason of the signal and an aborted signal never starts it",async()=>{
  const root=join(scratch(),"m","u");mkdirSync(root,{recursive:true});
  try{
@@ -102,3 +112,11 @@ test("units a running build holds are never removed: the real collectors free th
  }finally{rmSync(image,{recursive:true,force:true});}
 });
 
+
+
+test("native admission sizes reclaim from the measured and capped volume",()=>{
+ const validate=ajv.compile({$ref:"auto.json#/definitions/AdmissionVector"}),share=cacheLedgerV1().areas.find(row=>row.id==="cargo-store")!.reclaimShare!;
+ const run=Bun.spawnSync(["python3","-I","-c","import json,sys\nr=json.load(sys.stdin)\ndef part(v,b,f):\n x=v*b//10000\n return max(x,min(f,x*3//2))\nout=[]\nfor a in r['rows']:\n v=None if a['unmeasured'] else min(a['capacityBytes'] or a['volumeBytes'],a['volumeBytes'])\n s=r['share']\n out.append(None if v is None else {'softAvailableBytes':part(v,s['softBasisPoints'],s['softFloorBytes']),'targetAvailableBytes':part(v,s['targetBasisPoints'],s['targetFloorBytes'])})\nprint(json.dumps(out))"],{stdin:new TextEncoder().encode(JSON.stringify({rows:admission,share}))});
+ expect(run.exitCode,new TextDecoder().decode(run.stderr)).toBe(0);const oracle=JSON.parse(new TextDecoder().decode(run.stdout));
+ admission.forEach((row,i)=>{expect(validate(row),JSON.stringify(validate.errors)).toBe(true);expect(row.basisBytes).toBe(row.unmeasured?null:Math.min(row.capacityBytes||row.volumeBytes,row.volumeBytes));expect(rustImageAdmissionReclaimRuleV1(row.capacityBytes,{volumeBytes:row.volumeBytes,freeBytes:0,...row.unmeasured?{unmeasured:true as const}:{}})??null).toEqual(oracle[i]);});
+});

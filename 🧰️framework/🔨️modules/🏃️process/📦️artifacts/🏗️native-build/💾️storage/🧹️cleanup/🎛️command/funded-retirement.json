@@ -1,0 +1,41 @@
+[
+  {
+    "case": "ordinary cleanup",
+    "staged": false,
+    "failure": "none",
+    "outcome": "removed"
+  },
+  {
+    "case": "exact funded evidence",
+    "staged": true,
+    "failure": "none",
+    "outcome": "removed"
+  },
+  {
+    "case": "foreign allocation",
+    "staged": true,
+    "failure": "allocation",
+    "outcome": "refused-before-detach"
+  },
+  {
+    "case": "foreign roster",
+    "staged": true,
+    "failure": "roster",
+    "outcome": "refused-before-detach"
+  },
+  {
+    "case": "changed before terminal removal",
+    "staged": true,
+    "failure": "changed",
+    "outcome": "refused-before-removal"
+  },
+  {
+    "case": "open staged receipt",
+    "staged": true,
+    "failure": "descriptor",
+    "outcome": "refused-before-removal"
+  },
+  {"case":"fixed parent retained writer","parent":"fixed","staged":false,"failure":"none","outcome":"removed"},
+  {"case":"fixed original child changed","parent":"fixed","staged":false,"failure":"recheck","outcome":"refused-before-detach"},
+  {"case":"fixed foreign request refused","parent":"fixed","staged":false,"failure":"request","outcome":"refused-before-detach"}
+]

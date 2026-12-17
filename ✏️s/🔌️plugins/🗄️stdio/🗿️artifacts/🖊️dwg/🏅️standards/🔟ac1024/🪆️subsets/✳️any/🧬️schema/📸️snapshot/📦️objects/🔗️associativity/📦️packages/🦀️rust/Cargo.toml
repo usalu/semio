@@ -13,6 +13,7 @@ role = "library"
 workspace = true
 
 [lib]
+name = "semio_stdio_dwg_snapshot_objects_associativity"
 path = "../../🦀️.rs"
 
 [dependencies]

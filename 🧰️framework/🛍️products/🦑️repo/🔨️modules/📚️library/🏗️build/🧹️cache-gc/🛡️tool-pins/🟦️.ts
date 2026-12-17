@@ -20,7 +20,10 @@ export function cacheGcVerifiesToolsV1(only:ReadonlySet<string>|undefined):boole
  return only===undefined||only.size===0||[...only].some(id=>(CACHE_GC_TOOL_PINS_V1.verifiedAreas as readonly string[]).includes(id));
 }
 
-/** 🎯️ Keeps Cargo checks for bounded Rust, graph and snapshot collections; every other collection checks the full registry. */
+/** 🚦️ Failed or cancelled collections never start tool verification. */
+export const cacheGcShouldVerifyV1=(code:number,aborted:boolean,only:ReadonlySet<string>|undefined):boolean=>code===0&&!aborted&&cacheGcVerifiesToolsV1(only);
+
+/** 🎯️ Selects only the tools whose pinned Cargo home can be affected by collection. */
 export function cacheGcToolSelectionV1(only:ReadonlySet<string>|undefined):readonly string[]{
  return only!==undefined&&only.size>0&&[...only].every(id=>(CACHE_GC_TOOL_PINS_V1.boundedAreas as readonly string[]).includes(id))?CACHE_GC_TOOL_PINS_V1.rustScopedTools:CACHE_GC_TOOL_PINS_V1.setupSelection;
 }
@@ -30,17 +33,18 @@ export type ToolReadinessPortsV1=Readonly<{
   verifyRegistry():Promise<boolean>;
   repair():Promise<void>;
   write(line:string):void;
+  signal?:AbortSignal;
 }>;
 
 /** 🩺️ Checks the selected tools and the pinned Cargo home after a collection and repairs them through `repo tools setup` when anything is missing, leaving out the tool kinds reclaiming does not need (such as bazel, owned by its backend installer); returns whether they are ready at the end. */
 export async function verifyToolsAfterGcV1(ports:ToolReadinessPortsV1):Promise<boolean>{
- const absent=async()=>{const missing=[...ports.missing()];if(!await ports.verifyRegistry())missing.push("tool registry");return missing;};
+ const absent=async()=>{ports.signal?.throwIfAborted();const missing=[...ports.missing()];if(!await ports.verifyRegistry())missing.push("tool registry");ports.signal?.throwIfAborted();return missing;};
  ports.write(cacheGcPinTextV1("skipped",{kinds:CACHE_GC_TOOL_PINS_V1.setupExcluded.join(", ")}));
- const before=await absent();
- if(before.length===0){ports.write(cacheGcPinTextV1("ready"));return true;}
+ ports.signal?.throwIfAborted();const before=[...ports.missing()];
+ if(before.length===0){const result=await absent();if(result.length===0){ports.write(cacheGcPinTextV1("ready"));return true;}ports.write(cacheGcPinTextV1("probeFailed"));return false;}
  ports.write(cacheGcPinTextV1("repairing",{missing:before.join(", ")}));
  let reason="";
- try{await ports.repair();}catch(error){reason=String((error as Error).message);}
+ try{await ports.repair();ports.signal?.throwIfAborted();}catch(error){ports.signal?.throwIfAborted();reason=String((error as Error).message);}
  const after=await absent();
  if(after.length===0){ports.write(cacheGcPinTextV1("repaired"));return true;}
  ports.write(cacheGcPinTextV1("failed",{missing:after.join(", "),reason:reason===""?"-":reason}));

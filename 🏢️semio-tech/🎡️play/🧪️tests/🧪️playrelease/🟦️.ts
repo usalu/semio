@@ -18,7 +18,7 @@ describe("published Play verification", () => {
     expect(releaseRequestUrl(row.request, origins)).toBe(row.expected ?? undefined);
     if (row.expected !== null) {
       const url = new URL(row.request);
-      expect(releaseRequestUrl(row.request, origins)).toBe(new URL(url.pathname + url.search, origins[url.origin]!).href);
+      expect(releaseRequestUrl(row.request, origins)).toBe(new URL("." + url.pathname + url.search, origins[url.origin]!).href);
     }
   });
   test("serves actual published status, MIME, body, cache and CORS to independent clients", async () => {

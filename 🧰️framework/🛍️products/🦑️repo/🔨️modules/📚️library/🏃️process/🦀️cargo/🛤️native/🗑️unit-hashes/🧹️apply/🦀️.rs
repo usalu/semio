@@ -126,7 +126,7 @@ pub fn remove_lane(root: &Path, id: &str, scope: Scope, now_ms: u64) -> bool {
     let Some(paths) = lanes::lane_paths(root, id) else { return false };
     let Some(claim) = lanes::try_claim(&root.join(word("locksDirectory")), &format!("lane-{id}"), None) else { return false };
     let held = lanes::read_lane(root, id).and_then(|row| row.hold_until_ms).is_some_and(|until| until > now_ms);
-    let removable = !lanes::lane_live(&paths) && !held;
+    let removable = !lanes::lane_live(&paths) && !held && (scope != Scope::Lane || lanes::lane_removal_unencumbered(&paths.base));
     if removable {
         match scope {
             Scope::Lane => remove_lane_tree(&paths.base),
@@ -242,7 +242,8 @@ pub fn sweep_measured(root: &Path, capacity_bytes: u64, measured: Option<(super:
     let capacity = measured.map_or(capacity_bytes, |(facts, _)| capacity_bytes.max(facts.volume_bytes));
     let (volume_bytes, free_bytes) = measured.map_or((capacity, capacity), |(facts, _)| (facts.volume_bytes, facts.free_bytes));
     let rows = list_lanes(root, now_ms);
-    let plan = super::watch::plan(&super::watch::Input { capacity_bytes: capacity, volume_bytes, free_bytes, now_ms, lanes: rows.clone(), demand_bytes, host_need_bytes: super::watch::host_need_bytes(measured.and_then(|(_, host)| host)) });
+    let mut plan = super::watch::plan(&super::watch::Input { capacity_bytes: capacity, volume_bytes, free_bytes, now_ms, lanes: rows.clone(), demand_bytes, host_need_bytes: super::watch::host_need_bytes(measured.and_then(|(_, host)| host)) });
+    plan.remove_lanes.retain(|id| lanes::lane_paths(root, id).is_some_and(|paths| lanes::lane_removal_unencumbered(&paths.base)));
     if dry_run { return Sweep { plan, lanes: rows.len(), unmeasured: measured.is_none(), ..Sweep::default() }; }
     let applied = apply(root, &plan, now_ms, cancelled, progress);
     if cancelled() { return Sweep { plan, applied, lanes: rows.len(), unmeasured: measured.is_none(), cancelled: true, ..Sweep::default() }; }

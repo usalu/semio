@@ -2,8 +2,8 @@ import { fileURLToPath } from "node:url";
 import { withExistingCheckoutSnapshotV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 
 const workspace = fileURLToPath(new URL("../../../../../../../", import.meta.url)).replace(/\/$/u, "");
-const root = "/Users/ueli/.lv/o/3f08/c/8c9bb20a5b0f";
-const digest = "8c9bb20a5b0facce38337bf291abd074b92c812017372f017cdae1768d907331";
+const [root, digest] = process.argv.slice(2);
+if (!root || !digest || !/^[a-f0-9]{64}$/u.test(digest)) throw Error("Exact replay root and full digest required");
 const controller = new AbortController();
 const finish = () => controller.abort();
 process.once("SIGINT", finish);

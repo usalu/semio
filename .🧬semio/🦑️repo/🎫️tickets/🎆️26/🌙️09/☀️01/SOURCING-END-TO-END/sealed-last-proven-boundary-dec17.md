@@ -1,0 +1,5 @@
+# Sealed Last-Proven Boundary
+
+The promotion module statically imported a missing last-proven owner, preventing the module itself from loading. The unavailable owner is now an optional typed promotion dependency consulted only after validation has refused a candidate. If no owner is issued, the existing blocked result and current verified generation are retained. The change does not dynamically import unsealed live code, publish a rejected candidate, or create a last-proven receipt. There is currently no live provider for the optional owner.
+
+The language-neutral fixture with SQLite and Ajv was red before the gate existed (`20261217T005152505Z-25202-qvae4z`) and passed in `20261217T005222551Z-25537-xa7h2s`. A direct module import passed in `20261217T005222556Z-25538-e227gg`. The existing isolated store test passed in `20261217T005309483Z-25967-lwjzia`, confirming that a refused syntax candidate retains the good snapshot and that a cold refusal remains a failure. No shared generation was promoted.

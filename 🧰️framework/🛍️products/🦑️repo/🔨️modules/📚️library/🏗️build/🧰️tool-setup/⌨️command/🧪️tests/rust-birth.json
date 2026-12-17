@@ -1,0 +1,12 @@
+[
+  {"platform":"darwin","role":"build-orchestration","args":["tools","setup","all"],"dedicated":true,"birth":true},
+  {"platform":"darwin","role":"build-orchestration","args":["repo","tools","setup","all"],"dedicated":true,"birth":true},
+  {"platform":"darwin","role":"build-orchestration","args":["tools","setup","toolchains","rust"],"dedicated":true,"birth":true},
+  {"platform":"darwin","role":"build-orchestration","args":["repo","tools","setup","toolchains","rust"],"dedicated":true,"birth":true},
+  {"platform":"darwin","role":"build-orchestration","args":["tools","setup","toolchains","rust","go"],"dedicated":true,"birth":false},
+  {"platform":"darwin","role":"build-orchestration","args":["tools","setup","toolchains","rustup"],"dedicated":true,"birth":false},
+  {"platform":"linux","role":"build-orchestration","args":["tools","setup","all"],"dedicated":true,"birth":false},
+  {"platform":"darwin","role":"native-owner-command","args":["tools","setup","all"],"dedicated":true,"birth":false},
+  {"platform":"darwin","role":"build-orchestration","args":["tools","setup","toolchains"],"dedicated":true,"birth":false},
+  {"platform":"darwin","role":"build-orchestration","args":["tools","setup","all"],"dedicated":false,"birth":false}
+]

@@ -11,7 +11,7 @@ const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{r
 const temp=()=>{const path=mkdtempSync(join(tmpdir(),"mirror-"));scratch.push(path);return path;};
 
 test("the mirror of a hung stage shows its last real lines and the newest heartbeat, and equals a Python oracle",()=>{
- const log=join(temp(),"stage.log"),real=["[compose] Verified Node.js 24.22.3 at C:\\Users\\Ueli\\AppData\\Local\\semio\\node\\v24.22.3\\node.exe.","[tools] warming helpers","dependency-store.retiring prefix a1b2"],lines=[...real];
+ const log=join(temp(),"stage.log"),real=["[compose] Verified Node.js 24.15.0 at C:\\Users\\Ueli\\AppData\\Local\\semio\\node\\v24.15.0\\node.exe.","[tools] warming helpers","dependency-store.retiring prefix a1b2"],lines=[...real];
  for(let seconds=60;seconds<=60*600;seconds+=60)lines.push(`[repository:command] still running after ${seconds} s`,`[repo] still working after ${seconds+3} s; last phase started: source.served`);
  writeFileSync(log,lines.join("\r\n")+"\r\n");
  const mirrored=mirrorLinesV1(log);

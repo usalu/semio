@@ -1,0 +1,26 @@
+[
+  {
+    "token": "correct",
+    "method": "notifications/progress",
+    "message": "reading-document",
+    "matched": true
+  },
+  {
+    "token": "other",
+    "method": "notifications/progress",
+    "message": "reading-document",
+    "matched": false
+  },
+  {
+    "token": "correct",
+    "method": "notifications/progress",
+    "message": "loading-document",
+    "matched": false
+  },
+  {
+    "token": "correct",
+    "method": "notifications/other",
+    "message": "reading-document",
+    "matched": false
+  }
+]

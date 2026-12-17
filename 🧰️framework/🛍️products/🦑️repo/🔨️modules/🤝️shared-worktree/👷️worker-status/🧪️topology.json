@@ -1,0 +1,18 @@
+{
+  "machine": { "originId": "g1-win", "groupId": "g1" },
+  "observedAtMs": 3000,
+  "storeAvailable": true,
+  "groups": [{
+    "id": "g1", "roles": { "scheduler": "g1-mac" }, "ports": { "scheduler": 8980 },
+    "peers": { "g3": "/mnt/g3", "g2": "/mnt/g2" }, "server": { "protocol": "nfs" }
+  }],
+  "workers": [{
+    "id": "g1-win", "attest": { "platform": "windows", "wallMs": 2500, "sync": true },
+    "ready": { "state": "backoff", "stage": "native", "updatedMs": 2400 },
+    "network": { "observedAtMs": 2300, "addresses": [{ "address": "192.0.2.1", "interface": "Ethernet", "prefix": 24, "scope": "private" }, { "address": "broken" }] },
+    "roster": { "port": 22977, "addresses": ["192.0.2.1", "2001:db8::1"] },
+    "reach": "ok"
+  }, { "id": "g1-linux" }],
+  "expectedAddresses": ["192.0.2.1", "2001:db8::1"],
+  "expectedWorkerOrder": ["g1-linux", "g1-win"]
+}

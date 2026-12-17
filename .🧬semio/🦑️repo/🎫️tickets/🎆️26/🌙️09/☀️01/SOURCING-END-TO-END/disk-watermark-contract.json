@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "name": "authored",
+      "mutation": "none",
+      "valid": true
+    },
+    {
+      "name": "unknown-admission-field",
+      "mutation": "admission.extra",
+      "valid": false
+    },
+    {
+      "name": "missing-emergency",
+      "mutation": "delete admission.hostEmergencyBytes",
+      "valid": false
+    },
+    {
+      "name": "negative-emergency",
+      "mutation": "admission.hostEmergencyBytes=-1",
+      "valid": false
+    },
+    {
+      "name": "unknown-floor-field",
+      "mutation": "floor.extra",
+      "valid": false
+    },
+    {
+      "name": "unknown-image-field",
+      "mutation": "images.extra",
+      "valid": false
+    },
+    {
+      "name": "unknown-sparse-image-field",
+      "mutation": "floor.sparseImages.0.extra",
+      "valid": false
+    }
+  ]
+}

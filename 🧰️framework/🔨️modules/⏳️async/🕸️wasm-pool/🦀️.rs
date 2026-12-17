@@ -99,12 +99,12 @@ struct PoolInner {
 /// same caller obligation the native pool documents for its 1-worker case.
 #[derive(Clone)]
 pub struct WorkerPool {
-    #[doc(hidden)] pub inner: Arc<PoolInner>,
+    inner: Arc<PoolInner>,
     interactive_reserve: bool,
 }
 
 pub struct WorkerPoolUse {
-    #[doc(hidden)] pub inner: std::sync::Weak<PoolInner>,
+    inner: std::sync::Weak<PoolInner>,
 }
 
 impl Drop for WorkerPoolUse {
@@ -331,6 +331,32 @@ impl WorkerPool {
         self.has_pending_work()
     }
 
+    /// ⏭️ Runs one cooperative turn when work or an armed timer needs a host clock reading.
+    pub fn pump_if_pending(&self, now_ms: impl FnOnce() -> Option<u64>) -> Option<bool> {
+        if !self.has_pending_work() && self.timer().next_deadline_ms().is_none() {
+            return None;
+        }
+        now_ms().map(|now_ms| self.pump(now_ms))
+    }
+
+    /// ⏳️ Drives a limited number of cooperative steps under the embedding monotonic clock.
+    pub fn pump_within(&self, maximum_steps: usize, maximum_wall_us: u64, mut now_us: impl FnMut() -> Option<u64>) -> bool {
+        let mut start = None;
+        for _ in 0..maximum_steps {
+            let next = self.pump_if_pending(|| {
+                let now = now_us()?;
+                let start = *start.get_or_insert(now);
+                (now.saturating_sub(start) < maximum_wall_us).then_some(now / 1_000)
+            });
+            match next {
+                Some(true) => {}
+                Some(false) => return false,
+                None => return self.has_pending_work(),
+            }
+        }
+        self.has_pending_work()
+    }
+
     /// 📸️ Nonblocking six-lane observation; contention retains all scheduler owners untouched.
     pub fn try_cooperative_snapshot(&self) -> Option<CooperativePoolSnapshot> {
         let state = self.inner.state.try_lock().ok()?;
@@ -354,4 +380,9 @@ impl WorkerPool {
 #[doc(hidden)]
 pub mod internals {
     pub use super::{CooperativePoolSnapshot, WorkerPool, WorkerPoolUse};
+
+    pub fn with_contended_scheduler(pool: &WorkerPool, observe: impl FnOnce()) {
+        let _held = pool.inner.state.lock().unwrap();
+        observe();
+    }
 }

@@ -2,10 +2,10 @@ import {afterEach,expect,setDefaultTimeout,test} from "bun:test";
 setDefaultTimeout(60_000);
 import {spawnSync} from "node:child_process";
 import {generateKeyPairSync} from "node:crypto";
-import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {healCollectBlockedV1,healFaultsV1,healActivityV1,healProgressingV1,healDigestKindV1,healDirectModeV1,healShapeRefusedV1,healAcquireLeaseV1,healAssigneesV1,healDirectPlanV1,healDirectV1,healEnrolledV1,healPinnedBootVersionV1,healUnmeshedV1,healWakeV1,healHistoryV1,healStalledV1,healLeaseVerdictV1,healNoticeV1,healPinnedV1,healPlanV1,healPolicyV1,healReleaseLeaseV1,healRoundV1 as healRoundUnsignedV1,healSchemaV1,healStorePathsV1} from "../🟨️.mjs";
+import {healCollectBlockedV1,healCollectSummaryV1,healFaultsV1,healActivityV1,healProgressingV1,healDigestKindV1,healDirectModeV1,healShapeRefusedV1,healAcquireLeaseV1,healAssigneesV1,healDirectPlanV1,healDirectV1,healEnrolledV1,healPinnedBootVersionV1,healUnmeshedV1,healWakeV1,healHistoryV1,healStalledV1,healLeaseVerdictV1,healNoticeV1,healPinnedV1,healPlanV1,healPolicyV1,healReleaseLeaseV1,healRoundV1 as healRoundUnsignedV1,healSchemaV1,healStorePathsV1} from "../🟨️.mjs";
 import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 
 import {meshEntrySignV1} from "../../🕸️mesh/🧭️reach/🟨️.mjs";
@@ -94,7 +94,7 @@ test("a round resumes a paused agent and restarts a silent replica through the m
  const call=async(input:{peer:{originId:string};verb:string;args:string[]})=>{calls.push(`${input.peer.originId} ${input.verb} ${input.args.join(" ")}`.trim());if(input.verb==="status")return input.peer.originId==="g1-m02"?status([{pid:4242,ppid:1,comm:"claude",stoppedForMs:120_000},{pid:4343,ppid:1,comm:"Safari",stoppedForMs:120_000}]):status([]);return {status:0,answer:{ok:true,result:{verb:input.verb}}};};
  const round=()=>healRoundV1({storeRoot:store,self:"g1-server",directory,roster:[entry("g1-server"),entry("g1-m02"),entry("g1-m03")],revocations:{version:1,entries:[]},pinned:null,call,settleMs:10,nowMs:now});
  const first=await round();
- expect(calls).toEqual(["g1-m02 status","g1-m03 status","g1-m02 resume 4242","g1-m03 restart-replica"]);
+ expect(calls).toEqual(["g1-m02 status","g1-m03 status","g1-m02 resume 4242 4343","g1-m03 restart-replica"]);
  expect(first.rows.map(row=>`${row.peer} ${row.action} ${row.outcome}`)).toEqual(["g1-m02 resume-agents started","g1-m02 resume-agents done","g1-m03 restart-replica started","g1-m03 restart-replica done"]);
  expect(first.rows[0].notice.de.length).toBeGreaterThan(0);
  const local=readFileSync(join(directory,"heal.jsonl"),"utf8"),shared=readFileSync(healStorePathsV1(store).audit("g1-server"),"utf8");
@@ -104,7 +104,7 @@ test("a round resumes a paused agent and restarts a silent replica through the m
  calls.length=0;
  const second=await round();
  expect(calls).toEqual(["g1-m02 status","g1-m03 status"]);
- expect(second.rows).toEqual([]);
+ expect(second.rows.map(row=>`${row.peer} ${row.action} ${row.outcome}`)).toEqual(["g1-m03 escalate started","g1-m03 escalate failed"]);
 });
 
 test("a failing mesh call is audited as failed, a held lease as held, and the lease is released after an action",async()=>{
@@ -333,4 +333,35 @@ test("a collect that stays below the floor is a failure that names the freed byt
  const text=healCollectBlockedV1({freedBytes:1_073_741_824,freeBeforeBytes:3_650_722_201,freeAfterBytes:4_724_464_025,floorBytes:25_769_803_776,blocked:[{name:"replica-state",bytes:21_474_836_480,reason:"census-only"},{name:"os-swap",bytes:3_221_225_472,reason:"census-only"}]});
  expect(text).toBe("freed 1.0 GiB, free 3.4 -> 4.4 GiB of floor 24.0 GiB; blocked by: replica-state 20.0 GiB (census-only), os-swap 3.0 GiB (census-only)");
  expect(healCollectBlockedV1({freedBytes:0,freeBeforeBytes:null,freeAfterBytes:null,floorBytes:1,blocked:[]})).toContain("nothing named");
+});
+
+test("a dry run plans without a lease, a mesh action, an audit file or a row in the store, a real round afterwards still acts",async()=>{
+ const store=temporary(),directory=temporary(),now=Date.now(),origin=join(store,"v1","origins","g1-m05");
+ mkdirSync(origin,{recursive:true});writeFileSync(join(origin,"attest.json"),JSON.stringify({wallMs:now-7_200_000,daemonDigest:""}));
+ const calls:string[]=[];
+ const call=async(input:{verb:string})=>{calls.push(input.verb);return input.verb==="status"?{status:0,answer:{ok:true,result:{version:1,platform:"linux",wallMs:now,uptimeSeconds:1,load:0,diskFreeBytes:null,bootVersion:null,replicaPid:null,stopped:[],zombies:[]}}}:{status:0,answer:{ok:true,result:{dry:true}}};};
+ const input={storeRoot:store,self:"g1-server",directory,roster:[entry("g1-server"),entry("g1-m05")],revocations:{version:1,entries:[]},pinned:null,call,settleMs:10,nowMs:now};
+ const dry=await healRoundV1({...input,dryRun:true});
+ expect(dry.rows.map(row=>`${row.action} ${row.outcome}`)).toEqual(["restart-replica planned"]);
+ expect(calls).toEqual(["status"]);
+ expect(existsSync(healStorePathsV1(store).audit("g1-server"))).toBe(false);
+ expect(existsSync(join(directory,"heal.jsonl"))).toBe(false);
+ expect(existsSync(healStorePathsV1(store).lease("g1-m05"))).toBe(false);
+ const real=await healRoundV1(input);
+ expect(real.rows.map(row=>row.outcome)).toEqual(["started","done"]);
+});
+
+test("a failed collect-disk keeps a bounded bilingual reason and a summary of what was freed and what blocks the rest",async()=>{
+ const store=temporary(),directory=temporary(),now=Date.now(),origin=join(store,"v1","origins","g1-m07");
+ mkdirSync(origin,{recursive:true});writeFileSync(join(origin,"attest.json"),JSON.stringify({wallMs:now-10_000,daemonDigest:""}));
+ const blocked=Array.from({length:9},(_,index)=>({name:`category-${index}`,bytes:1_073_741_824*(9-index),reason:"census-only"}));
+ const call=async(input:{verb:string})=>input.verb==="status"?{status:0,answer:{ok:true,result:{version:1,platform:"macos",wallMs:now,uptimeSeconds:1,load:0,diskFreeBytes:1_073_741_824,bootVersion:1,replicaPid:1,stopped:[],zombies:[]}}}:{status:0,answer:{ok:true,result:{floorBytes:25_769_803_776,freeBeforeBytes:1_073_741_824,freeAfterBytes:1_073_741_824,freedBytes:0,reached:false,steps:[{tier:1,name:"run-logs",bytes:5,files:1},{tier:2,name:"entry-code",bytes:0,files:0}],blocked}}};
+ const round=await healRoundV1({storeRoot:store,self:"g1-server",directory,roster:[entry("g1-server"),entry("g1-m07")],revocations:{version:1,entries:[]},pinned:null,call,settleMs:10,nowMs:now});
+ const failed=round.rows.find(row=>row.action==="collect-disk"&&row.outcome==="failed");
+ expect(failed.detail.reason.en).toContain("blocked by: category-0");
+ expect(failed.detail.reason.de).toContain("fehlgeschlagen");
+ expect(failed.detail.reason.en.length).toBeLessThanOrEqual(400);
+ expect(failed.detail.collect.blocked.length).toBe(4);
+ expect(failed.detail.collect.steps).toEqual([{name:"run-logs",tier:1,bytes:5}]);
+ expect(healCollectSummaryV1({}).blocked).toEqual([]);
 });

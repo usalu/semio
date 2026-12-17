@@ -45,6 +45,20 @@
     }
   },
   "definitions": {
+    "ChildSettlement": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "error", "closeStatus", "status"],
+        "properties": {
+          "name": {"type": "string"},
+          "error": {"type": ["string", "null"]},
+          "closeStatus": {"type": ["integer", "null"]},
+          "status": {"type": "integer"}
+        }
+      }
+    },
     "CatalogLaunch": {
       "type": "object",
       "additionalProperties": false,

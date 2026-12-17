@@ -1,0 +1,7 @@
+{
+  "outline": [[5,5],[9,5],[9,9]],
+  "support": {"id":"marquee-edge","nodeId":"","fixed":["Ty"],"edge":{"regionId":"marquee-region","index":0}},
+  "window": [[6.5,4.5],[7.5,5.5]],
+  "enclosing": false,
+  "crossing": true
+}

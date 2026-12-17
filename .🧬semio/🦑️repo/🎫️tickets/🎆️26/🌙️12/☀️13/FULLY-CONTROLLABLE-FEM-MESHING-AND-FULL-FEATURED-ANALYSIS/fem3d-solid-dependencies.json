@@ -1,0 +1,6 @@
+{
+  "caseId": "live",
+  "caseName": "Live Load",
+  "support": { "face": 2, "fixed": "tx,ty", "springTz": 30250000 },
+  "load": { "face": 1, "fx": 123.125, "fy": -234.25, "fz": 345.375 }
+}

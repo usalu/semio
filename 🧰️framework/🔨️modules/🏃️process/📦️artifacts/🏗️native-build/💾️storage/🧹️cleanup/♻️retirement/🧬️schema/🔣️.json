@@ -14,9 +14,11 @@
         "ordinaryControl": false,
         "arbitraryCommand": false,
         "disposableReserveMilliseconds": 10000,
+        "mountedVerificationMaximumChecks": 16,
         "censusAttempts": 6,
         "censusBackoffMilliseconds": 500,
-        "maximumDisposableAllocations": 1
+        "maximumDisposableAllocations": 1,
+        "fundedTerminalRelease": "after-charge-retirement"
       }
     },
     "SelectedDescriptorPhase": {

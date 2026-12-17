@@ -1,0 +1,11 @@
+name	brokerStart	now	maximumAge	publication	decision
+cold-no-publication	100000	110000	30000	-	bootstrap
+cold-future-clock	100000	110000	30000	110001	bootstrap
+previous-generation-recent	100000	110001	30000	99999	observed
+previous-generation-expired	100000	130000	30000	99999	bootstrap
+first-fresh-publication	100000	130001	30000	130000	observed
+fresh-repeated	100000	160000	30000	130000	observed
+expired-after-observing	100000	160001	30000	130000	lost
+disappeared-after-observing	100000	160002	30000	-	lost
+replay-from-before-last-reading	100000	160002	30000	129999	lost
+replacement-publishes	100000	160003	30000	160003	observed

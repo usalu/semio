@@ -69,3 +69,52 @@ fn the_bundled_example_records_every_declared_default_of_its_operators() {
     let unrecorded = unrecorded_example_defaults();
     assert!(unrecorded.is_empty(), "every operator of the bundled example records its declared defaults: {unrecorded:?}");
 }
+
+/// 🎚️ A committed slider edit reaches the registered SVG composer and changes the page geometry.
+#[semio_framework_async_macros::async_test]
+async fn committed_width_edit_reaches_svg_composer() {
+    use semio_os_kernel::snapshot::ArtifactDsl;
+    use semio_plugin::{ArtifactBuilder, io::{ErasedComposeSource, IoPayload}};
+    use semio_s_artifact_procedural_2d_io::{Generation2dBuilder, io_registry};
+    type Mutation = <Generation2dBuilder as ArtifactBuilder>::Mutation;
+    type Snapshot = <Generation2dBuilder as ArtifactBuilder>::Snapshot;
+
+    installed();
+    let envelope = semio_os_kernel::os_store::document_materialize::create_document_envelope(
+        "generation.2d", "generation2d", default_snapshot(), None,
+        &semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer,
+    );
+    let mut store = semio_os_kernel::ArtifactStore::<Snapshot, Mutation>::new::<semio_os_kernel::os_store::ArtifactSnapshotPublication>(
+        envelope, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()),
+    ).await.expect("valid document store");
+    store.install_document_store_owners_exact(
+        semio_os_kernel::os_store::document_store_owners::funded_bounded_artifact_store_owners::<Snapshot, Mutation>().expect("document owners"),
+    ).map_err(|(error, _)| error).expect("install document owners");
+    let before = generation2d_drawing(store.snapshot_ref()).expect("initial drawing evaluates");
+    assert_eq!((before.canvas.width, before.canvas.height), (62.0, 42.0));
+    let mutation: Mutation = semio_framework_pack_json::from_json_str(
+        r#"{"ChangeSliderValue":{"id":"slider","value":31}}"#,
+        semio_framework_pack_json::JsonMemberPolicy::Reject,
+    ).expect("slider mutation");
+    use semio_os_kernel::os_store::store_schema::ArtifactCommand;
+    let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+    store.dispatch(ArtifactCommand::Apply { mutations: vec![mutation], transaction: None }, &mut identity).await.expect("commit width edit");
+    let drawing = generation2d_drawing(store.snapshot_ref()).expect("edited drawing evaluates");
+    assert_eq!((drawing.canvas.width, drawing.canvas.height), (63.0, 42.0));
+    store.dispatch(ArtifactCommand::Undo, &mut identity).await.expect("undo width edit");
+    let undone = generation2d_drawing(store.snapshot_ref()).expect("undone drawing evaluates");
+    assert_eq!((undone.canvas.width, undone.canvas.height), (62.0, 42.0));
+    store.dispatch(ArtifactCommand::Redo, &mut identity).await.expect("redo width edit");
+    let redone = generation2d_drawing(store.snapshot_ref()).expect("redone drawing evaluates");
+    assert_eq!((redone.canvas.width, redone.canvas.height), (63.0, 42.0));
+    let source = ErasedComposeSource { dialect: io_registry::GENERATION2D_DIALECT, payload: IoPayload::Text(store.snapshot_ref().print_dsl()) };
+    let entry = io_registry::entries().iter().find(|entry| entry.writes.artifact_kind == "s.stdio.svg" && entry.reads.contains(&io_registry::GENERATION2D_DIALECT)).expect("registered SVG export");
+    let result = (entry.compose)(&[source]).await.expect("SVG composition");
+    let IoPayload::Binary(bytes) = result.payload else { panic!("SVG composition must return bytes") };
+    let svg = String::from_utf8(bytes).expect("SVG UTF-8");
+    assert!(svg.contains("width=\"63\"") && svg.contains("height=\"42\""), "{svg}");
+    assert_eq!(svg.matches("<path").count(), 1, "{svg}");
+    let path = svg.split("<path").nth(1).and_then(|path| path.split("d=\"").nth(1)).and_then(|path| path.split('"').next()).expect("path data");
+    assert!(path.split(|c: char| !c.is_ascii_digit() && c != '.' && c != '-').any(|n| n.parse::<f64>() == Ok(31.0)), "{path}");
+    store.close_owned_unscheduled().expect("close document store");
+}

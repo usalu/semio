@@ -584,35 +584,37 @@ impl PendingPatchAuthority {
 
     /// 🐞️ Temporary trace summary of the publication slots, read by the reactor's more-work streak trace.
     pub fn debug_state(&self) -> String {
-        let slots: Vec<String> = self
-            .slots
-            .iter()
-            .flatten()
-            .map(|slot| {
-                format!(
-                    "{}:{:?}:{}{}{}{}{}",
-                    slot.sequence,
-                    slot.phase(),
-                    if slot.emitted { "e" } else { "-" },
-                    if slot.acknowledged { "a" } else { "-" },
-                    match &slot.issued {
-                        Some(issued) if issued.committed => "c",
-                        Some(_) => "i",
-                        None => "-",
-                    },
-                    if slot.rejection_requested { "r" } else { "-" },
-                    if slot.published.is_some() { "p" } else { "-" }
-                )
-            })
-            .collect();
-        format!(
-            "slots=[{}] handback_empty={} handback_sequences={:?} exhausted={} closing={}",
-            slots.join(","),
+        use std::fmt::Write;
+        let mut output = String::from("slots=[");
+        for (index, slot) in self.slots.iter().flatten().enumerate() {
+            if index != 0 {
+                output.push(',');
+            }
+            write!(
+                output,
+                "{}:{:?}:{}{}{}{}{}",
+                slot.sequence,
+                slot.phase(),
+                if slot.emitted { "e" } else { "-" },
+                if slot.acknowledged { "a" } else { "-" },
+                match &slot.issued {
+                    Some(issued) if issued.committed => "c",
+                    Some(_) => "i",
+                    None => "-",
+                },
+                if slot.rejection_requested { "r" } else { "-" },
+                if slot.published.is_some() { "p" } else { "-" }
+            ).expect("writing to a string cannot fail");
+        }
+        write!(
+            output,
+            "] handback_empty={} handback_sequences={:?} exhausted={} closing={}",
             self.turn_handbacks.iter().all(|cell| cell.patch.terminal_is_empty()),
             self.borrowed_sequences().collect::<Vec<_>>(),
             self.exhausted,
             self.closing_instances.iter().flatten().count()
-        )
+        ).expect("writing to a string cannot fail");
+        output
     }
 
     /// 📬️ Whether a patch is queued for a FUTURE turn to hand out. A [`PendingPatchPhase::Issued`]

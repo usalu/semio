@@ -1,0 +1,7 @@
+# Hub Original Live Actor Boundary
+
+The existing Original evidence borrows the live socket record's `actor_id` for the Source-bound guest actor. The socket ledger previously checked a candidate's selector, key, audience, subject and document plan at both live registration and liveness verification, but omitted that actor. Both checks now require the stored actor to match the supplied record. Thus a record with another actor cannot be registered or treated as the same live socket authority.
+
+The language-neutral `🌎️hub/🏗️bootstrap/🎟️socket-grants/live-actor-cases.json` covers matching and changed actors, both before and after binding revocation. A Rust test exercises the actual ledger's registration, lookup and invalidation; `hub-live-actor-oracle.py` independently checks those cases with SQLite and passed all four. No Cargo build or live socket was run.
+
+This change does not mount signed Original retrieval. `PreparedOriginalQuery::run` still requires a `'static` Source-lease acquisition closure, whereas the checkpoint and frontier guard borrows the socket live lease and actor handle. A production solution must retain actual socket custody and cancellable actor/checkpoint evidence across the guest call and page reads without prolonging a disconnected socket, and revalidate the exact source before each publication. The existing mux remains fail closed until that owner and authorized payload source are connected.

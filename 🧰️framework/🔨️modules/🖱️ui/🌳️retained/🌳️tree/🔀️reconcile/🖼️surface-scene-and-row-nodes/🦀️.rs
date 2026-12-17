@@ -15,19 +15,66 @@ pub fn handoff_verified_world3d_lane(node: &mut UiComponentSceneNode, body_key: 
 /// 🫴️ Moves a verified Canvas2d lane into its uniquely matching live scene.
 pub fn handoff_verified_canvas2d_lane_digest(node: &mut UiComponentSceneNode, lane: ui_scene::Canvas2dSceneLane, expected_bytes: usize, expected_hash: u64, source: &mut Option<String>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Option<semio_framework_value::retained_clone::RetainedCloneProgress> {
     let copied = 2 * std::mem::size_of::<String>();
-    if grant.maximum_items < 1 || grant.maximum_copy_bytes < copied || grant.maximum_depth < 1 || node.component_kind != semio_ui_declaration::ui::SurfaceKind::Canvas2d { return None; }
+    if grant.maximum_items < 1 || grant.maximum_copy_bytes < copied || grant.maximum_depth < 1 { return None; }
+    let scene = verified_canvas2d_scene(node, lane, expected_bytes, expected_hash, source.as_deref()?)?;
+    match lane {
+        ui_scene::Canvas2dSceneLane::Layers => { let prior = std::mem::replace(&mut scene.layers_json, source.take()?); *source = Some(prior); }
+        ui_scene::Canvas2dSceneLane::ToolRunTrace => std::mem::swap(&mut scene.tool_run_trace, source),
+        ui_scene::Canvas2dSceneLane::RasterSources | ui_scene::Canvas2dSceneLane::OverlayLayers => return None,
+    }
+    Some(semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })
+}
+
+/// 🖼️ Moves a verified raster lane into shared custody and returns its displaced source for retirement.
+pub fn handoff_verified_canvas2d_raster_digest(
+    node: &mut UiComponentSceneNode,
+    expected_bytes: usize,
+    expected_hash: u64,
+    source: &mut Option<String>,
+    displaced: &mut Option<semio_framework_value::SharedUtf8>,
+    grant: semio_framework_value::RetainedCloneGrant,
+) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_value::RetainedCloneProgress>> {
+    use semio_framework_value::{RetainedWorkOutcome, SharedUtf8};
+
+    let Some(text) = source.as_deref() else { return RetainedWorkOutcome { result: Ok(None), work: 0 } };
+    let Some(scene) = verified_canvas2d_scene(node, ui_scene::Canvas2dSceneLane::RasterSources, expected_bytes, expected_hash, text) else {
+        return RetainedWorkOutcome { result: Ok(None), work: 0 };
+    };
+    if displaced.is_some() {
+        return RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::invariant("raster handoff has an occupied retirement slot")), work: 0 };
+    }
+    let demand = SharedUtf8::admission_demand();
+    let turn = SharedUtf8::admit(source.take().unwrap(), grant, &mut None);
+    let result = match turn.result {
+        Ok((owner, mut progress)) => {
+            *displaced = scene.raster_sources_json.replace(owner);
+            progress.copied_bytes = demand.copy_bytes;
+            Ok(Some(progress))
+        }
+        Err((error, original)) => {
+            *source = Some(original);
+            Err(error)
+        }
+    };
+    RetainedWorkOutcome { result, work: turn.work }
+}
+
+fn verified_canvas2d_scene<'a>(
+    node: &'a mut UiComponentSceneNode,
+    lane: ui_scene::Canvas2dSceneLane,
+    expected_bytes: usize,
+    expected_hash: u64,
+    source: &str,
+) -> Option<&'a mut ui_scene::Canvas2dScene> {
+    if node.component_kind != semio_ui_declaration::ui::SurfaceKind::Canvas2d || source.len() != expected_bytes { return None; }
     let scene = node.canvas_2d.as_mut()?;
     if scene.lanes.len() > ui_contract::UI_DOCUMENT_NODES { return None; }
     let mut references = scene.lanes.iter().filter(|entry| entry.lane == lane.name());
     let reference = references.next()?;
-    if references.next().is_some() || reference.bytes as usize != expected_bytes || reference.hash.len() != 16 || !reference.hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) || u64::from_str_radix(&reference.hash, 16).ok() != Some(expected_hash) || source.as_ref().is_none_or(|text| text.len() != expected_bytes) { return None; }
-    match lane {
-        ui_scene::Canvas2dSceneLane::Layers => { let prior = std::mem::replace(&mut scene.layers_json, source.take()?); *source = Some(prior); }
-        ui_scene::Canvas2dSceneLane::ToolRunTrace => std::mem::swap(&mut scene.tool_run_trace, source),
-        ui_scene::Canvas2dSceneLane::RasterSources => std::mem::swap(&mut scene.raster_sources_json, source),
-        ui_scene::Canvas2dSceneLane::OverlayLayers => return None,
-    }
-    Some(semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })
+    if references.next().is_some() || reference.bytes as usize != expected_bytes || reference.hash.len() != 16
+        || !reference.hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        || u64::from_str_radix(&reference.hash, 16).ok() != Some(expected_hash) { return None; }
+    Some(scene)
 }
 
 /// 🫴️ Swaps one verified JSON lane after matching the mounted scene's unique live manifest.

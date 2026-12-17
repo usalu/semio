@@ -1,6 +1,6 @@
 //! 📏️ Initial origin and complete dispatch finish within the actual caller's original 200 opportunities.
 use neural_engine as neural;
-use semio_os_flow_host_session::invocation_publication::{FlowInvocationOriginWork,FlowInvocationDispatchWork};
+use semio_os_flow_host_invocation::{FlowInvocationOriginWork,FlowInvocationDispatchWork};
 use semio_framework_artifact_flow_flow::{FlowHostSnapshot,Widget,SynapseSpec};
 use semio_framework_job::{OriginalJobFixtureCaller,OriginalJobDecodeOwner,OperationId,Generation,close_original_effect_step};
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedWorkOutcome,RetainedWorkPoll,FromValue};

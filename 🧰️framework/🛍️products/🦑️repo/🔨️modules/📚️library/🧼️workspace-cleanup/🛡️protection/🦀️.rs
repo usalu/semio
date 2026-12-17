@@ -199,11 +199,11 @@ pub fn intersects_protected(path: &Path, prefixes: &[PathBuf]) -> bool {
     prefixes.iter().any(|prefix| candidate.starts_with(prefix) || prefix.starts_with(&candidate))
 }
 
-/// 🧲️ True when a path is the directory a native partition keeps its data in, or a directory holding that directory next to its receipt.
+/// 🧲️ True when a path is a native image backing or its receipt directory or direct child.
 pub fn is_native_image_path(path: &Path) -> bool {
-    let holds = |directory: &Path| directory.join("image.json").exists() && directory.join("fixed.dir").exists();
+    let holds = |directory: &Path| directory.join("image.json").exists() && ["fixed.dir", "fixed.dmg"].iter().any(|name| directory.join(name).exists());
     let resolved = lexical(path);
-    if file_name(&resolved).as_str() == "fixed.dir" || holds(&resolved) { return true; }
+    if matches!(file_name(&resolved).as_str(), "fixed.dir" | "fixed.dmg") || holds(&resolved) { return true; }
     resolved.parent().is_some_and(|parent| parent != resolved && holds(parent))
 }
 
@@ -288,6 +288,7 @@ pub fn removal_protection(root: &Path, candidate: &Path, unlink_nested_links: bo
     let mut ancestor = workspace.clone();
     for segment in local.components() {
         ancestor = ancestor.join(segment);
+        if is_native_image_path(&ancestor) { return vec![target]; }
         let kind = kind_of(&ancestor);
         if matches!(kind, NodeKind::Symlink | NodeKind::Missing | NodeKind::Unreadable) || (ancestor != target && kind != NodeKind::Directory) { return vec![ancestor]; }
         ancestors.push((ancestor.clone(), kind));
@@ -296,6 +297,7 @@ pub fn removal_protection(root: &Path, candidate: &Path, unlink_nested_links: bo
     if !protected.is_empty() { return protected; }
     let mut stack = if kind_of(&target) == NodeKind::Directory { vec![target.clone()] } else { Vec::new() };
     while let Some(directory) = stack.pop() {
+        if is_native_image_path(&directory) { protected.push(target.clone()); continue; }
         inspect(&directory, &mut protected, &mut closed);
         if protected.contains(&directory) { continue; }
         let Some(names) = children(&directory) else {
@@ -310,6 +312,7 @@ pub fn removal_protection(root: &Path, candidate: &Path, unlink_nested_links: bo
             let child = directory.join(&name);
             match kind_of(&child) {
                 NodeKind::Directory => stack.push(child),
+                NodeKind::File if is_native_image_path(&child) => protected.push(target.clone()),
                 NodeKind::File => {}
                 NodeKind::Symlink if unlink_nested_links => {}
                 _ => protected.push(child),

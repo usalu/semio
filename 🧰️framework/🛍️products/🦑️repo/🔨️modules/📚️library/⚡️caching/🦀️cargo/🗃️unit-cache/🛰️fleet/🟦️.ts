@@ -11,6 +11,7 @@ import {createFleetClientV1,readFleetSettingsV1,type FleetClientV1} from "./📡
 import {fleetCacheRootV1,remoteCacheFetchV1} from "../../../../🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts";
 import {compilerReleaseV1,type CompilerReleaseV1,FLEET_POLICY_V1,hostIndependentV1,neutralReleaseV1,platformOfV1,portableRootsV1,portableTextV1,remoteKeyV1,slotIdV1,slotPartsV1,type PlatformV1,type PortableRootV1,type ToolRootsV1} from "./🪪️identity/🟦️.ts";
 import {enqueueUploadV1,markOfferedV1,offeredV1,startUploaderV1} from "./📤️uploader/🟦️.ts";
+import {uploadDeniedV1} from "./📤️uploader/🚧️gate/🟦️.ts";
 import {spoolBoundV1,spoolLengthV1} from "./📏️spool-size/🟦️.ts";
 import {installFleetUnitV1} from "./📥️adopt/🟦️.ts";
 import {recordSeedSlotV1,seededClientV1,seedDirectoryV1} from "./🌱️seed/🟦️.ts";
@@ -285,7 +286,7 @@ const jobExtras=(unit:FleetUnitV1)=>({...unit.run?{run:true as const}:{},...unit
 /** 🎁️ A local hit of a unit this machine never shared: queues it once so a machine that already built something fills the fleet cache too (the worker first asks the server whether it has the unit). Cheap when the unit is settled: one file test. */
 export function offerFleetUnitV1(unit:FleetUnitV1,hint?:Readonly<{neutralKey:string;kinds:readonly string[]}>):void{
  try{
-  if(!unit.client.settings.upload||offeredV1(unit.root,unit.key))return;
+  if(!unit.client.settings.upload||uploadDeniedV1(unit.root,unit.environment,unit.client.settings.identity)||offeredV1(unit.root,unit.key))return;
   enqueueUploadV1(unit.root,{version:1,key:unit.key,localKey:unit.localKey,slot:unit.slot,crate:unit.crate,cwd:unit.cwd,workspace:unit.workspace??null,laneRoot:unit.laneRoot??null,owner:unit.owner,claimed:false,offer:true,costMs:0,platform:unit.platform,queuedMs:Date.now(),...jobExtras(unit),...hint===undefined?{}:{hint:{neutralKey:hint.neutralKey,kinds:[...hint.kinds]}}})&&startUploaderV1(unit.root,unit.environment);
  }catch{}
 }
@@ -299,7 +300,7 @@ export function unsharedReasonV1(unit:FleetUnitV1):string{
 export function shareFleetUnitV1(unit:FleetUnitV1,input:Readonly<{claimed:FleetHoldV1|undefined;costMs:number|undefined;hint?:Readonly<{neutralKey:string;kinds:readonly string[]}>}>):boolean{
  try{
   if(input.costMs!==undefined)rememberCostV1(unit,input.costMs);
-  if(!unit.client.settings.upload)return false;
+  if(!unit.client.settings.upload||uploadDeniedV1(unit.root,unit.environment,unit.client.settings.identity))return false;
   const queued=enqueueUploadV1(unit.root,{version:1,key:unit.key,localKey:unit.localKey,slot:unit.slot,crate:unit.crate,cwd:unit.cwd,workspace:unit.workspace??null,laneRoot:unit.laneRoot??null,owner:unit.owner,claimed:input.claimed!==undefined&&!input.claimed.lost(),costMs:Math.round(input.costMs??0),platform:unit.platform,queuedMs:Date.now(),...jobExtras(unit),...input.hint===undefined?{}:{hint:{neutralKey:input.hint.neutralKey,kinds:[...input.hint.kinds]}}});
   if(queued){input.claimed?.stop();startUploaderV1(unit.root,unit.environment);}
   return queued;
@@ -310,7 +311,7 @@ export function shareFleetUnitV1(unit:FleetUnitV1,input:Readonly<{claimed:FleetH
 export async function shareFleetUnitAwaitingV1(unit:FleetUnitV1,input:Parameters<typeof shareFleetUnitV1>[1]):Promise<boolean>{
  if(shareFleetUnitV1(unit,input))return true;
  try{
-  if(!unit.client.settings.upload)return false;
+  if(!unit.client.settings.upload||uploadDeniedV1(unit.root,unit.environment,unit.client.settings.identity))return false;
   const deadline=Date.now()+FLEET_POLICY_V1.spool.waitMilliseconds;
   while(Date.now()<deadline&&unit.client.usable()&&spoolLengthV1(unit.root)>=spoolBoundV1(unit.root)){startUploaderV1(unit.root,unit.environment);await new Promise(done=>setTimeout(done,250));}
   return shareFleetUnitV1(unit,input);

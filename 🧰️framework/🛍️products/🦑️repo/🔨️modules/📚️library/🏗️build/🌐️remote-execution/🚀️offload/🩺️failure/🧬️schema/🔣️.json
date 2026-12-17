@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "semio:build:remote-execution:offload:failure:v1",
   "title": "What a non-zero exit of a remote compiler run means",
-  "description": "A remote rustc run that exits non-zero is the build's verdict when its stderr consists of ordinary compiler diagnostics about the crate's own code (a genuine compile error is never compiled twice). It is not the verdict when the failure looks environmental, that is when the other machine lacked something this machine has: the unit is then compiled once more here (reason `remote-failed-local-redo`, with the head of the remote stderr, so remote-only failures are visible and countable). `codes` are the diagnostic codes that name a missing input (reason `incomplete-inputs`); every `classes` entry is a named class of environmental failure with the patterns (regular expressions, matched against the whole of stderr) that identify it; `noDiagnostic` names the class of a failure whose stderr holds no error diagnostic of the compiler at all. The exit statuses of a shell that could not run the compiler or of a killed compiler are infrastructure (`signalAbove`, 126, 127).",
+  "description": "A remote rustc run that exits non-zero is the build's verdict when its stderr consists of ordinary compiler diagnostics about the crate's own code (a genuine compile error is never compiled twice). It is not the verdict when the failure looks environmental, that is when the other machine lacked something this machine has: the unit is then compiled once more here (reason `remote-failed-local-redo`, with the head of the remote stderr, so remote-only failures are visible and countable). `codes` are the diagnostic codes that name a missing input (reason `incomplete-inputs`); every `classes` entry is a named class of environmental failure with the patterns (regular expressions, matched against the whole of stderr) that identify it; `noDiagnostic` names the class of a failure whose stderr holds no error diagnostic of the compiler at all. The exit statuses of a shell that could not run the compiler or of a killed compiler are infrastructure (`signalAbove`, 126, 127). An infrastructure failure is told apart by its cause (`retry`): a worker that was restarted, replaced or lost its operation (`lostDetails`) or whose compiler the warden or the kernel killed (`killedExits`: 137, -9, 143, -15) is no verdict about the unit, so the unit is offered once more to another worker (the failed one is named in `semio-avoid`); a shell that could not run the compiler (126, 127) marks the worker unhealthy for `unhealthyMilliseconds` and the unit is offered to another worker as well; a failed pin falls back to any eligible worker (`relocatable` reasons) and only the rounds used up (`maximumRounds`) or any other cause compile the unit here.",
   "definitions": {
     "SchedulerPreparation": {
       "const": {
@@ -17,6 +17,13 @@
         "headCharacters": 240,
         "signalAbove": 128,
         "notRunnable": [126, 127],
+        "retry": {
+          "maximumRounds": 3,
+          "unhealthyMilliseconds": 600000,
+          "killedExits": [137, -9, 143, -15],
+          "lostDetails": ["operation lost", "silent", "requeue"],
+          "relocatable": ["no-idle-machine", "no-compatible-worker", "queue-timeout", "infrastructure", "remote-failed-local-redo"]
+        },
         "codes": ["E0460", "E0463", "E0464", "E0583", "E0786"],
         "noDiagnostic": "no-diagnostic",
         "classes": [

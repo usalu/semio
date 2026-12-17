@@ -1,6 +1,6 @@
 /** 🧵️ Contract: a volume under its host free-space floor is relieved by the idle, unheld lanes of the unit cache, oldest first, however recent they are; live lanes and lanes held for a restart stay. The rules are written in production and in the independent Python oracle below; the vectors of `./🔣️.json` are language-agnostic. */
 import {spawnSync} from "node:child_process";
-import {mkdirSync,mkdtempSync,readFileSync,rmSync,truncateSync,utimesSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {expect,test} from "bun:test";
@@ -77,22 +77,21 @@ test("a lane a running compiler uses is kept even without a live marker",async()
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("the lane collector of `repo cache gc` and the automatic reclaim removes idle lanes oldest first while the host volume is under its relief mark, and none above it",async()=>{
+test("automatic collection follows destination demand, not an unrelated host floor",async()=>{
  const base=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir();mkdirSync(base,{recursive:true});
- for(const row of corpus.image){
-  const store=mkdtempSync(join(base,"host-image-")),root=join(store,"u"),now=Date.now(),hour=3600000,holders:Array<{release():void}>=[];
+ const oracle=python(`import json,sys,math
+rows=json.load(sys.stdin)
+print(json.dumps([["pa","pb"][min(2,math.ceil(r["demandBytes"]/r["laneBytes"])):] for r in rows]))`,corpus.destination) as string[][];
+ for(const [index,row] of corpus.destination.entries()){
+  expect(oracle[index],row.name).toEqual(row.expected);
+  const store=mkdtempSync(join(base,"destination-gc-")),root=join(store,"u"),now=Date.now();
   try{
-   for(const lane of row.lanes){
-    const entered=enterLaneV1(root,lane.id,undefined,["a"]),paths=lanePathsV1(root,lane.id),blob=join(paths.base,"blob");
-    writeFileSync(blob,"");truncateSync(blob,row.laneBytes);
-    if(lane.kind==="live")holders.push(entered);else entered.release();
-    const at=new Date(now-lane.ageHours*hour),record=JSON.parse(readFileSync(paths.metadata,"utf8"));
-    writeFileSync(paths.metadata,JSON.stringify({...record,usedMs:at.getTime(),...lane.kind==="restart"?{holdUntilMs:now+hour}:{}}));utimesSync(paths.metadata,at,at);
+   for(const [index,id] of ["pa","pb"].entries()){
+    enterLaneV1(root,id,undefined,["a"]).release();const paths=lanePathsV1(root,id),at=new Date(now-(30-index)*3600000),record=JSON.parse(readFileSync(paths.metadata,"utf8"));
+    writeFileSync(join(paths.base,"blob"),Buffer.alloc(row.laneBytes));writeFileSync(paths.metadata,JSON.stringify({...record,usedMs:at.getTime()}));utimesSync(paths.metadata,at,at);
    }
-   const lines:string[]=[];
-   await collectRustImageV1(store,{native:noNative,dryRun:false,language:"en",demandBytes:0,quotaBytes:0,measure:()=>({volumeBytes:100*1024**3,freeBytes:90*1024**3}),host:()=>row.hostFreeBytes,control:()=>({}),write:line=>lines.push(line)});
-   expect(laneIdsV1(root).sort(),row.name).toEqual(row.lanes.map(lane=>lane.id).filter(id=>!row.expect.includes(id)).sort());
-   expect(lines.filter(line=>line.includes("removed idle lane")).length,row.name).toBe(row.expect.length);
-  }finally{for(const held of holders)held.release();rmSync(store,{recursive:true,force:true});}
+   await collectRustImageV1(store,{native:noNative,dryRun:false,language:"en",demandBytes:row.demandBytes,quotaBytes:0,measure:()=>({volumeBytes:100*1024**3,freeBytes:90*1024**3}),control:()=>({}),write:()=>{}});
+   expect(laneIdsV1(root).sort(),row.name).toEqual(row.expected);
+  }finally{rmSync(store,{recursive:true,force:true});}
  }
 });

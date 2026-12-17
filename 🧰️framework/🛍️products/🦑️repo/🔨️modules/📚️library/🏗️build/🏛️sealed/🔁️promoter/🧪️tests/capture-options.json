@@ -1,0 +1,4 @@
+[
+  {"workspaceSources":false,"memo":"/memo","expected":{"installed":true,"memo":{"file":"/memo"}}},
+  {"workspaceSources":true,"memo":"/memo","expected":{"installed":true,"workspaceSources":true}}
+]

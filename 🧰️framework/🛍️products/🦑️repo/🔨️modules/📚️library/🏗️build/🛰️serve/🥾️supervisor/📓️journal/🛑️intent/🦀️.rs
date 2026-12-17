@@ -41,8 +41,8 @@ fn snapshot(directory: &Directory) -> io::Result<Snapshot> {
         .ok().and_then(|bytes| parse_heartbeat(&bytes));
     let record = project(&events, now()?, heartbeat, |pid| observe(pid).is_some()).ok_or(io::ErrorKind::NotFound)?;
     let pid = |value: Option<i64>| value.and_then(|pid| u32::try_from(pid).ok());
-    Ok(Snapshot { name: record.name, started_at_ms: record.started_at_ms, supervisor_pid: pid(record.supervisor_pid),
-        child_pid: pid(record.child_pid), terminal: matches!(record.phase, Phase::Failed | Phase::Stopped) })
+    Ok(Snapshot { name: record.name().to_owned(), started_at_ms: record.started_at_ms(), supervisor_pid: pid(record.supervisor_pid()),
+        child_pid: pid(record.child_pid()), terminal: matches!(record.phase(), Phase::Failed | Phase::Stopped) })
 }
 
 fn load(directory: &Directory) -> io::Result<Option<Intent>> {

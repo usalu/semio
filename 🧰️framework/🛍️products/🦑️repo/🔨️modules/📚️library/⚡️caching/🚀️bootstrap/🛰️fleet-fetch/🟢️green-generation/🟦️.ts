@@ -47,10 +47,18 @@ export const greenPayloadIdentityV1=(row:Pick<GreenReceiptV1,"binary"|"release"|
 /** 🧮️ The one rule of selection (a receipt counts only when its signature value is in `verified`, the set the caller proved against the fleet registry with `greenVerifiedV1`): of the receipts of this host class, only those that passed their smoke, are not older than the maximum age and not older than the floor, and (when the checkout's contract digests are given) were built against exactly those contract files count. With `installedStale` (the installed binary was refused for the checkout's contract) the installed binary and every receipt not newer than the installed one's own are dropped, so the installed generation is never `current` and a reinstall never loops on it. A receipt of the needed source cut comes first, then the newest first (ties by binary digest); a binary twice is listed once. The installed binary being the first one means `current`; no receipt left means `build` with the first reason that emptied the list. A pure function.
  * @see ./🧪️tests/🔣️.json @see ./🧪️tests/🐍️.py */
 export function greenSelectV1(input:Readonly<{receipts:readonly GreenReceiptV1[];verified:ReadonlySet<string>;triple:string;installedBinary?:string;installedRelease?:string;installedStale?:boolean;need?:GreenNeedV1;nowMs:number}>):GreenDecisionV1{
- const need=input.need??{},floor=need.notBeforeMs??0,installedAt=input.installedStale===true&&input.installedBinary!==undefined?Math.max(0,...input.receipts.filter(row=>row.binary.sha256===input.installedBinary).map(row=>row.publishedAtMs)):0;
+ const need=input.need??{},floor=need.notBeforeMs??0,installedAt=input.installedStale===true&&input.installedBinary!==undefined?Math.max(0,...input.receipts.filter(row=>row.triple===input.triple&&row.binary.sha256===input.installedBinary&&greenReceiptVerifiedV1(row,input.verified)).map(row=>row.publishedAtMs)):0;
  const stages:readonly [string,(row:GreenReceiptV1)=>boolean][]=[["none",row=>row.triple===input.triple],["notGreen",usable],["badSignature",row=>greenReceiptVerifiedV1(row,input.verified)],["tooOld",row=>input.nowMs-row.publishedAtMs<=policy.maximumAgeMilliseconds],["notAfter",row=>row.publishedAtMs>=floor],["incompatible",row=>need.contracts===undefined||Object.entries(need.contracts).every(([path,digest])=>row.contracts[path]===digest)],["noNewer",row=>input.installedStale!==true||(row.binary.sha256!==input.installedBinary&&row.publishedAtMs>installedAt)]];
  let rows=[...input.receipts];
- for(const [reason,keep] of stages){rows=rows.filter(keep);if(rows.length===0)return {action:"build",order:[],reason};}
+ for(const [reason,keep] of stages){
+  rows=rows.filter(keep);
+  if(rows.length!==0)continue;
+  if(reason==="incompatible"){
+   const eligible=stages.filter(([stage])=>stage!=="badSignature");
+   if(input.receipts.some(row=>eligible.every(([,accept])=>accept(row))))return {action:"build",order:[],reason:"badSignature"};
+  }
+  return {action:"build",order:[],reason};
+ }
  rows.sort((left,right)=>Number(need.sourceClosure!==undefined&&right.sourceClosure===need.sourceClosure)-Number(need.sourceClosure!==undefined&&left.sourceClosure===need.sourceClosure)||newest(left,right));
  const order=[...new Set(rows.map(greenPayloadIdentityV1))];
  return {action:input.installedBinary===rows[0]!.binary.sha256&&(input.installedRelease===undefined||input.installedRelease===rows[0]!.release.sha256)?"current":"adopt",order};

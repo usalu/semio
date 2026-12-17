@@ -1,4 +1,5 @@
 //! 🗂️ History stream verification, whole-file encoding and incremental hydration.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 pub use semio_os_history_schema::*;
 pub use semio_os_history_codec::*;
 pub use semio_os_history_record_decode::*;

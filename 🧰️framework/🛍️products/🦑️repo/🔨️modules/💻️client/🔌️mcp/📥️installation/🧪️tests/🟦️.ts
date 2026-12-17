@@ -19,7 +19,7 @@ const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=
 test("native discovery stays per-user across a shared checkout",()=>{
  const db=new Database(":memory:"),validate=new Ajv({strict:true}).compile(schema.$defs.LayoutCase);
  try{for(const compiler of ["typescript","esbuild"]as const){const plan=actual("nativeRepoInstallationPlanV1",{nativeRepoLayoutV1},compiler);
- for(const row of fixture.layoutCases){expect(validate(row)).toBe(true);const path=row.platform==="win32"?win32:posix,result=plan(row.platform,row.home,row.localAppData,"a".repeat(64)),expected=db.query("SELECT CASE WHEN ?1='win32' THEN ?3||'\\Semio\\repo' ELSE ?2||'/.local/share/semio/repo' END root").get(row.platform,row.home,row.localAppData)as{root:string};expect(result.root).toBe(row.expected);expect(result.root).toBe(expected.root);const record={version:1,platform:row.platform,digest:"a".repeat(64),backendDigest:"b".repeat(64),executable:result.executable,directory:result.directory,source:path.join(row.home,"source","repo"),mode:"prototype"};expect(new Ajv({strict:true}).validate(schema.$defs.Receipt,record)).toBe(true);expect(compileJsonSchemaSubset(schema.$defs.Receipt).validate(record)).toEqual([]);for(const invalid of [{...record,version:2},{...record,extra:true},{...record,executable:""}]){expect(new Ajv({strict:true}).validate(schema.$defs.Receipt,invalid)).toBe(false);expect(compileJsonSchemaSubset(schema.$defs.Receipt).validate(invalid).length).toBeGreaterThan(0);}}}
+ for(const row of fixture.layoutCases){expect(validate(row)).toBe(true);const path=row.platform==="win32"?win32:posix,result=plan(row.platform,row.home,row.localAppData,"a".repeat(64)),expected=db.query("SELECT CASE WHEN ?1='win32' THEN ?3||'\\Semio\\repo' ELSE ?2||'/.local/share/semio/repo' END root").get(row.platform,row.home,row.localAppData)as{root:string};expect(result.root).toBe(row.expected);expect(result.root).toBe(expected.root);const record={version:1,platform:row.platform,digest:"a".repeat(64),executable:result.executable,directory:result.directory,source:path.join(row.home,"source","repo"),mode:"prototype"};expect(new Ajv({strict:true}).validate(schema.$defs.Receipt,record)).toBe(true);expect(compileJsonSchemaSubset(schema.$defs.Receipt).validate(record)).toEqual([]);for(const invalid of [{...record,version:2},{...record,extra:true},{...record,backendDigest:"b".repeat(64)},{...record,executable:""}]){expect(new Ajv({strict:true}).validate(schema.$defs.Receipt,invalid)).toBe(false);expect(compileJsonSchemaSubset(schema.$defs.Receipt).validate(invalid).length).toBeGreaterThan(0);}}}
  expect(source).not.toContain("native-repo-path");
  const proof=readFileSync(new URL("../../../../📚️library/🧪️testing/📦️installed-frontend/🟦️.ts",import.meta.url),"utf8");expect(proof).not.toContain("native-repo-path");expect(proof).not.toContain("receiptFile");
  }finally{db.close();}
@@ -71,7 +71,7 @@ test("the installer retains Original authority through probes and publishes the 
     expect(options.control).toBe(control);expect(options.env.phase).toBe(control);
     expect(options.env.original).toBe(original);expect(cwd).toBe("/workspace");calls.push([program,...args]);
     if(program==="repo")expect(options.env.PATH).toBe(directory+":/bin");
-    expect(options.control.signal).toBe(control.signal);expect(options).not.toHaveProperty("signal");expect(options.output).toEqual({maximumBytes:4096,maximumLines:16});
+    expect(options.control.signal).toBe(control.signal);expect(options).not.toHaveProperty("signal");expect(options.output).toEqual({maximumBytes:4096,maximumLines:16,overflow:"elide"});
     if(row.mode==="cancelled-probe")throw failure;
     return {status:row.mode==="tool-exit"?1:0,signal:row.mode==="tool-signal"?"SIGTERM":null,stdout:row.mode==="wrong-tool-output"?"":args.at(-1),stderr:row.mode==="wrong-tool-output"?args.at(-1):"progress"};
    },
@@ -193,6 +193,9 @@ test("the stale-repo install wait is bounded by its declared policy and its scen
  for(const key of [...text,...number]){const missing={...policy};delete missing[key];expect(validate(missing)).toBe(false);}
  expect(typeof policy.argvEnvironment==="string"&&policy.argvEnvironment.length>0).toBe(true);
  for(const key of ["maximumWaitSeconds","maximumHandoffs","timedOutExitCode","pollMilliseconds","progressSeconds","tempfailExitCode","terminatedExitCode","retryMaximum","retryPauseSeconds","retryPauseMaximumSeconds"])expect(Number.isInteger(policy[key])&&policy[key]>0).toBe(true);
+ using db=new Database(":memory:");
+ const recovery=db.query<{decision:string},[number,number,number]>("SELECT CASE WHEN NOT ?1 THEN 'refuse' WHEN ?2 THEN 'follow' WHEN ?3 THEN 'refuse' ELSE 'inspect' END AS decision");
+ for(const row of vector.initialRecovery)expect(recovery.get(Number(row.enabled),Number(row.moved),Number(row.light))?.decision,row.name).toBe(row.decision);
  for(const row of vector.transientCases){
   const transient=row.code===policy.tempfailExitCode||row.code===policy.terminatedExitCode&&!row.cancelled;
   const pause=transient&&row.repeated<policy.retryMaximum?Math.min(policy.retryPauseSeconds*2**row.repeated,policy.retryPauseMaximumSeconds):null;

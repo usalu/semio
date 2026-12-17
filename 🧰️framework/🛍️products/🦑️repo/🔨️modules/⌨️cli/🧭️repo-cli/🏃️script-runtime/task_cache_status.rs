@@ -8,8 +8,8 @@ use semio_framework_repo_profile as profile;
 use serde_json::Value;
 use std::path::Path;
 
-pub(super) fn selects(args: &[String], registry: &Value) -> bool {
-    task_status::selects(args)
+pub(super) fn selects(args: &[String], registry: &Value, env: version::Environment<'_>) -> bool {
+    task_status::selects(args, env("SEMIO_BUILD_TOOL").as_deref())
         && task_status::registered_entry(&registry["implementation"]["entries"]["build"])
         && std::env::var_os("SEMIO_SCRIPT_PROCESS_INVOCATION").is_none()
 }

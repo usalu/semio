@@ -1,0 +1,6 @@
+[
+  {"kind":"python","project":"workspace"},
+  {"kind":"python-note","project":"note"},
+  {"kind":"cargo","project":null},
+  {"kind":"wasm","project":null}
+]

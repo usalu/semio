@@ -16,6 +16,8 @@
  "states": [
   {"name":"grant not given yet","expected":"waiting","en":["host grant","still waited for"],"de":["Host-Zuteilung","abgewartet"],
    "steps":[{"at":0,"reservation":{"requested":8192,"wait":{"reason":"capacity"}}}]},
+  {"name":"growth asked, host decision pending without facts","expected":"waiting","en":["host grant","still waited for"],"de":["Host-Zuteilung","abgewartet"],
+   "steps":[{"at":0,"reservation":{"requested":1821},"facts":{"pid":9,"phase":"reservation","alive":true,"cpuMs":1000}}]},
   {"name":"granted, no process data","expected":"unknown","en":["state is not known"],"de":["nicht bekannt"],
    "steps":[{"at":0,"reservation":{"requested":8192,"granted":6997}}]},
   {"name":"alive but only one CPU sample","expected":"unknown","en":["state is not known"],"de":["nicht bekannt"],

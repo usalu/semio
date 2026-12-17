@@ -1,3 +1,4 @@
+import type {NativeFundedImageStageV1,NativeFundedImageMountedVerificationV1} from "../../../🧹️cleanup/♻️retirement/📋️contract/🟦️.ts";
 import type {ResourceLeaseControl,ResourceLeaseWriterProofV1} from "../../../../../../🔒️leases/🟦️.ts";
 import type {AcceptedPhysicalCleanupV1} from "../../../../../../🧭️routing/📥️invocation/🏃️process/🧹️cleanup/🟦️.ts";
 import type {NativeFixedPlatformOptionsV1} from "../../../🔌️port/🟦️.ts";
@@ -65,9 +66,11 @@ export interface NativeStorageOperationsV1{
  withCleanupRead<T>(token:NativeImageRetainedCleanupV1,body:(read:NativeImageCleanupReadV1)=>Promise<T>):Promise<T>;
  requireClose(image:NativeImageStorageV1):void;
  withChild<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,body:(child:NativeImageStorageV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>;
+ withRecoveredMountedChild?<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,body:(child:NativeImageStorageV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>;
  withMaintenanceChild<T>(parent:NativeImageStorageV1,custody:NativeImageMaintenanceCustodyV1,input:NativeFixedPlatformOptionsV1,body:(child:NativeImageStorageV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>;
  withDisposableChild<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,body:(child:NativeImageStorageV1,control:ResourceLeaseControl,owner:NativeDisposableImageV1)=>Promise<T>):Promise<T>;
  withFundedChild<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,funding:NativeStorageChildFundingV1,body:(child:NativeImageStorageV1,reservation:NativeStorageReservationV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>;
+ withFundedMountedChild?<T>(parent:NativeImageStorageV1,input:NativeFixedPlatformOptionsV1,funding:NativeStorageChildFundingV1,body:(child:NativeImageStorageV1,reservation:NativeStorageReservationV1,control:ResourceLeaseControl)=>Promise<T>,stage:NativeFundedImageStageV1,verifyMounted:NativeFundedImageMountedVerificationV1):Promise<T>;
  retireFundedChild(image:NativeImageStorageV1,custody:NativeImageMaintenanceCustodyV1,cleanup:NativeStorageCleanupV1,enrollment:AcceptedPhysicalCleanupV1,request:NativeStorageChildRequestV1):Promise<void>;
  captureProtectedParent(input:NativeFixedPlatformOptionsV1,value:unknown,owner:NativeImageBorrowerV1,proof:ResourceLeaseWriterProofV1):Promise<NativeProtectedParentReadV1>;
  captureProtectedMaintenance(input:NativeFixedPlatformOptionsV1,value:unknown,owner:NativeImageBorrowerV1,proof:ResourceLeaseWriterProofV1):Promise<NativeProtectedMaintenanceProviderV1>;

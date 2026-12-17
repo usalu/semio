@@ -1,4 +1,6 @@
 import { ReservationLinkedReads } from "./🔗️linked-read/🟦️.ts";
+import { ReservationOriginalReads } from "./📖️original-read/🟦️.ts";
+import { ReservationOriginalUploads } from "./📤️original-upload/🟦️.ts";
 import { ReservationSnapshotReads } from "./📖️snapshot-read/🎭️actor/🟦️.ts";
 import { ReservationPollLanes } from "./🛤️poll-lanes/🟦️.ts";
 import { ReservationTurnEffects } from "./📤️turn-effects/🟦️.ts";
@@ -36,6 +38,8 @@ export class ReservationHubWiring implements ReservationHub {
   readonly link: ReservationLinkSuspension;
   readonly snapshots: ReservationSnapshotReads;
   readonly links: ReservationLinkedReads;
+  readonly originals: ReservationOriginalReads;
+  readonly uploads: ReservationOriginalUploads;
   readonly shell: DocumentBrowserActorReservation;readonly session: ReservationSession;
   constructor(shell: DocumentBrowserActorReservation, session: ReservationSession) {
     this.shell = shell;
@@ -44,6 +48,8 @@ export class ReservationHubWiring implements ReservationHub {
     this.effects = new ReservationTurnEffects(this);
     this.patches = new ReservationUiPatches(this);
     this.backbone = new ReservationDocumentBackbone(this);
+    this.originals = new ReservationOriginalReads(this);
+    this.uploads = new ReservationOriginalUploads(this);
     this.coldPair = new ReservationColdPairTransfer(this);
     this.activation = new ReservationGuestActivation(this);
     this.retirement = new ReservationGuestRetirement(this);

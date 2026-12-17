@@ -1,0 +1,8 @@
+[
+  {"case":"small_ordered_frames","frameKiB":[33,9],"peerChunkKiB":32,"availableKiB":42,"turns":1,"expected":[42,2,0,42,42,true]},
+  {"case":"single_above_ordinary_plus_small","frameKiB":[9216,4],"peerChunkKiB":32,"availableKiB":9220,"turns":37,"expected":[9220,2,0,9216,256,true]},
+  {"case":"maximum_client_wire_size","frameKiB":[16384],"peerChunkKiB":32,"availableKiB":16384,"turns":64,"expected":[16384,1,0,16384,256,true]},
+  {"case":"partial_large_frame_waits","frameKiB":[9216],"peerChunkKiB":32,"availableKiB":8704,"turns":38,"expected":[8704,0,8704,8704,256,true]},
+  {"case":"short_nondividing_peer_reads","frameKiB":[512],"peerChunkKiB":19,"availableKiB":512,"turns":2,"expected":[512,1,0,512,256,true]},
+  {"case":"two_large_frames_use_separate_windows","frameKiB":[9216,9216],"peerChunkKiB":32,"availableKiB":18432,"turns":72,"expected":[18432,2,0,9216,256,true]}
+]

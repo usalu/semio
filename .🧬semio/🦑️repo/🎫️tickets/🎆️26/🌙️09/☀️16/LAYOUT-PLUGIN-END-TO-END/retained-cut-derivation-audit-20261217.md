@@ -1,0 +1,9 @@
+# Retained cut derivation audit
+
+No supported operation was found that derives a new authenticated source cut from an existing cut plus selected live repairs. The generic checkout snapshot owner captures one stable workspace generation, records and hashes every selected file and link, and binds its ID and receipt to those rows. Its `entries` and `closure` request options restrict a fresh capture; they do not merge sources from a prior receipt and a live overlay.
+
+Playground `--source-cut=<digest>` borrows the exact retained cut, checks the receipt and row digest and verifies its contents and links. Its writable preparation overlay is copied from that cut, verified against it, bound to the held Original and rechecked for identity. Generated output links may be detached and preparation may produce declared outputs, but no named source patch is accepted as a new immutable generation or given a new source digest. The ordinary playground capture reads the live root entries; its `selected` value is used by the xlsx lock settler, not as a Layout source-patch selector.
+
+Thus Run27's retained cut cannot include the subsequent builder repair without a new authenticated capture. The supported route is a normal fresh prepared capture after the required live source and manifest/lock repairs have landed; copying edits into a borrowed overlay or reusing its old receipt would not establish the needed source identity. A future derived-cut feature would need an owned operation that verifies the parent receipt, authorizes exact replacement rows, observes and seals their live bytes, emits a new complete row digest and holds the resulting generation; no such feature was established in this audit. No files outside this report were changed and no process, mount or capture was started.
+
+Sources: `🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts`, `🎛️commands/🛠️dev/📸️cut/🟦️.ts` and `📸️cut/🪟️overlay/🟦️.ts`.

@@ -23,7 +23,7 @@ const worker=(state:{free:number;collectable:string|undefined;pending?:number})=
  return{controller,tick,starts:()=>starts,at:(value:number)=>{at=value;},published:()=>published,state};
 };
 
-test("a worker below the hard mark with nothing new to collect doubles its pause up to five minutes; a new item, a fall and a request restart it at fifteen seconds",async()=>{
+test("a worker below the hard mark bounds retries until new evidence or an emergency",async()=>{
  const run=worker({free:7*G,collectable:"a"});
  for(let at=0;at<=600000;at+=1000){run.at(at);await run.tick();}
  expect(run.starts()).toBeLessThanOrEqual(8);
@@ -33,11 +33,11 @@ test("a worker below the hard mark with nothing new to collect doubles its pause
  await run.controller.stop();
  const unknown=worker({free:7*G,collectable:undefined});
  for(let at=0;at<=300000;at+=1000){unknown.at(at);await unknown.tick();}
- expect(unknown.starts()).toBeGreaterThanOrEqual(15);
+ expect(unknown.starts()).toBeLessThanOrEqual(7);
  await unknown.controller.stop();
  const falling=worker({free:7*G,collectable:"a"});
  for(let at=0;at<=300000;at+=1000){falling.at(at);falling.state.free=Math.max(1,7*G-at*21000);await falling.tick();}
- expect(falling.starts()).toBeGreaterThanOrEqual(15);
+ expect(falling.starts()).toBeLessThanOrEqual(7);
  await falling.controller.stop();
 });
 

@@ -414,6 +414,7 @@ pub struct UiDocumentNodePage {
     generation: u64,
     revision: UiRevision,
     index: usize,
+    source_stamp: (usize, u64),
     record: UiNodeRecord,
 }
 
@@ -428,6 +429,11 @@ impl UiDocumentNodePage {
 
     pub fn index(&self) -> usize {
         self.index
+    }
+
+    /// 🪪️ Identifies the live arena owner that supplied this credited page.
+    pub fn source_stamp(&self) -> (usize, u64) {
+        self.source_stamp
     }
 
     pub fn record(&self) -> &UiNodeRecord {
@@ -614,7 +620,7 @@ impl UiDocumentArena {
         }
         let Some(record) = slot.nodes.get_index(index) else { return Ok(None) };
         let record = record.credited_clone().ok_or(UiDocumentLeaseError::PageCapacity)?;
-        Ok(Some(UiDocumentNodePage { generation: handle.generation, revision: slot.revision, index, record }))
+        Ok(Some(UiDocumentNodePage { generation: handle.generation, revision: slot.revision, index, source_stamp: (handle.slot, handle.epoch), record }))
     }
 
     fn release(&mut self, handle: UiDocumentHandle) {

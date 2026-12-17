@@ -3,6 +3,23 @@ use super::{account,caller,close,measured,quantum,OriginalJobDecodeOwner,Origina
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetirementDemand};
 use serde_json::Value;
 
+#[test]
+fn typed_receiving_values_use_the_actual_original_scope_and_exact_quote(){
+ let law:Value=serde_json::from_str(include_str!("🧫️fixtures/typed-receiving.json")).unwrap();
+ let quote=(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:4},4096);
+ let mut caller=caller();let mut decoder=caller.admitted_decoder();
+ for exact in [false,true] {let mut received=None;
+  for _ in 0..64 {if received.is_some(){break}measured(&mut caller,&mut decoder,|cx|{
+   let mut out=None;
+   let opened=if exact{account(cx,|cx|cx.with_native_receiving_exact_value(&mut out,quote,|_,grant|Ok((grant,law["value"].as_u64().unwrap()))))?}else{account(cx,|cx|cx.with_native_receiving_work_value(&mut out,RetirementDemand{depth:1,..Default::default()},|_,grant,_|Ok((grant,law["value"].as_u64().unwrap()))))?};
+   if opened {let issued=cx.receiving_issued_grant().unwrap();cx.consume_receiving_retained(issued,cx.receiving_child_progress())?;received=Some(account(cx,|_|out.take().unwrap().into_result().unwrap()));}
+   Ok(())
+  });}
+  let (grant,value)=received.expect("typed receiving scope admitted");assert_eq!(value,law["value"].as_u64().unwrap());if exact{assert_eq!(grant,quote.0)}
+ }
+ close(caller,decoder);
+}
+
 /// 🔭️ Runs one funded turn under the floor and returns the grant the receiving body was offered, if the scope opened.
 fn offered(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,floor:RetirementDemand)->Option<RetainedCloneGrant>{
  let mut seen=None;

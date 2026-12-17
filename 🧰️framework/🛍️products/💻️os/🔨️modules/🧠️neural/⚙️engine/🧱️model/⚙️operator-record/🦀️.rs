@@ -103,6 +103,9 @@ pub trait OperatorJob: Send {
     fn step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<(OperatorJobStep,RetainedCloneProgress),OperatorWorkFailure>;
     /// 🧾️ Preserves the actual last normal receipt through successful and failed child turns.
     fn normal_step_progress(&self)->RetainedCloneProgress;
+    /// ⛽️ Quotes the selected original step work at the actual copy body.
+    fn next_step_work_demand(&self,_body:usize)->Result<u64,ValueError>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"operator step does not expose a Work quote"))}
+    fn next_step_demand(&self,_body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"operator step does not expose a physical quote"))}
     fn next_step_copy_byte_demand(&self) -> Result<usize, ValueError>;
     fn next_step_capacity_byte_demand(&self, maximum_copy_bytes: usize) -> Result<usize, ValueError>;
     fn next_step_release_byte_demand(&self) -> Result<usize, ValueError>;
@@ -116,6 +119,8 @@ pub trait OperatorJob: Send {
     fn next_close_capacity_byte_demand(&self,maximum_copy_bytes:usize)->Result<usize,ValueError>;
     fn next_close_release_byte_demand(&self)->Result<usize,ValueError>;
     fn next_close_depth_demand(&self)->Result<usize,ValueError>;
+    /// ⛽️ Quotes the selected original close work at the actual copy body.
+    fn next_close_work_demand(&self,_body:usize)->Result<u64,ValueError>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"operator close does not expose a Work quote"))}
     /// 🧾️ Returns the actual child work even when its original close refuses.
     fn close_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll;
     fn terminal_is_empty(&self)->bool;

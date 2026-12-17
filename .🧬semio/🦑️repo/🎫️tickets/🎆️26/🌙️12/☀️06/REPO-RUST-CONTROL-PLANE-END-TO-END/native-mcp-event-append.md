@@ -1,0 +1,7 @@
+# Native MCP Event Append
+
+Native MCP dispatch previously parsed entire event payloads into JSON values while holding the event log mutex. The router had already allocated owned compact strings, which the append then copied. Requests now validate their JSON before taking the mutex and transfer the router's strings into the log. Sequence allocation, digest linking, byte and count enforcement, and whole-batch append still run under the same mutex. The event schema and record bytes stay the same.
+
+The existing neutral `🔗️event-chain.json` unit case now calls the owned batch interface and still asserts byte-identical snapshots, unchanged state after an invalid batch, and successful replay. The bounded integration proof uses the existing neutral remote-cache wire fixture, compares transport requests and responses with the resulting log records, and independently recomputes each record's sequence and digest using Python JSON and SHA-256. Native replay verifies the same log.
+
+Repo capacity run `20261217T050135914Z-89525-y9iqbd` passed under a 384 MB reservation. It linked the exact current MCP and wire Rust sources, verified all 12 recorded event digests and routed payloads, and passed the remote-cache structured response and Ajv assertions. The initial focused build exposed that the event log is exported from a separate wire crate, so the owned append method kept public visibility. The proof did not measure installed latency or publish a generation.

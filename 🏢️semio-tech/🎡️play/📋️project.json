@@ -246,8 +246,14 @@
       "metadata": {
         "semio": {
           "dashboard": {
-            "title": { "en": "Select Play Activations", "de": "Play-Aktivierungen Auswählen" },
-            "description": { "en": "Print the pane variants and lane activation targets that changed files make necessary (--changed <path...>, --journal <file>, or the working tree).", "de": "Die Pane-Varianten und Lane-Aktivierungstargets ausgeben, die geänderte Dateien nötig machen (--changed <Pfad...>, --journal <Datei> oder der Arbeitsbaum)." }
+            "title": {
+              "en": "Select Play Activations",
+              "de": "Play-Aktivierungen Auswählen"
+            },
+            "description": {
+              "en": "Print the pane variants and lane activation targets that changed files make necessary (--changed <path...>, --journal <file>, or the working tree).",
+              "de": "Die Pane-Varianten und Lane-Aktivierungstargets ausgeben, die geänderte Dateien nötig machen (--changed <Pfad...>, --journal <Datei> oder der Arbeitsbaum)."
+            }
           }
         }
       }
@@ -256,9 +262,18 @@
       "metadata": {
         "semio": {
           "dashboard": {
-            "ready": { "port": 6033, "portEnv": "SEMIO_TECH_PLAY_PORT" },
-            "title": { "en": "Serve Changed Play", "de": "Geändertes Play Bereitstellen" },
-            "description": { "en": "Activate only the lanes the changed files need, then serve the play grid scoped to them on port 6033.", "de": "Nur die Lanes aktivieren, die die geänderten Dateien brauchen, und das darauf eingeschränkte Play-Raster auf Port 6033 bereitstellen." }
+            "ready": {
+              "port": 6033,
+              "portEnv": "SEMIO_TECH_PLAY_PORT"
+            },
+            "title": {
+              "en": "Serve Changed Play",
+              "de": "Geändertes Play Bereitstellen"
+            },
+            "description": {
+              "en": "Activate only the lanes the changed files need, then serve the play grid scoped to them on port 6033.",
+              "de": "Nur die Lanes aktivieren, die die geänderten Dateien brauchen, und das darauf eingeschränkte Play-Raster auf Port 6033 bereitstellen."
+            }
           }
         }
       },
@@ -267,7 +282,10 @@
         "cwd": "🏢️semio-tech/🎡️play",
         "command": "repo ./🔨️modules/🧩️runtime/📜️script.ts serve-changed",
         "forwardAllArgs": true,
-        "env": { "SEMIO_TECH_PLAY_PORT": "6033", "SEMIO_BUILD_MODE": "prototype" }
+        "env": {
+          "SEMIO_TECH_PLAY_PORT": "6033",
+          "SEMIO_BUILD_MODE": "prototype"
+        }
       },
       "cache": false,
       "continuous": true,
@@ -358,7 +376,7 @@
             "serialPassFallback": true,
             "prerequisites": [
               "workspace:deps-wasm",
-              "@semio-tech/plugin-registry:generate",
+              "@semio-tech/s-dev-composition:generate",
               "@semio-tech/assets:build"
             ],
             "stageAfter": {
@@ -801,7 +819,9 @@
     "release-export": {
       "executor": "repo:script",
       "cache": false,
-      "outputs": ["{projectRoot}/dist/cdn"],
+      "outputs": [
+        "{projectRoot}/dist/cdn"
+      ],
       "dependsOn": [],
       "options": {
         "cwd": "🏢️semio-tech/🎡️play",
@@ -828,11 +848,49 @@
         }
       }
     },
+    "accept-release-norms": {
+      "executor": "repo:script",
+      "cache": false,
+      "outputs": [],
+      "dependsOn": [
+        "workspace:deps-wasm",
+        "@semio-tech/s-dev-composition:generate",
+        "@semio-tech/assets:build",
+        "workspace:deps-browsers"
+      ],
+      "options": {
+        "cwd": "🏢️semio-tech/🎡️play",
+        "command": "repo ./🔨️modules/📦️site/📜️script.ts accept-release-norms",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "orchestrator": true,
+          "executionSource": {
+            "kind": "snapshot",
+            "roots": [
+              "♻️mit-bestand",
+              "🧪️tests",
+              ".config",
+              ".cargo",
+              "media"
+            ]
+          },
+          "cache": {
+            "version": 1,
+            "class": "side-effecting",
+            "reason": "mutates-workspace"
+          }
+        }
+      }
+    },
     "release-verify": {
       "executor": "repo:script",
       "cache": false,
       "outputs": [],
-      "dependsOn": ["@semio-tech/plugin-registry:generate"],
+      "dependsOn": [
+        "@semio-tech/s-dev-composition:generate"
+      ],
       "options": {
         "cwd": "🏢️semio-tech/🎡️play",
         "command": "repo ./🔨️modules/📦️site/📜️script.ts verify",
@@ -1125,6 +1183,38 @@
         "default",
         "^default"
       ]
+    },
+    "test-release-norm-routes": {
+      "executor": "repo:script",
+      "cache": false,
+      "outputs": [],
+      "dependsOn": [
+        "workspace:deps-browsers"
+      ],
+      "options": {
+        "cwd": "🏢️semio-tech/🎡️play",
+        "command": "repo ./🔨️modules/🧪️e2e/📜️script.ts test-release-norm-routes",
+        "forwardAllArgs": true
+      },
+      "metadata": {
+        "semio": {
+          "executionSource": {
+            "kind": "snapshot",
+            "roots": [
+              "♻️mit-bestand",
+              "🧪️tests",
+              ".config",
+              ".cargo",
+              "media"
+            ]
+          },
+          "cache": {
+            "version": 1,
+            "class": "live",
+            "reason": "drives-running-process"
+          }
+        }
+      }
     }
   }
 }

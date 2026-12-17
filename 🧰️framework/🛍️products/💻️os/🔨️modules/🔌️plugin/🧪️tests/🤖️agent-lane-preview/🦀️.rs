@@ -146,7 +146,11 @@ mod agent_lane_preview_tests {
             let grant = caller.within_stock(policy.maintenance);
             match caller.turn(grant, |cx| drive_agent_lane_preview(&mut owner, name, cx)) {
                 Ok(Some(steps)) => break Ok(steps),
-                Ok(None) => {}
+                Ok(None) => {
+                    if case["fusedAckResume"].as_bool() == Some(true) {
+                        assert!(!owner.resume_pending, "funded acknowledgement returns its authority in the same turn");
+                    }
+                }
                 Err(failure) => break Err(failure),
             }
             turns += 1;
@@ -169,6 +173,15 @@ mod agent_lane_preview_tests {
             caller.retire_step(grant).expect("the fixture caller retires");
         }
         verdict
+    }
+
+    #[test]
+    fn acknowledged_preview_resumes_only_with_funding_and_without_yield_or_cancel() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/preview-ack-resume.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let flag = |name| row[name].as_bool().unwrap();
+            assert_eq!(semio_plugin_job::preview_resume_after_ack(flag("acknowledged"), flag("funded"), flag("yielding"), flag("cancelled")), flag("resume"));
+        }
     }
 
     /// ⚖️ LAW: every case of the language-agnostic agent-lane preview fixture answers exactly its verdict when its

@@ -1,0 +1,29 @@
+# Capacity Status Estimate Read
+
+The native text capacity report used to open, parse and validate the machine's historical estimate store while assembling its report. The text formatter uses the current host sample, grants, waiters and other diagnostics independently of those historical rows. The managed text path already skips the estimate store. Native text presentation now does likewise. Explicit CLI `--json` still loads and returns the complete estimate store. `--pressure-history` continues to read the separate Warden checkpoints.
+
+The store schema intentionally permits 4,096 cohorts with 256 samples per cohort. The separate native report budget is 4 MiB. MCP `capacity_status` currently binds the full JSON option and has a 256 KiB structured-data ceiling against an 8 MiB stdout capture limit. These limits serve distinct purposes. A child report that exceeds the structured-data ceiling can produce `dataOmitted` plus a generic suggestion to pass a file argument, although this tool offers no file argument. An incomplete stdout capture on the generic path can also return no structured data while preserving a successful child exit.
+
+A compact MCP status should use a schema-owned current-state projection at the producer, before opening the historical store. Its response should identify the projection and preserve current admission decisions, grants, waiters and fail-closed pressure state. Keep the existing full CLI JSON available for historical analysis and give the compact route an explicit overflow/refusal result. Use paired Rust and managed fixtures for field parity and measure compact bytes before adjusting the transport. This change is separate from skipping the unused text-mode read.
+
+The shared fixture covers text, full JSON and pressure history. It records exact expected numbers of estimate reads and is consumed by the ordinary Rust unit test and by `capacity-estimate-read-proof.py`, which compiles the exact native mode and compares it with an independent Bun oracle.
+
+| Repo run | Evidence |
+| --- | --- |
+| `20261217T082125128Z-52829-4u8sfq` and `20261217T082205657Z-53589-cnd1g6` | Read the prior unconditional native estimate projection, managed JSON-only projection, public status schema and MCP result handling. |
+| `20261217T082304946Z-54591-91aey0` | Read authored historical class/sample and private report limits. |
+| `20261217T082551595Z-57744-cj4dk8` and `20261217T082657719Z-58990-wgyeaw` | Re-read the exact new source wiring and parsed the proof harness successfully. |
+| `20261217T082533855Z-57422-lsj4kl` and `20261217T082722887Z-59345-aq1oce` | The 192 MB proof attempts stopped before executing the compiler because the managed runtime rejected the cache-ledger budget. Warden also paused the second attempt during critical pressure. |
+| `20261217T084716814Z-84392-g9d6zm` | The exact native Rust mode compiled and agreed with the independent Bun oracle after both 192 MB admissions. Text and pressure history invoked the estimate reader zero times. Full JSON invoked it once and retained the value for the existing `estimates` field. |
+
+The proof exercised the exact mode and lazy-read boundary. The source inspection verified that full JSON inserts the returned store into `estimates` before serialization. No full CLI link or installed native artifact refresh was performed.
+
+## Compact MCP Projection Owner
+
+The smallest producer seam is the capacity status argument mode and report model under `🌡️host-capacity/⌨️command/📋️status`. A separate compact JSON mode next to full JSON and pressure history can select the current-state fields before reading historical estimates. The managed command builds its own report at `🌡️host-capacity/⌨️command/🟦️.ts:63–70` and needs the same projection. Keep the existing full status schema and add a distinct closed projection contract. The full schema does not yet describe all emitted fields. Both implementations emit `queue` and `deadlocks`; managed status also emits `lastCancel` and `kills`. A shallow clone followed by deleting `estimates` would therefore leave unowned projection differences.
+
+The MCP surface binds full JSON in `🔌️mcp/🖼️assets/🏗️build-surface.json:469`. Point its default capacity query at the dedicated compact mode and keep the pressure-history invocation mutually exclusive at `🔌️mcp/🧷️invocation/🦀️.rs:175`. The output schema and a typed decode branch should enforce the compact capacity result, including expected disposition on overflow, cancellation, and malformed child output. Generic result decoding happens at `🔌️mcp/🔨️build-runner/🦀️.rs:186–267` and takes no capacity-specific decision today. A JSON-only mode switch is insufficient because volatile current rows can still grow past the MCP ceiling.
+
+The first qualification should run the same portable corpus through both producer implementations and a third-party JSON Schema oracle. Cover current host and admission reasons, queue ordering, cancellation, history exclusivity, an oversized current roster, and zero historical reads. Verify that native and managed tools advertise the same operation, confirm bounded result serialization before transport, and check that explicit full CLI JSON retains the estimate store. No schema or MCP source was edited for this audit. Narrow registered Repo source inspection passed in `20261217T083650650Z-70267-anqn3u`.
+
+The host returned to calm with 8,879 MB available and zero waiters at the initial recheck. The active sealed tree still reported seven source differences. The current trampoline defers optional refresh for a capacity wrapper until admission but can still choose refresh for a drifted pointer, as inspected in `20261217T084004668Z-73965-lhrm2c`. The compile waited for the healthy sealed implementation `cb4579371422` and successful capacity smoke `20261217T084656193Z-84036-amaxsd`. No additional tooling publication was started by the compile.

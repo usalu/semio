@@ -1,3 +1,4 @@
+import {CargoMembershipStaleV1,cargoMembershipDriftV1} from "./🧭️membership/📋️drift/🟦️.ts";
 import{routeRegisteredCommandV1}from"../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import {isRepoErrorV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import{profilePhaseV1}from"../../🏗️build/⏱️profile/🟨️.mjs";
@@ -434,7 +435,7 @@ function publishMembership(root: string, owner: CargoWorkspaceScope, mode: "chec
   const {path,source,document,members,exclude}=membershipTarget(root,owner,owners,retainExclusions);
   const authored=document.workspace.members,authoredSet=new Set(authored),sameMembers=authored.length===members.length&&authoredSet.size===members.length&&members.every(member=>authoredSet.has(member))&&(!canonical||members.every((member,index)=>authored[index]===member));
   if(sameMembers && JSON.stringify(document.workspace.exclude??[])===JSON.stringify(exclude))return false;
-  if(mode==="check")throw Error(`Cargo source membership is stale: ${owner.manifest}`);
+  if(mode==="check")throw new CargoMembershipStaleV1(owner.manifest,cargoMembershipDriftV1(authored,members,document.workspace.exclude??[],exclude));
   let after=source;
   for(const [name,values] of [["members",members],["exclude",exclude]] as const){
     if(name==="members"&&sameMembers)continue;
@@ -485,6 +486,22 @@ function discoverHealingV1(root: string, selected: CargoWorkspaceScope): readonl
 /** 🔌️ The effects of the pre-admission heal: the lock refresh and the report, replaceable by a fixture. */
 export type CargoMembershipHealPortsV1 = Readonly<{ lock?: (owner: CargoWorkspaceScope) => Promise<void>; report?: (owner: CargoWorkspaceScope, findings: readonly CargoMembershipFindingV1[]) => void }>;
 
+function explicitHealingOwnersV1(root:string,manifest:string,args:readonly string[],selected:CargoWorkspaceScope,owners:readonly CargoWorkspaceScope[]):readonly CargoWorkspaceScope[]|undefined{
+ const words=args.slice(1,args.includes("--")?args.indexOf("--"):undefined);if(!words.some(arg=>arg==="--manifest-path"||arg.startsWith("--manifest-path="))||words.includes("--workspace"))return;
+ const names:string[]=[];for(let i=0;i<words.length;i++){const arg=words[i]!;if(arg==="-p"||arg==="--package"){const value=words[++i];if(!value)return;names.push(value);}else if(arg.startsWith("--package="))names.push(arg.slice(10));else if(arg.startsWith("-p")&&arg.length>2)names.push(arg.slice(2));}
+ if(!names.length||names.some(name=>!/^[A-Za-z0-9_-]+$/u.test(name))||new Set(names).size!==names.length)return;
+ try{
+  const direct=read(root,manifest).package?.name,rows=names.length===1&&names[0]===direct?[{manifest}]:cargoDeclaredPackageSelectionsV1(root,selected.manifest,names);if(!rows||rows.length!==names.length)return;
+  const known=new Map(owners.map(owner=>[owner.manifest,owner])),held=new Set<string>([selected.manifest]),pending=rows.map(row=>row.manifest),seen=new Set<string>();
+  while(pending.length){const path=pending.pop()!;if(seen.has(path))continue;seen.add(path);const owner=cargoWorkspaceForManifest(root,path),bound=known.get(owner.manifest);if(!bound)return;held.add(bound.manifest);const doc=read(root,path),ownerDocument=read(root,owner.manifest),workspace=ownerDocument.workspace??{},groups=[doc,...Object.values(doc.target??{})] as Record<string,any>[];
+   const add=(base:string,value:any)=>{if(!value||typeof value!=="object"||typeof value.path!=="string")return;const target=resolve(root,base,value.path,"Cargo.toml"),local=slash(relative(root,target));if(local.startsWith("../")||isAbsolute(local)||!existsSync(target))throw Error("Unowned Cargo dependency");pending.push(local);};
+   for(const group of groups)for(const kind of ["dependencies","dev-dependencies","build-dependencies"])for(const [alias,value] of Object.entries(group[kind]??{})){const entry=value as any;if(entry?.workspace===true){const inherited=workspace.dependencies?.[alias];if(!inherited)throw Error("Missing inherited Cargo dependency");add(owner.directory,inherited);}else add(dirname(path),entry);}
+   for(const table of Object.values(ownerDocument.patch??{}))for(const value of Object.values(table as Record<string,unknown>))add(owner.directory,value);
+  }
+  return owners.filter(owner=>held.has(owner.manifest));
+ }catch{return;}
+}
+
 function healingTargetsV1(root: string, args: readonly string[], cwd: string, environment: Readonly<Record<string, string | undefined>>): Readonly<{ owners: readonly CargoWorkspaceScope[]; targets: readonly CargoWorkspaceScope[] }> | undefined {
   if (!cargoCommandRequiresOwnerPreparationV1(args[0] ?? "") || cargoLockOnlyInvocationV1(args) || cargoManifestQueryInvocationV1(args)) return;
   const manifest = cargoManifestRelativeV1(root, cargoInvocationManifestV1(args, cwd), { ...process.env, ...environment });
@@ -495,7 +512,8 @@ function healingTargetsV1(root: string, args: readonly string[], cwd: string, en
     try { selected = cargoWorkspaceForManifest(root, manifest); } catch { return; }
   }
   const owners = discoverHealingV1(root, selected), named = args.slice(1, args.includes("--") ? args.indexOf("--") : undefined).some(arg => arg === "-p" || arg === "--package" || arg.startsWith("--package=") || (arg.startsWith("-p") && arg.length > 2));
-  return { owners, targets: owners.filter(owner => owner.directory === selected.directory || (named && (selected.directory === "." || owner.directory.startsWith(selected.directory + "/")))) };
+  const exact=explicitHealingOwnersV1(root,manifest,args,selected,owners);
+  return { owners, targets: exact??owners.filter(owner => owner.directory === selected.directory || (named && (selected.directory === "." || owner.directory.startsWith(selected.directory + "/")))) };
 }
 
 /** 🔐️ Brings the lock of every workspace the invocation selects up to date with its manifests (a dependency added, removed or changed by hand, a peer's path dependency) before the build is admitted to any queue, so no build waits for a lock a manifest edit made stale. The receipt of each lock makes a current lock free.

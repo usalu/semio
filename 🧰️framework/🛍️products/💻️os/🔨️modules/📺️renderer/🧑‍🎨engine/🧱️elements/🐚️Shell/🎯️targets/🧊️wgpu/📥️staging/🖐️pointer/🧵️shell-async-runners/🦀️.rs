@@ -20,12 +20,13 @@ pub struct ShellRefreshSections {
 /// section read is a guest turn, so the settle lane hands them off ([`ShellState::advance_owed_refresh`])
 /// and the frame loop keeps building frames while they run; the refresh that consumes them then only
 /// applies documents ([`ShellState::refresh_ui_rendered`]).
-pub async fn render_refresh_detached(program: ProgramBridgeEntry, instance_id: u32, jobs: Vec<(String, String, semio_renderer_wgpu_shell_session::LiveViewState)>, sections: ShellRefreshSections, panel_view: semio_renderer_wgpu_shell_session::LiveViewState, view_state: semio_renderer_wgpu_shell_session::LiveViewState) -> ShellRenderedRefresh {
+pub async fn render_refresh_detached(program: ProgramBridgeEntry, instance_id: u32, authored_roster_component: Option<[u8; 32]>, jobs: Vec<(String, String, semio_renderer_wgpu_shell_session::LiveViewState, bool)>, sections: ShellRefreshSections, panel_view: semio_renderer_wgpu_shell_session::LiveViewState, view_state: semio_renderer_wgpu_shell_session::LiveViewState) -> ShellRenderedRefresh {
     let mut rendered = ShellRenderedRefresh::empty(instance_id);
-    for (surface_id, body_key, view) in jobs {
+    rendered.authored_roster_component = authored_roster_component.filter(|pin| program.verified_instance_component(instance_id) == Some(*pin));
+    for (surface_id, body_key, view, authored) in jobs {
         let mut effects = Vec::new();
         let document = program.render_with_document(instance_id, &surface_id, &body_key, &view, None, Some(&mut effects)).await;
-        rendered.surfaces.insert(surface_id, (document, effects));
+        rendered.surfaces.insert(surface_id, (document, effects, authored.then_some(body_key)));
     }
     if sections.catalogue {
         let body_key = semio_framework::UiRefreshSection::Catalogue.body_key();

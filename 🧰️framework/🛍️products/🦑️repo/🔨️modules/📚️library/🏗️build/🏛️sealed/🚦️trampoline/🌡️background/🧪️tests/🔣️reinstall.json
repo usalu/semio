@@ -1,0 +1,1 @@
+[{"argv":["run","repo-mcp:install"],"source":"heal","automatic":true},{"argv":["repo","run","repo-mcp:install"],"source":"heal","automatic":true},{"argv":["run","repo-mcp:install"],"source":"manual","automatic":false},{"argv":["run","repo-mcp:install","--other"],"source":"heal","automatic":false},{"argv":["run","repo:install"],"source":"heal","automatic":false}]

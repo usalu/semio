@@ -55,7 +55,7 @@ export function bumpOffloadCountersV1(root:string,add:Partial<OffloadCountersV1>
   const base=directory(root);
   if(reason!==undefined&&OFFLOAD_REASONS_V1.includes(reason)){
    countFile(join(base,"reason"),reason);
-   if(reason==="local-slot"&&detail!==undefined&&OFFLOAD_REASONS_V1.includes(reason+"."+detail))countFile(join(base,"reason"),reason+"."+detail);
+   if((reason==="local-slot"||reason==="path-mapped")&&detail!==undefined&&OFFLOAD_REASONS_V1.includes(reason+"."+detail))countFile(join(base,"reason"),reason+"."+detail);
    if(reason==="unmapped-path"&&detail!==undefined){
     countFile(join(base,"reason"),"unmapped-path."+unmappedPathClassV1(detail));
     const prefix=unmappedPathPrefixV1(detail);

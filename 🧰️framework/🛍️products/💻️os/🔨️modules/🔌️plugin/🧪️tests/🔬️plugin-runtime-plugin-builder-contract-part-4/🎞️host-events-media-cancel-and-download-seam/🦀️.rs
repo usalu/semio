@@ -49,6 +49,7 @@ fn take_test_host_events() -> Vec<HostEvent> {
         let(snapshot_read,issuer)=crate::job_close_fixture::FixtureSnapshotOwner::new(snapshot.clone(),3,[5;32]);
         let payload=semio_plugin_retained_command::ArtifactRetainedCommandPayload::new(
             semio_plugin_retained_command::ArtifactRetainedCommandInputs {
+                contract: semio_framework::ToolExecutionContract::resumable(1, 1, 1, 1, 1, 1, 1),
                 command: TestCommand::SetLabel { value: "wire".into() },
                 snapshot,
                 snapshot_read,

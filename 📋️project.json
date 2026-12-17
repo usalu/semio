@@ -1019,8 +1019,19 @@
           {
             "id": "mcp-inspector-os",
             "verb": "dev",
-            "title": {"en": "Semio MCP Inspector", "de": "MCP-Inspector für Semio"},
-            "command": ["repo", "dev", "mcp", "inspector", "os"],
+            "command": [
+              "repo",
+              "tools",
+              "exec",
+              "bun",
+              "--",
+              "x",
+              "@modelcontextprotocol/inspector",
+              "--config",
+              ".mcp.json",
+              "--server",
+              "semio"
+            ],
             "continuous": true,
             "ready": {
               "port": 6274,

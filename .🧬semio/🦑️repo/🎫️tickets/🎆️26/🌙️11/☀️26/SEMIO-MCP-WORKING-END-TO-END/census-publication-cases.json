@@ -1,0 +1,9 @@
+[
+  {"name":"verified first catalog","observations":["verified"],"expected":"verified"},
+  {"name":"warm prelude to verified","observations":["prelude","verified"],"expected":"verified"},
+  {"name":"stale server then refresh","observations":["blank-total-zero","catalog-mismatch","verified"],"expected":"verified"},
+  {"name":"stale server never refreshes","observations":["blank-total-zero"],"expected":null,"diagnostic":"blank-total-zero"},
+  {"name":"initial probe never answers","observations":["pending"],"expected":null,"diagnostic":"initial discovery"},
+  {"name":"terminal stage failure ends a pending probe","observations":["pending"],"terminal":"staging exited with status 1","expected":null,"diagnostic":"staging exited with status 1"},
+  {"name":"closed transport ends the publication wait","observations":["blank-total-zero"],"terminal":"Semio MCP transport closed","expected":null,"diagnostic":"Semio MCP transport closed"}
+]

@@ -35,7 +35,8 @@
       ],
       "sha256": "dec0083970b64103d22189c88417d85860f82623db82a769b88ceee92773f22d",
       "blake3": "f3758e681cd6d815f88492ad75d300def89ad26bf7175ddf5ade726e0b28b820",
-      "corruptOffset": 32802
+      "corruptOffset": 32802,
+      "cancelAt": 16384
     }
   ]
 }

@@ -102,3 +102,26 @@ fn invalidation_reason_bitor_combines_flags() {
     assert!(combined.contains(InvalidationReason::PAINT));
     assert!(!combined.contains(InvalidationReason::THEME));
 }
+
+#[test]
+fn ordinary_deadline_checks_reuse_live_storage_and_fold_due_reasons_once() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/⏱️deadline/🔣️.json")).unwrap();
+    let law = &fixture["ordinary"];
+    let mut scheduler = FrameScheduler::new();
+    for deadline in law["deadlines"].as_array().unwrap() {
+        let due = deadline["dueMs"].as_f64().unwrap() / 1000.0;
+        scheduler.request_deadline(due, InvalidationReason(deadline["reason"].as_u64().unwrap() as u32));
+    }
+    let storage = scheduler.deadlines.as_ptr();
+    for step in law["steps"].as_array().unwrap() {
+        scheduler.set_visible(step["visible"].as_bool().unwrap());
+        let reason = scheduler.should_render(step["nowMs"].as_f64().unwrap() / 1000.0);
+        assert_eq!(reason.unwrap_or_default().0, step["mask"].as_u64().unwrap() as u32);
+        assert_eq!(scheduler.next_deadline().map(|deadline| deadline.due), step["nextMs"].as_f64().map(|milliseconds| milliseconds / 1000.0));
+        if scheduler.deadlines.is_empty() {
+            assert_eq!(scheduler.deadlines.capacity(), 0);
+        } else {
+            assert_eq!(scheduler.deadlines.as_ptr(), storage);
+        }
+    }
+}

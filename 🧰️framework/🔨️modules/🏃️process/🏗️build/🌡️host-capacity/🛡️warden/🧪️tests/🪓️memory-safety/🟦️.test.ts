@@ -92,8 +92,23 @@ test("invariant: the run 9 incident (three roots ended in one tick, one a 260 MB
  expect(suspended.applied.actions).toEqual([{action:"suspend",id:"p1",reason:"danger"}]);
  for(const entry of cases.cases)for(const victim of run(entry).safety.terminate)expect((entry.subjects as readonly HostWardenSubjectV1[]).find(subject=>subject.id===victim.id)!.megabytes,`${entry.name}: ${victim.id}`).toBeGreaterThanOrEqual(policy.memoryVictimTinyMegabytes);
  for(const entry of cases.cases){
-  const host=entry.host as {compressedGrowthMegabytesPerMinute?:number;swapGrowthMegabytesPerMinute?:number},worsening=(host.compressedGrowthMegabytesPerMinute??0)>=policy.memoryGrowthMegabytesPerMinute||(host.swapGrowthMegabytesPerMinute??0)>=policy.memoryGrowthMegabytesPerMinute,result=run(entry).safety;
+  const host=entry.host as HostWardenHostV1,worsening=(host.compressedGrowthMegabytesPerMinute??0)>=policy.memoryGrowthMegabytesPerMinute||(host.swapGrowthMegabytesPerMinute??0)>=policy.memoryGrowthMegabytesPerMinute||host.pressure==="critical"&&host.availableMegabytes<Math.floor(host.totalMegabytes*policy.memoryLowAvailableBasisPoints/10000)&&entry.input.swapSustained&&(host.swapOutMegabytesPerSecond??0)>=policy.memoryChurnMegabytesPerSecond&&host.compressedOwnedMegabytes!=null&&host.compressedOwnedMegabytes*10000>=policy.memoryChurnManagedShareBasisPoints*((host.compressedMegabytes??0)+(host.swapUsedMegabytes??0)),result=run(entry).safety;
   if(result.depth===2&&!worsening)expect(result.terminate.length,entry.name).toBeLessThanOrEqual(1);
   expect(result.deficitMegabytes,entry.name).toBeLessThanOrEqual(Math.max(0,(entry.subjects as readonly HostWardenSubjectV1[]).reduce((sum,subject)=>sum+Math.max(subject.megabytes,subject.nonresidentMegabytes??0,subject.stoppedFootprintMegabytes??0),0)));
  }
+});
+
+test("critical sustained managed churn terminates enough granted work, including a stopped subject, without pausing",()=>{
+ const entry=cases.cases.find(entry=>entry.name.startsWith("critical sustained swap recovers"))!,safety=run(entry).safety;
+ expect(safety.terminate.map((row:{id:string})=>row.id)).toEqual(["p1","p2"]);
+ expect(safety.suspend).toEqual([]);
+ expect(safety.inFlightMegabytes).toBe(500);
+});
+
+test("the 03:25 sample starts managed recovery below the admission floor, with safe controls",()=>{
+ const named=(name:string)=>run(cases.cases.find(entry=>entry.name===name)!).safety;
+ const incident=named("incident 03:25 critical managed churn below admission floor");
+ expect(incident.terminate.map((row:{id:string})=>row.id)).toEqual(["p1"]);
+ expect(incident.suspend).toEqual([]);
+ for(const name of ["incident 03:25 high available is not emergency","incident 03:25 foreign backing is not emergency","incident 03:25 stale swap is not emergency"])expect(named(name).terminate,name).toEqual([]);
 });

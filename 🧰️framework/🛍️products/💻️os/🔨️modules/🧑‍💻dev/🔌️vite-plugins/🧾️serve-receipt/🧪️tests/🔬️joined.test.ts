@@ -4,7 +4,8 @@ import Ajv from "ajv";
 import {ensureDevServe} from "../../../🚀️local-hub/🏃️execution/🟦️.ts";
 import schema from "../🔣️joined.json" with {type:"json"};
 import fixture from "./🔣️joined.json" with {type:"json"};
-import {ownedJoinedServeReceiptPluginV1,readOwnedJoinedServeReceiptV1} from "../🟦️.ts";
+import {ownedJoinedServeReceiptPluginV1,readOwnedJoinedServeReceiptV1,OWNED_JOINED_SERVE_NONCE_ENV_V1} from "../🟦️.ts";
+import {semioLocalHubSessionVitePlugin} from "../../🟦️.ts";
 
 test("joined serve receipt binds the listener and resolved proxy",async()=>{
  const oracle=new Ajv().compile(schema);expect(oracle({...fixture.receipt,proof:fixture.proof})).toBe(true);for(const row of fixture.invalid)expect(oracle({...row,proof:fixture.proof})).toBe(false);
@@ -34,4 +35,14 @@ test("strict owner challenges the spawned listener and stops its child",async()=
 test("forged and oversized listeners are refused",async()=>{
  let oversized=false;const server=createServer((req,res)=>{if(oversized){res.end("x".repeat(8192));return;}const challenge=req.headers["x-semio-serve-challenge"];res.end(JSON.stringify({...fixture.receipt,proof:String(challenge).padEnd(64,"0")}));});await new Promise<void>(done=>server.listen(0,"127.0.0.1",done));
  try{const address=server.address();if(!address||typeof address==="string")throw Error();const base=`http://127.0.0.1:${address.port}/`;await expect(readOwnedJoinedServeReceiptV1(base,fixture.nonce)).rejects.toThrow();oversized=true;await expect(readOwnedJoinedServeReceiptV1(base,fixture.nonce)).rejects.toThrow();}finally{server.close();}
+});
+
+
+test("joined identity is read from the final Vite config",async()=>{
+ const old=process.env[OWNED_JOINED_SERVE_NONCE_ENV_V1];process.env[OWNED_JOINED_SERVE_NONCE_ENV_V1]=fixture.nonce;
+ try{for(const row of fixture.resolvedCases){const handlers:any[]=[];const config={mode:row.mode,define:{"import.meta.env.VITE_SEMIO_PLUGIN":row.variant,"import.meta.env.VITE_SEMIO_RENDERER":row.renderer},server:{proxy:{...(row.target?{"/_semio/hub":{target:row.target}}:{}),...("relay" in row&&row.relay?{"/_semio":{target:row.target}}:{})}}};const run=()=>semioLocalHubSessionVitePlugin().configureServer({config,middlewares:{use:(handler:any)=>handlers.push(handler)}} as any);if(!row.accepted){expect(run).toThrow();continue;}run();const server=createServer((req,res)=>{let i=0;const next=()=>{const handler=handlers[i++];if(handler)handler(req,res,next);else res.end("other")};next()});await new Promise<void>(done=>server.listen(0,"127.0.0.1",done));try{const address=server.address();if(!address||typeof address==="string")throw Error();const answer=await readOwnedJoinedServeReceiptV1(`http://127.0.0.1:${address.port}/`,fixture.nonce);expect(answer).toEqual({version:1,variant:JSON.parse(row.variant!),renderer:JSON.parse(row.renderer!),profile:row.mode,hubUrl:row.target});expect(new Ajv().validate(schema,{...answer,proof:"0".repeat(64)})).toBe(true);}finally{server.close();}}}finally{if(old===undefined)delete process.env[OWNED_JOINED_SERVE_NONCE_ENV_V1];else process.env[OWNED_JOINED_SERVE_NONCE_ENV_V1]=old;}
+});
+
+test("ordinary local hub session does not require joined configuration",()=>{
+ const old=process.env[OWNED_JOINED_SERVE_NONCE_ENV_V1];delete process.env[OWNED_JOINED_SERVE_NONCE_ENV_V1];try{const handlers:any[]=[];semioLocalHubSessionVitePlugin().configureServer({middlewares:{use:(handler:any)=>handlers.push(handler)}} as any);expect(handlers).toHaveLength(1);}finally{if(old!==undefined)process.env[OWNED_JOINED_SERVE_NONCE_ENV_V1]=old;}
 });

@@ -83,7 +83,7 @@ pub struct Facts<'a> { pub declared: bool, pub protected: bool, pub provisioned:
 pub struct Choice { pub directory: &'static str, pub probe: bool, pub marker: &'static str, pub notice: bool, pub fail: bool }
 
 /// 🧮️ The same pure decision as `machineStateChooseV1`: a declaration wins, an unprotected checkout stays, a protected one without provisioned state takes the default directory, a protected provisioned one takes it while a fresh marker says so, else it probes (`probe: true` until the result is given): `ok` stays and drops a stale marker, `hung` takes the default and writes the marker, `failed` stays and fails.
-pub fn choose(facts: &Facts) -> Choice {
+pub fn choose(facts: &Facts<'_>) -> Choice {
     let make = |directory, marker, probe, notice, fail| Choice { directory, probe, marker, notice, fail };
     if facts.declared { return make("declared", "none", false, false, false); }
     if !facts.protected { return make("checkout", "none", false, false, false); }

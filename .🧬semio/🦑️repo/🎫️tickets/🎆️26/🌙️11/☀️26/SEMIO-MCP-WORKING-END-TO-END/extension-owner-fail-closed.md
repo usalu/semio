@@ -1,0 +1,9 @@
+# Lazy extension authority boundary
+
+The sole `LazyExtensionActors` binding is in `open_plugin_artifact_channel_scoped`. Its old target claimed the caller was the host of every named extension, including unknown and foreign publishers. It now returns no target, giving the existing `extension.invoke-unavailable` fault before an extension actor is opened. Other actor bindings, framework routing, and mounted shells are unchanged. Existing potentially working editor-equipped lazy extension paths are also unavailable until owner evidence is wired; no successful production lazy journey was verified.
+
+The actual native registry declares `flow-extension-brep` role `extension` and `extends: flow`, but MCP’s native registry projection discards both fields. The shell separately maintains an enabled extension ledger and filters contribution delivery by receiver consumes. A catalog declaration is not that live enablement, nor is a dependency proof that procedural owns BREP. Hub package selections likewise need their own authenticated custody.
+
+The replacement input must be an owner-issued, current-generation roster of exact extension id, declared host id, enabled state, verified package/descriptor identity, and receiver consumes/eligibility, scoped to the requester and lifecycle; target lookup must reject duplicate or stale claims. A real extension actor opening path must accept that exact verified package without requiring an editor app and preserve revocation through exchange. Neither owner nor actor custody is invented here.
+
+Neutral cases cover known and unknown ids with absent ownership. An independent SQLite check verified the real BREP registry relationship and the absent-owner outcomes; Rust source parsing passed. No Cargo build, live invocation, or end-to-end settlement was run.

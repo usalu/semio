@@ -1,7 +1,7 @@
-//! 🍎️ Observes Darwin memory, swap, pressure, file descriptors and attached disk images.
+//! 🍎️ Observes Darwin memory, swap, pressure and file descriptors.
 
 use super::{Counters,Facts,Probe};
-use std::ffi::{c_char,c_void,CStr,CString};
+use std::ffi::{c_char,c_void,CStr};
 
 unsafe extern "C" {
     fn sysctlbyname(name:*const c_char,old:*mut c_void,len:*mut usize,new:*const c_void,size:usize)->i32;
@@ -20,44 +20,7 @@ fn sysctl<const N:usize>(name:&CStr)->Option<[u8;N]>{
 }
 fn count(name:&CStr)->Option<u64>{sysctl(name).map(u32::from_ne_bytes).map(u64::from)}
 
-#[link(name="IOKit",kind="framework")]
-unsafe extern "C" {
-    fn IOServiceMatching(class:*const c_char)->*mut c_void;
-    fn IOServiceGetMatchingServices(port:u32,matching:*mut c_void,iterator:*mut u32)->i32;
-    fn IOIteratorNext(iterator:u32)->u32;
-    fn IOIteratorIsValid(iterator:u32)->i32;
-    fn IOObjectRelease(object:u32)->i32;
-}
-
-fn attached_images(cancelled:&dyn Fn()->bool)->Option<u64>{
-    let reader=&crate::SCHEMA["definitions"]["StatusReader"]["const"];
-    let mut total=0;
-    for class in reader["darwinImageClasses"].as_array()?{
-        let class=CString::new(class.as_str()?).ok()?;
-        let mut iterator=0;
-        let matching=unsafe{IOServiceMatching(class.as_ptr())};
-        if matching.is_null()||unsafe{IOServiceGetMatchingServices(0,matching,&mut iterator)}!=0{return None;}
-        while !cancelled(){
-            let device=unsafe{IOIteratorNext(iterator)};
-            if device==0{break;}
-            unsafe{IOObjectRelease(device)};
-            total+=1;
-        }
-        let valid=unsafe{IOIteratorIsValid(iterator)}!=0;
-        unsafe{IOObjectRelease(iterator)};
-        if !valid||cancelled(){return None;}
-    }
-    Some(total)
-}
-
-fn images(text:&str)->u64{
-    text.lines().find_map(|line|{
-        let (key,value)=line.split_once(':')?;
-        if key.trim_end()=="images"{value.split_whitespace().next()?.parse().ok()}else{None}
-    }).unwrap_or_else(||text.lines().filter(|line|line.split_once(':').is_some_and(|(key,_)|key.trim_end()=="image-path")).count() as u64)
-}
-
-pub(super) fn facts(query:&Probe<'_>,cancelled:&dyn Fn()->bool)->Option<Facts>{
+pub(super) fn facts(_query:&Probe<'_>,cancelled:&dyn Fn()->bool)->Option<Facts>{
     let physical=sysctl(c"hw.memsize").map(u64::from_ne_bytes)?;
     let cores=count(c"hw.logicalcpu")?;
     let load=crate::profile::load();
@@ -80,7 +43,6 @@ pub(super) fn facts(query:&Probe<'_>,cancelled:&dyn Fn()->bool)->Option<Facts>{
     let open=count(c"kern.num_files");
     let open_max=count(c"kern.maxfiles");
     if cancelled(){return None;}
-    let images=attached_images(cancelled).or_else(||if cancelled(){None}else{query("/usr/bin/hdiutil",&["info"]).as_deref().map(images)});
-    let counters=Counters{available,compressed,swap,traffic,pressure,open,open_max,images,..Default::default()};
+    let counters=Counters{available,compressed,swap,traffic,pressure,open,open_max,..Default::default()};
     Some(Facts{physical,cores,load,counters,platform:"darwin"})
 }

@@ -1,0 +1,46 @@
+[
+  {
+    "name": "still-live",
+    "startMs": 1000,
+    "elapsedMs": 99,
+    "expiresMs": 1100,
+    "publish": true
+  },
+  {
+    "name": "exact-expiry",
+    "startMs": 1000,
+    "elapsedMs": 100,
+    "expiresMs": 1100,
+    "publish": false
+  },
+  {
+    "name": "expired-during-projection",
+    "startMs": 1000,
+    "elapsedMs": 500,
+    "expiresMs": 1100,
+    "publish": false
+  },
+  {
+    "name": "expired-before-projection",
+    "startMs": 1200,
+    "elapsedMs": 0,
+    "expiresMs": 1100,
+    "publish": false
+  },
+  {
+    "name": "callback-refused-after-output",
+    "startMs": 1000,
+    "elapsedMs": 0,
+    "expiresMs": 1100,
+    "callbackFails": true,
+    "publish": false
+  },
+  {
+    "name": "cancelled-during-projection",
+    "startMs": 1000,
+    "elapsedMs": 0,
+    "expiresMs": 1100,
+    "cancelDuring": true,
+    "publish": false
+  }
+]

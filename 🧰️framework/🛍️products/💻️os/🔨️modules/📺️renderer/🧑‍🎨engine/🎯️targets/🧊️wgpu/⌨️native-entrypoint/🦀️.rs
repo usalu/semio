@@ -109,6 +109,16 @@ pub fn run_native_entrypoint(services: Vec<semio_os_kernel::os_directory::client
         eprintln!("[TRACE] native local credential claim failed");
         std::process::exit(1);
     }
+    let selections: Vec<_> = env::args().skip(1).collect();
+    let mut selected = selections.iter().enumerate().filter(|(_, argument)| argument.as_str() == "--document-selection-json");
+    if let Some((index, _)) = selected.next() {
+        let claimed = semio_os_kernel::os_directory::identity::claimed_local_hub_credential("native").is_some();
+        if selected.next().is_some() || !claimed
+            || selections.get(index + 1).is_none_or(|value| semio_renderer_wgpu_host_base::native_selection::install_native_document_selection_json(value).is_err()) {
+            eprintln!("native document selection rejected");
+            std::process::exit(1);
+        }
+    }
     if env::args().any(|arg| arg == "--assert-no-local-credential-state") {
         std::process::exit(if inherited_credential_fd_is_closed() && protected_credential_environment_is_absent() && benign_direct_child_environment_is_preserved() { 0 } else { 1 });
     }

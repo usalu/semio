@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Declared origin to Shelly outlet bindings",
+  "type": "object",
+  "required": ["version", "plugs"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "plugs": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["device", "switch", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "device": {"type": "string", "pattern": "^shelly[a-z0-9]+-[a-f0-9]{12}$"},
+          "switch": {"type": "integer", "minimum": 0, "maximum": 15},
+          "label": {"type": "string", "minLength": 1},
+          "evidence": {
+            "type": "object",
+            "required": ["method", "atMs"],
+            "additionalProperties": false,
+            "properties": {
+              "method": {"enum": ["declared", "pulse", "correlation"]},
+              "atMs": {"type": "integer", "minimum": 0},
+              "deltaWatts": {"type": "number"},
+              "secondDeltaWatts": {"type": "number"},
+              "r": {"type": "number", "minimum": -1, "maximum": 1},
+              "secondR": {"type": "number", "minimum": -1, "maximum": 1},
+              "samples": {"type": "integer", "minimum": 0}
+            }
+          }
+        }
+      }
+    }
+  }
+}

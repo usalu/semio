@@ -18,10 +18,11 @@ if(process.env.SEMIO_SLICE_NATIVE_CHANNEL==="1"){
  if(!attachHostCapacityProcessV1(process.env,process.pid))throw refuseBuildV1("failed","resident.graph-worker-attachment-refused");
  parentPort.postMessage({type:"started",pid:process.pid});
 }
+const{sliceDetailedDiagnosticsV1,useSliceCeilingGateV1,readProcessFootprintBytesV1,readTreeFootprintBytesV1}=await import("../../../../🧠️memory/🦶️footprint/🟨️.mjs"),detailedHeap=sliceDetailedDiagnosticsV1();
 /** 🫀 The heap statistics walk every object of the heap, which cost an eighth of the time of a load (21 s of 173 s) when taken every heartbeat at gigabytes of heap: the next sample waits for `SAMPLE_SHARE` times the time the last one took, never less than a heartbeat. The opt-in heap summary (declared environment or control file) is checked by its own cheap timer on `process.memoryUsage()`, not by this walk, whose pace stretches with the heap and would miss a fast growth.
  * @see ../../../../🧠️memory/📸️heap-snapshot/🟨️.mjs */
 const MiB=1048576,SAMPLE_SHARE=200,pace=workerData.heartbeatMilliseconds??2000,sample=():number=>{const started=performance.now(),heap=heapStats();parentPort!.postMessage({type:"memory",heapMb:Math.round(heap.heapSize/MiB*10)/10,extraMb:Math.round(heap.extraMemorySize/MiB*10)/10,objectCount:heap.objectCount,objectTypes:Object.entries(heap.objectTypeCounts).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([type,count])=>({type,count}))});return performance.now()-started;},schedule=(cost:number):void=>{setTimeout(()=>schedule(sample()),Math.max(pace,cost*SAMPLE_SHARE)).unref();};
-schedule(sample());
+if(detailedHeap)schedule(sample());
 let heapSummaryTaken=false;
 setInterval(()=>{
  if(heapSummaryTaken)return;
@@ -47,7 +48,6 @@ const{buildBackendCompactGraphV1,buildBackendDefaultIdV1}=await import("../../..
 const{sealedGenerationPinV1}=await import("../../../../🕸️graph/🟦️.ts"),{onGenerationProgressV1}=await import("../../../../🕸️graph/🕰️generations/🔌️load/🟨️.mjs");
 const{inferenceCacheSizesV1,observationCollectionsV1}=await import("../../../../👁️observation/🟨️.mjs");
 const{snapshotTextV1}=await import("../../../../📸️snapshot/📖️texts/🟦️.ts");
-const{snapshotBindDependenciesV1}=await import("../../../../📸️snapshot/📌️read/🟦️.ts");
 const{boundedCacheStatsV1}=await import("../../../../🧊️bounded/🟨️.mjs"),{graphStringInternerV1}=await import("../../../../🧠️memory/🟨️.mjs");
 report.registerSliceCollectionsV1("observation",()=>observationCollectionsV1());
 report.registerSliceCollectionsV1("bounded",()=>boundedCacheStatsV1().map((row:{name:string;entries:number;bytes:number})=>({name:"bounded:"+row.name,entries:row.entries,bytes:row.bytes})));
@@ -59,10 +59,8 @@ report.registerSliceReportSourceV1("layers",()=>layerVerdictCountsV1());
 report.registerSliceReportSourceV1("closureCounts",()=>closureEntryCountsV1());
 const{recipeFarmStatsV1}=await import("../../../../🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs");
 report.registerSliceReportSourceV1("walkFarm",()=>recipeFarmStatsV1());
-const{readProcessFootprintBytesV1,readTreeFootprintBytesV1}=await import("../../../../🧠️memory/🦶️footprint/🟨️.mjs");
 if(workerData.snapshot!==undefined)process.stderr.write("[graph-snapshot] "+JSON.stringify({version:1,digest:workerData.snapshot,sourceRoot:workerData.sourceRoot,workspaceRoot:workerData.root,text:Object.fromEntries((["en","de"] as const).map(language=>[language,snapshotTextV1(language,"read.bound",{digest:workerData.snapshot.slice(0,19)})]))})+"\n");
-if(workerData.sourceRoot!==undefined)await snapshotBindDependenciesV1(workerData.root,workerData.sourceRoot);
-const reporter=report.startSliceReportV1({root:workerData.root,footprint:{self:()=>readProcessFootprintBytesV1(process.pid),tree:()=>readTreeFootprintBytesV1(process.pid)},heap:()=>{try{return heapStats();}catch{return undefined;}}});
+const reporter=report.startSliceReportV1({root:workerData.root,footprint:{self:()=>readProcessFootprintBytesV1(process.pid),tree:()=>readTreeFootprintBytesV1(process.pid)},...detailedHeap?{heap:()=>{try{return heapStats();}catch{return undefined;}}}:{}});
 onGenerationProgressV1((event:{phase:string;done:number;total:number;running?:unknown;decision?:unknown})=>{report.noteSliceReportPhaseV1(event);parentPort!.postMessage({type:"progress",...event});});
 const{onGraphPassNoticeV1}=await import("../../../../🕸️graph/📥️load/♻️pass-reuse/🟦️.ts");
 onGraphPassNoticeV1(notice=>{parentPort!.postMessage({type:"progress",phase:"round",done:notice.round,total:notice.round,running:[],decision:{key:"round",used:notice.round,budget:notice.evicted,kind:String(notice.moved),limit:notice.heap}});});
@@ -73,7 +71,6 @@ onPlanStageV1(event=>{report.noteSliceReportStageV1(event);parentPort!.postMessa
 const{onPlanStopV1}=await import("../../../../🧠️memory/🪜️plan-stage/🟨️.mjs");
 onPlanStopV1(event=>{report.noteSliceReportStopV1(event);reporter.now("plan-stop");});
 const{settleGraphMemoryV1}=await import("../../../../🧠️memory/🧽️settle/🟨️.mjs");
-const{useSliceCeilingGateV1}=await import("../../../../🧠️memory/🦶️footprint/🟨️.mjs");
 useSliceCeilingGateV1();
 const{journalSettleV1}=await import("../../../../📜️change-journal/🟦️.ts");
 const{bindSliceWorkerModeV1,requireSliceWorkerDispatchV1,sliceWorkerReplyV1}=await import("./🛡️dispatch/🟦️.ts");

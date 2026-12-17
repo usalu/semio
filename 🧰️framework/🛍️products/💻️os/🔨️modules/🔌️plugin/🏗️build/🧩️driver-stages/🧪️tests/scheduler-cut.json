@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"name":"retained","schedulerRoot":"/scheduler","expectedRoot":"/scheduler","prepared":true},{"name":"ordinary","schedulerRoot":null,"expectedRoot":"/product","prepared":false}]}

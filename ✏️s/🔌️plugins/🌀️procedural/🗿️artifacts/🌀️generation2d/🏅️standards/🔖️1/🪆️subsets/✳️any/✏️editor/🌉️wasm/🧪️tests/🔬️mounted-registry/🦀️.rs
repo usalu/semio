@@ -1,3 +1,5 @@
+extern crate semio_os_kernel as store;
+
 use semio_framework_test_fixtures::fixture_text;
 
 const GENERATION2D_ENVELOPE_MAXIMUM_PAGES: usize = store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_PAGES;

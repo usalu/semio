@@ -55,13 +55,14 @@ impl GraphInteractionMarks {
 /// 🧱️ Every window body of the generation2d editor, rendered against ONE already-resolved evaluation
 /// session — shared by the marks-free `render` (scratch session) and `render_with_request_context`
 /// (the instance's retained session) so there is exactly one body-key match in the app.
-pub(super) fn generation2d_render_body(
+pub(super) fn generation2d_render_body<'a>(
     body_key: &str,
     doc: &ArtifactView<'_, Generation2dSnapshot>,
     cfg: &ConfigView<'_, Generation2dConfig>,
     view_state: &semio_plugin::ViewModel,
     marks: &GraphInteractionMarks,
     session: &FlowEvalSession,
+    text_reply: impl FnMut(&str) -> Option<&'a semio_framework_value::DslValue>,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     let document = doc.snapshot;
     let config = cfg.snapshot;
@@ -73,7 +74,7 @@ pub(super) fn generation2d_render_body(
         }
         edit_preview::GENERATION2D_PLAY_BODY_PREVIEW => {
             let window_config = edit_preview::config::current(cfg);
-            edit_preview::render(document, config, &window_config, session, view_state.locale)
+            edit_preview::render_with_text(document, config, &window_config, session, view_state.locale, text_reply)
         }
         generations::GENERATION2D_PLAY_BODY_GENERATIONS => generations::render(
             &document.generation,

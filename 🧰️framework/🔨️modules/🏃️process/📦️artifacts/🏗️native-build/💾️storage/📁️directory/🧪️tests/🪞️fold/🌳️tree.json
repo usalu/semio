@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "names": [
+        "alpha",
+        "beta"
+      ],
+      "collision": false
+    },
+    {
+      "names": [
+        "Readme",
+        "README"
+      ],
+      "collision": true
+    }
+  ]
+}

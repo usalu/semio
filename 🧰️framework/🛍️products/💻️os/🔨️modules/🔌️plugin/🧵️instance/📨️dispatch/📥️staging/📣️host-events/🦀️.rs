@@ -148,7 +148,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             if self.host_events.action_delivery.metadata.is_none(){let held=meta.view_state.as_deref().and_then(|view|view.window_id.as_deref());let target=event.window_id().filter(|target|held!=Some(*target));if target.is_none(){meta.admit_routing_alias(&mut self.host_events.action_delivery.construction,&mut self.host_events.action_delivery.metadata,cx)?;}else{match self.host_events.routes.prepare_window_alias(target.unwrap_or_default(),&mut self.host_events.action_delivery.metadata,cx)?{Some(false)=>{self.host_events.action_event_complete=true;},_=>{}}}return Ok(false)}
             source.capture_metadata(&mut self.host_events.action_delivery.metadata,cx)?;return Ok(false)
         }
-        if let Some(outcome)=self.dispatch_typed_command_inner(source,&mut None,&mut None,identity,cx).await?{*self.host_events.action_delivery.outcome=Some(outcome);}
+        if let Some(outcome)=self.dispatch_typed_command_inner(source,&mut None,&mut None,false,identity,cx).await?{*self.host_events.action_delivery.outcome=Some(outcome);}
         Ok(false)
     }
 }

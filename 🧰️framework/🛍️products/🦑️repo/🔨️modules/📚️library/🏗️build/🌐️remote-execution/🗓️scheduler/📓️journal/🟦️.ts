@@ -6,12 +6,12 @@ import type {RemoteExecutionDigestV1} from "../../🟦️.ts";
 export type SchedulerJournalRowV1=Readonly<{id:string;instance:string;action:RemoteExecutionDigestV1;platform:readonly Readonly<{name:string;value:string}>[];timeoutSeconds:number;stage:"QUEUED"|"EXECUTING";attempt:number;failures:number;offload:boolean;requester?:string;submittedBy?:string;peakMegabytes?:number;runningMilliseconds?:number;worker?:Readonly<{name:string;origin:string}>}>;
 
 /** 📓️ The journal file: its rows and the wall time it was written. */
-export type SchedulerJournalV1=Readonly<{version:1;savedAtMs:number;operations:readonly SchedulerJournalRowV1[]}>;
+export type SchedulerJournalV1=Readonly<{version:1;savedAtMs:number;writer?:number;operations:readonly SchedulerJournalRowV1[]}>;
 
 /** 💾️ Writes the journal atomically (temporary name, then rename), so a process that dies in the middle leaves the earlier journal whole. Never throws: a journal that cannot be written costs only the restore. */
-export function writeSchedulerJournalV1(path:string,operations:readonly SchedulerJournalRowV1[],nowMs:number=Date.now()):void{
+export function writeSchedulerJournalV1(path:string,operations:readonly SchedulerJournalRowV1[],nowMs:number=Date.now(),writer:number=process.pid):void{
  const temporary=`${path}.${process.pid}.tmp`;
- try{mkdirSync(dirname(path),{recursive:true});writeFileSync(temporary,JSON.stringify({version:1,savedAtMs:nowMs,operations} satisfies SchedulerJournalV1));renameSync(temporary,path);}
+ try{mkdirSync(dirname(path),{recursive:true});writeFileSync(temporary,JSON.stringify({version:1,savedAtMs:nowMs,writer,operations} satisfies SchedulerJournalV1));renameSync(temporary,path);}
  catch{try{rmSync(temporary,{force:true});}catch{}}
 }
 
@@ -22,4 +22,12 @@ export function readSchedulerJournalV1(path:string,nowMs:number,maximumAgeMillis
   if(row.version!==1||!Array.isArray(row.operations)||typeof row.savedAtMs!=="number"||nowMs-row.savedAtMs>maximumAgeMilliseconds)return [];
   return row.operations.filter(operation=>typeof operation?.id==="string"&&typeof operation.action?.hash==="string"&&(operation.stage==="QUEUED"||operation.stage==="EXECUTING"));
  }catch{return [];}
+}
+
+/** 🤝️ Whether a successor of a hand-over owns the journal now: it was written by another living process after this one started, so this one (still serving until the successor's listener takes over) must not overwrite what its successor keeps. A journal of a dead writer, or of before this process started, is no claim. */
+export function schedulerJournalSupersededV1(path:string,self:Readonly<{pid:number;startedMs:number}>,alive:(pid:number)=>boolean=pid=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.ErrnoException).code==="EPERM";}}):boolean{
+ try{
+  const row=JSON.parse(readFileSync(path,"utf8")) as Partial<SchedulerJournalV1>;
+  return typeof row.writer==="number"&&row.writer!==self.pid&&typeof row.savedAtMs==="number"&&row.savedAtMs>self.startedMs&&alive(row.writer);
+ }catch{return false;}
 }

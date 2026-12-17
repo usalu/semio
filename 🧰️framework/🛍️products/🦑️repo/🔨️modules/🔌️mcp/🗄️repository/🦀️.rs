@@ -3,6 +3,7 @@
 //! Holds the `🗄️Repository` region of the crate root; the root re-exports its items.
 
 use super::*;
+use semio_framework_repo_blockers as blockers;
 
 #[path = "🗂️path-page/🦀️.rs"]
 pub mod path_page;
@@ -175,13 +176,18 @@ pub fn prompt_instruction(name: &str) -> Option<&'static str> {
 }
 
 /// 🔃️ Every tool name, in the order `tools/list` sorts them.
-pub const TOOL_NAMES: [&str; 7] = ["goal_close", "goal_open", "goal_reopen", "ticket_close", "ticket_open", "ticket_page", "ticket_reopen"];
+pub const TOOL_NAMES: [&str; 12] = ["blocker_confirm", "blocker_list", "blocker_report", "blocker_resolve", "blocker_triage", "goal_close", "goal_open", "goal_reopen", "ticket_close", "ticket_open", "ticket_page", "ticket_reopen"];
 
 /// 🗒️ Every resource URI, in the order `resources/list` sorts them.
-pub const RESOURCE_URIS: [&str; 8] = ["repo://", "repo://bundles", "repo://contributors", "repo://files", "repo://folders", "repo://goals", "repo://policies", "repo://tickets"];
+pub const RESOURCE_URIS: [&str; 9] = ["repo://", "repo://blockers", "repo://bundles", "repo://contributors", "repo://files", "repo://folders", "repo://goals", "repo://policies", "repo://tickets"];
 
 /// 📇️ Every prompt name, in the order `prompts/list` sorts them.
 pub const PROMPT_NAMES: [&str; 4] = ["comply", "enhance", "refactor", "test"];
+
+/// 🔀️ A string argument restricted to a closed set.
+fn choice(description: &str, values: &[&str]) -> Schema {
+    Schema { enumeration: values.iter().map(|value| (*value).to_string()).collect(), ..Schema::string(description) }
+}
 
 /// 🧬️ The advertised tool table for one profile.
 pub fn tool_schemas(profile: Profile) -> Vec<Tool> {
@@ -241,6 +247,67 @@ pub fn tool_schemas(profile: Profile) -> Vec<Tool> {
         ),
         tool("ticket_reopen", Schema::object(reopen, &["prompt"])),
         tool(
+            "blocker_report",
+            Schema::object(
+                vec![
+                    ("summary", Schema::string("One line: what blocks.")),
+                    ("severity", choice("How much it hurt.", blockers::Severity::NAMES)),
+                    ("category", choice("Where it hurt.", blockers::Category::NAMES)),
+                    ("suggestion", Schema::string("One line: the long-term fix, not the workaround.")),
+                    ("suggestion_kind", choice("Kind of the suggested fix.", blockers::SuggestionKind::NAMES)),
+                    ("scope", choice("Whether every worker profits.", blockers::SuggestionScope::NAMES)),
+                    ("area", Schema::string("Path or module.")),
+                    ("detail", Schema::string("Longer description.")),
+                    ("evidence", Schema::array("Paths or commands that show it.")),
+                    ("ticket", Schema::string("YY/MM/DD/SLUG of the ticket you work in; the emoji-prefixed folder spelling is normalized.")),
+                    ("goal", Schema::string("Goal id.")),
+                    ("agent", Schema::string("Reporting agent; defaults to the session agent.")),
+                ],
+                &["summary", "severity", "category", "suggestion", "suggestion_kind", "scope"],
+            ),
+        ),
+        tool(
+            "blocker_confirm",
+            Schema::object(
+                vec![("id", Schema::string("Blocker id.")), ("note", Schema::string("What happened this time.")), ("ticket", Schema::string("YY/MM/DD/SLUG path.")), ("agent", Schema::string("Confirming agent."))],
+                &["id"],
+            ),
+        ),
+        tool(
+            "blocker_triage",
+            Schema::object(
+                vec![
+                    ("id", Schema::string("Blocker id.")),
+                    ("decision", choice("Coordinator decision.", blockers::Decision::NAMES)),
+                    ("priority", choice("Priority of an accepted blocker.", blockers::Priority::NAMES)),
+                    ("duplicate_of", Schema::string("Id of the blocker this one duplicates.")),
+                    ("ticket", Schema::string("YY/MM/DD/SLUG path of the ticket that fixes it.")),
+                    ("note", Schema::string("Why.")),
+                    ("agent", Schema::string("Coordinating agent.")),
+                ],
+                &["id", "decision"],
+            ),
+        ),
+        tool(
+            "blocker_resolve",
+            Schema::object(
+                vec![("id", Schema::string("Blocker id.")), ("resolution", Schema::string("What fixed it.")), ("ticket", Schema::string("YY/MM/DD/SLUG path.")), ("agent", Schema::string("Resolving agent."))],
+                &["id", "resolution"],
+            ),
+        ),
+        tool(
+            "blocker_list",
+            Schema::object(
+                vec![
+                    ("status", choice("Only this status.", blockers::Status::NAMES)),
+                    ("category", choice("Only this category.", blockers::Category::NAMES)),
+                    ("origin", Schema::string("Only blockers seen on this origin.")),
+                    ("limit", Schema { kind: "integer".to_string(), minimum: Some(1), ..Schema::string("Maximum number of blockers.") }),
+                ],
+                &[],
+            ),
+        ),
+        tool(
             "goal_open",
             Schema::object(
                 vec![
@@ -282,7 +349,7 @@ pub fn tool_schemas(profile: Profile) -> Vec<Tool> {
 
 /// 🏓️ The advertised resource table for one profile.
 pub fn resource_schemas(profile: Profile) -> Vec<Resource> {
-    [("repo://", "repo", "res_root"), ("repo://bundles", "bundles", "res_bundles"), ("repo://folders", "folders", "res_folders"), ("repo://files", "files", "res_files"), ("repo://tickets", "tickets", "res_tickets"), ("repo://goals", "goals", "res_goals"), ("repo://policies", "policies", "res_policies"), ("repo://contributors", "contributors", "res_contributors")]
+    [("repo://", "repo", "res_root"), ("repo://bundles", "bundles", "res_bundles"), ("repo://folders", "folders", "res_folders"), ("repo://files", "files", "res_files"), ("repo://tickets", "tickets", "res_tickets"), ("repo://goals", "goals", "res_goals"), ("repo://policies", "policies", "res_policies"), ("repo://contributors", "contributors", "res_contributors"), ("repo://blockers", "blockers", "res_blockers")]
         .into_iter()
         .map(|(uri, name, key)| Resource { uri: uri.to_string(), name: name.to_string(), title: String::new(), description: if uri == "repo://tickets" { "First bounded page of the ticket listing; use ticket_page with its next cursor for the rest.".to_string() } else { describe(profile, key) }, mime_type: if matches!(uri, "repo://files" | "repo://folders") { "application/json" } else { "text/plain" }.to_string() })
         .collect()
@@ -331,7 +398,7 @@ pub fn repository_server(repository: impl Repository + 'static, profile: Profile
     let mut server = Server::new(Config {
         server_name: profile.server_name().to_string(),
         server_version: "1.0.0".to_string(),
-        instructions: "Use repository tools and resources through their owned schemas. Build, test and inspect through the build tools (run, test, run_many, affected, show_projects, graph, leases_status, capacity_status, cache_status, ...): each maps one to one onto an operation of the tool-neutral repo catalogue (repo run <project>:<target>, repo tools setup all, ...), returns a structured result, reports progress and stops when cancelled, so never start the underlying build tools yourself. The build policy chooses the default build tool; select another with the tool argument (--tool=nx|bazel) and read the tool from the result. Nested tasks inherit SEMIO_BUILD_TOOL. Pass agent to attribute leases, capacity grants and cache lanes to one agent; queries read the sealed graph (graph_policy=current) and never wait for a rebuild; pass language=en|de, no language is assumed. Deutsch: Bauen, Testen und Untersuchen laufen über die Build-Werkzeuge (run, test, run_many, affected, show_projects, graph, leases_status, capacity_status, cache_status, ...): jedes bildet genau eine Operation des werkzeugneutralen repo-Katalogs ab, liefert ein strukturiertes Ergebnis, meldet Fortschritt und endet bei Abbruch; die zugrunde liegenden Build-Werkzeuge nie selbst starten. Die Build-Richtlinie wählt das Standardwerkzeug; ein anderes wählt das Argument tool (--tool=nx|bazel), das ausgeführte Werkzeug steht im Ergebnis. Mit agent werden Leases, Kapazitätszusagen und Cache-Lanes einem Agenten zugeordnet; Abfragen lesen den versiegelten Graphen (graph_policy=current) und warten nie auf einen Neuaufbau; language=en|de angeben, es wird keine Sprache angenommen.".to_string(),
+        instructions: "Use repository tools and resources through their owned schemas. Build, test and inspect through the build tools (run, test, run_many, affected, show_projects, graph, leases_status, capacity_status, cache_status, ...): each maps one to one onto an operation of the tool-neutral repo catalogue (repo run <project>:<target>, repo tools setup all, ...), returns a structured result, reports progress and stops when cancelled, so never start the underlying build tools yourself. The build policy chooses the default build tool; select another with the tool argument (--tool=nx|bazel) and read the tool from the result. Nested tasks inherit SEMIO_BUILD_TOOL. Pass agent to attribute leases, capacity grants and cache lanes to one agent; queries read the sealed graph (graph_policy=current) and never wait for a rebuild; pass language=en|de, no language is assumed. Every agent reports blockers, workarounds and friction with blocker_report in parallel to its work and keeps working; the coordinator triages repo://blockers with blocker_triage. Deutsch: Bauen, Testen und Untersuchen laufen über die Build-Werkzeuge (run, test, run_many, affected, show_projects, graph, leases_status, capacity_status, cache_status, ...): jedes bildet genau eine Operation des werkzeugneutralen repo-Katalogs ab, liefert ein strukturiertes Ergebnis, meldet Fortschritt und endet bei Abbruch; die zugrunde liegenden Build-Werkzeuge nie selbst starten. Die Build-Richtlinie wählt das Standardwerkzeug; ein anderes wählt das Argument tool (--tool=nx|bazel), das ausgeführte Werkzeug steht im Ergebnis. Mit agent werden Leases, Kapazitätszusagen und Cache-Lanes einem Agenten zugeordnet; Abfragen lesen den versiegelten Graphen (graph_policy=current) und warten nie auf einen Neuaufbau; language=en|de angeben, es wird keine Sprache angenommen. Jeder Agent meldet Blocker, Umgehungen und Reibung parallel zur Arbeit mit blocker_report und arbeitet weiter; der Koordinator entscheidet über repo://blockers mit blocker_triage.".to_string(),
         limits,
     })?;
     let resource_budget = server.config.limits.max_payload_bytes;

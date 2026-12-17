@@ -8,10 +8,6 @@ struct Capture { request_id:u64, expected:os_directory::ArtifactFrontier, length
 pub(super) struct OriginalUpload { capture:Option<Capture> }
 fn expected(frontier:Frontier)->os_directory::ArtifactFrontier { os_directory::ArtifactFrontier {document_id:frontier.document_id,head_edit_ordinal:frontier.head_edit_ordinal,head_edit_id:frontier.head_edit_id,last_commit_seq:frontier.last_commit_seq,chain_hash:os_directory::ArtifactHash(frontier.chain_hash)} }
 fn error(request_id:u64,code:ErrorCode)->UploadServer {UploadServer::Error{request_id,code}}
-fn page_end(cursor:u64,total:u64,offset:u64,length:usize)->Option<u64> {
-    let end=offset.checked_add(u64::try_from(length).ok()?)?;
-    (offset==cursor && (1..=protocol::original::PAGE_BYTES).contains(&length) && end<=total).then_some(end)
-}
 fn deadline()->tokio::time::Instant {tokio::time::Instant::now()+std::time::Duration::from_secs(2)}
 impl OriginalUpload {
     pub(super) fn frontier_for(&self, message:&UploadClient)->Option<os_directory::ArtifactFrontier> {
@@ -43,9 +39,6 @@ impl OriginalUpload {
         let Some(guard)=member_query::MemberQueryFrontierGuard::acquire_capture(state,live,handle,&capture.expected,deadline()).await else {self.close().await;return error(request_id,ErrorCode::StaleFrontier)};
         match message {
             UploadClient::Page{offset,bytes,..}=>{
-                if page_end(capture.upload.written() as u64,capture.length,offset,bytes.len()).is_none() {
-                    drop(guard);self.close().await;return error(request_id,ErrorCode::InvalidRequest)
-                }
                 let result=capture.upload.append_page(offset,&bytes);
                 let next_offset=capture.upload.written() as u64;
                 drop(guard);
@@ -69,16 +62,5 @@ impl OriginalUpload {
     /// 🔐️ Revalidates capture authority before handing its reply to the socket.
     pub(super) async fn reply_current(&self,state:&HubState,live:&SocketLiveLeaseV1,handle:&db::ArtifactHandle,frontier:&os_directory::ArtifactFrontier)->bool {
         member_query::MemberQueryFrontierGuard::acquire_capture(state,live,handle,frontier,deadline()).await.is_some()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn original_capture_obeys_page_contract() {
-        let fixture:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/🔣️capture.json")).unwrap();
-        for row in fixture["pages"].as_array().unwrap() {
-            assert_eq!(super::page_end(row[0].as_u64().unwrap(),row[1].as_u64().unwrap(),row[2].as_u64().unwrap(),row[3].as_u64().unwrap() as usize),row[4].as_u64());
-        }
     }
 }

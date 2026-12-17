@@ -205,6 +205,31 @@ pub(super) fn probe_runtime(stores: &version::RuntimeStores<'_>, root: &Path, re
     }
 }
 
+/// 🧭️ Resolves the existing ancestry of a runtime path before comparing partition boundaries.
+fn runtime_resolved_path(path: &Path) -> std::io::Result<PathBuf> {
+    let mut current = path;
+    let mut tail = Vec::new();
+    let mut resolved = loop {
+        match std::fs::canonicalize(current) {
+            Ok(value) => break value,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                tail.push(current.file_name().ok_or_else(|| std::io::Error::from(std::io::ErrorKind::InvalidInput))?.to_owned());
+                current = current.parent().ok_or_else(|| std::io::Error::from(std::io::ErrorKind::InvalidInput))?;
+            }
+            Err(error) => return Err(error),
+        }
+    };
+    for component in tail.into_iter().rev() { resolved.push(component); }
+    Ok(resolved)
+}
+
+/// 🛡️ Keeps a workspace-partition executable out of a long-lived child unless it was adopted into a separate user store.
+fn runtime_custody_route(selected: &Path, tools: &Path, user: &Path, executable: &str) -> &'static str {
+    let Some(root) = tools.parent().and_then(Path::parent) else { return "refuse"; };
+    if !selected.starts_with(root) { return "use"; }
+    if selected != tools.join(executable) || user.starts_with(root) { "refuse" } else { "adopt" }
+}
+
 pub(super) fn runtime_executable(root: &Path, registry: &Value, name: &str, args: &[String], env: version::Environment<'_>, completed: &mut Option<i32>) -> Option<PathBuf> {
     let cache = &registry["cache"];
     let runtime = &registry["runtimes"][name];
@@ -223,7 +248,24 @@ pub(super) fn runtime_executable(root: &Path, registry: &Value, name: &str, args
     let installed = probe_runtime(&stores, root, registry, args, env, completed)?;
     let fleet = installed.is_none().then(|| adoption::fleet_archive::store(root, env)).flatten();
     match installed {
-        Some(executable) => Some(executable),
+        Some(executable) => {
+            let paths = runtime_resolved_path(&executable).and_then(|selected| Ok((selected, runtime_resolved_path(&stores.tools)?, runtime_resolved_path(&stores.user)?)));
+            let (selected, tools, user) = match paths {
+                Ok(paths) => paths,
+                Err(error) => { *completed = Some(report_workspace_failure(&error, root, registry, args, env)); return None; }
+            };
+            match runtime_custody_route(&selected, &tools, &user, stores.executable) {
+            "use" => Some(executable),
+            "adopt" => {
+                let interrupt = PreparationInterrupt::new()?;
+                match adoption::adopt(&stores.tools, &stores.user, stores.executable, stores.archive, stores.maximum_extracted_bytes, || interrupt.interrupted()) {
+                    Ok(path) => Some(path),
+                    Err(error) => { *completed = Some(report_workspace_failure(&error, root, registry, args, env)); None }
+                }
+            }
+            _ => { eprintln!("A runtime outside the replaceable tools partition is required. / Eine Laufzeit außerhalb der austauschbaren Werkzeugpartition ist erforderlich."); *completed = Some(2); None }
+            }
+        },
         None => {
             let interrupt = PreparationInterrupt::new()?;
             let mirror = env(cache["mirrorEnvironment"].as_str()?);
@@ -351,12 +393,12 @@ fn acquire_runtime<'a>(
     let archive_runtime = (|| {
         if download["format"] != "zip" { return None; }
         Some(adoption::fleet_archive::ArchiveRuntime {
-            archive_name, archive_bytes: size, member: download["member"].as_str()?, maximum_bytes: maximum, version,
+            member: download["member"].as_str()?, maximum_bytes: maximum, version,
             probe: runtime["probe"]["arguments"].as_array()?.iter().map(Value::as_str).collect::<Option<_>>()?,
         })
     })();
     if let Some((fleet, archive_runtime)) = fleet.zip(archive_runtime.as_ref()) {
-        match adoption::fleet_archive::acquire(fleet, &pin, name, archive_runtime, &mut cancelled,
+        match adoption::fleet_archive::acquire(fleet, stores, name, archive_runtime, &mut cancelled,
             || provisioning(fleet.to_str().unwrap_or_default()))
         {
             Ok(path) => return Ok(path),
@@ -424,7 +466,7 @@ fn acquire_runtime<'a>(
     let archive = std::sync::Arc::new(archive);
     let installed = archive_runtime.as_ref()
         .ok_or_else(|| std::io::Error::from(std::io::ErrorKind::InvalidData))
-        .and_then(|runtime| adoption::fleet_archive::install_download(std::sync::Arc::clone(&archive), &pin, name, runtime, &mut cancelled));
+        .and_then(|runtime| adoption::fleet_archive::install_download(std::sync::Arc::clone(&archive), stores, name, runtime, &mut cancelled));
     match installed {
         Ok(executable) => {
             if let Some(fleet) = fleet { adoption::fleet_archive::seed(fleet, stores.archive, archive, &mut cancelled); }
@@ -595,27 +637,14 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
             if let Some(code) = super::tools::verify::serve(root, args, &registry.document, &env, &executable) { return Some(code); }
             if let Some(code) = super::tools::setup_warm::serve(root, args, &registry.document, &env) { return Some(code); }
         }
-        if kind == "build" && !selected_runtime && input.tail.is_empty() {
-            if build_owner == Some("graph") && !super::entrypoint::promotion_requested(&env) && native_graph::requests_fresh(args, &env) {
-                if let Some(cancelled) = observe_cancellation() {
-                    if let Some(code) = super::help::refuse_build_syntax(args, &registry.document, &env) { return Some(code); }
-                    return Some(native_graph::serve_fresh(root, args, &registry.document, &env, &cancelled));
-                }
+        let fresh = native_graph::fresh_route(build_owner, args, &env, selected_runtime,
+            || super::entrypoint::promotion_requested(&env), !input.tail.is_empty());
+        if fresh == Some(native_graph::FreshRoute::Graph) {
+            if let Some(cancelled) = observe_cancellation() {
+                if let Some(code) = super::help::refuse_build_syntax(args, &registry.document, &env) { return Some(code); }
+                return Some(native_graph::serve_fresh(root, &executable, args, &registry.document, &env, &cancelled));
             }
         }
-        let sealed_arguments;
-        let args = if kind == "build" && input.tail.is_empty() && !selected_runtime && matches!(build_owner, Some("show" | "inputs"))
-            && !native_graph::reports_to_file(args) && semio_framework_repo_library_build_graph::public_catalogue::seals_first(args, &env, semio_framework_repo_library_build_graph::registered_default_tool()) {
-            let sealed = {
-                let cancelled = observe_cancellation()?;
-                let _seal = semio_framework_repo_profile::enter("graph.native-fresh.seal", None);
-                if let Some(code) = super::help::refuse_build_syntax(args, &registry.document, &env) { return Some(code); }
-                native_graph::seal(root, args, &registry.document, &env, &cancelled)
-            };
-            if let Err(code) = sealed { return Some(code); }
-            sealed_arguments = semio_framework_repo_library_build_graph::public_catalogue::current_policy_arguments(args);
-            &sealed_arguments[..]
-        } else { args };
         let requests = build_owner.map(super::entrypoint::native_graph_requests);
         let accepts = |request| kind == "build" && input.tail.is_empty()
             && requests.is_none_or(|declared| declared.contains(&request));

@@ -115,6 +115,46 @@ fn original_selection_arguments_move_the_path_backing_and_refuse_extra_fields(){
 }
 
 #[test]
+fn scoped_selection_preserves_surface_and_window_envelope_ownership() {
+    use semio_framework_value::{DslValue,ToValue};
+    let mut scoped=request("wand","replace","[[1,1]]",8,8).to_value();
+    let DslValue::Object(fields)=&mut scoped else{panic!("selection record")};
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🎯️select-pixels/🧪️tests/fixture.json")).unwrap();
+    for key in ["surfaceId","windowId"] {fields.push((key.into(),DslValue::String(fixture["scopedMetadata"][key].as_str().unwrap().into())));}
+    assert!(SelectPixels::validate_original_value(&scoped).is_err());
+    for (key, value) in [
+        ("surfaceId", DslValue::Null),
+        ("surfaceId", DslValue::String(String::new())),
+        ("surfaceId", DslValue::String("x".repeat(4097))),
+        ("windowId", DslValue::Null),
+    ] {
+        let mut bad = scoped.clone();
+        let DslValue::Object(fields) = &mut bad else { unreachable!() };
+        fields.iter_mut().find(|(name, _)| name == key).unwrap().1 = value;
+        let mut original = Some(bad.clone());
+        assert!(SelectPixels::from_original_action_value(&mut original).is_err());
+        assert_eq!(original, Some(bad));
+    }
+    for key in ["surfaceId", "windowId"] {
+        let mut duplicate = scoped.clone();
+        let DslValue::Object(fields) = &mut duplicate else { unreachable!() };
+        fields.retain(|(name, _)| name != "expectedImageKey");
+        fields.push((key.into(), DslValue::String("other".into())));
+        let mut original = Some(duplicate.clone());
+        assert!(SelectPixels::from_original_action_value(&mut original).is_err());
+        assert_eq!(original, Some(duplicate));
+    }
+    let mut original = Some(scoped);
+    let command = SelectPixels::from_original_action_value(&mut original).unwrap();
+    assert_eq!(command.method, "wand");
+    let Some(DslValue::Object(fields)) = original else { panic!("original owner") };
+    for key in ["surfaceId", "windowId"] {
+        let value = &fields.iter().find(|(name, _)| name == key).unwrap().1;
+        assert_eq!(value.as_str(), fixture["scopedMetadata"][key].as_str());
+    }
+}
+
+#[test]
 fn image_flood_admission_preserves_original_pixels_and_cancellation_custody() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🎯️select-pixels/🧪️tests/fixture.json")).unwrap();
     let source = &fixture["floodSource"];

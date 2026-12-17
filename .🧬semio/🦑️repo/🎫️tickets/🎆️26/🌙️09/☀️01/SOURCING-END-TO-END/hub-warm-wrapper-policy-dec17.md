@@ -1,0 +1,9 @@
+# Warm Hub Wrapper and Lane Policy
+
+The earlier paired c121 product build continued after semantic unit-cache wrapper installation failed. Its native scheduler remained active. The supported `SEMIO_UNIT_CACHE=off` skips the semantic wrapper and preserves that scheduler, so it matches the earlier wrapper policy. `SEMIO_UNIT_CACHE_REMOTE=off` selects local semantic caching in the current implementation; it changes the wrapper chain and can restore eligible local cache entries, but the effect of this change on Cargo freshness has not been measured. Neither option proves that Cargo will reuse any particular artifact. No launch environment was changed.
+
+The earlier paired request selected product key `c2bbd7f46d435880fd254c50a7b866877fe0d331c03551b094a5c1bb4955c0f3` and lane `qc2bbd7`. Workspace, manifest, mode, command, producer, arguments, pinned toolchain and authenticated source cut participate in the key. An identical request can select the same lane, but only if the physical lane survives and Cargo accepts its artifacts. The existing receipt and inode/device check in `hold-warm-hub-lane.ts` checks that exact retained lane; it does not bind a subsequent acquisition.
+
+`acquireProductLaneV1` derives the lane from the supplied key and verifies the entire existing product receipt. When the lane or receipt is absent it can create them. Its `onHeld: "refuse"` controls contention, not a missing or unexpected lane. No expected-key or no-new-lane preflight was found at this acquisition seam. Thus a read-only identity check is useful evidence but does not prevent a new lane from being selected or born if request inputs or custody change between the check and acquisition. See `three-product-lane-affinity-dec17.md` and `hub-repaired-lane-cache-audit-dec16.md` for earlier measured cases.
+
+No native build, lane mutation, launch, or service operation was performed in this audit.

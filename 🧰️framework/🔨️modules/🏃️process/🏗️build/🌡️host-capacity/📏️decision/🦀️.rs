@@ -71,6 +71,7 @@ fn reserved(grant: &Value) -> Number { grant.number("reservedMegabytes") }
 fn conflict(host:&Value, policy:&Value) -> Option<&'static str> {
     if host.text("pressure") == "warn" { return Some("pressure-warn"); }
     if host.optional("openFiles").zip(host.optional("openFilesMaximum")).is_some_and(|(used,total)| used>fraction(total,policy["files"].number("ceilingBasisPoints"))) {return Some("files");}
+    if host.optional("attachedImages").is_some_and(|used|used>=policy["attaches"].number("maximum")) {return Some("attaches");}
     None
 }
 
@@ -90,6 +91,21 @@ pub fn under_pressure(policy:&Value,host:&Value)->bool { host.text("pressure")!=
 
 /// 🌡️ Names the soft host condition that lets a lone request through after its wait: pressure warning or open files.
 pub fn soft_reason(policy:&Value,host:&Value)->Option<&'static str>{conflict(host,policy)}
+
+#[cfg(test)]
+mod attached_image_tests {
+    use super::*;
+
+    #[test]
+    fn shared_attached_image_limit() {
+        let cases: Value = serde_json::from_str(include_str!("../🧪️tests/💿️leaked-images/🔣️.json")).unwrap();
+        let policy = json!({"files":{"ceilingBasisPoints":9000},"attaches":{"maximum":32}});
+        for case in cases.as_array().unwrap() {
+            let host = json!({"pressure":"normal","openFiles":null,"openFilesMaximum":null,"attachedImages":case["attachedImages"]});
+            assert_eq!(soft_reason(&policy, &host), case["reason"].as_str(), "{}", case["name"]);
+        }
+    }
+}
 
 /// 🧱️ The free-memory floor on this host, read from the authored policy.
 pub fn floor(policy:&Value, total:Number)->Number{
@@ -206,8 +222,10 @@ pub fn evaluate(policy:&Value, host:&Value, ledger:&[Value], asked:&[Value], now
         Some((mut decisions,heavy,rest))=>{
             let started:Vec<Value>=decisions.iter().map(|row|json!({"id":row["id"],"operation":"command","jobs":row["jobs"],"cpu":1,"reservedMegabytes":row["reservedMegabytes"],"admittedAtMs":now,"observedMegabytes":row["reservedMegabytes"],"pid":0,"startMs":0,"bootAtMs":0})).collect();
             let with_lane:Vec<Value>=charged.iter().cloned().chain(started).collect();
-            let mut observation=lend::evaluate(policy,&heavy,&with_lane,&rest,now,cancelled)?;
+            let (parked,eligible):(Vec<Value>,Vec<Value>)=rest.into_iter().partition(|waiter|light_lane::parked(policy,&charged,waiter,now));
+            let mut observation=lend::evaluate(policy,&heavy,&with_lane,&eligible,now,cancelled)?;
             decisions.append(observation["decisions"].as_array_mut()?);
+            decisions.extend(parked.iter().map(|waiter|json!({"id":waiter["request"]["id"],"verdict":"wait","jobs":0,"reservedMegabytes":0,"reason":"queue-order"})));
             observation["decisions"]=json!(decisions);
             let withheld=host.number("availableMegabytes")-heavy.number("availableMegabytes");
             if withheld>0 as Number{observation["laneMegabytes"]=json!(withheld);}

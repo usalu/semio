@@ -1,1 +1,65 @@
-{"version":1,"cases":[{"mutation":"none","accepted":true},{"mutation":"missing","accepted":false},{"mutation":"mixed-cut","accepted":false},{"mutation":"mixed-profile","accepted":false},{"mutation":"browser-bytes","accepted":false},{"mutation":"changed-completion","accepted":false}]}
+{
+  "version": 1,
+  "cases": [
+    {
+      "profile": "prototype",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "profile": "prototype",
+      "mutation": "missing",
+      "accepted": false
+    },
+    {
+      "profile": "prototype",
+      "mutation": "mixed-cut",
+      "accepted": false
+    },
+    {
+      "profile": "prototype",
+      "mutation": "mixed-profile",
+      "accepted": false
+    },
+    {
+      "profile": "prototype",
+      "mutation": "browser-bytes",
+      "accepted": false
+    },
+    {
+      "profile": "prototype",
+      "mutation": "changed-completion",
+      "accepted": false
+    },
+    {
+      "profile": "release",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "profile": "release",
+      "mutation": "missing",
+      "accepted": false
+    },
+    {
+      "profile": "release",
+      "mutation": "mixed-cut",
+      "accepted": false
+    },
+    {
+      "profile": "release",
+      "mutation": "mixed-profile",
+      "accepted": false
+    },
+    {
+      "profile": "release",
+      "mutation": "browser-bytes",
+      "accepted": false
+    },
+    {
+      "profile": "release",
+      "mutation": "changed-completion",
+      "accepted": false
+    }
+  ]
+}

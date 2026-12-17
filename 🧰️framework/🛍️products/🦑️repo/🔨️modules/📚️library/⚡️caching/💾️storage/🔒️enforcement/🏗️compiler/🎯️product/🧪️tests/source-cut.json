@@ -1,0 +1,23 @@
+[
+  {
+    "a": "a",
+    "b": "a",
+    "rootA": "/cut/a",
+    "rootB": "/cut/a",
+    "equal": true
+  },
+  {
+    "a": "a",
+    "b": "b",
+    "rootA": "/cut/a",
+    "rootB": "/cut/a",
+    "equal": false
+  },
+  {
+    "a": "a",
+    "b": "a",
+    "rootA": "/cut/a",
+    "rootB": "/cut/b",
+    "equal": false
+  }
+]

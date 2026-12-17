@@ -1,0 +1,7 @@
+# Scheduled Cargo Planner
+
+The worker imported `planScheduledCargoV1`, but the schedule owner lacked it. The restored owner composes the existing `cargoFingerprintV1` and `scheduledCargoWorkV1` against one available graph, retaining the existing unresolved fingerprint and reservation fallback behavior. No existing moved implementation was found in the live library or the inspected retained cuts.
+
+The language-neutral fixture `scheduled-cargo-plan.json` and SQLite-backed test `scheduled-cargo-plan.test.ts` cover metadata, compile and unresolved selection. The intended red invocation `20261217T071547204Z-92322-yrwugr` did not reach the test: promotion reported the missing export, and the capacity loader also rejected Playwright appearing after its capture while dependency installation was active. After the export was added, `20261217T071638621Z-93610-fst39c` likewise stopped before test execution on installed-package capture drift. The later owned run `20261217T072345361Z-98923-1sz3au` passed both tests and 15 assertions, including a real worker request and plan validation.
+
+The real Hub owner import then exposed a missing host-capacity inheritance barrel export. The authored `🧲️inheritance/🟦️.ts` owner exists; its export was restored without changing its grant logic. Ten independent Python/SQLite ancestry and grant cases passed in `20261217T072316284Z-98578-g7xs3p`, and the fresh live Hub owner plus trusted catalog import passed in `20261217T072326148Z-98686-rydurc`.

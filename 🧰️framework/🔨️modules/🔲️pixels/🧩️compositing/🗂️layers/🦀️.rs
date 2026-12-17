@@ -166,7 +166,7 @@ impl RasterStackJob {
             },
         };
         if !work.vec_slot(destination).map_err(refused)?{if let CompositeContent::Pixels(key)=content{self.scratch=key;}return Ok(false);}
-        work.vec_push(destination,CompositeLayer {opacity,blend,visible:layer.visible,transform:local,mask,content}).map_err(|(error,_)|refused(error))?;
+        work.vec_push(destination,CompositeLayer {opacity,blend,visible:layer.visible&&!matches!(&layer.content,RasterStackContent::Pixel{image_key:None,..}),transform:local,mask,content}).map_err(|(error,_)|refused(error))?;
         self.nodes+=1;self.planned+=1;self.step_cpu=1;
         if matches!(layer.content,RasterStackContent::Group(_)) {self.frames[d+1]=Frame {world,enabled:visible,paint:active};self.depth=d+1;self.at[d+1]=0;}else{self.at[d]+=1;}
         Ok(true)

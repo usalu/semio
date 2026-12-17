@@ -282,7 +282,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                                 tree_windows: Vec::new(),
                                 tree_viewport_rows: None,
                             };
-                            let mut view_state = previous_spawned_session.as_ref().filter(|owner| owner.plugin_id == spawned.plugin_id && owner.instance_id == spawned.instance_id && owner.app.id == app.id).map(|owner| owner.view_state.clone()).unwrap_or(fresh_view);
+                            let mut view_state = previous_spawned_session.as_ref().filter(|owner| owner.plugin_id == spawned.plugin_id && owner.instance_id == spawned.instance_id && owner.app.id == app.id && owner.view_state.window_instances.len() == 1 && owner.view_state.window_instances[0].id == spawned.id).map(|owner| owner.view_state.clone()).unwrap_or(fresh_view);
                             view_state.locale = self.prefs.active_locale();
                             view_state.terminology = self.prefs.active_terminology();
                             view_state.session_identity = self.directory.session_identity_view();
@@ -297,6 +297,16 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         }
                     }
                 }
+            }
+        }
+        if let Some(previous) = previous_spawned_session.as_ref() {
+            let unchanged = self.docs.spawned_session.as_ref().is_some_and(|current| {
+                current.plugin_id == previous.plugin_id && current.instance_id == previous.instance_id && current.app.id == previous.app.id
+                    && current.view_state.window_instances.len() == previous.view_state.window_instances.len()
+                    && current.view_state.window_instances.iter().zip(&previous.view_state.window_instances).all(|(left, right)| left.id == right.id && left.window_kind_id == right.window_kind_id)
+            });
+            if !unchanged {
+                for window in &previous.view_state.window_instances { self.chrome.chrome_build.agent.retire_window_reads(&window.id); }
             }
         }
         let earned = self.docs.host_effect_earned_scope(&refresh_effects);

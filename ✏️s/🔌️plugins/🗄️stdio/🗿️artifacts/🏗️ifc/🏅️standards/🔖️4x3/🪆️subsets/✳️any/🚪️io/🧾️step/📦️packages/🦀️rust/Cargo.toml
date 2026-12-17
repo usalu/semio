@@ -16,6 +16,7 @@ workspace = true
 path = "../../../step.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-ifc-4-model = { workspace = true }
 pack = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }

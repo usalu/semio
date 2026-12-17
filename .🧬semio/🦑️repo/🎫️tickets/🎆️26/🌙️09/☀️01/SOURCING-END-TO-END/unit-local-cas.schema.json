@@ -1,0 +1,1 @@
+{"type":"object","required":["version","cases"],"additionalProperties":false,"properties":{"version":{"const":1},"cases":{"type":"array","minItems":3,"items":{"type":"object","required":["source","outcome"],"additionalProperties":false,"properties":{"source":{"type":"integer","minimum":0},"outcome":{"enum":["miss","local-hit"]}}}}}}

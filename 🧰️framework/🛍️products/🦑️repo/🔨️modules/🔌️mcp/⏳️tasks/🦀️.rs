@@ -2,6 +2,7 @@
 
 use super::*;
 use std::hash::{BuildHasher, RandomState};
+use std::sync::atomic::AtomicUsize;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const DEFAULT_TTL: u64 = 3_600_000;
@@ -14,6 +15,7 @@ type TaskOutcome = Result<CallToolResult, RpcError>;
 /// 🗂️ Bounded server-owned tasks. An active worker never gets evicted.
 pub(super) struct TaskStore {
     entries: Mutex<BTreeMap<String, Arc<TaskEntry>>>,
+    workers: Arc<AtomicUsize>,
     sequence: AtomicU64,
     secret: (RandomState, RandomState),
     maximum: usize,
@@ -39,9 +41,28 @@ struct TaskState {
     working: bool,
 }
 
+struct TaskWorker(Arc<AtomicUsize>);
+
+impl Drop for TaskWorker {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
 impl TaskStore {
     pub fn new(maximum: usize) -> Self {
-        Self { entries: Mutex::default(), sequence: AtomicU64::default(), secret: (RandomState::new(), RandomState::new()), maximum }
+        Self { entries: Mutex::default(), workers: Arc::default(), sequence: AtomicU64::default(), secret: (RandomState::new(), RandomState::new()), maximum }
+    }
+
+    fn reserve_worker(&self, maximum: usize) -> Result<TaskWorker, RpcError> {
+        let mut active = self.workers.load(Ordering::Relaxed);
+        while active < maximum {
+            match self.workers.compare_exchange_weak(active, active + 1, Ordering::Relaxed, Ordering::Relaxed) {
+                Ok(_) => return Ok(TaskWorker(Arc::clone(&self.workers))),
+                Err(current) => active = current,
+            }
+        }
+        Err(RpcError::new(CODE_SERVER_BUSY, "task worker pool full"))
     }
 
     fn entries(&self) -> std::sync::MutexGuard<'_, BTreeMap<String, Arc<TaskEntry>>> {
@@ -176,14 +197,15 @@ impl Session {
     pub(super) fn start_task(&self, params: CallToolParams, task: &serde_json::Value) -> Result<J, RpcError> {
         let ttl = retention(task)?;
         let session = self.self_ref.upgrade().ok_or_else(|| RpcError::new(CODE_STALE_SESSION, "session closed"))?;
-        let entry = {
+        let (entry, permit) = {
             let mut state = self.lock();
             if state.phase >= Phase::Closing || self.task_intake_closed.load(Ordering::SeqCst) {
                 return Err(RpcError::new(CODE_STALE_SESSION, "session closed"));
             }
+            let permit = self.server.tasks.reserve_worker(self.server.config.limits.max_handlers)?;
             let entry = self.server.tasks.create(self.generation, ttl)?;
             state.running += 1;
-            entry
+            (entry, permit)
         };
         let snapshot = entry.snapshot();
         let work = Arc::clone(&entry);
@@ -202,6 +224,7 @@ impl Session {
                 }
             };
             if work.finish(result) { session.announce_task(&work); }
+            drop(permit);
             session.finish_task();
         });
         if worker.is_err() {

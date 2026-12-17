@@ -57,7 +57,7 @@ fn copy_follow(directory: &Path, file: &mut File, mut offset: u64, mut pending: 
         }
         if cancelled() { break; }
         let terminal = journal::read(directory, session_store::now(), session_store::alive)
-            .is_some_and(|record| matches!(record.phase, Phase::Failed | Phase::Stopped));
+            .is_some_and(|record| matches!(record.phase(), Phase::Failed | Phase::Stopped));
         if terminal && file.metadata()?.len() <= offset {
             if !pending.is_empty() { emit(&pending)?; }
             break;
@@ -104,7 +104,7 @@ pub(super) fn run(directory: &Path, name: &str, count: usize, follow: bool, lang
         diagnostic(&message(language, "unknown", &[("name", name)]))?;
         return Ok(1);
     };
-    let path = record.log_file.as_deref().map_or_else(|| directory.join(policy_text("logFile")), PathBuf::from);
+    let path = record.log_file().map_or_else(|| directory.join(policy_text("logFile")), PathBuf::from);
     let mut file = match fs::symlink_metadata(&path).and_then(|metadata| {
         if metadata.is_file() { File::open(&path) } else { Err(io::Error::other("Physical serve log required")) }
     }) {

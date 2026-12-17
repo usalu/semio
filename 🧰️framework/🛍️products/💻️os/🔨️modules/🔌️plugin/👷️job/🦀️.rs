@@ -15,7 +15,7 @@ use semio_plugin_decl_app::tool_contract::artifact_owned_tool_job_context_identi
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use semio_plugin_decl_app::tool_contract::BOUNDED_FIRST_STEP_FACTORY;
 #[cfg(any(test, feature = "artifact-app-testing"))]
-use semio_plugin_decl_app::tool_contract::ToolOwnerWitness;
+use semio_plugin_decl_tool_records::ToolOwnerWitness;
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use semio_plugin_decl_app::tool_contract::ArtifactBoundedFirstStepProof;
 #[cfg(any(test, feature = "artifact-app-testing"))]
@@ -25,11 +25,11 @@ use semio_plugin_decl_app::tool_contract::ArtifactOwnedToolJobFactory;
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
 #[cfg(any(test, feature = "artifact-app-testing"))]
-use semio_plugin_decl_app::tool_contract::ArtifactToolPublicationLane;
+use semio_plugin_decl_tool_records::ArtifactToolPublicationLane;
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use semio_plugin_decl_views::tool_run_contract::ToolRunRetargetableJob;
-use semio_plugin_decl_app::tool_contract::decode_typed_operation_fault_page;
-use semio_plugin_decl_app::tool_contract::ArtifactBoundedToolFault;
+use semio_plugin_decl_tool_records::decode_typed_operation_fault_page;
+use semio_plugin_decl_tool_records::ArtifactBoundedToolFault;
 use semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue;
 use semio_plugin_decl_app::tool_contract::TypedOperationResultLane;
 use semio_plugin_decl_app::tool_contract::ArtifactToolCompletion;
@@ -65,7 +65,7 @@ use pack::snapshot::ArtifactPack;
 use store::{Mutation, MutationDiff};
 use semio_framework_value::{RetirementDemand, ValueError};
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
-use semio_plugin_decl_app::ArtifactCompletionFault;
+use semio_plugin_decl_tool_records::completion_fault::ArtifactCompletionFault;
 use std::mem::ManuallyDrop;
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 #[cfg(any(test, feature = "artifact-app-testing"))]
@@ -848,7 +848,7 @@ pub fn drive_agent_lane_preview<J:semio_framework_job::InteractiveJob+'static>(o
     let verdict=match outcome{
         semio_framework_job::JobOutcomeView::Complete{..}=>Some(Ok(owner.steps)),
         semio_framework_job::JobOutcomeView::Cancelled{..}=>Some(Err(Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.cancelled"),format!("the preview of action '{verb}' was cancelled")).into())),
-        semio_framework_job::JobOutcomeView::Fault{detail,..}=>{let original=ArtifactBoundedToolFault::from_payload(detail);Some(Err(semio_plugin_decl_app::tool_contract::reducer_fault_of_detail(original.as_bytes()).unwrap_or_else(||decode_typed_operation_fault_page(original.as_bytes())).into()))},
+        semio_framework_job::JobOutcomeView::Fault{detail,..}=>{let original=ArtifactBoundedToolFault::from_payload(detail);Some(Err(semio_plugin_decl_tool_records::reducer_fault_of_detail(original.as_bytes()).unwrap_or_else(||decode_typed_operation_fault_page(original.as_bytes())).into()))},
         _=>None,
     };
     if let Some(verdict)=verdict{owner.verdict=Some(verdict);owner.begin_close()}else{owner.acknowledgement_pending=true}

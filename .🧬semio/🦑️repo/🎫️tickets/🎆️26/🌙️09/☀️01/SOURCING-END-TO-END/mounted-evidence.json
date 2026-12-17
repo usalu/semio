@@ -1,0 +1,118 @@
+[
+  {
+    "name": "matched",
+    "valid": true,
+    "stage": {
+      "version": 1,
+      "path": "/tmp/stage",
+      "size": 128,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "archiveBytes": 60,
+      "archiveDev": "1",
+      "archiveIno": "2",
+      "preservationReceiptSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "fileDev": "3",
+      "fileIno": "4",
+      "fileMtimeNs": "5",
+      "allocatedBytes": 32,
+      "gpt": "verified"
+    },
+    "capture": {
+      "size": 128,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "archiveBytes": 60
+    },
+    "captureHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "expectedSize": 128,
+    "expectedUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9"
+  },
+  {
+    "name": "changed capture",
+    "valid": false,
+    "stage": {
+      "version": 1,
+      "path": "/tmp/stage",
+      "size": 128,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "archiveBytes": 60,
+      "archiveDev": "1",
+      "archiveIno": "2",
+      "preservationReceiptSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "fileDev": "3",
+      "fileIno": "4",
+      "fileMtimeNs": "5",
+      "allocatedBytes": 32,
+      "gpt": "verified"
+    },
+    "capture": {
+      "size": 128,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "archiveBytes": 60
+    },
+    "captureHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "expectedSize": 128,
+    "expectedUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9"
+  },
+  {
+    "name": "wrong old geometry",
+    "valid": false,
+    "stage": {
+      "version": 1,
+      "path": "/tmp/stage",
+      "size": 128,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "archiveBytes": 60,
+      "archiveDev": "1",
+      "archiveIno": "2",
+      "preservationReceiptSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "fileDev": "3",
+      "fileIno": "4",
+      "fileMtimeNs": "5",
+      "allocatedBytes": 32,
+      "gpt": "verified"
+    },
+    "capture": {
+      "size": 128,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "archiveBytes": 60
+    },
+    "captureHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "expectedSize": 127,
+    "expectedUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9"
+  },
+  {
+    "name": "wrong uuid",
+    "valid": false,
+    "stage": {
+      "version": 1,
+      "path": "/tmp/stage",
+      "size": 128,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "archiveBytes": 60,
+      "archiveDev": "1",
+      "archiveIno": "2",
+      "preservationReceiptSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "fileDev": "3",
+      "fileIno": "4",
+      "fileMtimeNs": "5",
+      "allocatedBytes": 32,
+      "gpt": "verified"
+    },
+    "capture": {
+      "size": 128,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "archiveBytes": 60
+    },
+    "captureHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "expectedSize": 128,
+    "expectedUuid": "00000000-0000-0000-0000-000000000000"
+  }
+]

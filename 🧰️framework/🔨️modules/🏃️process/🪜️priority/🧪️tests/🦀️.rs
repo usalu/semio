@@ -1,12 +1,12 @@
 use super::{build_plan, Plan};
 
 #[test]
-fn the_build_plan_is_read_from_the_declared_background_class() {
+fn the_build_plan_is_read_from_the_declared_batch_class() {
     let schema: serde_json::Value = serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).unwrap();
     let class = &schema["definitions"]["Classes"]["const"][schema["definitions"]["Roles"]["const"]["build"].as_str().unwrap()];
     let expected = Plan { nice: class["nice"].as_i64().unwrap() as i32, background: class["darwin"]["processType"] == "Background", idle_io: class["linux"]["ioSchedulingClass"] == "idle" };
     assert_eq!(build_plan(), expected);
-    assert_eq!(expected, Plan { nice: 10, background: true, idle_io: true });
+    assert_eq!(expected, Plan { nice: 10, background: false, idle_io: false });
 }
 
 #[cfg(unix)]

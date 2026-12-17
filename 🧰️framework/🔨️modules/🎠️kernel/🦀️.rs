@@ -673,6 +673,49 @@ pub enum PureInvocation {
     Command(semio_framework_manifest_address::CommandInvocation),
 }
 
+/// 🪪️ A versioned expected guest document observation; session ownership remains outside this value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ToValue)]
+#[value(rename_all = "camelCase")]
+pub struct ExpectedDocumentWitness {
+    pub version: u8,
+    pub lifetime: semio_framework_actor::instance_lifetime::ActorInstanceLifetime,
+    #[value(serialize_with = "document_incarnation_to_value")]
+    pub incarnation: u64,
+}
+
+fn document_incarnation_to_value(value: &u64) -> DslValue { DslValue::String(value.to_string()) }
+
+impl semio_framework_value::FromValue for ExpectedDocumentWitness {
+    fn from_value(value: DslValue) -> Result<Self, semio_framework_value::ValueError> {
+        use semio_framework_value::{ValueError, ValueRefusalKind};
+        let invalid = || ValueError::new(ValueRefusalKind::InvalidValue, "invalid expected document witness");
+        let DslValue::Object(entries) = value else { return Err(invalid()) };
+        if entries.len() != 3 || entries.iter().any(|(key, _)| !["version", "lifetime", "incarnation"].contains(&key.as_str())) { return Err(invalid()); }
+        let mut version = None;
+        let mut lifetime = None;
+        let mut incarnation = None;
+        for (key, value) in entries {
+            match key.as_str() {
+                "version" if version.is_none() => version = Some(<u8 as semio_framework_value::FromValue>::from_value(value)?),
+                "lifetime" if lifetime.is_none() => lifetime = Some(<semio_framework_actor::instance_lifetime::ActorInstanceLifetime as semio_framework_value::FromValue>::from_value(value)?),
+                "incarnation" if incarnation.is_none() => {
+                    let DslValue::String(text) = value else { return Err(invalid()) };
+                    if text.is_empty() || text.len() > 20 || (text.len() > 1 && text.starts_with('0')) || !text.bytes().all(|byte| byte.is_ascii_digit()) { return Err(invalid()); }
+                    incarnation = Some(text.parse::<u64>().map_err(|_| invalid())?);
+                }
+                _ => return Err(invalid()),
+            }
+        }
+        let (Some(1), Some(lifetime), Some(incarnation)) = (version, lifetime, incarnation) else { return Err(invalid()) };
+        if !lifetime.is_valid() { return Err(invalid()); }
+        Ok(Self { version: 1, lifetime, incarnation })
+    }
+}
+
+fn expected_document_witness_from_value(value: DslValue) -> Result<Option<ExpectedDocumentWitness>, semio_framework_value::ValueError> {
+    <ExpectedDocumentWitness as semio_framework_value::FromValue>::from_value(value).map(Some)
+}
+
 /// 🧑‍💻️ Pure command context; absent view state requires an authoritative retained caller surface.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
@@ -680,11 +723,14 @@ pub struct PureCommandRequest {
     pub invocation: PureInvocation,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub view_state: Option<ViewModel>,
+    #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "expected_document_witness_from_value")]
+    pub expected_document_witness: Option<ExpectedDocumentWitness>,
 }
 
 impl PureCommandRequest {
     /// 🪟️ Binds a declared preview to explicit or authoritative retained caller context.
     pub fn bind_context(mut self, retained: Option<&ViewModel>) -> Result<Self, Fault> {
+        self.refuse_unchecked_document_witness()?;
         self.view_state = self.view_state.or_else(|| retained.cloned());
         let unavailable = |message| Fault::new(FaultOrigin::Framework, FaultCode::new("plugin.unavailable"), message);
         match &mut self.invocation {
@@ -707,6 +753,14 @@ impl PureCommandRequest {
             }
         }
         Ok(self)
+    }
+
+    /// 🚫️ Refuses witness-bearing commands until admission and publication both enforce them.
+    pub fn refuse_unchecked_document_witness(&self) -> Result<(), Fault> {
+        if self.expected_document_witness.is_some() {
+            return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("plugin.unavailable"), "document-witness command admission is not wired"));
+        }
+        Ok(())
     }
 }
 

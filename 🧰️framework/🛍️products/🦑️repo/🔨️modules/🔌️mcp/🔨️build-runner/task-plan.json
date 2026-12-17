@@ -1,0 +1,13 @@
+{
+  "base": {"tasks":{"roots":["fixture:build"],"tasks":{"fixture:build":{"id":"fixture:build","target":{"project":"fixture","target":"build"}}},"dependencies":{"fixture:build":[]}}},
+  "cases": [
+    {"name":"verified","form":"base","complete":true,"limit":512,"cancelled":false,"state":"valid"},
+    {"name":"clipped valid prefix","form":"base","complete":false,"limit":512,"cancelled":false,"state":"incomplete"},
+    {"name":"valid over the inline limit","form":"base","complete":true,"limit":32,"cancelled":false,"state":"tooLarge"},
+    {"name":"invalid over the inline limit","form":"wrongShape","complete":true,"limit":32,"cancelled":false,"state":"invalid"},
+    {"name":"invalid dependent ID list","form":"wrongDependency","complete":true,"limit":512,"cancelled":false,"state":"invalid"},
+    {"name":"task identifier differs from map key","form":"wrongIdentity","complete":true,"limit":512,"cancelled":false,"state":"invalid"},
+    {"name":"unparseable plan","form":"partial","complete":true,"limit":512,"cancelled":false,"state":"invalid"},
+    {"name":"cancelled before decoding","form":"base","complete":true,"limit":512,"cancelled":true,"state":"cancelled"}
+  ]
+}

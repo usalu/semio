@@ -1,0 +1,17 @@
+[
+  {
+    "operation": "getResult",
+    "result": "down",
+    "aborted": true
+  },
+  {
+    "operation": "hasResult",
+    "result": "undefined",
+    "aborted": true
+  },
+  {
+    "operation": "release",
+    "result": "undefined",
+    "aborted": true
+  }
+]

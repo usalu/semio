@@ -7,3 +7,6 @@ Each of five registration branches reaches 1,023 units, with 1,022 common to all
 The graph has 819 package IDs and 1,029 units: 186 package IDs have multiple units, accounting for 210 units beyond one per package. This includes host builds, proc macros, build scripts, feature and target variants; it does not imply 210 redundant compiles. Inventory the repeated high-fan-in variants (serde, serde_core, serde_json each six) before considering feature alignment, retaining required host/guest and build-script separation.
 
 Use the registered Cargo local/fleet unit caches and compare exact source-bound cold and warm receipts for a representative edit; this graph has 778 WASI library units and 241 host units across library, build-script and macro roles. The graph alone does not establish compile time or the cost of any branch.
+
+The running exact-cut guest gave a concrete example after the graph audit. With the actor-input decoder and WIT bridge complete, the guest build admitted `semio_s_artifact_stdio_binary_editor` and spent several minutes compiling it before any final WFC editor links. Measure whether a per-editor iteration target can omit this editor and its serializer closure while preserving actual shared contract and WFC activation behavior. The full combined component remains the place to verify all five registrations together.
+

@@ -4,6 +4,34 @@
 
 use super::*;
 
+/// 🪪️ Commits only unique IDs created by this app's actual dock reconciliation.
+pub fn reconcile_agent_window_owners(owners: &mut BTreeMap<String, (String, u32, String)>, before: &[String], committed: &[String], owner: &(String, u32, String), rebuilt: bool) {
+    if rebuilt { owners.clear(); }
+    owners.retain(|id, _| committed.iter().filter(|current| *current == id).count() == 1);
+    for id in committed {
+        if (rebuilt || !before.contains(id)) && committed.iter().filter(|current| *current == id).count() == 1 {
+            owners.insert(id.clone(), owner.clone());
+        }
+    }
+}
+
+#[cfg(test)]
+mod agent_window_commit_tests {
+    use super::*;
+
+    #[test]
+    fn commits_only_actual_unique_window_creations() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️.json")).unwrap();
+        let owner = ("plugin".to_string(), 3, "app".to_string());
+        for case in fixture["cases"].as_array().unwrap() {
+            let list = |key: &str| case[key].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_string()).collect::<Vec<_>>();
+            let mut owners = list("existing").into_iter().map(|id| (id, owner.clone())).collect();
+            reconcile_agent_window_owners(&mut owners, &list("before"), &list("committed"), &owner, case["rebuilt"].as_bool().unwrap());
+            assert_eq!(owners.keys().cloned().collect::<Vec<_>>(), list("expected"), "{}", case["id"]);
+        }
+    }
+}
+
 /// ⚓️ `ShellDockState`: the dock model, anchors, drags, splits, layouts and window content geometry.
 ///
 /// Fields keep the names they had on the former `ShellState`; the composer owns one value of this struct as `dock`.
@@ -37,6 +65,8 @@ pub struct ShellDockState {
     /// 🪪️ App instance whose layout was last reconciled into `dock`; commands are refused while a
     /// successor session is mounted but its dock has not crossed `sync_dock` yet.
     pub dock_instance_owner: Option<(String, u32, String)>,
+    /// 🪪️ Exact tab IDs committed for the owning app instance; unknown or duplicate IDs have no agent authority.
+    pub agent_window_owners: std::collections::BTreeMap<String, (String, u32, String)>,
     /// 🪟️ Effective incoming layout and ordered window IDs last accepted by the dock.
     pub dock_input_identity: Option<DockInputIdentity>,
     /// 🪟️ Host-owned tree windows of every body this shell paints — what crosses as `ViewModel.tree_windows`.

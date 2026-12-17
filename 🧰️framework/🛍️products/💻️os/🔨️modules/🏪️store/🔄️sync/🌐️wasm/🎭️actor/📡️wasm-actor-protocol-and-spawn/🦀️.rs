@@ -16,6 +16,16 @@ impl WasmActor {
             }
         };
         match frame {
+            frame @ (ServerFrame::OriginalUploadOpened{..}|ServerFrame::OriginalUploadAccepted{..}|ServerFrame::OriginalUploadCommitted{..}|ServerFrame::OriginalUploadClosed{..}|ServerFrame::OriginalUploadError{..}) => {
+                let request_id=match &frame {ServerFrame::OriginalUploadOpened{request_id}|ServerFrame::OriginalUploadAccepted{request_id,..}|ServerFrame::OriginalUploadCommitted{request_id,..}|ServerFrame::OriginalUploadClosed{request_id}|ServerFrame::OriginalUploadError{request_id,..}=>*request_id,_=>unreachable!()};
+                let cancel=matches!(&frame,ServerFrame::OriginalUploadOpened{..}|ServerFrame::OriginalUploadAccepted{..});
+                if cancel {self.send_frame(&ClientFrame::OriginalUploadCancel{request_id},Lane::Command).await;}
+            }
+            frame @ (ServerFrame::OriginalOpened {..}|ServerFrame::OriginalPage {..}|ServerFrame::OriginalProgress {..}|ServerFrame::OriginalClosed {..}|ServerFrame::OriginalMissing {..}|ServerFrame::OriginalError {..}) => {
+                let request_id=match &frame {ServerFrame::OriginalOpened {request_id,..}|ServerFrame::OriginalPage {request_id,..}|ServerFrame::OriginalProgress {request_id,..}|ServerFrame::OriginalClosed {request_id}|ServerFrame::OriginalMissing {request_id,..}|ServerFrame::OriginalError {request_id,..}=>*request_id,_=>unreachable!()};
+                let cancel=matches!(&frame,ServerFrame::OriginalOpened {..}|ServerFrame::OriginalPage {..}|ServerFrame::OriginalProgress {..});
+                if cancel {self.send_frame(&ClientFrame::OriginalCancel {request_id},Lane::Command).await;}
+            }
             ServerFrame::Welcome { session_id: _, resume_token, server_frontier, bootstrap } => {
                 self.requeue_pending_batches();
                 match bootstrap {

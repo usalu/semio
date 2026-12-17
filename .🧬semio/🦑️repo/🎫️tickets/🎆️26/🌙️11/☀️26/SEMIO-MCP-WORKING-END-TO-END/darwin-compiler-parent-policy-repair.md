@@ -1,0 +1,13 @@
+# Darwin compiler parent policy repair
+
+The existing cross-platform fixture calls for ten macOS partitions and an extra 17,179,869,184 bytes. The authored policy provided nine, while the machine ledger already assigned the missing parent a Darwin-only quota. Before the repair, the independent Ajv and SQLite projection test failed on the macOS count, and the live placement function refused the absent partition.
+
+The policy now declares that exact 16 GiB capacity. I chose the short `.cache/compiler/darwin/parent` path to give the existing setup owner two levels for its account-owned namespace and private fence, outside `.cache/b`. The chosen 32 MiB parent artifact reservation is the declared schema minimum. The logical limit follows the policy's existing one-MiB envelope convention. The parent stays nonessential for ordinary partition admission. No mount, allocation, or host filesystem policy was changed.
+
+The same projection suite passes two tests and 17 assertions. The live placement function now computes a 12,349,079,552-byte child and accepts its complete funding geometry under the declared parent. The installed sealed command still used the previous policy in the first capacity probe. A verified promotion of the current source was started through the ordinary repo entrypoint, with the portable projection suite as its requested verification.
+
+The dedicated mounted child and recovered receipt owners still need their own real implementation and live verification before the stock launcher can provision the compiler. Passing the policy and computing the geometry proves neither a mount nor an end-to-end startup.
+
+The verified promotion completed as sealed door `711a4f4dfb66`. Retrying the same ordinary `repo capacity run` probe then admitted the command and executed it successfully. The cleanup owner now protects the declared private fence, including the funded child sibling, and the focused actual protection test passed all six checks. The machine ledger suite passed 16 tests and 14,473 assertions after its test volumes and free-space cases were aligned with the authored floors and reserve. The production quota arithmetic did not change.
+
+Separately, the current fleet command imported three absent control functions. Its normal test could not load before the repair. Restoring those functions from the declared controls and the previous parser behavior allowed all five direct command tests and 114 assertions to pass, including the ordinary local fallback and named-worker refusal. The isolated gateway stage also resolved its real dependency graph through Cargo offline. The native compiler frontend still needs a binary that matches the checkout's tool registry.

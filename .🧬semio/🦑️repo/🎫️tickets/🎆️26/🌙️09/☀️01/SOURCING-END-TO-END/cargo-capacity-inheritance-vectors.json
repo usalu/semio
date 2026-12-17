@@ -1,0 +1,26 @@
+[
+  {
+    "grant": null,
+    "planGrant": null,
+    "live": false,
+    "expected": false
+  },
+  {
+    "grant": "parent-grant",
+    "planGrant": "different-grant",
+    "live": false,
+    "expected": false
+  },
+  {
+    "grant": "parent-grant",
+    "planGrant": "parent-grant",
+    "live": false,
+    "expected": false
+  },
+  {
+    "grant": "owned-live-grant",
+    "planGrant": "owned-live-grant",
+    "live": true,
+    "expected": true
+  }
+]

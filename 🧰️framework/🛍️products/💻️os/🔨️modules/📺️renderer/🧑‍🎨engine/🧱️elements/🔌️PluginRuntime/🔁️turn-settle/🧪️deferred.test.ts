@@ -3,7 +3,7 @@ import {Database} from "bun:sqlite";
 import Ajv from "ajv";
 import fixture from "./🔣️deferred-settlement.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️deferred-settlement.json" with {type:"json"};
-import {settlePluginTurn} from "./🟦️.ts";
+import {settleAcknowledgedPluginTurns,settlePluginTurn} from "./🟦️.ts";
 
 const idle={uiPatches:[],effects:[],status:{tag:"idle"},nextWake:null};
 
@@ -28,4 +28,11 @@ test("settlement clears consumed actor debt while retaining real debt and requir
  const missing={actorId:"deferred-missing",assertActive(){},turn:async()=>{absent++;return idle}};
  await expect(settlePluginTurn(missing.actorId,{...idle,deferredEvents:fixture.stale},"Interactive",new Set([fixture.requiredSurface]),undefined,false,missing as never)).rejects.toThrow("stopped without publishing requested UI surfaces");
  expect(absent).toBe(1);
+});
+
+test("the last acknowledged actor reply clears previously reported debt",async()=>{
+ let crossings=0;
+ const activation={actorId:"deferred-acked",assertActive(){},turn:async()=>{crossings++;return idle}};
+ await settleAcknowledgedPluginTurns(activation.actorId,[{...idle,deferredEvents:fixture.stale},idle],[],undefined,activation as never);
+ expect(crossings).toBe(0);
 });

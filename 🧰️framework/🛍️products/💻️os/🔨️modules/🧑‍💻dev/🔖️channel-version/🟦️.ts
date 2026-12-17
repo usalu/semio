@@ -73,7 +73,22 @@ export function pinnedChannelVersion(repoRoot: string): number {
   return pin.channelVersion as number;
 }
 
-/** 🧾️ The committed describe outputs whose execution protocol names another app channel than the pin: the registry refuses exactly these as `appChannelVersion is unsupported`. */
+/** 🧿️ Reads published descriptors from discovered component owners in the supplied source view. */
+export function channelVersionDescriptorSourcesV1(packages: readonly Pick<DiscoveredPackage, "ownerRel" | "lang" | "manifestPath">[], view: Pick<RegistryCatalogInputView, "kind" | "readText">): readonly Readonly<{ path: string; text: string }>[] {
+  const rows = new Map<string, string>();
+  for (const owner of packages) {
+    if (owner.lang !== "🦀️rust" || !owner.ownerRel.endsWith("/🧩️component")) continue;
+    const path = `${owner.ownerRel}/${DESCRIPTOR_JSON_FILENAME}`;
+    if (!channelVersionIsDescribeOutputV1(path, [{ ownerRel: owner.ownerRel, manifest: view.readText(owner.manifestPath) }])) continue;
+    const kind = view.kind(path);
+    if (kind === null) continue;
+    if (kind !== "file") throw Error(`Component descriptor must be a regular file, found ${kind}: ${path}`);
+    rows.set(path, view.readText(path));
+  }
+  return [...rows.keys()].sort().map(path => ({ path, text: rows.get(path)! }));
+}
+
+/** 🧾️ The published describe outputs whose execution protocol names another app channel than the pin. */
 export function staleChannelDescribeOutputsV1(rows: readonly Readonly<{ path: string; text: string }>[], pin: number): readonly string[] {
   return rows.filter(row => {
     const channel = (JSON.parse(row.text) as { executionProtocol?: { appChannelVersion?: unknown } }).executionProtocol?.appChannelVersion;

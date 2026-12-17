@@ -1,0 +1,9 @@
+# Terminal and Topology Recovery
+
+The earlier foreground trace correlated incoming mesh commands with visible Windows Terminal windows. On December 17, the user-local SSH task was enabled but idle and there was no listener on TCP 22977. I disabled that specific interactive task to prevent it from launching again at sign-in while the non-interactive service work is pending. No `WindowsTerminal.exe` or `sshd.exe` process was present at the final check. A 30-second foreground trace after containment showed no terminal activation. The firewall rule and the replica, mount and worker status task definitions were left in place. Inbound mesh SSH on this worker is paused.
+
+The installed status app reproduced the topology failure as a 15-second deadline timeout. The reader had been collecting network-store files synchronously and reading roster and attestation data more than once. It now issues independent asynchronous reads, reuses the loaded records for the mesh reach classification and returns available facts at a seven-second deadline. It labels partial observations and retains the previous observation when the store is unavailable. The stalled-read regression test and topology schema test passed under Bun and Ajv.
+
+I rebuilt and reinstalled the Windows notification-area app. The installed app's own topology verifier returned five declared groups and 21 observed workers from the mounted store in 1.23 seconds. Its scheduled task was running.
+
+The local replica supervisor was independently in its exhausted state, and the replica and build-agent heartbeats were absent. The supervisor reports a missing `reconcileWorkspaceMembershipV1` export in the local worktree and no usable pinned fallback. The replica task remains enabled. The successful topology query reads the mounted worker store independently of the local replica daemon.

@@ -17,7 +17,7 @@ use semio_framework_artifact_reference::ArtifactRef;
 use store::ArtifactStore;
 use semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue;
 #[cfg(test)]
-use semio_plugin_decl_app::tool_contract::ArtifactToolPublicationLane;
+use semio_plugin_decl_tool_records::ArtifactToolPublicationLane;
 use semio_ui_contract::BuiltNode;
 use semio_framework_value::DslValue;
 use semio_framework::kernel::Effect;

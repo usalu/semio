@@ -84,6 +84,7 @@ async fn retained_command_work_borrows_original_fuel_and_fallback_charges_once()
         let completion = ArtifactToolCompletion::new();
         let consumer = completion.clone();
         let payload = ArtifactRetainedCommandPayload::new(ArtifactRetainedCommandInputs {
+            contract: semio_framework::ToolExecutionContract::resumable(1, 1, 1, 1, 1, 1, 1),
             command: SurfaceEditorCommand::Increment,
             snapshot_read:app.stores.store.snapshot_read().expect("Store issues the actual command donor"),
             snapshot:app.stores.store.snapshot_owner(), config: std::sync::Arc::new(NoConfig::default()), history: std::sync::Arc::new(HistoryView::empty()),

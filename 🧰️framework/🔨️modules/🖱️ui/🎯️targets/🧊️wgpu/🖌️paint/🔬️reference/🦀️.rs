@@ -323,7 +323,7 @@ pub fn paint_input(node: &UiInputNode, edit: Option<&EditState>, bounds: Rect, f
         draw.push_solid([text_x + caret_x, caret_y, 1.0, caret_h], theme.accent);
         return;
     }
-    let (display, muted): (&str, bool) = if node.value.is_empty() { (node.placeholder.as_ref().map(Label::as_str).unwrap_or(""), true) } else { (node.value.as_str(), false) };
+    let (display, muted): (&str, bool) = if let Some(presentation) = node.presentation.as_deref() { (presentation, false) } else if node.value.is_empty() { (node.placeholder.as_ref().map(Label::as_str).unwrap_or(""), true) } else { (node.value.as_str(), false) };
     draw_text_on(draw, atlas, display, text_x, text_baseline_y, theme.font_size_body, if muted { theme.text_muted } else { theme.text });
 }
 

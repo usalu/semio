@@ -119,7 +119,8 @@
             "relocated",
             "completed",
             "restored",
-            "oversize"
+            "oversize",
+            "hostFreeFacts"
           ],
           "properties": {
             "birthWaiting": {
@@ -135,6 +136,9 @@
               "$ref": "#/definitions/Text"
             },
             "oversize": {
+              "$ref": "#/definitions/Text"
+            },
+            "hostFreeFacts": {
               "$ref": "#/definitions/Text"
             }
           }
@@ -178,7 +182,32 @@
               "name",
               "input",
               "expected"
-            ]
+            ],
+            "properties": {
+              "expected": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "kind",
+                      "capacityBytes"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "fit"
+                      },
+                      "capacityBytes": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  },
+                  {
+                    "$ref": "#/definitions/CapacityShort"
+                  }
+                ]
+              }
+            }
           }
         },
         "verdict": {
@@ -268,6 +297,48 @@
               "expected"
             ]
           }
+        }
+      }
+    },
+    "CapacityShort": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "availableBytes",
+        "hostFreeBytes",
+        "reserveBytes",
+        "requiredBytes",
+        "desiredBytes",
+        "fittedBytes"
+      ],
+      "properties": {
+        "kind": {
+          "const": "short"
+        },
+        "availableBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hostFreeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reserveBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "requiredBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "desiredBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fittedBytes": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }

@@ -42,8 +42,11 @@ fn task_status_filters_match_exact_lifecycle_in_both_languages() {
             let id = row["id"].as_str().unwrap();
             let status = serde_json::from_value(row["status"].clone()).unwrap();
             let mut task = session(id, label("run", id, ""), status, None);
-            if row["ready"].as_bool() == Some(true) {
-                task.ready_url = Some("http://localhost:3000".into());
+            task.ready_url = row["readyUrl"].as_str().map(str::to_string)
+                .or_else(|| (row["ready"] == true).then(|| "http://localhost:3000".to_owned()));
+            if status == SessionStatus::Running {
+                let expected = if row["ready"] == true { Status::Info } else { Status::Running };
+                assert_eq!(Dashboard::status_of(&task), expected, "{language} {id}");
             }
             if let Some(worker) = row["worker"].as_str() {
                 task.command.command_id = "tool:repo/fleet-test-worker".into();

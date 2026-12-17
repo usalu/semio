@@ -1,0 +1,12 @@
+[
+  {"case":"zero_budget","withinMs":0,"events":[],"expected":["timeout",[],[]]},
+  {"case":"short_before_deadline","withinMs":8,"events":[{"ms":6,"kind":"last","rows":["leader"],"overrun":false}],"expected":["ok",["leader"],[8]]},
+  {"case":"short_expires_before_page","withinMs":20,"events":[{"ms":30,"kind":"last","rows":["late"],"overrun":false}],"expected":["timeout",[],[20]]},
+  {"case":"late_return_after_wake","withinMs":20,"events":[{"ms":22,"kind":"last","rows":["late"],"overrun":true}],"expected":["timeout",[],[20]]},
+  {"case":"partial_then_complete","withinMs":60,"events":[{"ms":40,"kind":"more","rows":["leader","worker"],"overrun":false},{"ms":59,"kind":"last","rows":["sidecar"],"overrun":false}],"expected":["ok",["leader","worker","sidecar"],[50,20]]},
+  {"case":"partial_then_deadline","withinMs":60,"events":[{"ms":40,"kind":"more","rows":["leader"],"overrun":false},{"ms":65,"kind":"last","rows":["worker"],"overrun":false}],"expected":["timeout",[],[50,20]]},
+  {"case":"final_exactly_at_deadline","withinMs":60,"events":[{"ms":60,"kind":"last","rows":["exact"],"overrun":false}],"expected":["timeout",[],[50,10]]},
+  {"case":"unrelated_frame","withinMs":60,"events":[{"ms":40,"kind":"noise","rows":[],"overrun":false},{"ms":47,"kind":"last","rows":["worker"],"overrun":false}],"expected":["ok",["worker"],[50,20]]},
+  {"case":"disconnected_before_deadline","withinMs":20,"events":[{"ms":10,"kind":"disconnect","rows":[],"overrun":false}],"expected":["other",[],[20]]},
+  {"case":"empty_complete_list","withinMs":20,"events":[{"ms":10,"kind":"last","rows":[],"overrun":false}],"expected":["ok",[],[20]]}
+]

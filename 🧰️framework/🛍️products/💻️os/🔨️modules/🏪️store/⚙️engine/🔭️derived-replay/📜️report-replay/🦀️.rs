@@ -1,4 +1,5 @@
 //! 📜️ Store report replay obtains genuine snapshot and ledger operation projections before semantic birth.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::*;
 use super::replacement::{Replaced,ReplacementTurn,close_replacement,replacement_reset_demand,select_replacement};
 use semio_framework_value::{RetirementDemand,ValueRefusalKind,retained_clone::retained_clone_grant_admits};

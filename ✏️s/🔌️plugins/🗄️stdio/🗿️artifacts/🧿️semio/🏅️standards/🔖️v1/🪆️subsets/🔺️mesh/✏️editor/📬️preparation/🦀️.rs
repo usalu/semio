@@ -141,7 +141,7 @@ impl PagedOneItemEdit<SemioMeshSnapshot, SemioMeshMutation> for MeshVertexEdit {
 
     fn pending_receiving_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { None }
 
-    fn finish_receiving_recovery(&mut self, _: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> RetainedWorkOutcome<RetainedCloneProgress, OriginalReceivingPrimary> {
+    fn finish_receiving_recovery(&mut self, _: &mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>) -> RetainedWorkOutcome<RetainedCloneProgress, OriginalReceivingPrimary> {
         RetainedWorkOutcome { result: Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "SemioMeshMutation edit opens every native work action atomically and never retains a pending receiving frame").into()), work: 0 }
     }
 

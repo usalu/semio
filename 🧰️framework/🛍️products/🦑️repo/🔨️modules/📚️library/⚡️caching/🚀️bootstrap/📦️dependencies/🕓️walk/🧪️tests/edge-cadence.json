@@ -1,0 +1,27 @@
+{
+  "steps": [
+    {
+      "at": 0,
+      "count": 63
+    },
+    {
+      "at": 10,
+      "count": 127
+    },
+    {
+      "at": 200,
+      "count": 191
+    },
+    {
+      "at": 210,
+      "count": 210,
+      "final": true
+    }
+  ],
+  "expected": [
+    63,
+    191,
+    210
+  ],
+  "interval": 200
+}

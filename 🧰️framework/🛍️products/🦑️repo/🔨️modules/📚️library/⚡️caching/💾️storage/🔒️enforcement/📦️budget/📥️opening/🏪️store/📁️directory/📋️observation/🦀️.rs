@@ -97,11 +97,7 @@ impl Observation {
     }
 }
 
-pub(super) fn observe(directory: &Path, filesystem_bytes: u64, maximum_physical_bytes: u64, cancelled: &dyn Fn() -> bool) -> Result<DirectoryAttachment, DirectoryAttachmentError> {
-    let unit = CONTRACT.unit_bytes;
-    if filesystem_bytes % unit != 0 || filesystem_bytes.checked_add(unit).is_none_or(|minimum| minimum > maximum_physical_bytes) {
-        return Err(Invalid);
-    }
+pub(super) fn observe(directory: &Path, requested: Option<(u64, u64)>, cancelled: &dyn Fn() -> bool) -> Result<DirectoryAttachment, DirectoryAttachmentError> {
     let (parent, actual) = capture(directory, cancelled)?;
     let anchor = read(&parent, field("anchor"), &actual.anchor, anchor_maximum(), cancelled)?;
     let receipt = read(&parent, field("receipt"), &actual.receipt, RECEIPT_LIMIT, cancelled)?;
@@ -109,18 +105,23 @@ pub(super) fn observe(directory: &Path, filesystem_bytes: u64, maximum_physical_
     let backing = directory.join(field("anchor"));
     let (device, inode) = actual.anchor.physical_identity();
     let size = actual.anchor.byte_length();
-    if size > maximum_physical_bytes || [device, inode, size].into_iter().any(|value| value > SAFE_INTEGER) {
+    if [device, inode, size].into_iter().any(|value| value > SAFE_INTEGER) {
         return Err(Invalid);
     }
     let anchor_value = decode(&anchor, anchor_maximum() as usize, cancelled)?;
     let receipt = decode(&receipt, RECEIPT_LIMIT as usize, cancelled)?;
     validate(&CONTRACT.anchor, &anchor_value, cancelled)?;
     validate(&CONTRACT.receipt, &receipt, cancelled)?;
-    for record in [&anchor_value, &receipt] {
-        if record["filesystemBytes"].as_u64() != Some(filesystem_bytes) ||
-            record["maximumPhysicalBytes"].as_u64() != Some(maximum_physical_bytes) {
-            return Err(Invalid);
-        }
+    let filesystem_bytes = anchor_value["filesystemBytes"].as_u64().ok_or(Invalid)?;
+    let maximum_physical_bytes = anchor_value["maximumPhysicalBytes"].as_u64().ok_or(Invalid)?;
+    let unit = CONTRACT.unit_bytes;
+    if requested.is_some_and(|expected| expected != (filesystem_bytes, maximum_physical_bytes)) ||
+        filesystem_bytes % unit != 0 ||
+        filesystem_bytes.checked_add(unit).is_none_or(|minimum| minimum > maximum_physical_bytes) ||
+        size > maximum_physical_bytes ||
+        receipt["filesystemBytes"].as_u64() != Some(filesystem_bytes) ||
+        receipt["maximumPhysicalBytes"].as_u64() != Some(maximum_physical_bytes) {
+        return Err(Invalid);
     }
     if receipt["platform"].as_str() != Some(PLATFORM) || receipt["dev"].as_u64() != Some(device) ||
         receipt["ino"].as_u64() != Some(inode) || receipt["size"].as_u64() != Some(size) ||
@@ -129,8 +130,8 @@ pub(super) fn observe(directory: &Path, filesystem_bytes: u64, maximum_physical_
         return Err(Invalid);
     }
     let fold = match anchor_value["caseFold"].as_str() {
-        Some("insensitive") => r#","caseFold":"insensitive""#,
-        Some(_) => return Err(Invalid),
+        Some("insensitive") if cfg!(any(windows, target_os = "macos")) => ",\"caseFold\":\"insensitive\"",
+        Some(_) => return Err(DirectoryAttachmentError::Unsupported),
         None => "",
     };
     let canonical_anchor = format!("{{\"version\":1,\"kind\":\"{}\",\"filesystemBytes\":{filesystem_bytes},\"maximumPhysicalBytes\":{maximum_physical_bytes},\"underlying\":{}{fold}}}\n",
@@ -143,7 +144,10 @@ pub(super) fn observe(directory: &Path, filesystem_bytes: u64, maximum_physical_
     let journal_resource = format!("native-storage:[\"{PLATFORM}\",{device},{inode},{size},\"{}\"]", mapping.replace('"', "\\\""));
     let observed = Observation { directory: directory.to_path_buf(), actual };
     observed.recheck(cancelled)?;
-    Ok(DirectoryAttachment { root, backing, identity, maximum_physical_bytes, journal_resource, observed })
+    Ok(DirectoryAttachment {
+        root, backing, identity, maximum_physical_bytes, filesystem_bytes,
+        case_sensitive: fold.is_empty(), journal_resource, observed,
+    })
 }
 
 fn original_path(directory: &Path) -> bool {

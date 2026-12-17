@@ -1006,6 +1006,10 @@
             "en": "[disk] {free} free on {partition}: no reclaim starts while the memory guard is at its danger level (it would be terminated again); the disk waits for the memory to recover.",
             "de": "[disk] {free} frei auf {partition}: solange der Speicherwächter auf der Gefahrenstufe steht, startet keine Rückgewinnung (sie würde sofort wieder beendet); die Platte wartet auf die Erholung des Speichers."
           },
+          "memoryCancelled": {
+            "en": "[disk] Stopping {level} reclaim because the memory guard reached danger.",
+            "de": "[disk] Rückgewinnung auf Stufe {level} wird beendet, weil der Speicherwächter die Gefahrenstufe erreicht hat."
+          },
           "backedOff": {
             "en": "[disk] the reclaim ended without result {passes} time(s) in a row ({outcome}): the next attempt waits {seconds} s.",
             "de": "[disk] die Rückgewinnung endete {passes} Mal in Folge ohne Ergebnis ({outcome}): der nächste Versuch wartet {seconds} s."

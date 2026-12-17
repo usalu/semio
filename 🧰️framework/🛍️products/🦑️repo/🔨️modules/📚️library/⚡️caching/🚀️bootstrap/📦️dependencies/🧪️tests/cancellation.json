@@ -1,0 +1,30 @@
+[
+  {
+    "name": "live",
+    "caller": "none",
+    "parent": "none",
+    "cancelled": false,
+    "reason": null
+  },
+  {
+    "name": "caller-before",
+    "caller": "before",
+    "parent": "none",
+    "cancelled": true,
+    "reason": "caller"
+  },
+  {
+    "name": "caller-after",
+    "caller": "after",
+    "parent": "none",
+    "cancelled": true,
+    "reason": "caller"
+  },
+  {
+    "name": "parent-after",
+    "caller": "none",
+    "parent": "after",
+    "cancelled": true,
+    "reason": "parent"
+  }
+]

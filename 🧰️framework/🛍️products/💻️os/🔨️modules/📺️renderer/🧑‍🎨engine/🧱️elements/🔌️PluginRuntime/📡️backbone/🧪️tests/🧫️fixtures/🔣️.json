@@ -13,6 +13,13 @@
   ],
   "retirement": ["deliver:1", "finished:1", "retire"],
   "turnRetirement": ["send:3", "retire"],
+  "reservedJobCancellation": [
+    {"id":"cancels after admission","boundary":"start","first":"running","receipt":"admitted","calls":["start","cancel","step","completion"],"outcome":{"tag":"fault","text":"job.cancelled"}},
+    {"id":"drains the pending step and continues funded cancellation","boundary":"step","first":"running","receipt":"admitted","calls":["start","step","cancel","step","completion"],"outcome":{"tag":"fault","text":"job.cancelled"}},
+    {"id":"preserves a terminal step that wins the race","boundary":"step","first":"done","receipt":"admitted","calls":["start","step","completion"],"outcome":{"tag":"ok","text":"export"}},
+    {"id":"delivers a terminal result recovered during cancellation","boundary":"step","first":"running","receipt":"done","calls":["start","step","cancel","completion"],"outcome":{"tag":"ok","text":"export"}},
+    {"id":"withdraws the job cancel control before completion handoff","boundary":"completion","first":"done","receipt":"admitted","calls":["start","step","completion"],"outcome":{"tag":"ok","text":"export"}}
+  ],
   "disposal": {
     "bound": ["bind", "retire", "retired", "dispose"],
     "retirementRetry": [

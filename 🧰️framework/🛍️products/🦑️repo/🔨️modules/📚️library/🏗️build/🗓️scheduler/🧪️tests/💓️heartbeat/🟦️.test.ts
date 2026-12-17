@@ -31,7 +31,7 @@ test("a foreign lock holder is waited for without a timeout and without stealing
   let skew=0,waits=0,entered=false;const keys:string[]=[];
   const store=createFileSchedulerStoreV1(dir,{...SCHEDULER_POLICY_V1,pollMs:5},{host:()=>({budgetMegabytes:10000}),clock:()=>Date.now()+skew,sleep:async()=>{skew+=schema.definitions.StoreProtocol.const.lockProgressMs/4;},onWait:wait=>{waits++;keys.push(wait.key);holder.close();}});
   const request={id:"one",agent:"a",workspace:"w",class:"compile" as const,priority:"agent" as const,depth:0,key:"one",estimate:{class:"phase:compile",floorMegabytes:0,learnedPeakMegabytes:20,limitMegabytes:20}};
-  const result=await runScheduledV1(store,request,async()=>{holder.retain(join(dir,"lock"));expect(holder.tryLock()).toBe(true);entered=true;return{exit:"ok"};});
+  const result=await runScheduledV1(store,request,async()=>{holder.retain(join(dir,"lock"));expect(holder.tryLock("exclusive")).toBe(true);entered=true;return{exit:"ok"};});
   expect(entered).toBe(true);expect(result.exit).toBe("ok");
   expect(waits,"the completion waited behind the foreign holder and reported it once the progress grace passed, on the injected clock").toBe(1);expect(keys).toEqual(["lockWaitingNoHolder"]);
  }finally{holder.close();rmSync(dir,{recursive:true,force:true});}

@@ -46,6 +46,9 @@ test("XLSX checks scheduler compatibility and stages Office before rendering", a
           if (!row.compatible) throw stop;
         },
         emitterPin: undefined,
+        verifyRetainedEmitter: false,
+        emitterSelection: undefined,
+        wgpu: undefined,
         descriptorEmitterPreparedSelectionV1: () => undefined,
         join,
         SupportScript: class {

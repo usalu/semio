@@ -6,7 +6,7 @@
 //! See <https://github.com/bytecodealliance/jco> and <https://docs.rs/js-component-bindgen/2.16.0>.
 
 use anyhow::{anyhow, bail, Context, Result};
-use js_component_bindgen::{transpile, InstantiationMode, TranspileOpts};
+use js_component_bindgen::{transpile, BindingsMode, InstantiationMode, TranspileOpts};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -161,6 +161,7 @@ fn run(cli: Cli) -> Result<()> {
         no_namespaced_exports: cli.no_namespaced_exports,
         multi_memory: cli.multi_memory,
         instantiation_mode: cli.instantiation,
+        import_bindings: Some(BindingsMode::Hybrid),
         emit_conditional_suspending_wasm,
         ..TranspileOpts::default()
     };

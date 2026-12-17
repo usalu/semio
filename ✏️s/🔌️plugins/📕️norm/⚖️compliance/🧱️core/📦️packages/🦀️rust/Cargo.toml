@@ -19,6 +19,7 @@ path = "../../🦀️.rs"
 compliance-testing = ["dep:serde", "dep:serde_json", "dep:semio-framework-artifact-reference"]
 
 [dependencies]
+semio-framework-value-native-owned = { workspace = true }
 pack = { workspace = true }
 semio-framework-artifact-reference = { workspace = true, optional = true }
 semio-framework-diagnostic = { workspace = true }

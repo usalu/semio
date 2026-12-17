@@ -5,6 +5,7 @@
     "expected": ["image", "attach", "--nobrowse", "--mountOptions", "owners", "--mountPoint", "/fixture/m", "/fixture/fixed.dmg"]
   },
   "hostingOwnership": {
+    "mountProgram": "/sbin/mount",
     "outerMiB": 128,
     "filesystemBytes": 33554432,
     "maximumPhysicalBytes": 34603008,

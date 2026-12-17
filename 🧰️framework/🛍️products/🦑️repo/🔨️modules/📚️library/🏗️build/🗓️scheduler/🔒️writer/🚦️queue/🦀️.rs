@@ -251,7 +251,7 @@ pub(super) fn wait_turn<'a>(directory: &'a Path, lock: &PhysicalLock, operation:
                 sampled = Some(Instant::now());
                 check()?;
             }
-            locked = lock.try_take()?;
+            locked = lock.try_take(super::physical::PhysicalLockMode::Exclusive)?;
         }
         let at = now_ms();
         let holder = read_holder(directory);

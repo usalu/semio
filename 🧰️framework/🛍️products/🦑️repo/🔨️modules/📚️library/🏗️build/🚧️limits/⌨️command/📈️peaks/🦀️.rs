@@ -118,6 +118,7 @@ pub(super) fn merge_telemetry(root:&Path,now:u64,mut peaks:HashMap<String,Peak>,
             buffer.clear();
             if !reader.read_until(b'\n',&mut buffer).is_ok_and(|size|size>0){break;}
             let Ok(row)=serde_json::from_slice::<Value>(&buffer)else{continue};
+            if row["pressured"]!=false || row["peakChargedBytes"].as_u64().is_none(){continue;}
             let (Some(bytes),Some(at))=(row["peakRssBytes"].as_f64(),time(&row["atMs"],now))else{continue};
             let mut key=field(&row["key"]).split('|');
             let head=key.next().unwrap_or_default();

@@ -1,0 +1,15 @@
+# Portable Process Dependency Bindings Audit
+
+The checkout capture's selection recognizes every `node_modules` name before its root allowlist and generated-link omission checks. A selected symbolic link is entered in the rows with its literal target; a selected directory of that name is represented as a link to its absolute live path. On this machine the root, Hub and s `node_modules` entries are symbolic links to machine-state dependency generations under `/Users/ueli/Library/Caches/semio/state/3f08bbea`. A capture containing those paths therefore records machine-specific target text. It is not necessarily machine-specific on a different checkout with different link forms, but replica revision or equal package contents alone does not ensure the same digest.
+
+The existing generated dependency binding omission callback cannot remove `node_modules`, because the earlier link rule accepts it. The retained preparation overlay first copies and verifies the cut and then binds workspace and nested local dependencies through `landBindDependenciesV1`, `landBindNestedDependenciesV1`, and `requirePinnedWorkspaceBindingsV1`. This is evidence of an existing local binding seam for overlay consumers, not proof all retained consumers can run without dependencies in the cut.
+
+The Process stage loads the browser owner directly from `held.sourceRoot`, and its renderer parent starts the transport entry from that same cut, rather than from the prepared overlay. Removing links without changing and testing those source execution sites can break module resolution before the overlay's locally pinned bindings are used. A scoped portable-capture design would need an explicit selection rule, an identity/reuse record that distinguishes it, and verified overlay-backed execution at each affected site while retaining exact source/custody proof. This audit did not establish that all paths can safely use that design.
+
+No capture, command execution, source edit, or fleet operation was performed.
+
+## Portable Fleet Verification Follow-Up
+
+The newer portable capture omits only verified dependency binding links, but cut `280740b09b5b...` still contains two absolute `node_modules` link rows for real local cache directories. The generic strict snapshot verifier compares literal link targets; its acceptance alone is not portable custody. The Process fleet owner additionally invokes `requirePortableProcessCutV1` against the held ledger, rejects nonportable `node_modules` targets, requires their resolved targets inside the held cut, and verifies ledger bytes and digest. That owner therefore fails closed for this cut. The exact local-native path can still use a locally valid cut without that fleet portability guarantee.
+
+The stable observation walker invokes the selection callback directly inside its asynchronous batch. A thrown refusal propagates after in-flight operations settle; cancellation is checked each traversal level, and the callback must check its own signal during bounded internal work. The filesystem healing wrapper only handles permission errors and does not swallow an ordinary classifier refusal.

@@ -52,6 +52,13 @@ test("the policy is closed, every refusal is bilingual with the same placeholder
  expect(Object.keys(buildDoorLightLoadersV1).sort()).toEqual(rules.light.map(row=>row.operation).sort());
  for(const row of rules.light)expect(names.get(row.operation)?.requires,row.operation).toBe("none");
  for(const name of rules.closedSubcommands)expect((names.get(name) as {subcommands?:unknown[]}|undefined)?.subcommands?.length,name).toBeGreaterThan(0);
+ for(const {operation,subcommand} of rules.localNativeQueries){
+  const row=names.get(operation);
+  const verb=row?.subcommands?.find(entry=>entry.name===subcommand);
+  expect(verb,`${operation} ${subcommand}`).toBeDefined();
+  expect((verb as {effect?:string}|undefined)?.effect??row?.effect).toBe("query");
+  expect(row?.nativeHandlers?.length).toBeGreaterThan(0);
+ }
  for(const id of Object.keys(rules.texts) as (keyof BuildDoorPolicyV1["texts"])[]){
   expect(Object.keys(rules.texts[id]).sort(),id).toEqual([...catalogue.languages].sort());
   const placeholders=(text:string)=>[...text.matchAll(/\{([A-Za-z]+)\}/gu)].map(match=>match[1]).sort().join(",");

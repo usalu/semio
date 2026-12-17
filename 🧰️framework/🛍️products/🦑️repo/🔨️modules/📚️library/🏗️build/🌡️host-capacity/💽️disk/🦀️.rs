@@ -23,7 +23,7 @@ const WARDEN_SOURCE: &str = "🧰️framework/🔨️modules/🏃️process/🏗
 
 fn freshness(row: Value, now: u64) -> Result<Option<Value>, ()> {
     if !session_store::validates(&row, &SCHEMA["$defs"]["State"], &SCHEMA) { return Err(()); }
-    Ok((now.saturating_sub(number(&row, "atMs")) <= number(&POLICY["state"], "staleMilliseconds")).then_some(row))
+    Ok((now.abs_diff(number(&row, "atMs")) <= number(&POLICY["state"], "staleMilliseconds")).then_some(row))
 }
 
 fn read_limit() -> usize {
@@ -55,6 +55,11 @@ fn read_state_once(warden: &Path, now: u64) -> Result<Option<Value>, ()> {
         };
     };
     freshness(serde_json::from_slice(&bytes).map_err(|_| ())?, now)
+}
+
+/// 📖️ Reads a bounded disk-watermark publication once for a latency-sensitive consumer.
+pub fn state_once(warden: &Path, now: u64) -> Option<Value> {
+    read_state_once(warden, now).ok().flatten()
 }
 
 /// 💽️ Reads the same bounded publication consumed by capacity status and admission.
@@ -120,6 +125,14 @@ fn cas_root()->Option<PathBuf> {
     if let Some(selected)=setting("SEMIO_CAS_ROOT"){return Some(selected);}
     let home=setting("HOME").or_else(||setting("USERPROFILE"))?;
     Some(if cfg!(windows) {setting("LOCALAPPDATA").unwrap_or_else(||home.join("AppData/Local"))} else {home.join(".cache")}.join("semio/cas"))
+}
+
+/// 💽️ Measures current host headroom at the Warden's three roots using the authored hard marks.
+pub fn cargo_host_room(workspace: &Path, machine: Option<&Path>, now: u64, cancelled: &dyn Fn() -> bool) -> Option<(u64, u64)> {
+    if cancelled() { return None; }
+    let scope = physical::Scope::from_source(workspace, workspace, cas_root()?, &|name| std::env::var(name).ok())?;
+    let room = scope.host_room(machine, now, cancelled)?;
+    Some((room.free, room.minimum))
 }
 
 fn prepare_child(source:&Path,capacity:&Path,workspace:&Path,program:&OsStr)->Result<Option<(Admission,physical::Scope)>,()> {

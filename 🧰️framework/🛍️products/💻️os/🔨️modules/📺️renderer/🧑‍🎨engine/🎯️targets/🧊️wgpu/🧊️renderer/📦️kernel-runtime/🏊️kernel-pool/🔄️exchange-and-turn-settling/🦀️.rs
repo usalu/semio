@@ -7,6 +7,7 @@ use semio_renderer_wgpu_kernel_protocol::CreateAppSourceFailureKind;
 //#region 🔖️KernelPoolState
 impl KernelPoolState {
     pub(super) fn close_realm_progress_step(&mut self) -> bool {
+        VERIFIED_COMPONENTS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).fill(None);
         if let Some(index) = self.product_replay_claims.iter().position(Option::is_some) {
             self.product_replay_claims[index].take().expect("realm product replay claim remains exact").retire();
             return false;

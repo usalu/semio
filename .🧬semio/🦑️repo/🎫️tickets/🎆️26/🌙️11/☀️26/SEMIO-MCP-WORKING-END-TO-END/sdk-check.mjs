@@ -12,9 +12,13 @@ const modelEnvironment = process.env.SEMIO_SDK_NOTE_MODEL && JSON.parse(readFile
 const binary = process.env.SEMIO_OS_MCP_BIN || globSync('.cache/b/r/m/published/*/prototype/semio-os-mcp')[0]
 const configured = process.argv.includes('--configured')
 const surface = process.argv.includes('--surface')
-const ref = {artifactId:modelEnvironment?'sdk-note':fixture.artifactId}
-const seed = modelEnvironment?{kind:'s.note.note'}:{kind:fixture.kind,initial:fixture.initial}
-const rpcOptions = modelEnvironment?{timeout:240000}:undefined
+const inventoryOnly = process.argv.includes('--inventory-only')
+const note = Boolean(modelEnvironment) || process.argv.includes('--note')
+const startupTimeout = Number(process.env.SEMIO_SDK_LAUNCHER_TIMEOUT_MS || 0)
+assert(Number.isSafeInteger(startupTimeout) && startupTimeout >= 0 && startupTimeout <= 2_147_483_647)
+const ref = {artifactId:note?'sdk-note':fixture.artifactId}
+const seed = note?{kind:'s.note.note@1/*#editor'}:{kind:fixture.kind,initial:fixture.initial}
+const rpcOptions = note?{timeout:240000}:undefined
 
 async function checkSurface(client) {
  const rows = readFileSync(join(import.meta.dirname,'🧪️flow-surface.jsonl'),'utf8').trim().split('\n').map(line=>JSON.parse(line))
@@ -51,13 +55,14 @@ async function checkSurface(client) {
 }
 
 let original
-for(const write of [true,false]){
+for(const write of inventoryOnly ? [false] : [true,false]){
  const client = new Client({name:'semio-verification',version:'1.0.0'})
  const ready=Promise.withResolvers()
  client.setNotificationHandler(ToolListChangedNotificationSchema,async()=>ready.resolve())
  const args = ['--folder',folder,'--scopes',write?'workspace.read,artifact.write':'workspace.read']
  const env = {...config.env,...modelEnvironment,S_AGENT_BRIDGE_DIR:join(folder,'bridge')}
  if (process.env.SEMIO_OS_MCP_BIN) env.SEMIO_OS_MCP_BIN=binary
+ if (configured && process.env.SEMIO_SDK_LAUNCHER_MACHINE_STATE) env.SEMIO_MACHINE_STATE_DIRECTORY=process.env.SEMIO_SDK_LAUNCHER_MACHINE_STATE
  if (surface && !configured) env.SEMIO_PLUGIN_CATALOG = join(process.cwd(),config.args[config.args.indexOf('--catalog')+1])
  const operation = config.args[config.args.indexOf('--operation-policy')+1]
  const transport = new StdioClientTransport(configured ? {
@@ -68,17 +73,21 @@ for(const write of [true,false]){
   args:['stdio',...args,'--operation-policy',operation,'--host-driver-policy',operation.replace('💡️host-operation','🏛️host-driver')]
  })
  try{
-  await client.connect(transport)
+  await client.connect(transport,startupTimeout ? {timeout:startupTimeout} : undefined)
   console.log(client.getServerVersion())
   let {tools}=await client.listTools()
   if(!tools.length&&client.getServerVersion()?.version==='warming'){
-   const timeout=setTimeout(()=>ready.reject(new Error('tool publication notification deadline')),120000)
+   const timeout=setTimeout(()=>ready.reject(new Error('tool publication notification deadline')),startupTimeout || 120000)
    try{await ready.promise}finally{clearTimeout(timeout)}
    console.log('Tool publication notified')
    tools=(await client.listTools()).tools
   }
   console.log(tools.length,(await client.listResources()).resources.length,(await client.listPrompts()).prompts.length)
-  assert.equal(tools.length,29)
+  const toolNames = tools.map(tool => tool.name).sort()
+  assert.equal(toolNames.length,29)
+  assert.equal(new Set(toolNames).size,29)
+  console.log(JSON.stringify({tools:toolNames}))
+  if(inventoryOnly) continue
   const call=async(name,args=ref)=>{
    const answer=await client.callTool({name,arguments:args},undefined,rpcOptions)
    assert.ok(!answer.isError,JSON.stringify(answer))
@@ -95,7 +104,7 @@ for(const write of [true,false]){
     await client.subscribeResource({uri:rosterUri})
    }
    const created = await call('artifact_create',{...ref,...seed})
-   if(modelEnvironment) assert.equal(created.pluginId,'note')
+   if(note) assert.equal(created.pluginId,'note')
    if(surface){
     const timeout=setTimeout(()=>updated.reject(new Error('workspace resource notification deadline')),5000)
     try{await updated.promise}finally{clearTimeout(timeout)}

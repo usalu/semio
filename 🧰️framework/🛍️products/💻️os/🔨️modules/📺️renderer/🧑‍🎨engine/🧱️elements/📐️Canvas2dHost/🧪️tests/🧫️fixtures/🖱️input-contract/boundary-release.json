@@ -1,0 +1,1 @@
+{"down":[30,30],"up":[50,30],"cases":[{"id":"boundary-release","utility":"editBoundary","cancelled":false,"action":"canvasPointerUp"},{"id":"boundary-cancel","utility":"editBoundary","cancelled":true,"action":"canvasPointerUp"},{"id":"selection-release","utility":"selectDirect","cancelled":false,"action":"canvasPointerUp"}]}

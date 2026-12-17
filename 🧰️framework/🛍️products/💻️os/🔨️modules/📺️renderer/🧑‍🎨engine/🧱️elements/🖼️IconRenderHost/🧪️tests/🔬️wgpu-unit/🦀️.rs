@@ -5,21 +5,21 @@
 
 use semio_framework_canvas::icon_pack;
 use super::{ATLAS_COLS, ICON_ATLAS_TEXTURE_SIZE, ICON_RASTER_STEP_BUDGET, ICON_SIZE, IconAtlasRebuild, IconAtlasRebuildStep, build_icon_atlas_scaled, icon_atlas_source_count};
-use semio_framework_canvas::{install_runtime_assets, RuntimeAsset, RuntimeAssets, RuntimeAssetsInstallError};
+use semio_framework_canvas::{OwnedRuntimeAssets, RuntimeAsset, RuntimeAssetsInstallError};
 use std::sync::OnceLock;
 
 /// 🔌️ Installs the repository's own runtime assets once per test process, the way a host does at boot; the atlas has no catalog source before that.
 fn install_repository_pack() {
-    static ASSETS: OnceLock<RuntimeAssets<'static>> = OnceLock::new();
-    let assets = *ASSETS.get_or_init(|| {
+    static INSTALL: OnceLock<()> = OnceLock::new();
+    INSTALL.get_or_init(|| {
         let directory = RuntimeAsset::IconPack.repository_directory();
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|ancestor| ancestor.join(directory).is_dir()).expect("a repository above the crate manifest");
-        RuntimeAssets::from_root(root).expect("runtime assets must be readable from the repository")
+        let assets = OwnedRuntimeAssets::from_root(root).expect("runtime assets must be readable from the repository");
+        match assets.install() {
+            Ok(()) | Err(RuntimeAssetsInstallError::AlreadyInstalled) => {}
+            Err(failure) => panic!("{failure}"),
+        }
     });
-    match install_runtime_assets(assets) {
-        Ok(()) | Err(RuntimeAssetsInstallError::AlreadyInstalled) => {}
-        Err(failure) => panic!("{failure}"),
-    }
 }
 
 #[test]

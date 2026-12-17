@@ -9,6 +9,10 @@
     "step.ambiguous": {"en": "{count} visible elements are {target}", "de": "{count} sichtbare Elemente sind {target}"},
     "step.disagree": {"en": "the in-repo resolver and Playwright getByRole found different elements for {target}", "de": "der eigene Auflöser und Playwright getByRole fanden verschiedene Elemente für {target}"},
     "step.state": {"en": "{target} has {actual}, expected {expected}", "de": "{target} hat {actual}, erwartet {expected}"},
+    "step.download": {"en": "no download started after pressing {key} on {target}", "de": "kein Download begann nach {key} auf {target}"},
+    "step.download-limit": {"en": "download exceeds the {limit}-byte limit for content verification", "de": "Download überschreitet die Grenze von {limit} Bytes für die Inhaltsprüfung"},
+    "step.download-content": {"en": "the content of {filename} failed verification ({hint})", "de": "der Inhalt von {filename} hat die Prüfung nicht bestanden ({hint})"},
+    "step.download-incomplete": {"en": "the captured content of {filename} is incomplete", "de": "der erfasste Inhalt von {filename} ist unvollständig"},
     "step.faults": {"en": "the page reported faults: {faults}", "de": "die Seite meldete Fehler: {faults}"}
   }
 }

@@ -159,5 +159,63 @@
       "hostSeconds": 91.25,
       "expectedSeconds": null
     }
-  ]
+  ],
+  "ordinary": {
+    "deadlines": [
+      {
+        "dueMs": 300,
+        "reason": 4
+      },
+      {
+        "dueMs": 100,
+        "reason": 8
+      },
+      {
+        "dueMs": 100,
+        "reason": 16
+      },
+      {
+        "dueMs": 300,
+        "reason": 4
+      }
+    ],
+    "steps": [
+      {
+        "nowMs": 50,
+        "visible": true,
+        "mask": 0,
+        "nextMs": 100
+      },
+      {
+        "nowMs": 100,
+        "visible": false,
+        "mask": 0,
+        "nextMs": 300
+      },
+      {
+        "nowMs": 110,
+        "visible": true,
+        "mask": 24,
+        "nextMs": 300
+      },
+      {
+        "nowMs": 299,
+        "visible": true,
+        "mask": 0,
+        "nextMs": 300
+      },
+      {
+        "nowMs": 300,
+        "visible": true,
+        "mask": 4,
+        "nextMs": null
+      },
+      {
+        "nowMs": 300,
+        "visible": true,
+        "mask": 0,
+        "nextMs": null
+      }
+    ]
+  }
 }

@@ -16,6 +16,7 @@ pub struct ReactorCloseState {
     pub resume_remaining: usize,
     pub command_ingress_complete: bool,
     pub requests_complete: bool,
+    pub app_retired: bool,
     pub resumes_complete: bool,
     /// ✅️ `cancel_instance_tasks_step`'s own completion witness. The cursor alone cannot stand in
     /// for it: the executor answers `Complete` without advancing its cursor whenever the sweep has
@@ -81,6 +82,7 @@ pub fn reserve_reactor_close(key: instance_lifetime::NativeCloseKey) -> Result<(
         resume_remaining,
         command_ingress_complete: false,
         requests_complete: false,
+        app_retired: false,
         resumes_complete: false,
         tasks_complete: false,
         timers_complete: false,
@@ -107,6 +109,16 @@ pub fn activate_reactor_close(key: instance_lifetime::NativeCloseKey) -> Result<
         let state = closes.slots.get_mut(ReactorCloseRegistry::index(key.instance())).filter(|state| state.key == key).ok_or_else(|| reactor_close_fault("exact reactor close reservation missing"))?;
         state.active = true;
         Ok(())
+    })
+}
+
+/// 🪢️ Seals the cleanup-only epoch only after the exact app lease retired.
+#[doc(hidden)]
+pub fn mark_reactor_app_retired(key: instance_lifetime::NativeCloseKey) -> Result<(), semio_framework::Fault> {
+    REACTOR_CLOSES.with(|closes| {
+        let mut closes=closes.try_borrow_mut().map_err(|_|reactor_close_fault("reactor close authority is busy"))?;
+        let state=closes.slots.get_mut(ReactorCloseRegistry::index(key.instance())).filter(|state|state.key==key).ok_or_else(||reactor_close_fault("exact reactor close reservation missing"))?;
+        state.app_retired=true; Ok(())
     })
 }
 

@@ -289,6 +289,26 @@
       "allocatedBytes": 8588886016,
       "observedFilesystemBytes": 8588886016,
       "accept": false
+    },
+    {
+      "id": "sparse-file-length-does-not-charge-unallocated-bytes",
+      "filesystemBytes": 38653657088,
+      "maximumPhysicalBytes": 38654705664,
+      "size": 38654705665,
+      "allocatedBytes": 12746752,
+      "observedFilesystemBytes": 8588886016,
+      "format": "asif",
+      "accept": true
+    },
+    {
+      "id": "sparse-physical-allocation-exceeds-ceiling",
+      "filesystemBytes": 38653657088,
+      "maximumPhysicalBytes": 38654705664,
+      "size": 38654705665,
+      "allocatedBytes": 38654705665,
+      "observedFilesystemBytes": 8588886016,
+      "format": "asif",
+      "accept": false
     }
   ],
   "providers": [

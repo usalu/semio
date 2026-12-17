@@ -1,3 +1,5 @@
+import type { LocalDocumentOwnerV1 } from "../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
+import type { UiInterpreterContext } from "../../🗣️Interpreter/🧷️interpreter-context/🟦️.ts";
 /** 🛣️ Shell routes, app breadcrumbs, framework layout seeds, window engagement, plugin install bands, panel-tab nodes and history/command refusal notices.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | ShellHelpers}, which re-exports every public name below so import specifiers stay unchanged.
@@ -638,6 +640,8 @@ export function panelTabDefinitionToNode(
   treeWindows: TreeWindowHostV1 | null = null,
   cache?: PanelTreeConfigCacheV1,
   actorPanels: BrowserActorPanelHostV1 | null = null,
+  owner: LocalDocumentOwnerV1 | null = null,
+  onIntent?: UiInterpreterContext["onIntent"],
 ): PanelTabNode {
   const tabId = panelTabKindId(tab.kind);
   const label = resolvePanelTabLabel(appLabelsOverlay, tabId, resolveManifestLabel(tab.label, terminology, locale));
@@ -648,7 +652,7 @@ export function panelTabDefinitionToNode(
       icon: panelTabIcon(tabId, group),
       name: label,
       order,
-      children: tab.children.map((child, childOrder) => panelTabDefinitionToNode(child, group, panelBodyStoreByKey, onAction, childOrder, appLabelsOverlay, terminology, locale, treeWindows, cache, actorPanels)),
+      children: tab.children.map((child, childOrder) => panelTabDefinitionToNode(child, group, panelBodyStoreByKey, onAction, childOrder, appLabelsOverlay, terminology, locale, treeWindows, cache, actorPanels, owner, onIntent)),
     };
   }
   return singleTreeLeaf({
@@ -658,8 +662,8 @@ export function panelTabDefinitionToNode(
     order,
     tree: staticTreePanelDefinition(
       actorPanels === null
-        ? cachedBodyStoreTreePanelConfigV1(cache, tabId, panelBodyStoreByKey[tabId], tab.bodyKey ?? tabId, onAction, treeWindows)
-        : cachedActorTreePanelConfigV1(cache, tabId, actorPanels, tab.bodyKey ?? tabId, treeWindows),
+        ? cachedBodyStoreTreePanelConfigV1(cache, tabId, panelBodyStoreByKey[tabId], tab.bodyKey ?? tabId, onAction, treeWindows, owner, onIntent)
+        : cachedActorTreePanelConfigV1(cache, tabId, actorPanels, tab.bodyKey ?? tabId, treeWindows, owner),
     ),
   });
 }

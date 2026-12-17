@@ -10,4 +10,4 @@ export function inspectDependencyTreeV1(root: string): DependencyTreeInspectionV
 /** 📋️ The key packages one repair installs as `name@version`. */
 export function dependencyHealPlanV1(seen: DependencyTreeInspectionV1): readonly string[];
 /** 🩹️ Bootstraps the key packages of the front door before anything imports an installed package. */
-export function healDependencyTreeV1(root: string, options?: DependencyHealOptionsV1): Promise<Readonly<{ status: "ok" | "cold" | "bypassed" | "peer" | "deferred" | "healed"; packages?: readonly string[]; directory?: string }>>;
+export function healDependencyTreeV1(root: string, options?: DependencyHealOptionsV1): Promise<Readonly<{ status: "ok" | "cold" | "bypassed" | "peer" | "deferred" | "healed" | "ready"; packages?: readonly string[]; directory?: string }>>;

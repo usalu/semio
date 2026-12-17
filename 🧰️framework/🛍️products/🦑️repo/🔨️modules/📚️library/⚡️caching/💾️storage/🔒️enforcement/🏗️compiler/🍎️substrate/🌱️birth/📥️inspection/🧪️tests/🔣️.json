@@ -1,0 +1,84 @@
+{
+  "initialBytes": 268435456,
+  "filesystemBytes": 5393874944,
+  "cases": [
+    {
+      "name": "seed",
+      "info": {
+        "Format": "UDRW",
+        "Size Information": {
+          "Total Bytes": 268435456
+        }
+      },
+      "admitted": true
+    },
+    {
+      "name": "ready",
+      "info": {
+        "Format": "UDRW",
+        "Size Information": {
+          "Total Bytes": 5393874944
+        }
+      },
+      "admitted": true
+    },
+    {
+      "name": "wrong-format",
+      "info": {
+        "Format": "UDRO",
+        "Size Information": {
+          "Total Bytes": 5393874944
+        }
+      },
+      "admitted": false
+    },
+    {
+      "name": "partition-short",
+      "info": {
+        "Format": "UDRW",
+        "Size Information": {
+          "Total Bytes": 5393874432
+        }
+      },
+      "admitted": false
+    },
+    {
+      "name": "unchanged-invalid",
+      "info": {
+        "Format": "UDRW",
+        "Size Information": {
+          "Total Bytes": 0
+        }
+      },
+      "admitted": false
+    },
+    {
+      "name": "text",
+      "info": {
+        "Format": "UDRW",
+        "Size Information": {
+          "Total Bytes": "5393874944"
+        }
+      },
+      "admitted": false
+    },
+    {
+      "name": "fraction",
+      "info": {
+        "Format": "UDRW",
+        "Size Information": {
+          "Total Bytes": 5393874944.5
+        }
+      },
+      "admitted": false
+    },
+    {
+      "name": "missing",
+      "info": {
+        "Format": "UDRW",
+        "Size Information": {}
+      },
+      "admitted": false
+    }
+  ]
+}

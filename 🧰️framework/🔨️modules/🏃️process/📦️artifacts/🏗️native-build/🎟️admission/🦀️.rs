@@ -4,8 +4,8 @@
 //! unit identity, keeps the jobserver token Cargo gave its job while it waits (handing it back would let Cargo's
 //! helper thread spend it on another unit while this one can never reacquire it), runs rustc, streams the
 //! child's resident memory and pressure charge every second or sends liveness when a sample is unavailable. It
-//! reports peak RSS, CPU time and rmeta time at completion. Version and print probes and builds without a
-//! broker run rustc unchanged.
+//! reports peak RSS, CPU time and rmeta time at completion. Version and print probes and unmanaged
+//! builds run rustc directly.
 //! The wire definitions in `🎟️admission/🧬️schema/🔣️.json` include `AdmitRequestV1`, `VerdictV1`, `RefusalV1`,
 //! `HeartbeatV1`, `RssReportV1` and `DoneReportV1`.
 //! @see ../../📓️2026-10-13-scalable-build-architecture.md §6.2 (ticket BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT)
@@ -22,6 +22,7 @@ use admitted::{Observed, Stop};
 use std::env;
 use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Write};
+use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -465,10 +466,14 @@ const ADMISSION_ATTEMPTS: u32 = 5;
 const ADMISSION_TEMPFAIL: Duration = Duration::from_millis(120_000);
 /// 🏷️ The mark of such an exit on standard error; equals `Policy.bounds.tempfailTag`, `repo cargo` runs the invocation again when it sees it.
 const TEMPFAIL_TAG: &str = "[admission-tempfail] ";
+const BROKER_ENVIRONMENT: &str = "SEMIO_BUILD_BROKER";
+const PASS_ENVIRONMENT: &str = "SEMIO_BUILD_PASS";
+const NATIVE_WRAPPER_ENVIRONMENT: &str = "SEMIO_CARGO_WRAPPER";
+const INCOMPLETE_BINDING: u8 = 2;
 
 impl Broker {
     /// 🔌️ Sends the admission request. Unix keeps an EOF reader after admission, while Windows releases its synchronous reader before reporting RSS.
-    fn connect(endpoint: &str, request: &str) -> std::io::Result<Broker> {
+    fn connect(endpoint: &Path, request: &str) -> std::io::Result<Broker> {
         #[cfg(unix)]
         let mut stream = std::os::unix::net::UnixStream::connect(endpoint)?;
         #[cfg(windows)]
@@ -787,8 +792,9 @@ fn await_admission(mut verdict: impl FnMut() -> std::io::Result<bool>, bound: Du
 
 /// 🔌️ The typed notice (English, then German) of a scheduler that could not reach its broker in `ADMISSION_ATTEMPTS` tries; a refusal (`PermissionDenied`) is no unreachable broker and is reported as the broker's own bilingual answer, never as a number of attempts. A refused or missing endpoint is a broker that ended or stopped accepting: the broker replaces its listener within its check interval (`Policy.bounds.listenerCheckMilliseconds`), which the pauses of `admit_with_retries` outlast, so a refusal that persists means the build that owned the endpoint is gone.
 /// @see ./🧬️schema/🔣️.json (`Policy.bounds`)
-fn unreachable_broker(crate_name: &str, target: &str, endpoint: &str, error: &std::io::Error) -> String {
+fn unreachable_broker(crate_name: &str, target: &str, endpoint: &Path, error: &std::io::Error) -> String {
     if error.kind() == std::io::ErrorKind::PermissionDenied { return format!("{crate_name} ({target}): compiler broker refused admission: {error}"); }
+    let endpoint = endpoint.display();
     let gone = matches!(error.kind(), std::io::ErrorKind::ConnectionRefused | std::io::ErrorKind::NotFound);
     let (en, de) = if gone { ("the broker does not accept connections (its build may have ended; rerun the build)", "der Broker nimmt keine Verbindungen an (sein Build ist womöglich beendet; den Build erneut starten)") } else { ("the broker did not answer", "der Broker antwortete nicht") };
     format!("{crate_name} ({target}): compiler broker admission failed at {endpoint} after up to {ADMISSION_ATTEMPTS} attempts: {error}; {en} / Zulassung beim Compiler-Broker unter {endpoint} nach bis zu {ADMISSION_ATTEMPTS} Versuchen gescheitert: {error}; {de}")
@@ -859,7 +865,7 @@ mod terminal {
 }
 
 /// 🔏️ Admits, runs and reports one rustc unit through the broker.
-fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &str, pass: &str) -> Result<ExitCode, String> {
+fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &Path, pass: &str) -> Result<ExitCode, String> {
     let broker = admit_with_retries(|| {
         let broker = Arc::new(Broker::connect(endpoint, &admit_request(unit, pass, std::process::id()))?);
         let began = Instant::now();
@@ -933,19 +939,32 @@ fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &str, p
     Ok(exit_code(usage.exit))
 }
 
+fn run_unit(program: &OsString, args: &[OsString], unit: Option<Unit>, waits: bool) -> ExitCode {
+    let Some(unit) = unit else { return passthrough(program, args, waits); };
+    let endpoint = env::var_os(BROKER_ENVIRONMENT);
+    let pass = env::var_os(PASS_ENVIRONMENT);
+    if endpoint.is_none() && pass.is_none() && !env::var_os(NATIVE_WRAPPER_ENVIRONMENT).is_some_and(|value| value == "1") {
+        return passthrough(program, args, waits);
+    }
+    let endpoint = endpoint.filter(|value| !value.is_empty());
+    let pass = pass.and_then(|value| value.into_string().ok()).filter(|value| !value.is_empty());
+    let (Some(endpoint), Some(pass)) = (endpoint, pass) else {
+        eprintln!("semio-build-scheduler: compiler broker binding is incomplete / Bindung an den Compiler-Broker ist unvollständig");
+        return ExitCode::from(INCOMPLETE_BINDING);
+    };
+    scheduled(program, args, &unit, Path::new(&endpoint), &pass).unwrap_or_else(|error| {
+        eprintln!("semio-build-scheduler: {error}");
+        ExitCode::from(exit_status(&error))
+    })
+}
+
 /// 🚀️ Entry: `semio-build-scheduler <rustc> <args…>`.
 pub fn main() -> ExitCode {
     let process: Vec<OsString> = env::args_os().collect();
     if let Some((program, args)) = post_link_run(&process) {
         let text: Vec<String> = args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect();
         let unit = post_link_tool(&program).and_then(|tool| parse_tool_unit(tool, &text));
-        return match (unit, env::var("SEMIO_BUILD_BROKER").ok(), env::var("SEMIO_BUILD_PASS").ok()) {
-            (Some(unit), Some(endpoint), Some(pass)) => scheduled(&program, &args, &unit, &endpoint, &pass).unwrap_or_else(|error| {
-                eprintln!("semio-build-scheduler: {error}");
-                ExitCode::from(exit_status(&error))
-            }),
-            _ => passthrough(&program, &args, false),
-        };
+        return run_unit(&program, &args, unit, false);
     }
     let mut arguments = env::args_os().skip(1);
     let Some(rustc) = arguments.next() else {
@@ -963,13 +982,7 @@ pub fn main() -> ExitCode {
     let (mut args, copies) = match bounded_argfiles(&args, Some(threads)) { Ok(result) => result, Err(error) => { eprintln!("semio-build-scheduler: {error}"); return ExitCode::from(1); } };
     if serial { args.extend([OsString::from("-Z"), OsString::from("no-parallel-backend")]); }
     if serial_link { args.extend([OsString::from("-C"), OsString::from("link-arg=--threads=1")]); }
-    let code = match (unit, env::var("SEMIO_BUILD_BROKER").ok(), env::var("SEMIO_BUILD_PASS").ok()) {
-        (Some(unit), Some(endpoint), Some(pass)) => scheduled(&rustc, &args, &unit, &endpoint, &pass).unwrap_or_else(|error| {
-            eprintln!("semio-build-scheduler: {error}");
-            ExitCode::from(exit_status(&error))
-        }),
-        _ => passthrough(&rustc, &args, !copies.is_empty()),
-    };
+    let code = run_unit(&rustc, &args, unit, !copies.is_empty());
     for copy in copies { let _ = std::fs::remove_file(copy); }
     code
 }
@@ -977,6 +990,15 @@ pub fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn compiler_wrapper_binding_matches_the_admission_policy() {
+        let schema = include_str!("🧬️schema/🔣️.json");
+        for (field, value) in [("brokerEnvironment", BROKER_ENVIRONMENT), ("passEnvironment", PASS_ENVIRONMENT), ("nativeWrapperEnvironment", NATIVE_WRAPPER_ENVIRONMENT)] {
+            assert!(schema.contains(&format!("\"{field}\": \"{value}\"")));
+        }
+        assert!(schema.contains(&format!("\"incompleteBrokerBindingExitStatus\": {INCOMPLETE_BINDING},")));
+    }
 
     /// 💓️ Unavailable samples send only liveness; successful samples report both memory counters.
     #[test]
@@ -1202,7 +1224,7 @@ mod tests {
         assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
         assert!(error.to_string().starts_with(TEMPFAIL_TAG) && error.to_string().contains(" / "));
         assert_eq!(clock.get(), 120_000, "it stops at the first verdict past the bound");
-        assert_eq!(exit_status(&unreachable_broker("c", "host", "e", &error)), 75);
+        assert_eq!(exit_status(&unreachable_broker("c", "host", Path::new("e"), &error)), 75);
     }
 
     /// ⏸️ Admission waits through any number of refusals without asking for or giving back a token, and reports a broker fault.
@@ -1241,7 +1263,7 @@ mod tests {
         let mut attempts = 0;
         let result = admit_with_retries(|| {
             attempts += 1;
-            let broker = Broker::connect(&endpoint, "{\"v\":1,\"op\":\"admit\"}\n")?;
+            let broker = Broker::connect(Path::new(&endpoint), "{\"v\":1,\"op\":\"admit\"}\n")?;
             await_admission(|| broker.verdict(Duration::from_millis(300)), ADMISSION_TEMPFAIL, || Duration::ZERO)?;
             Ok(())
         }, 5, |_| Duration::ZERO);
@@ -1294,7 +1316,7 @@ mod tests {
             (request, reader.read_line(&mut next).unwrap())
         });
         let request = "{\"v\":1,\"op\":\"admit\"}\n";
-        let broker = Broker::connect(path.to_str().unwrap(), request).unwrap();
+        let broker = Broker::connect(&path, request).unwrap();
         drop(broker);
         assert_eq!(accepted.join().unwrap(), (request.to_owned(), 0));
         let _ = std::fs::remove_dir_all(&directory);
@@ -1304,10 +1326,11 @@ mod tests {
     #[test]
     fn reports_a_refusal_as_the_brokers_answer_not_as_attempts() {
         let refused = std::io::Error::new(std::io::ErrorKind::PermissionDenied, "compiler needs an estimated 6144 MiB / Der Compiler benötigt geschätzt 6144 MiB");
-        let message = unreachable_broker("unit", "wasm32-wasip2", "/tmp/semio-broker-1.sock", &refused);
+        let endpoint = Path::new("/tmp/semio-broker-1.sock");
+        let message = unreachable_broker("unit", "wasm32-wasip2", endpoint, &refused);
         assert!(message.contains("refused admission") && message.contains("6144 MiB") && !message.contains("attempts"), "{message}");
         let gone = std::io::Error::new(std::io::ErrorKind::ConnectionRefused, "refused");
-        assert!(unreachable_broker("unit", "host", "/tmp/semio-broker-1.sock", &gone).contains("after up to 5 attempts"));
+        assert!(unreachable_broker("unit", "host", endpoint, &gone).contains("after up to 5 attempts"));
     }
 
     /// 🧱️ Terminal parent and placement refusals prevent execution and keep actionable diagnostics.
@@ -1320,7 +1343,7 @@ mod tests {
         assert!(parent.to_string().contains("2356 MiB") && parent.to_string().contains("2048 MiB") && parent.to_string().starts_with(PARENT_MEMORY_TAG));
         let regression = decode_verdict(r#"{"v":1,"op":"refused","reason":"parent-memory","predictedBytes":2402287616,"allowanceBytes":2392850432}"#).unwrap_err();
         assert!(regression.to_string().contains("2291 MiB") && regression.to_string().contains("2282 MiB"));
-        assert!(unreachable_broker("c", "host", "e", &parent).contains(PARENT_MEMORY_TAG));
+        assert!(unreachable_broker("c", "host", Path::new("e"), &parent).contains(PARENT_MEMORY_TAG));
         let fixed = decode_verdict(r#"{"v":1,"op":"refused","reason":"parent-memory","predictedBytes":4294967296,"allowanceBytes":2147483648,"retryable":false}"#).unwrap_err();
         assert_eq!(fixed.kind(), std::io::ErrorKind::PermissionDenied);
         assert!(fixed.to_string().starts_with(PARENT_MEMORY_FINAL_TAG) && fixed.to_string().contains("NOT RETRYABLE") && fixed.to_string().contains("4096 MiB") && fixed.to_string().contains("2048 MiB"));

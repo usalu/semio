@@ -1,0 +1,11 @@
+# Close Worker Field
+
+The held compiler report identified a missing close worker reason classifier and state field. The live classifier appeared while inspecting the source. Added the missing atomic field and zero initialization alongside the existing prior outcome state. Existing prior outcome counter and reset behavior were untouched. Source inspection confirms the classifier, field, initialization, and store are present. The reported compiler errors are the red evidence; a green compiler run remains outstanding pending coordinated capacity.
+
+The dispatch test constructor also needed the new field. A JSON fixture now specifies each recognized reason and the unknown fallback, with a Rust test checking both classification and labels and a fixture-state zero assertion. `repo test-file --dry-run` routes the test to semio-plugin-tests-10 with an 8100-second budget; no parallel Cargo test was started. An independent third-party oracle and executed test remain outstanding.
+
+`repo tools exec --light python -- close-worker-oracle.py` passed seven cases using SQLite to evaluate the extracted Rust match tables against the independent fixture. It also checked both live zero constructors, the field, classifier provider, and store. This is source-level validation; the Rust test and compiler run remain outstanding.
+
+Before capture the schema matcher root reverted to SHA-256 `982dd2dc…` while its live drive and walk retained metadata settlement uses. Compared with held `bc7dbb2360ed`: the only differences were the metadata field, initialization, close guard, and terminal-empty guard. Conditionally restored the held root after confirming both exact SHA-256 values; the written file matched `adbc0170…`. No build was started.
+
+The nested native lease inherited promotion mode and bypassed native routing, sending its private operation to the script parser. Scoped the child environment to sealed mode when the parent requests promotion, preserving the other variables. The capability probe also omitted store and language required by native parsing; it now accepts and sends both explicitly. Added injected environment and protocol tests. The focused test runner and registered Bun both failed to start because the workspace dependency store timed out; the exact malformed native request was separately observed to return the expected protocol refusal.

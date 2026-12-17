@@ -15,7 +15,5 @@ pub mod workspace;
 #[cfg(unix)]
 #[path = "📡️relay/🦀️.rs"]
 pub mod relay;
-#[path = "🧭️journeys/🦀️.rs"]
-pub mod journeys;
 #[path = "🏋️load/🦀️.rs"]
 pub mod load;

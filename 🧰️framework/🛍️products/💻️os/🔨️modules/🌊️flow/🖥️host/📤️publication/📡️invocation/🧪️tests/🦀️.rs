@@ -1,6 +1,6 @@
 use super::*;
 use crate::effect::{observe_fx,done};
-use semio_os_flow_host_session::invocation_publication::*;
+use semio_os_flow_host_invocation::*;
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 fn observe<T>(work:impl FnOnce()->T)->(T,usize,usize){let(value,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(work);(value,heap.requested_bytes,heap.released_bytes)}

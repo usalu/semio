@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "name": "browser-fingerprint.ts",
+      "bytes": 972,
+      "sha256": "2df2bde830e26d3a8913b689268f050d51f0b62cfa82d6b1715400300c99972e"
+    },
+    {
+      "name": "command-python.ts",
+      "bytes": 374,
+      "sha256": "0d65949a90977405e2288953d0c5517b0394cd7000c22709b0d79c95d17a9e7f"
+    },
+    {
+      "name": "connected-output.ts",
+      "bytes": 3288,
+      "sha256": "5b9377aaf9dfff0ca43b0c9eadbc1f65928636110142d099f4ff3e5d68f7ce4f"
+    },
+    {
+      "name": "connected-pdf-catalog.ts",
+      "bytes": 941,
+      "sha256": "0bc6fe96a9ef46a2aafa05ee286be9aed2248e3fe0ed00bf05142a9cdf711d54"
+    },
+    {
+      "name": "connected-pdf-evidence.mjs",
+      "bytes": 5597,
+      "sha256": "4cbee03c642f277fafe3a44f5383b10d52d5f38a6732b5480c6b4b25cc8e89dd"
+    },
+    {
+      "name": "connected-pdf-fresh.ts",
+      "bytes": 1221,
+      "sha256": "52a2eb1f5cfe2b464404169c2ac0b749e1c9efb66f592f81177e8a0be3c8213a"
+    },
+    {
+      "name": "connected-pdf-owner.ts",
+      "bytes": 9211,
+      "sha256": "d9802e73e40271a0f6d160eca57a43a728a198a4f36d1adc6b264adbbe7197ea"
+    },
+    {
+      "name": "connected-pdf-source.ts",
+      "bytes": 4042,
+      "sha256": "dd0185c607085e71b64e3af5fd123b273a38a94bf63d61c146bb2bf6a68feb86"
+    },
+    {
+      "name": "connected-runtime-path.ts",
+      "bytes": 1271,
+      "sha256": "6325b5c587d4c9079ed62c90ba5d901c93906885774942ebc76115a902a7c269"
+    },
+    {
+      "name": "core-receipts.mjs",
+      "bytes": 1255,
+      "sha256": "554b3b34a08a662e73f54f95bb1172f00e13d9d2a9554b2c852825a6b6f9bbc7"
+    },
+    {
+      "name": "editor-core-observer.ts",
+      "bytes": 2455,
+      "sha256": "a25d5bc81031da3dbf982a8685c12296f06920063ea0e54b55ccc9d5c546d81a"
+    },
+    {
+      "name": "journey-kit.ts",
+      "bytes": 29138,
+      "sha256": "1e71a068b85b2d277b59c43df651a35433b8d835a398032038a650cfa6aa6ab7"
+    },
+    {
+      "name": "oracle-content.py",
+      "bytes": 18796,
+      "sha256": "50b0cca6e8d0e4faf05d9da72c8432ce50d3a50586cf00ab09daa706cb9d38cf"
+    },
+    {
+      "name": "pdf-private-root.mjs",
+      "bytes": 547,
+      "sha256": "52a2981b39307081424bdb94bf547f6e40952ba01afa644ce0186a1e5dec1338"
+    },
+    {
+      "name": "probe-connected-pdf-peers.ts",
+      "bytes": 12514,
+      "sha256": "9723f7f37778e899f363cd9a865e297bb189c67ca3e23625797b1ac2caacf830"
+    },
+    {
+      "name": "probe-pdf-live-export.ts",
+      "bytes": 15978,
+      "sha256": "62a6197a1baaca89a74d2c9709c375a24d4a5d04786cbfd82adda5cc288d3601"
+    },
+    {
+      "name": "run-connected-pdf-native.ts",
+      "bytes": 9000,
+      "sha256": "a9723f3d5c437d25ad574f8365eeba1bebd1208a2777f3e5acfac7dba72e1f73"
+    },
+    {
+      "name": "serve-pdf-native.ts",
+      "bytes": 4282,
+      "sha256": "aab6f7f89fe2cdbf4c4ef9596d17271c730991a107217991112f44e554c422ed"
+    },
+    {
+      "name": "vite-connected-space.ts",
+      "bytes": 2257,
+      "sha256": "4c0fdb304e4e70308fe80230938a257c9a214373a1e0d8019ac85b0c92c638e8"
+    },
+    {
+      "name": "vite-private-pdf.ts",
+      "bytes": 4938,
+      "sha256": "28cb7de7e292297f976f4efb732907824151ebf1195e002b5c8220428cffeb3f"
+    },
+    {
+      "name": "worker-cdp.ts",
+      "bytes": 3383,
+      "sha256": "fb86c8af38268546fc3f84c24b4d676b313105c3dd8599bf1cf25e1707e8a125"
+    },
+    {
+      "name": "worker-core-network.ts",
+      "bytes": 4818,
+      "sha256": "3adb78a916a41f65debc392697eb0959f132b1cb7ccbaccc9516d347a821838f"
+    }
+  ]
+}

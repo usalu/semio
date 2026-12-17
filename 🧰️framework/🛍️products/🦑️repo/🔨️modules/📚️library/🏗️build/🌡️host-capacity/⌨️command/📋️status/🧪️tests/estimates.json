@@ -1,0 +1,14 @@
+[
+  {
+    "args": ["capacity", "status"],
+    "estimateReads": 0
+  },
+  {
+    "args": ["capacity", "status", "--json"],
+    "estimateReads": 1
+  },
+  {
+    "args": ["capacity", "status", "--pressure-history"],
+    "estimateReads": 0
+  }
+]

@@ -51,7 +51,8 @@ impl<T: 'static> ShellDetached<T> {
 /// the refresh no longer wants is handed back by its document's own `Drop`.
 pub struct ShellRenderedRefresh {
     pub instance_id: u32,
-    pub surfaces: HashMap<String, (Result<UiDocumentLease, semio_renderer_wgpu_program_bridge::ProgramFault>, Vec<semio_framework::kernel::Effect>)>,
+    pub authored_roster_component: Option<[u8; 32]>,
+    pub surfaces: HashMap<String, (Result<UiDocumentLease, semio_renderer_wgpu_program_bridge::ProgramFault>, Vec<semio_framework::kernel::Effect>, Option<String>)>,
     pub catalogue: Option<Result<UiDocumentLease, semio_renderer_wgpu_program_bridge::ProgramFault>>,
     pub engagements: Option<Result<UiDocumentLease, semio_renderer_wgpu_program_bridge::ProgramFault>>,
     pub measures: Option<Result<UiDocumentLease, semio_renderer_wgpu_program_bridge::ProgramFault>>,
@@ -61,7 +62,7 @@ pub struct ShellRenderedRefresh {
 impl ShellRenderedRefresh {
     /// 🫙️ Nothing read ahead: every wanted body and section is read by the refresh itself.
     pub fn empty(instance_id: u32) -> Self {
-        Self { instance_id, surfaces: HashMap::new(), catalogue: None, engagements: None, measures: None, tools: None }
+        Self { instance_id, authored_roster_component: None, surfaces: HashMap::new(), catalogue: None, engagements: None, measures: None, tools: None }
     }
 }
 

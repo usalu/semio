@@ -532,10 +532,11 @@ function supersedingHlcV1(originId:string,nowMs:number,...seen:readonly string[]
 export async function liftDrainedRetirementsV1(storeRoot:string,originId:string,nowMs:number,signal?:AbortSignal):Promise<string[]>{
  const lifted:string[]=[];
  for(const [origin,record] of Object.entries(await readRetirementsV1(storeRoot,signal))){
-  if(origin===originId||!record.retired||record.autoLift!==true)continue;
+  const breach=record.reason.startsWith("probation:");
+  if(origin===originId||!record.retired||record.autoLift!==true&&!breach)continue;
   const found=await readAttestationV1(storeRoot,origin).catch(()=>undefined),activity=await readActivityV1(storeRoot,origin).catch(()=>undefined),own=await readAttestationV1(storeRoot,originId).catch(()=>undefined);
   const attestation=found===undefined?null:{wallMs:found.wallMs,incoming:found.queue.incoming,publishCode:found.publishCode??null,sync:found.sync,expected:found.expected??null,daemonDigest:found.daemonDigest??null,stage:activity?.stage??null};
-  const verdict=retirementWatchVerdictV1({retired:true,autoLift:true,wallMs:record.wallMs},attestation,{expected:own?.expected??null,daemonDigest:own?.daemonDigest??null},nowMs);
+  const verdict=retirementWatchVerdictV1({retired:true,autoLift:record.autoLift===true,breach,wallMs:record.wallMs},attestation,{expected:own?.expected??null,daemonDigest:own?.daemonDigest??null},nowMs);
   if(verdict.expect!=="lift")continue;
   const current=await readRetirementV1(storeRoot,origin,signal);
   if(current===undefined||!current.retired||current.hlc!==record.hlc)continue;
@@ -555,7 +556,7 @@ export async function retireAfterProbationBreachV1(storeRoot:string,originId:str
  if(current?.retired===true)return false;
  const hlc=supersedingHlcV1(originId,nowMs,...current===undefined?[breach.hlc]:[current.hlc,breach.hlc]);
  const struck=(await readRetirementAuditV1(storeRoot,origin)).some(row=>row.record.retired&&row.record.reason.startsWith("probation:")&&row.atMs+BREACH_STRIKE_MILLISECONDS_V1>nowMs);
- await writeRetirementV1(storeRoot,{version:1,originId:origin,by:originId,hlc,wallMs:parseHlcV1(hlc).ms,reason:`probation: a put of ${breach.path} differs from the head of its path; the origin is lifted by the fleet once it drained and rebaselined`.slice(0,500),retired:true,...struck?{}:{autoLift:true}});
+ await writeRetirementV1(storeRoot,{version:1,originId:origin,by:originId,hlc,wallMs:parseHlcV1(hlc).ms,reason:`probation: a put of ${breach.path} differs from the head of its path; the origin is lifted by the fleet${struck?" after the strike cooldown":""} once it drained and rebaselined`.slice(0,500),retired:true,...struck?{}:{autoLift:true}});
  return true;
 }
 

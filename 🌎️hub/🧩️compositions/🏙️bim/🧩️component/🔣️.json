@@ -74,7 +74,7 @@
             },
             "bodyKey": "bim.edit.plan",
             "surfaceKind": "canvas-2d",
-            "iconId": "layout-panel-top",
+            "iconId": "circle",
             "options": {
               "engagement": {
                 "kind": "none"
@@ -254,7 +254,7 @@
             },
             "bodyKey": "bim.edit.schedule",
             "surfaceKind": "table",
-            "iconId": "table",
+            "iconId": "circle",
             "options": {
               "engagement": {
                 "kind": "none"
@@ -2789,8 +2789,9 @@
             "kind": "mutation",
             "iconId": "box",
             "args": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
+              "audience": "input",
               "effects": {
                 "writes": [
                   "artifact:{self}"
@@ -2843,8 +2844,9 @@
             "kind": "mutation",
             "iconId": "box",
             "args": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
+              "audience": "input",
               "effects": {
                 "writes": [
                   "artifact:{self}"
@@ -2897,8 +2899,9 @@
             "kind": "mutation",
             "iconId": "box",
             "args": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
+              "audience": "input",
               "effects": {
                 "writes": [
                   "artifact:{self}"
@@ -2951,8 +2954,9 @@
             "kind": "mutation",
             "iconId": "box",
             "args": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
+              "audience": "input",
               "effects": {
                 "writes": [
                   "artifact:{self}"
@@ -3005,8 +3009,9 @@
             "kind": "mutation",
             "iconId": "box",
             "args": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
+              "audience": "input",
               "effects": {
                 "writes": [
                   "artifact:{self}"
@@ -3059,8 +3064,9 @@
             "kind": "mutation",
             "iconId": "box",
             "args": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
+              "audience": "input",
               "effects": {
                 "writes": [
                   "artifact:{self}"
@@ -3113,8 +3119,9 @@
             "kind": "mutation",
             "iconId": "box",
             "args": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
+              "audience": "input",
               "effects": {
                 "writes": [
                   "artifact:{self}"
@@ -3167,8 +3174,9 @@
             "kind": "mutation",
             "iconId": "box",
             "args": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
+              "audience": "input",
               "effects": {
                 "writes": [
                   "artifact:{self}"
@@ -3221,8 +3229,9 @@
             "kind": "mutation",
             "iconId": "box",
             "args": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
+              "audience": "input",
               "effects": {
                 "writes": [
                   "artifact:{self}"
@@ -5678,6 +5687,119 @@
             }
           },
           {
+            "id": "undo",
+            "label": {
+              "native": {
+                "en": "Undo",
+                "de": "Rückgängig"
+              },
+              "reuse": {
+                "en": "Undo",
+                "de": "Rückgängig"
+              }
+            },
+            "kind": "history",
+            "iconId": "undo-2",
+            "args": [],
+            "keys": "mod+z",
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Reverts the most recent edit on the open artifact and moves its head back one revision.",
+                  "de": "Macht die letzte Änderung am geöffneten Artefakt rückgängig und setzt den Kopf eine Revision zurück."
+                },
+                "reuse": {
+                  "en": "Reverts the most recent edit on the open artifact and moves its head back one revision.",
+                  "de": "Macht die letzte Änderung am geöffneten Artefakt rückgängig und setzt den Kopf eine Revision zurück."
+                }
+              },
+              "useWhen": [
+                "undo the last change",
+                "take that back",
+                "revert my last edit"
+              ]
+            }
+          },
+          {
+            "id": "redo",
+            "label": {
+              "native": {
+                "en": "Redo",
+                "de": "Wiederholen"
+              },
+              "reuse": {
+                "en": "Redo",
+                "de": "Wiederholen"
+              }
+            },
+            "kind": "history",
+            "iconId": "redo-2",
+            "args": [],
+            "keys": "mod+shift+z",
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Re-applies the edit that was last undone and moves the artifact head forward one revision.",
+                  "de": "Wendet die zuletzt rückgängig gemachte Änderung erneut an und setzt den Kopf eine Revision vor."
+                },
+                "reuse": {
+                  "en": "Re-applies the edit that was last undone and moves the artifact head forward one revision.",
+                  "de": "Wendet die zuletzt rückgängig gemachte Änderung erneut an und setzt den Kopf eine Revision vor."
+                }
+              },
+              "useWhen": [
+                "redo",
+                "re-apply what I undid"
+              ]
+            }
+          },
+          {
             "id": "commitCheckpoint",
             "label": {
               "native": {
@@ -5691,35 +5813,7 @@
             },
             "kind": "history",
             "iconId": "git-commit",
-            "args": [
-              {
-                "id": "message",
-                "label": {
-                  "native": {
-                    "en": "Message",
-                    "de": "Nachricht"
-                  },
-                  "reuse": {
-                    "en": "Message",
-                    "de": "Nachricht"
-                  }
-                },
-                "schema": {
-                  "kind": "string"
-                },
-                "required": false,
-                "description": {
-                  "native": {
-                    "en": "Optional message recorded with the checkpoint.",
-                    "de": "Optionale Nachricht für den Checkpoint."
-                  },
-                  "reuse": {
-                    "en": "Optional message recorded with the checkpoint.",
-                    "de": "Optionale Nachricht für den Checkpoint."
-                  }
-                }
-              }
-            ],
+            "args": [],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -5774,35 +5868,7 @@
             },
             "kind": "history",
             "iconId": "git-branch",
-            "args": [
-              {
-                "id": "name",
-                "label": {
-                  "native": {
-                    "en": "Name",
-                    "de": "Name"
-                  },
-                  "reuse": {
-                    "en": "Name",
-                    "de": "Name"
-                  }
-                },
-                "schema": {
-                  "kind": "string"
-                },
-                "required": false,
-                "description": {
-                  "native": {
-                    "en": "Optional name of the new alternative; defaults to Alternative.",
-                    "de": "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."
-                  },
-                  "reuse": {
-                    "en": "Optional name of the new alternative; defaults to Alternative.",
-                    "de": "Optionaler Name der neuen Alternative; Vorgabe ist Alternative."
-                  }
-                }
-              }
-            ],
+            "args": [],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -5941,35 +6007,7 @@
             },
             "kind": "history",
             "iconId": "git-branch",
-            "args": [
-              {
-                "id": "checkpointId",
-                "label": {
-                  "native": {
-                    "en": "Checkpoint",
-                    "de": "Checkpoint"
-                  },
-                  "reuse": {
-                    "en": "Checkpoint",
-                    "de": "Checkpoint"
-                  }
-                },
-                "schema": {
-                  "kind": "string"
-                },
-                "required": true,
-                "description": {
-                  "native": {
-                    "en": "Id of an existing checkpoint of this artifact, as the history lists it.",
-                    "de": "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."
-                  },
-                  "reuse": {
-                    "en": "Id of an existing checkpoint of this artifact, as the history lists it.",
-                    "de": "Kennung eines vorhandenen Checkpoints dieses Artefakts, wie der Verlauf ihn auflistet."
-                  }
-                }
-              }
-            ],
+            "args": [],
             "inPalette": true,
             "semantics": {
               "effects": {
@@ -7342,6 +7380,292 @@
                 "replay the edited history again",
                 "retry the replay"
               ]
+            }
+          },
+          {
+            "id": "copy",
+            "label": {
+              "native": {
+                "en": "Copy",
+                "de": "Kopieren"
+              },
+              "reuse": {
+                "en": "Copy",
+                "de": "Kopieren"
+              }
+            },
+            "kind": "clipboard",
+            "iconId": "copy",
+            "args": [],
+            "keys": "mod+c",
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.clipboard"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
+                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
+                },
+                "reuse": {
+                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
+                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
+                }
+              }
+            }
+          },
+          {
+            "id": "cut",
+            "label": {
+              "native": {
+                "en": "Cut",
+                "de": "Ausschneiden"
+              },
+              "reuse": {
+                "en": "Cut",
+                "de": "Ausschneiden"
+              }
+            },
+            "kind": "clipboard",
+            "iconId": "scissors",
+            "args": [],
+            "keys": "mod+x",
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.clipboard"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Removes the current selection from the artifact and puts it on the workspace clipboard.",
+                  "de": "Entfernt die aktuelle Auswahl aus dem Artefakt und legt sie in der Zwischenablage ab."
+                },
+                "reuse": {
+                  "en": "Removes the current selection from the artifact and puts it on the workspace clipboard.",
+                  "de": "Entfernt die aktuelle Auswahl aus dem Artefakt und legt sie in der Zwischenablage ab."
+                }
+              }
+            }
+          },
+          {
+            "id": "paste",
+            "label": {
+              "native": {
+                "en": "Paste",
+                "de": "Einfügen"
+              },
+              "reuse": {
+                "en": "Paste",
+                "de": "Einfügen"
+              }
+            },
+            "kind": "clipboard",
+            "iconId": "clipboard",
+            "args": [
+              {
+                "id": "anchor",
+                "label": {
+                  "native": {
+                    "en": "Anchoring",
+                    "de": "Verankerung"
+                  },
+                  "reuse": {
+                    "en": "Anchoring",
+                    "de": "Verankerung"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "original",
+                      "label": {
+                        "native": {
+                          "en": "Original",
+                          "de": "Original"
+                        },
+                        "reuse": {
+                          "en": "Original",
+                          "de": "Original"
+                        }
+                      }
+                    },
+                    {
+                      "value": "middle",
+                      "label": {
+                        "native": {
+                          "en": "Middle",
+                          "de": "Mitte"
+                        },
+                        "reuse": {
+                          "en": "Middle",
+                          "de": "Mitte"
+                        }
+                      }
+                    },
+                    {
+                      "value": "centroid",
+                      "label": {
+                        "native": {
+                          "en": "Centroid",
+                          "de": "Schwerpunkt"
+                        },
+                        "reuse": {
+                          "en": "Centroid",
+                          "de": "Schwerpunkt"
+                        }
+                      }
+                    },
+                    {
+                      "value": "bottomLeft",
+                      "label": {
+                        "native": {
+                          "en": "Bottom Left",
+                          "de": "Unten links"
+                        },
+                        "reuse": {
+                          "en": "Bottom Left",
+                          "de": "Unten links"
+                        }
+                      }
+                    },
+                    {
+                      "value": "bottomRight",
+                      "label": {
+                        "native": {
+                          "en": "Bottom Right",
+                          "de": "Unten rechts"
+                        },
+                        "reuse": {
+                          "en": "Bottom Right",
+                          "de": "Unten rechts"
+                        }
+                      }
+                    },
+                    {
+                      "value": "topLeft",
+                      "label": {
+                        "native": {
+                          "en": "Top Left",
+                          "de": "Oben links"
+                        },
+                        "reuse": {
+                          "en": "Top Left",
+                          "de": "Oben links"
+                        }
+                      }
+                    },
+                    {
+                      "value": "topRight",
+                      "label": {
+                        "native": {
+                          "en": "Top Right",
+                          "de": "Oben rechts"
+                        },
+                        "reuse": {
+                          "en": "Top Right",
+                          "de": "Oben rechts"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": false,
+                "default": "original"
+              },
+              {
+                "id": "position",
+                "label": {
+                  "native": {
+                    "en": "Position",
+                    "de": "Position"
+                  },
+                  "reuse": {
+                    "en": "Position",
+                    "de": "Position"
+                  }
+                },
+                "schema": {
+                  "kind": "vector",
+                  "dims": 3
+                },
+                "required": false
+              }
+            ],
+            "keys": "mod+v",
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.clipboard"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Inserts the workspace clipboard's contents into the artifact at the chosen anchoring.",
+                  "de": "Fügt den Inhalt der Zwischenablage an der gewählten Verankerung in das Artefakt ein."
+                },
+                "reuse": {
+                  "en": "Inserts the workspace clipboard's contents into the artifact at the chosen anchoring.",
+                  "de": "Fügt den Inhalt der Zwischenablage an der gewählten Verankerung in das Artefakt ein."
+                }
+              }
             }
           },
           {
@@ -9315,13 +9639,6 @@
             }
           },
           {
-            "keys": "mod+y",
-            "action": {
-              "controllerId": "s.bim.model@1/*#editor",
-              "action": "redo"
-            }
-          },
-          {
             "keys": "mod+c",
             "action": {
               "controllerId": "s.bim.model@1/*#editor",
@@ -9499,7 +9816,7 @@
                 "de": "Bogenwand"
               }
             },
-            "iconId": "spline",
+            "iconId": "circle",
             "group": "structure",
             "keys": "a",
             "allowsActionsWhileActive": false
@@ -9516,7 +9833,7 @@
                 "de": "Vorhangfassade"
               }
             },
-            "iconId": "panels-top-left",
+            "iconId": "circle",
             "group": "structure",
             "keys": "u",
             "allowsActionsWhileActive": false
@@ -9567,7 +9884,7 @@
                 "de": "Bogenträger"
               }
             },
-            "iconId": "spline",
+            "iconId": "circle",
             "group": "structure",
             "keys": "alt+b",
             "allowsActionsWhileActive": false
@@ -9601,7 +9918,7 @@
                 "de": "Fassadenrasterlinie"
               }
             },
-            "iconId": "grid-2x2",
+            "iconId": "circle",
             "group": "structure",
             "keys": "shift+u",
             "allowsActionsWhileActive": false
@@ -9635,7 +9952,7 @@
                 "de": "Decke"
               }
             },
-            "iconId": "layout-panel-top",
+            "iconId": "circle",
             "group": "structure",
             "keys": "s",
             "allowsActionsWhileActive": false
@@ -10162,7 +10479,7 @@
                 "de": "Ansicht platzieren"
               }
             },
-            "iconId": "frame",
+            "iconId": "circle",
             "group": "sheet",
             "keys": "shift+v",
             "allowsActionsWhileActive": false
@@ -12268,7 +12585,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -12473,7 +12790,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -13224,7 +13541,7 @@
                   "artifact:{self}"
                 ],
                 "external": false,
-                "destructive": false,
+                "destructive": true,
                 "reversible": true
               },
               "policy": {
@@ -13252,433 +13569,6 @@
                 "reuse": {
                   "en": "Removes the thermal conditions of the given or selected spaces; the spaces stay.",
                   "de": "Entfernt die thermischen Bedingungen der angegebenen oder gewählten Räume; die Räume bleiben."
-                }
-              }
-            }
-          },
-          {
-            "id": "undo",
-            "label": {
-              "native": {
-                "en": "Undo",
-                "de": "Rückgängig"
-              },
-              "reuse": {
-                "en": "Undo",
-                "de": "Rückgängig"
-              }
-            },
-            "category": "history",
-            "iconId": "undo-2",
-            "kind": "history",
-            "args": [],
-            "keybindings": [
-              {
-                "chord": "mod+z"
-              }
-            ],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Reverts the most recent edit on the open artifact and moves its head back one revision.",
-                  "de": "Macht die letzte Änderung am geöffneten Artefakt rückgängig und setzt den Kopf eine Revision zurück."
-                },
-                "reuse": {
-                  "en": "Reverts the most recent edit on the open artifact and moves its head back one revision.",
-                  "de": "Macht die letzte Änderung am geöffneten Artefakt rückgängig und setzt den Kopf eine Revision zurück."
-                }
-              },
-              "useWhen": [
-                "undo the last change",
-                "take that back",
-                "revert my last edit"
-              ]
-            }
-          },
-          {
-            "id": "redo",
-            "label": {
-              "native": {
-                "en": "Redo",
-                "de": "Wiederholen"
-              },
-              "reuse": {
-                "en": "Redo",
-                "de": "Wiederholen"
-              }
-            },
-            "category": "history",
-            "iconId": "redo-2",
-            "kind": "history",
-            "args": [],
-            "keybindings": [
-              {
-                "chord": "mod+shift+z"
-              },
-              {
-                "chord": "mod+y"
-              }
-            ],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Re-applies the edit that was last undone and moves the artifact head forward one revision.",
-                  "de": "Wendet die zuletzt rückgängig gemachte Änderung erneut an und setzt den Kopf eine Revision vor."
-                },
-                "reuse": {
-                  "en": "Re-applies the edit that was last undone and moves the artifact head forward one revision.",
-                  "de": "Wendet die zuletzt rückgängig gemachte Änderung erneut an und setzt den Kopf eine Revision vor."
-                }
-              },
-              "useWhen": [
-                "redo",
-                "re-apply what I undid"
-              ]
-            }
-          },
-          {
-            "id": "copy",
-            "label": {
-              "native": {
-                "en": "Copy",
-                "de": "Kopieren"
-              },
-              "reuse": {
-                "en": "Copy",
-                "de": "Kopieren"
-              }
-            },
-            "category": "edit",
-            "iconId": "copy",
-            "kind": "clipboard",
-            "args": [],
-            "keybindings": [
-              {
-                "chord": "mod+c"
-              }
-            ],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.clipboard"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
-                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
-                },
-                "reuse": {
-                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
-                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
-                }
-              }
-            }
-          },
-          {
-            "id": "cut",
-            "label": {
-              "native": {
-                "en": "Cut",
-                "de": "Ausschneiden"
-              },
-              "reuse": {
-                "en": "Cut",
-                "de": "Ausschneiden"
-              }
-            },
-            "category": "edit",
-            "iconId": "scissors",
-            "kind": "clipboard",
-            "args": [],
-            "keybindings": [
-              {
-                "chord": "mod+x"
-              }
-            ],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.clipboard"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Removes the current selection from the artifact and puts it on the workspace clipboard.",
-                  "de": "Entfernt die aktuelle Auswahl aus dem Artefakt und legt sie in der Zwischenablage ab."
-                },
-                "reuse": {
-                  "en": "Removes the current selection from the artifact and puts it on the workspace clipboard.",
-                  "de": "Entfernt die aktuelle Auswahl aus dem Artefakt und legt sie in der Zwischenablage ab."
-                }
-              }
-            }
-          },
-          {
-            "id": "paste",
-            "label": {
-              "native": {
-                "en": "Paste",
-                "de": "Einfügen"
-              },
-              "reuse": {
-                "en": "Paste",
-                "de": "Einfügen"
-              }
-            },
-            "category": "edit",
-            "iconId": "clipboard",
-            "kind": "clipboard",
-            "args": [
-              {
-                "id": "anchor",
-                "label": {
-                  "native": {
-                    "en": "Anchoring",
-                    "de": "Verankerung"
-                  },
-                  "reuse": {
-                    "en": "Anchoring",
-                    "de": "Verankerung"
-                  }
-                },
-                "schema": {
-                  "kind": "string",
-                  "options": [
-                    {
-                      "value": "original",
-                      "label": {
-                        "native": {
-                          "en": "Original",
-                          "de": "Original"
-                        },
-                        "reuse": {
-                          "en": "Original",
-                          "de": "Original"
-                        }
-                      }
-                    },
-                    {
-                      "value": "middle",
-                      "label": {
-                        "native": {
-                          "en": "Middle",
-                          "de": "Mitte"
-                        },
-                        "reuse": {
-                          "en": "Middle",
-                          "de": "Mitte"
-                        }
-                      }
-                    },
-                    {
-                      "value": "centroid",
-                      "label": {
-                        "native": {
-                          "en": "Centroid",
-                          "de": "Schwerpunkt"
-                        },
-                        "reuse": {
-                          "en": "Centroid",
-                          "de": "Schwerpunkt"
-                        }
-                      }
-                    },
-                    {
-                      "value": "bottomLeft",
-                      "label": {
-                        "native": {
-                          "en": "Bottom Left",
-                          "de": "Unten links"
-                        },
-                        "reuse": {
-                          "en": "Bottom Left",
-                          "de": "Unten links"
-                        }
-                      }
-                    },
-                    {
-                      "value": "bottomRight",
-                      "label": {
-                        "native": {
-                          "en": "Bottom Right",
-                          "de": "Unten rechts"
-                        },
-                        "reuse": {
-                          "en": "Bottom Right",
-                          "de": "Unten rechts"
-                        }
-                      }
-                    },
-                    {
-                      "value": "topLeft",
-                      "label": {
-                        "native": {
-                          "en": "Top Left",
-                          "de": "Oben links"
-                        },
-                        "reuse": {
-                          "en": "Top Left",
-                          "de": "Oben links"
-                        }
-                      }
-                    },
-                    {
-                      "value": "topRight",
-                      "label": {
-                        "native": {
-                          "en": "Top Right",
-                          "de": "Oben rechts"
-                        },
-                        "reuse": {
-                          "en": "Top Right",
-                          "de": "Oben rechts"
-                        }
-                      }
-                    }
-                  ]
-                },
-                "required": false,
-                "default": "original"
-              },
-              {
-                "id": "position",
-                "label": {
-                  "native": {
-                    "en": "Position",
-                    "de": "Position"
-                  },
-                  "reuse": {
-                    "en": "Position",
-                    "de": "Position"
-                  }
-                },
-                "schema": {
-                  "kind": "vector",
-                  "dims": 3
-                },
-                "required": false
-              }
-            ],
-            "keybindings": [
-              {
-                "chord": "mod+v"
-              }
-            ],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.clipboard"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Inserts the workspace clipboard's contents into the artifact at the chosen anchoring.",
-                  "de": "Fügt den Inhalt der Zwischenablage an der gewählten Verankerung in das Artefakt ein."
-                },
-                "reuse": {
-                  "en": "Inserts the workspace clipboard's contents into the artifact at the chosen anchoring.",
-                  "de": "Fügt den Inhalt der Zwischenablage an der gewählten Verankerung in das Artefakt ein."
                 }
               }
             }
@@ -13910,7 +13800,7 @@
                     "de": "Vorhangfassade"
                   }
                 },
-                "iconId": "panels-top-left"
+                "iconId": "circle"
               },
               {
                 "id": "curtain-panel-override",
@@ -13966,7 +13856,7 @@
                     "de": "Decke"
                   }
                 },
-                "iconId": "layout-panel-top"
+                "iconId": "circle"
               },
               {
                 "id": "ceiling",
@@ -14120,7 +14010,7 @@
                     "de": "Auflager"
                   }
                 },
-                "iconId": "anchor"
+                "iconId": "circle"
               },
               {
                 "id": "load",
@@ -14274,7 +14164,7 @@
                     "de": "Ansichtsfenster"
                   }
                 },
-                "iconId": "frame"
+                "iconId": "circle"
               },
               {
                 "id": "sheet-revision",
@@ -14316,7 +14206,7 @@
                     "de": "Regel"
                   }
                 },
-                "iconId": "scale"
+                "iconId": "circle"
               },
               {
                 "id": "issue",
@@ -14330,7 +14220,7 @@
                     "de": "Hinweis"
                   }
                 },
-                "iconId": "flag"
+                "iconId": "circle"
               },
               {
                 "id": "issue-comment",
@@ -14458,7 +14348,7 @@
                     "de": "Deckentyp"
                   }
                 },
-                "iconId": "layout-panel-top"
+                "iconId": "circle"
               },
               {
                 "id": "ceiling-type",
@@ -14514,7 +14404,7 @@
                     "de": "Fassadentyp"
                   }
                 },
-                "iconId": "panels-top-left"
+                "iconId": "circle"
               },
               {
                 "id": "beam-type",
@@ -14584,7 +14474,7 @@
                     "de": "Lastfall"
                   }
                 },
-                "iconId": "scale"
+                "iconId": "circle"
               },
               {
                 "id": "schedule",
@@ -14598,7 +14488,7 @@
                     "de": "Bauteilliste"
                   }
                 },
-                "iconId": "table"
+                "iconId": "circle"
               },
               {
                 "id": "property-template",
@@ -16241,7 +16131,7 @@
             },
             "bodyKey": "bim.view.world",
             "surfaceKind": "world-3d",
-            "iconId": "bim-world",
+            "iconId": "circle",
             "options": {
               "engagement": {
                 "kind": "none"
@@ -16268,7 +16158,7 @@
             },
             "bodyKey": "bim.view.plan",
             "surfaceKind": "canvas-2d",
-            "iconId": "bim-plan",
+            "iconId": "circle",
             "options": {
               "engagement": {
                 "kind": "none"
@@ -16276,9 +16166,7 @@
             },
             "actions": [],
             "utilities": [],
-            "interactions": [
-              "elements"
-            ],
+            "interactions": [],
             "capabilities": []
           }
         ],
@@ -16565,6 +16453,58 @@
                 "interactiveJob": "migrated"
               },
               "audience": "chrome"
+            }
+          },
+          {
+            "id": "copy",
+            "label": {
+              "native": {
+                "en": "Copy",
+                "de": "Kopieren"
+              },
+              "reuse": {
+                "en": "Copy",
+                "de": "Kopieren"
+              }
+            },
+            "kind": "clipboard",
+            "iconId": "copy",
+            "args": [],
+            "keys": "mod+c",
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.clipboard"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
+                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
+                },
+                "reuse": {
+                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
+                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
+                }
+              }
             }
           },
           {
@@ -17770,63 +17710,6 @@
                 "cancellable": false,
                 "class": "interactive",
                 "interactiveJob": "migrated"
-              }
-            }
-          },
-          {
-            "id": "copy",
-            "label": {
-              "native": {
-                "en": "Copy",
-                "de": "Kopieren"
-              },
-              "reuse": {
-                "en": "Copy",
-                "de": "Kopieren"
-              }
-            },
-            "category": "edit",
-            "iconId": "copy",
-            "kind": "clipboard",
-            "args": [],
-            "keybindings": [
-              {
-                "chord": "mod+c"
-              }
-            ],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.clipboard"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
-                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
-                },
-                "reuse": {
-                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
-                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
-                }
               }
             }
           },

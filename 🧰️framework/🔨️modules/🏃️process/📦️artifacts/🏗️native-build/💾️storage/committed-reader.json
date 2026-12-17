@@ -1,0 +1,7 @@
+[
+  {"id":"exact","phase":"committed","receipt":true,"mapping":true,"accepted":true},
+  {"id":"reserved","phase":"reserved","receipt":true,"mapping":true,"accepted":false},
+  {"id":"retiring","phase":"retiring","receipt":true,"mapping":true,"accepted":false},
+  {"id":"wrong-receipt","phase":"committed","receipt":false,"mapping":true,"accepted":false},
+  {"id":"no-mapping","phase":"committed","receipt":true,"mapping":false,"accepted":false}
+]

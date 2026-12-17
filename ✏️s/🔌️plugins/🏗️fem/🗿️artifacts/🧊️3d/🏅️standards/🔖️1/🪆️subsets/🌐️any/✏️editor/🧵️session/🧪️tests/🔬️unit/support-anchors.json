@@ -1,0 +1,29 @@
+{
+  "node": {
+    "id": "n1",
+    "point": [
+      2,
+      3,
+      4
+    ],
+    "boxCenter": [
+      2,
+      3,
+      3.95
+    ]
+  },
+  "face": {
+    "solidId": "solid",
+    "index": 0,
+    "point": [
+      4,
+      3,
+      3
+    ],
+    "boxCenter": [
+      4,
+      3,
+      2.95
+    ]
+  }
+}

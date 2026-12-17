@@ -16,6 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-repo-blockers = { path = "../../../🚧️blockers/📦️packages/🦀️rust" }
 semio-framework-repo-build-catalogue = { path = "../../../📚️library/🏗️build/⚙️operations/📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }
 semio-framework-repo-mcp-wire = { path = "../../🪢️wire/📦️packages/🦀️rust" }

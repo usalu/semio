@@ -1,6 +1,83 @@
 //! 🔷️ Shape fills and render: the shape fill and outline pushes, the gradient fills, the packet item render, the framing and `render_canvas_2d`. See [`super`].
 
 use super::*;
+use semio_framework_value::SharedUtf8;
+use serde::de::{Error as _, SeqAccess, Visitor};
+use std::{borrow::Cow, collections::BTreeMap, ops::Range};
+
+/// 🔑️ Lends the exact texture key for an asset in a prepared Canvas2d raster roster.
+pub type CanvasRasterKeys<'a> = dyn Fn(&str) -> Option<&'a str> + 'a;
+
+#[derive(serde::Deserialize)]
+struct RasterSource<'a>(#[serde(borrow)] Cow<'a, str>, #[serde(borrow)] Cow<'a, str>);
+
+struct CanvasRasterAsset<'a> {
+    uri: Cow<'a, str>,
+    texture: Option<Option<String>>,
+}
+
+impl CanvasRasterAsset<'_> {
+    fn texture_key(&mut self, owner: &SharedUtf8, offer: impl FnOnce(&str) -> Option<String>) -> Option<&str> {
+        let uri = &self.uri;
+        self.texture.get_or_insert_with(|| {
+            CanvasRasterSource::from_lane(owner, uri).uri().filter(|uri| uri.starts_with("data:")).and_then(offer)
+        }).as_deref()
+    }
+}
+
+pub(super) enum CanvasRasterSource<'a> {
+    Shared { owner: &'a SharedUtf8, range: Range<usize> },
+    Inline(&'a str),
+}
+
+impl<'a> CanvasRasterSource<'a> {
+    fn from_lane(owner: &'a SharedUtf8, uri: &'a Cow<'_, str>) -> Self {
+        let Cow::Borrowed(value) = uri else { return Self::Inline(uri.as_ref()) };
+        let base = owner.as_ptr() as usize;
+        if let Some(range) = (value.as_ptr() as usize).checked_sub(base).and_then(|start| {
+            let end = start.checked_add(value.len())?;
+            owner.as_str().get(start..end)?;
+            Some(start..end)
+        }) {
+            return Self::Shared { owner, range };
+        }
+        Self::Inline(uri.as_ref())
+    }
+
+    pub(super) fn uri(&self) -> Option<&'a str> {
+        match self {
+            Self::Shared { owner, range } => (*owner).as_str().get(range.clone()),
+            Self::Inline(uri) => Some(*uri),
+        }
+    }
+}
+
+struct RasterSourcesVisitor;
+
+impl<'de> Visitor<'de> for RasterSourcesVisitor {
+    type Value = BTreeMap<Cow<'de, str>, CanvasRasterAsset<'de>>;
+
+    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("a list of unique Canvas2d raster asset and source pairs")
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut rows: A) -> Result<Self::Value, A::Error> {
+        let mut sources = BTreeMap::new();
+        while let Some(RasterSource(asset, source)) = rows.next_element()? {
+            if sources.insert(asset, CanvasRasterAsset { uri: source, texture: None }).is_some() {
+                return Err(A::Error::custom("duplicate Canvas2d raster asset"));
+            }
+        }
+        Ok(sources)
+    }
+}
+
+fn canvas_raster_sources(lane: &str) -> Option<BTreeMap<Cow<'_, str>, CanvasRasterAsset<'_>>> {
+    let mut decoder = serde_json::Deserializer::from_str(lane);
+    let sources = serde::Deserializer::deserialize_seq(&mut decoder, RasterSourcesVisitor).ok()?;
+    decoder.end().ok()?;
+    Some(sources)
+}
 
 //#region Canvas2d
 fn push_shape_fill(draw: &mut semio_ui_draw_contract::DrawList, rect: Rect, color: Rgba, is_circle: bool) {
@@ -173,7 +250,7 @@ pub fn apply_canvas_framing(scene: &UiComponentSceneNode, bounds: Rect) -> bool 
 /// 🫙️ `layers.length === 0 → ctx.fillText("Empty canvas", -36, 0)` in
 /// `🧱️elements/📐️Canvas2dHost/🟦️.tsx`'s `renderFrame` — React counts the same `role !== "meta"`
 /// records this loop iterates, so the emptiness verdict matches without a second parse.
-pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut FrameworkWidgetContext<'_>) {
+pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut FrameworkWidgetContext<'_>, prepared_rasters: Option<&CanvasRasterKeys<'_>>) {
     let theme = ctx.theme;
     let Some(canvas) = &scene.canvas_2d else {
         return render_placeholder(bounds, ctx);
@@ -209,17 +286,11 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
         return;
     }
     let layers: Vec<CanvasLayer> = serde_json::from_str(&canvas.folded_layers_json()).unwrap_or_default();
-    #[derive(serde::Deserialize)]
-    struct RasterSource<'a>(#[serde(borrow)] std::borrow::Cow<'a, str>, #[serde(borrow)] std::borrow::Cow<'a, str>);
-    let raster_sources: Vec<RasterSource<'_>> = canvas.raster_sources_json.as_deref()
-        .and_then(|json| serde_json::from_str(json).ok()).unwrap_or_default();
-    let mut sources = std::collections::BTreeMap::new();
-    for RasterSource(asset, source) in raster_sources {
-        if sources.insert(asset, source).is_some() {
-            sources.clear();
-            break;
-        }
-    }
+    let raster_lane = canvas.raster_sources_json.as_ref();
+    let has_raster_assets = layers.iter().any(|layer| {
+        canvas_layer_should_render(layer) && layer.image.as_ref().and_then(|image| image.asset_id.as_ref()).is_some()
+    });
+    let mut sources = raster_lane.filter(|_| prepared_rasters.is_none() && has_raster_assets).and_then(|lane| canvas_raster_sources(lane.as_str()));
     if layers.iter().any(|layer| layer.kind == "polyline") {
         draw_checkerboard(ctx.draw, &viewport, inner, ctx.theme, 1024.0);
     }
@@ -230,16 +301,25 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
             continue;
         }
         if canvas_layer_is_scene_node(layer) {
-            let image_source = layer.image.as_ref().and_then(|image| match image.asset_id.as_deref() {
-                Some(asset) => sources.get(asset).map(std::borrow::Cow::as_ref),
-                None => image.src.as_deref(),
-            });
-            render_canvas_scene_node(scene, layer, image_source, &viewport, inner, &mut order, ctx);
+            let sources = &mut sources;
+            render_canvas_scene_node(layer, move || {
+                let image = layer.image.as_ref()?;
+                let offer = |uri: &str| queue_canvas_image_upload(&scene.host_id, &layer.id, uri);
+                if let Some(asset) = image.asset_id.as_deref() {
+                    return match prepared_rasters {
+                        Some(keys) => keys(asset).map(Cow::Borrowed),
+                        None => sources.as_mut()?.get_mut(asset)?.texture_key(raster_lane?, offer).map(Cow::Borrowed),
+                    };
+                }
+                if prepared_rasters.is_some() { return None; }
+                image.src.as_deref().filter(|uri| uri.starts_with("data:")).and_then(offer).map(Cow::Owned)
+            }, &viewport, inner, &mut order, ctx);
             continue;
         }
         let opacity = layer.opacity.unwrap_or(1.0).clamp(0.0, 1.0);
         let blend = layer.blend_mode.as_deref();
         if layer.kind == "image" && layer.data_url.is_some() {
+            if prepared_rasters.is_some() { continue; }
             if let Some(data_url) = layer.data_url.as_deref().filter(|src| src.starts_with("data:")) {
                 if let Some(key) = queue_canvas_image_upload(&scene.host_id, &layer.id, data_url) {
                     let (sx, sy) = viewport.world_to_screen(layer.x as f32, layer.y as f32, inner);
@@ -325,3 +405,56 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
     ctx.input.register_hit(HitTarget { rect: inner, event: None, control_id: Some(scene.host_id.clone()), kind: HitKind::Generic, drag_axis: Some(DragAxis::Both), drag_data: None });
 }
 //#endregion Canvas2d
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn layers_sharing_a_raster_asset_share_one_texture_offer_per_paint() {
+        let owner = SharedUtf8::from(r#"[["shared","data:image/png;base64,AA=="],["refused","data:image/png;base64,AQ=="],["separate","data:image/png;base64,Ag=="]]"#);
+        let mut sources = canvas_raster_sources(owner.as_str()).unwrap();
+        for line in include_str!("🔣️raster-texture-reuse.tsv").lines() {
+            let mut fields = line.split('\t');
+            let asset = fields.next().unwrap();
+            let layer = fields.next().unwrap();
+            let admitted = fields.next().unwrap();
+            let key = fields.next().unwrap();
+            let offers: usize = fields.next().unwrap().parse().unwrap();
+            let mut actual_offers = 0;
+            let resolved = sources.get_mut(asset).unwrap().texture_key(&owner, |uri| {
+                assert!(uri.starts_with("data:image/png;"));
+                actual_offers += 1;
+                (admitted != "-").then(|| admitted.to_owned())
+            });
+            assert_eq!(resolved, (key != "-").then_some(key), "{layer}");
+            assert_eq!(actual_offers, offers, "{layer}");
+        }
+    }
+
+    #[test]
+    fn canvas_raster_sources_keep_only_exact_borrowed_spans() {
+        for line in include_str!("🔣️raster-source-range.tsv").lines() {
+            let mut fields = line.split('\t');
+            let case = fields.next().unwrap();
+            let owner = SharedUtf8::from(fields.next().unwrap());
+            let asset = fields.next().unwrap();
+            let expected_uri = fields.next().unwrap();
+            let expected_kind = fields.next().unwrap();
+            assert!(fields.next().is_none());
+            let sources = canvas_raster_sources(owner.as_str());
+            let resolved = sources.as_ref().and_then(|sources| sources.get(asset))
+                .map(|source| CanvasRasterSource::from_lane(&owner, &source.uri));
+            let (kind, uri) = match &resolved {
+                Some(CanvasRasterSource::Shared { owner, range }) => {
+                    let original = owner.as_str().get(range.clone()).unwrap();
+                    assert_eq!(original.as_ptr(), resolved.as_ref().unwrap().uri().unwrap().as_ptr());
+                    ("shared", original)
+                }
+                Some(CanvasRasterSource::Inline(uri)) => ("inline", *uri),
+                None => ("missing", "-"),
+            };
+            assert_eq!((kind, uri), (expected_kind, expected_uri), "{case}");
+        }
+    }
+}

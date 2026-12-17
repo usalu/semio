@@ -282,6 +282,32 @@ fn accessibility_blur_input_stages_values_and_commits_exactly_once_on_blur() {
 }
 
 #[test]
+fn accessibility_numeric_blur_commits_only_changed_drafts() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🔢️numeric-blur/🔣️.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut ui = UiFixture::new(semio_ui_locale::Locale::En);
+        let window_id = "framework.settings.general";
+        publish_blur_commit_document(&mut ui, window_id, "number", fixture["initial"].as_str().unwrap());
+        let generation = ui.surface_generation(window_id).unwrap();
+        let key = "framework.settings.driver.saveLabel";
+        ui.dispatch_accessibility_event(window_id, generation, 2, key, AccessibilityUiEvent::Focus).unwrap();
+        if let Some(value) = case["value"].as_str() {
+            let staged = ui.dispatch_accessibility_event(window_id, generation, 2, key, AccessibilityUiEvent::Value(value.into())).unwrap();
+            assert!(staged.iter().all(|command| !matches!(command, UiCommand::App { .. })));
+        }
+        let blur = ui.dispatch_accessibility_event(window_id, generation, 2, key, AccessibilityUiEvent::Blur).unwrap();
+        let values = blur.iter().filter_map(|command| match command {
+            UiCommand::App { intent, .. } => intent.descriptor().args.as_ref().and_then(|args| args.get("value")).cloned(),
+            _ => None,
+        }).collect::<Vec<_>>();
+        let expected = case["expected"].as_array().unwrap().iter().map(|value| DslValue::float(value.as_f64().unwrap())).collect::<Vec<_>>();
+        assert_eq!(values, expected, "{}", case["id"]);
+        let repeated = ui.dispatch_accessibility_event(window_id, generation, 2, key, AccessibilityUiEvent::Blur).unwrap();
+        assert!(repeated.iter().all(|command| !matches!(command, UiCommand::App { .. })));
+    }
+}
+
+#[test]
 fn accessibility_select_projects_one_live_listbox_and_option_activation_commits_once() {
     let law = select_accessibility_law();
     let window_id = law["window"]["id"].as_str().unwrap();

@@ -1,0 +1,34 @@
+{
+  "caseId": "live",
+  "caseName": "Live Load",
+  "newCase": "Dead Load",
+  "2d": {
+    "command": "addEdgeLoad",
+    "row": "Edge load",
+    "target": "r1",
+    "targetArgument": "regionId",
+    "ordinal": "edge",
+    "start": 0,
+    "retarget": 1,
+    "fields": {
+      "fx0": ["Start Fx (N/m)", 123.125, 701.625],
+      "fy0": ["Start Fy (N/m)", -234.25, -802.75],
+      "fx1": ["End Fx (N/m)", 345.375, 903.875],
+      "fy1": ["End Fy (N/m)", -456.5, -104.0625]
+    }
+  },
+  "3d": {
+    "command": "addFaceLoad",
+    "row": "Face load",
+    "target": "sol1",
+    "targetArgument": "solidId",
+    "ordinal": "face",
+    "start": 1,
+    "retarget": 2,
+    "fields": {
+      "fx": ["Fx", 123.125, 701.625],
+      "fy": ["Fy", -234.25, -802.75],
+      "fz": ["Fz", 345.375, 903.875]
+    }
+  }
+}

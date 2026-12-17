@@ -574,3 +574,16 @@ fn arming_a_second_history_baseline_retires_the_first() {
     host.retire_cold();
 }
 //#endregion 🖐️GestureHistoryRetirement
+
+#[test]
+fn original_evaluation_channels_lease_preserves_the_published_typed_source(){
+    use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
+    let law:serde_json::Value=serde_json::from_str(include_str!("../../../⏱️eval-session/🧪️tests/🔗️evaluation-lease/🔣️channels.json")).unwrap();
+    let ((mut session,mut source,mut snapshot,mut output),heap)=observe(||{let session=FlowEvalSession::new();let mut channels=EvalChannels::default();let drawing=Dictionary::with_schema("draw.drawing").insert("handle",NeuralValue::Atom(Atom::String(law["handle"].as_str().unwrap().to_owned())));channels.outputs.insert(law["node"].as_str().unwrap().to_owned(),neural::channel_output(law["port"].as_str().unwrap(),drawing));(session,Some(SharedOwner::from_cold(channels)),Some(SharedOwner::from_cold(TreeSnapshot::default())),None)});
+    let original_bytes=heap.requested_bytes-heap.released_bytes;assert!(session.eval_channels_lease_demand().is_err());let pointer=source.as_ref().unwrap().as_ptr();
+    let intake=RetainedCloneGrant{maximum_items:1,maximum_depth:1,..Default::default()};let (accepted,heap)=observed(intake,|effect|session.receive_eval_baseline_sources(&mut snapshot,&mut source,0,effect));assert!(accepted.unwrap().is_some());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
+    let demand=session.eval_channels_lease_demand().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
+    let (denied,heap)=observed(RetainedCloneGrant{maximum_items:law["deniedItems"].as_u64().unwrap() as usize,..grant},|effect|session.retain_eval_channels_original(&mut output,effect));assert_eq!(denied.work,0);assert_eq!(denied.result.unwrap().progress(),RetainedCloneProgress::default());assert!(output.is_none());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
+    let (accepted,heap)=observed(grant,|effect|session.retain_eval_channels_original(&mut output,effect));assert_eq!(accepted.work,3);assert!(accepted.result.unwrap().progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let lease=output.take().unwrap();assert_eq!(lease.as_ptr(),pointer);assert!(session.owns_eval_channels(&lease));let unrelated=SharedOwner::from_cold(EvalChannels::default());assert!(!session.owns_eval_channels(&unrelated));unrelated.retire_cold();assert_eq!(lease.get().outputs.get(law["node"].as_str().unwrap()).unwrap().get(law["port"].as_str().unwrap()).unwrap().as_dictionary().unwrap().get("handle").unwrap().as_atom().unwrap().as_str(),law["handle"].as_str());
+    lease.retire_shared_alias().unwrap_or_else(|_|panic!("fixture typed source alias remains counted"));close(session,64,original_bytes);
+}

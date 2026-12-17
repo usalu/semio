@@ -15,6 +15,7 @@ fn surface_reserved_request(
     let history = std::sync::Arc::new(HistoryView::empty());
     let completion = ArtifactToolCompletion::<EditorApp<SurfaceEditorFixture>>::new();
     let request = ArtifactReservedToolJobRequest {
+        original_host: None,
         source_binding:semio_framework::action_bus::OriginalToolSourceBinding::borrow(cx),
         retained: SURFACE_STEP_POLICY,
         controller_id: SURFACE_CONTROLLER_ID.into(),

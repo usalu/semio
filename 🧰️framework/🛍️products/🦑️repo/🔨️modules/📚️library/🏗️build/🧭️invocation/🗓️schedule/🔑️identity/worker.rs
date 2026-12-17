@@ -12,12 +12,14 @@ fn valid_nonce(nonce:&str)->bool{
 
 /// 🧮 Emits a single result, keeping diagnostics and progress on the error stream.
 pub fn run(args:&[OsString],cancelled:&dyn Fn()->bool)->i32{
-    let [directory,nonce,boundary,args @ ..]=args else{return 2};
+    let [directory,nonce,requested,reserved,boundary,args @ ..]=args else{return 2};
     let Some(nonce)=nonce.to_str().filter(|nonce|valid_nonce(nonce)) else{return 2};
+    let Some(requested)=requested.to_str().and_then(|text|text.parse::<u64>().ok()) else{return 2};
+    let reserved=match reserved.to_str(){Some("-")=>None,Some(text)=>match text.parse::<u64>(){Ok(paid)=>Some(paid),Err(_)=>return 2},None=>return 2};
     let directory=Path::new(directory);
     if !directory.is_absolute() || boundary!="--" {return 2;}
     let mut notice=Instant::now();
-    let result=super::fingerprint(directory,nonce,cancelled,&mut |count|{
+    let result=super::fingerprint(directory,nonce,requested,reserved,cancelled,&mut |count|{
         if notice.elapsed()>=Duration::from_secs(2){
             eprintln!("Read {count} files / {count} Dateien gelesen");
             notice=Instant::now();
@@ -26,6 +28,7 @@ pub fn run(args:&[OsString],cancelled:&dyn Fn()->bool)->i32{
     match result{
         Ok(_) if cancelled()=>130,
         Ok(fingerprint)=>{
+            let fingerprint=fingerprint.unwrap_or_else(||format!("unresolved:{nonce}"));
             let result=serde_json::json!({"key":super::key(args,&fingerprint),"fingerprint":fingerprint});
             writeln!(io::stdout().lock(),"{result}").map_or(1,|_|0)
         }

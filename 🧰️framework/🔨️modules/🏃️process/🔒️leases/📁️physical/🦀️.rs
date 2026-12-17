@@ -2,13 +2,16 @@
 
 use std::fs::{File, OpenOptions, TryLockError};
 use std::io;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Mutex;
 use std::path::{Path, PathBuf};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PhysicalLockMode { Shared, Exclusive }
 
 pub struct PhysicalLock {
     file: File,
     path: PathBuf,
-    owner: AtomicU32,
+    owner: Mutex<Option<(u32, PhysicalLockMode)>>,
 }
 
 impl PhysicalLock {
@@ -44,19 +47,23 @@ impl PhysicalLock {
             use std::os::windows::fs::OpenOptionsExt;
             options.custom_flags(0x0020_0000);
         }
-        let lock = Self { file: options.open(path)?, path: path.to_owned(), owner: AtomicU32::new(0) };
+        let lock = Self { file: options.open(path)?, path: path.to_owned(), owner: Mutex::new(None) };
         lock.verify()?;
         Ok(lock)
     }
 
     /// 🚦️ Reports contention without taking over a live owner's lock.
-    pub fn try_take(&self) -> io::Result<bool> {
+    pub fn try_take(&self, mode: PhysicalLockMode) -> io::Result<bool> {
         let pid = std::process::id();
-        let owner = self.owner.load(Ordering::Relaxed);
-        if owner != 0 { return if owner == pid { self.verify().map(|()| true) } else { Ok(false) }; }
-        match self.file.try_lock() {
+        let mut owner = self.owner.lock().map_err(|_| io::Error::other("Physical lock owner poisoned"))?;
+        if let Some((held_pid, held_mode)) = *owner {
+            if held_pid != pid { return Ok(false); }
+            if held_mode != mode { return Err(io::Error::new(io::ErrorKind::InvalidInput, "Physical lock mode conversion refused")); }
+            return self.verify().map(|()| true);
+        }
+        match match mode { PhysicalLockMode::Shared => self.file.try_lock_shared(), PhysicalLockMode::Exclusive => self.file.try_lock() } {
             Ok(()) => {
-                self.owner.store(pid, Ordering::Relaxed);
+                *owner = Some((pid, mode));
                 self.verify().map(|()| true)
             }
             Err(TryLockError::WouldBlock) => Ok(false),
@@ -95,7 +102,7 @@ impl std::error::Error for Replaced {}
 
 impl Drop for PhysicalLock {
     fn drop(&mut self) {
-        if *self.owner.get_mut() == std::process::id() {
+        if self.owner.get_mut().ok().and_then(|owner| *owner).is_some_and(|(pid, _)| pid == std::process::id()) {
             let _ = self.file.unlock();
         }
     }
@@ -143,15 +150,38 @@ fn same_file(file: &File, path: &Path) -> io::Result<bool> {
 
 #[cfg(test)]
 #[test]
+fn shared_holders_exclude_exclusive_owners() {
+    let root = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let path = root.join(format!("lease-shared-{}", std::process::id()));
+    let first = PhysicalLock::open(&path).unwrap();
+    let second = PhysicalLock::open_existing(&path).unwrap();
+    let writer = PhysicalLock::open_existing(&path).unwrap();
+    let mut actual = vec![first.try_take(PhysicalLockMode::Shared).unwrap(), second.try_take(PhysicalLockMode::Shared).unwrap(), writer.try_take(PhysicalLockMode::Exclusive).unwrap()];
+    assert!(first.try_take(PhysicalLockMode::Exclusive).is_err());
+    drop(first);
+    actual.push(writer.try_take(PhysicalLockMode::Exclusive).unwrap());
+    drop(second);
+    actual.push(writer.try_take(PhysicalLockMode::Exclusive).unwrap());
+    let reader = PhysicalLock::open_existing(&path).unwrap();
+    actual.push(reader.try_take(PhysicalLockMode::Shared).unwrap());
+    drop(reader);
+    drop(writer);
+    std::fs::remove_file(path).unwrap();
+    let expected: Vec<bool> = include_str!("🧪️tests/🧫️fixtures/shared-modes.json").trim_matches(|c| c == '[' || c == ']' || c == '\n').split(',').map(|value| value.trim() == "true").collect();
+    assert_eq!(actual, expected);
+}
+
+#[cfg(test)]
+#[test]
 fn duplicated_descriptor_does_not_extend_the_original_lease() {
     let root = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     let path = root.join(format!("lease-dup-{}", std::process::id()));
     let first = PhysicalLock::open(&path).unwrap();
-    assert!(first.try_take().unwrap());
-    assert!(first.try_take().unwrap());
+    assert!(first.try_take(PhysicalLockMode::Exclusive).unwrap());
+    assert!(first.try_take(PhysicalLockMode::Exclusive).unwrap());
     let inherited = first.file.try_clone().unwrap();
     let next = PhysicalLock::open_existing(&path).unwrap();
-    let attempt = || if next.try_take().unwrap() { "acquired" } else { "blocked" };
+    let attempt = || if next.try_take(PhysicalLockMode::Exclusive).unwrap() { "acquired" } else { "blocked" };
     let during = attempt();
     drop(first);
     let after = attempt();

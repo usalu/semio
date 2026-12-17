@@ -1,0 +1,32 @@
+[
+  {
+    "stage": "exited-before-start",
+    "exit": 1,
+    "signal": null,
+    "quarantine": true
+  },
+  {
+    "stage": "spawn",
+    "exit": null,
+    "signal": null,
+    "quarantine": false
+  },
+  {
+    "stage": "timeout",
+    "exit": null,
+    "signal": null,
+    "quarantine": false
+  },
+  {
+    "stage": "exited-before-start",
+    "exit": 0,
+    "signal": null,
+    "quarantine": false
+  },
+  {
+    "stage": "exited-before-start",
+    "exit": null,
+    "signal": "SIGTERM",
+    "quarantine": false
+  }
+]

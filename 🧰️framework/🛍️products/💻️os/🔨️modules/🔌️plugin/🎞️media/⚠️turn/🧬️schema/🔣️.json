@@ -267,8 +267,8 @@
     },
     "requestFields": {
       "type": "array",
-      "minItems": 12,
-      "maxItems": 12,
+      "minItems": 16,
+      "maxItems": 16,
       "uniqueItems": true,
       "items": {
         "enum": [
@@ -280,6 +280,10 @@
           "canonical_base_revision",
           "snapshot",
           "snapshot_close",
+          "snapshot_read",
+          "children",
+          "operation_context",
+          "instance_operation_owner",
           "port",
           "output_credit",
           "output_chunks",

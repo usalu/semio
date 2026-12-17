@@ -1,0 +1,18 @@
+{
+  "2d": {
+    "node": "ridge",
+    "distributionId": "r1",
+    "distributionName": "First Floor Slab",
+    "index": 0,
+    "option": "First Floor Slab \\(r1\\) · Outline · Edge 1",
+    "boundaryLabel": "Outline · Edge 1"
+  },
+  "3d": {
+    "node": "n20_l2",
+    "distributionId": "sol1",
+    "distributionName": "First Floor Slab",
+    "index": 1,
+    "option": "First Floor Slab · End [Cc]ap",
+    "boundaryLabel": "End cap"
+  }
+}

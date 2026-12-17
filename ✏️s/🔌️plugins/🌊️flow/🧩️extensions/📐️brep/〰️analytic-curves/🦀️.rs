@@ -2183,6 +2183,26 @@ impl OperatorJob for OriginalGeometryJob {
     }
 
     fn normal_step_progress(&self) -> Progress { self.receipt }
+    fn next_step_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+        if self.cancelled || self.done { return Ok(0); }
+        let unsupported = || ValueError::literal(ValueRefusalKind::UnsupportedOwner, "geometry step has no Work quote for its selected owner");
+        if !matches!(self.kind, GeometryOperation::Box | GeometryOperation::Translate | GeometryOperation::FilletAll | GeometryOperation::Area | GeometryOperation::Volume | GeometryOperation::ExportObj | GeometryOperation::ExportStl | GeometryOperation::ExportStep | GeometryOperation::ImportStep) {
+            return Err(unsupported());
+        }
+        let data = self.data.as_ref().expect("active geometry producer has its input owner");
+        match &self.result {
+            None | Some(GeometryOutput::Transform(_)) | Some(GeometryOutput::MeshExport(_)) | Some(GeometryOutput::StepExport(_)) | Some(GeometryOutput::StepDecode(_)) => Ok(1),
+            Some(GeometryOutput::Solid(solid, _)) if !solid.topology_ready() => Ok(1),
+            Some(GeometryOutput::Solid(..)) | Some(GeometryOutput::Query { .. }) => match &data.entry {
+                Some(entry) if self.closing_entry => entry.next_close_work_demand(body),
+                Some(entry) => entry.next_work_demand(body),
+                None => Ok(1),
+            },
+            _ => Err(unsupported()),
+        }.map(|work| work.max(1))
+    }
+
+    fn next_step_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> { self.step_demand(body) }
     fn next_step_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.step_demand(0)?.copy_bytes) }
     fn next_step_capacity_byte_demand(&self, copy: usize) -> Result<usize, ValueError> { Ok(self.step_demand(copy)?.capacity_bytes) }
     fn next_step_release_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.step_demand(0)?.release_bytes) }
@@ -2193,6 +2213,34 @@ impl OperatorJob for OriginalGeometryJob {
     fn next_close_capacity_byte_demand(&self, copy: usize) -> Result<usize, ValueError> { Ok(self.close_demand(copy)?.capacity_bytes) }
     fn next_close_release_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.close_demand(0)?.release_bytes) }
     fn next_close_depth_demand(&self) -> Result<usize, ValueError> { Ok(self.close_demand(0)?.depth) }
+
+    fn next_close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+        let unsupported = || ValueError::literal(ValueRefusalKind::UnsupportedOwner, "geometry close has no Work quote for its selected owner");
+        match &self.result {
+            Some(GeometryOutput::SectionFaces(_)) | Some(GeometryOutput::SolidPair(_)) => return Err(unsupported()),
+            Some(GeometryOutput::TopologyList(output)) if output.staged_claim().is_some() => return Ok(1),
+            _ => {}
+        }
+        if self.claim_staged { return Ok(1); }
+        match &self.result {
+            Some(GeometryOutput::Solid(solid, _)) if !solid.terminal_is_empty() => return Ok(1),
+            Some(GeometryOutput::StepExport(_)) | Some(GeometryOutput::StepDecode(_)) => return Ok(1),
+            Some(GeometryOutput::SolidPattern(shape)) if !shape.terminal_is_empty() => return Err(unsupported()),
+            Some(GeometryOutput::MeshDecode(decoder)) if !decoder.terminal_is_empty() => return Err(unsupported()),
+            Some(GeometryOutput::MeshPublication(shape)) if !shape.terminal_is_empty() => return Err(unsupported()),
+            Some(GeometryOutput::Vertex(vertex, _)) if !vertex.terminal_is_empty() => return Err(unsupported()),
+            Some(GeometryOutput::Wire(wire, _)) if !wire.terminal_is_empty() => return Err(unsupported()),
+            Some(GeometryOutput::PolygonFace(face, _)) if !face.terminal_is_empty() => return Err(unsupported()),
+            Some(GeometryOutput::Face(face, _)) if !face.terminal_is_empty() => return Err(unsupported()),
+            _ => {}
+        }
+        if let Some(owner) = &self.retiring { return owner.next_computational_work(body); }
+        if self.data.is_some() { return Ok(1); }
+        match &self.session {
+            None => Ok(0),
+            Some(session) => session.next_close_work_demand(body),
+        }
+    }
 
     fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
         let result = self.close_owner(effect);

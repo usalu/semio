@@ -76,6 +76,8 @@ use entry_lifecycle_and_retirement::*;
 #[path = "📨️event-dispatch/🦀️.rs"]
 mod event_dispatch;
 use event_dispatch::*;
+#[path = "🛑️control-response/🦀️.rs"]
+mod control_response;
 
 #[path = "⏱️quiet-slice-turn/🦀️.rs"]
 mod quiet_slice_turn;

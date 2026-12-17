@@ -1,0 +1,1 @@
+[{"id":"exact","released":true,"same":true,"loan":true,"expected":true},{"id":"live","released":false,"same":true,"loan":true,"expected":false},{"id":"foreign","released":true,"same":false,"loan":true,"expected":false},{"id":"no-loan","released":true,"same":true,"loan":false,"expected":false}]

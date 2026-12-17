@@ -9,6 +9,7 @@ use semio_framework_trace::record::{TraceLevel, TraceOutcome, TraceRecord, Trace
 use semio_hub_artifact_authority::chunk_cas::{ArtifactChunkBlobStore, ArtifactChunkCasStores};
 use semio_hub_trusted_catalog_descriptor::{NativeCodecProviderSourceV1, VerifiedDocumentOpenSelectionV1, VerifiedExecutionTargetAssets};
 use semio_hub_trusted_catalog::{TrustedCatalogLoader, VerifiedTrustedCatalog, TrustedCatalogLoadProgressCellV1};
+pub use semio_hub_trusted_catalog::VerifiedChildCreationSelectionV1;
 #[cfg(test)]
 use semio_hub_artifact_authority::ImmutableArtifactBlobStore;
 use semio_hub_artifact_authority::{AuthorityError, AuthorityLimits, AuthorityOperationControl, AuthorityProgress, CheckpointPublicationOrchestrator, OperationContext, ValidatingCanonicalArtifactAuthority};
@@ -531,6 +532,8 @@ pub struct ConfiguredArtifactAuthority {
 
 pub trait DocumentOpenCatalogAuthorityV1: Send + Sync {
     fn generation_id(&self) -> &str;
+    /// 🎯️ Looks up a signed exact child creation target; the result grants no write authority.
+    fn child_creation_selection_for_signed_slot(&self, descriptor: &DocumentDescriptor, surface_id: &str, generation: &str, owner: &str, slot: &str) -> Option<VerifiedChildCreationSelectionV1>;
     fn resolve_document_open(&self, descriptor: &DocumentDescriptor, requested_surface_id: Option<&str>, writable: bool) -> Option<VerifiedDocumentOpenSelectionV1>;
     /// 🧱 Exact-selection asset accessor. It never accepts a package, digest, path or receipt
     /// selector, and answers only while `current_generation` is still the catalog's own.
@@ -538,6 +541,10 @@ pub trait DocumentOpenCatalogAuthorityV1: Send + Sync {
 }
 
 impl DocumentOpenCatalogAuthorityV1 for VerifiedTrustedCatalog {
+    fn child_creation_selection_for_signed_slot(&self, descriptor: &DocumentDescriptor, surface_id: &str, generation: &str, owner: &str, slot: &str) -> Option<VerifiedChildCreationSelectionV1> {
+        VerifiedTrustedCatalog::child_creation_selection_for_signed_slot(self, descriptor, surface_id, generation, owner, slot)
+    }
+
     fn generation_id(&self) -> &str {
         self.generation_id()
     }

@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "frames": [
+    {
+      "width": 80,
+      "height": 24,
+      "enqueue": true,
+      "publishes": true
+    },
+    {
+      "width": 100,
+      "height": 32,
+      "enqueue": false,
+      "publishes": false
+    },
+    {
+      "width": 100,
+      "height": 32,
+      "enqueue": true,
+      "publishes": true
+    },
+    {
+      "width": 100,
+      "height": 32,
+      "enqueue": true,
+      "publishes": false
+    },
+    {
+      "width": 105,
+      "height": 33,
+      "enqueue": false,
+      "publishes": false
+    },
+    {
+      "width": 110,
+      "height": 34,
+      "enqueue": true,
+      "publishes": true
+    }
+  ]
+}

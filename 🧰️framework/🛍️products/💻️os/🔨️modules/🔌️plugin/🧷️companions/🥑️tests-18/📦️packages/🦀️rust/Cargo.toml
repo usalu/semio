@@ -77,3 +77,6 @@ semio-plugin = { path = "../../../../📦️packages/🦀️rust", features = ["
 
 [features]
 test-support = []
+
+[dev-dependencies]
+semio-plugin-decl-viewer-actions = { path = "../../../../📜️declaration/🧩️app/🛡️viewer-actions-and-transaction-outcomes/📦️packages/🦀️rust" }

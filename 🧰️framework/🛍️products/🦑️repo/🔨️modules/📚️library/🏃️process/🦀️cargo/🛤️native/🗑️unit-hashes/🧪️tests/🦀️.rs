@@ -705,6 +705,41 @@ fn flow(stage: &Stage, language: &str, sleep: &dyn Fn(u64), claim: &dyn Fn(&Path
     reclaim::request(&stage.root, &|_| RULE, language, &ports)
 }
 
+#[test]
+fn unavailable_reclaim_parent_is_not_a_busy_claim() {
+    let rows = fixture("reclaim-availability.json")["cases"].as_array().unwrap().clone();
+    let mut child = Command::new("python3").arg("-I").arg("-c").arg("import json,sqlite3,sys\ndb=sqlite3.connect(':memory:')\nfor r in json.load(sys.stdin): print(json.dumps(bool(db.execute(\"select ? = 'directory'\",(r['parent'],)).fetchone()[0])))").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    child.stdin.take().unwrap().write_all(Value::Array(rows.clone()).to_string().as_bytes()).unwrap();
+    let output=child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    for (row, oracle) in rows.iter().zip(String::from_utf8(output.stdout).unwrap().lines()) {
+        assert_eq!(row["available"], serde_json::from_str::<Value>(oracle).unwrap());
+        let kind=row["parent"].as_str().unwrap();
+        if kind=="symlink" && !cfg!(unix) { continue; }
+        let stage=Stage::new(kind, GIB);
+        let locks=reclaim::directory(&stage.root);
+        let parent=locks.parent().unwrap();
+        if kind!="directory" { std::fs::remove_dir_all(parent).unwrap(); }
+        if kind=="file" { std::fs::write(parent, "file").unwrap(); }
+        #[cfg(unix)]
+        if kind=="symlink" { std::os::unix::fs::symlink(stage.root.parent().unwrap().parent().unwrap(), parent).unwrap(); }
+        let claims=Cell::new(0);
+        let result=flow(&stage, "en", &|_| panic!("must not wait"), &|_| { claims.set(claims.get()+1); stage.guard() }, &|_,_| 0, &|| false).unwrap();
+        assert_eq!(claims.get()>0, row["available"].as_bool().unwrap(), "{kind}");
+        assert_eq!(result.outcome.name(), if kind=="directory" {"nothing"} else {"unavailable"}, "{kind}");
+        stage.done();
+    }
+    let stage = Stage::new("unavailable", GIB);
+    let locks = reclaim::directory(&stage.root);
+    std::fs::remove_dir_all(locks.parent().unwrap()).unwrap();
+    let claims = Cell::new(0);
+    let result=flow(&stage, "en", &|_| panic!("must not wait"), &|_| { claims.set(claims.get()+1); None }, &|_,_| panic!("must not collect"), &|| false).unwrap();
+    assert_eq!(result.outcome.name(), "unavailable");
+    assert_eq!(claims.get(), 0);
+    assert!(!locks.parent().unwrap().exists());
+    stage.done();
+}
+
 fn plain(stage: &Stage, language: &str, logical: u64, gained: u64) -> Result<reclaim::Result, reclaim::Cancelled> {
     flow(stage, language, &|_| {}, &|_| stage.guard(), &|demand, progress| { stage.demands.borrow_mut().push(demand); stage.collected.set(stage.collected.get() + 1); progress("units:remove", 1, 3); stage.free.set(stage.free.get() + gained); logical }, &|| false)
 }

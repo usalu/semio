@@ -235,5 +235,19 @@
       "expectedBytes": 4293918720,
       "accepted": true
     }
+  ],
+  "storeOwnerCases": [
+    {
+      "owner": "repository:darwinCompilerParent-store",
+      "accepted": true
+    },
+    {
+      "owner": "repository:darwincompilerparent-store",
+      "accepted": false
+    },
+    {
+      "owner": "repository:darwinCompilerParent-child-store",
+      "accepted": false
+    }
   ]
 }

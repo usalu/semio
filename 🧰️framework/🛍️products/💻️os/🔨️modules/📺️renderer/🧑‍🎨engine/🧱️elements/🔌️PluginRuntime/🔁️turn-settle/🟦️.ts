@@ -401,20 +401,20 @@ export async function settlePluginTurn(actorId: string, initial: WireTurnResult,
   const cancellationPending=()=>cancelled()&&!cancellationSent;
   let deferredEvents = 0;
   const acknowledge = async (result: WireTurnResult): Promise<readonly ShardEventEnvelope[]> => {
-    deferredEvents = result.deferredEvents ?? deferredEvents;
+    deferredEvents = result.deferredEvents ?? 0;
     activation?.assertActive();
     retainTurnPresence(result);
     await call?.accept(result.effects);
     const accepted = await acceptPatches?.(result) ?? [];
     if (!isPluginPatchAcceptance(accepted)) return [...accepted, ...typedOperationAcknowledgements(result)];
     for (const turn of accepted.turns) {
-      deferredEvents = turn.deferredEvents ?? deferredEvents;
+      deferredEvents = turn.deferredEvents ?? 0;
       await call?.accept(turn.effects);
     }
     results.push(...accepted.turns);
     return [...accepted.acknowledgements, ...typedOperationAcknowledgements(result), ...accepted.turns.flatMap(typedOperationAcknowledgements)];
   };
-  /** ✂️ Events a cut batch left for the next crossing: the newest answer that reports `deferredEvents` says whether any remain. */
+  /** ✂️ The latest actor turn reports the events left for the next crossing. An omitted count means zero. */
   const deferredPending = () => deferredEvents > 0;
   const hasWork = () => (cancelled() || drainOperations || !hasRequiredUiPatches(results, requiredSurfaceIds)) && wireTurnStatusTag(results.at(-1)?.status) === "more-work";
   const outstanding = () => !cancelled()&&!hasRequiredUiPatches(results, requiredSurfaceIds);
@@ -485,7 +485,7 @@ export async function settleAcknowledgedPluginTurns(actorId: string, results: re
     nextWake: null,
     commandIngress: results.at(-1)?.commandIngress,
     status: results.at(-1)?.status,
-    deferredEvents: results.findLast((turn) => turn.deferredEvents !== undefined)?.deferredEvents,
+    deferredEvents: results.at(-1)?.deferredEvents,
   };
   const continued = await settlePluginTurn(actorId, initial, "Interactive", new Set(), (turn) => turn === initial ? acknowledgements : acceptPatches?.(turn) ?? [], false, activation, call);
   return {

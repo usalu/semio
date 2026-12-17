@@ -1,0 +1,16 @@
+[
+  {"name":"plain graph","owner":"graph","args":["graph","--graph-policy=fresh"],"environment":{},"runtime":false,"promotion":false,"tail":false,"route":"graph"},
+  {"name":"ordinary show","owner":"show","args":["show","projects","--graph-policy=fresh"],"environment":{},"runtime":false,"promotion":false,"tail":false,"route":"query"},
+  {"name":"ordinary inputs","owner":"inputs","args":["inputs","demo:check"],"environment":{"SEMIO_BUILD_GRAPH_POLICY":"fresh"},"runtime":false,"promotion":false,"tail":false,"route":"query"},
+  {"name":"borrowed graph","owner":"graph","args":["graph","--graph-policy=fresh"],"environment":{"SEMIO_HOST_CAPACITY_GRANT":"parent","SEMIO_HOST_CAPACITY_PLAN":"{}"},"runtime":false,"promotion":false,"tail":false,"route":null},
+  {"name":"borrowed show","owner":"show","args":["show","targets","--graph-policy=fresh"],"environment":{"SEMIO_HOST_CAPACITY_GRANT":"parent","SEMIO_HOST_CAPACITY_PLAN":"{}"},"runtime":false,"promotion":false,"tail":false,"route":null},
+  {"name":"borrowed inputs","owner":"inputs","args":["inputs","demo:check","--graph-policy=fresh"],"environment":{"SEMIO_HOST_CAPACITY_GRANT":"parent","SEMIO_HOST_CAPACITY_PLAN":"{}"},"runtime":false,"promotion":false,"tail":false,"route":null},
+  {"name":"promotion on show","owner":"show","args":["show","projects","--graph-policy=fresh"],"environment":{},"runtime":false,"promotion":true,"tail":false,"route":null},
+  {"name":"promotion on graph","owner":"graph","args":["graph","--graph-policy=fresh"],"environment":{},"runtime":false,"promotion":true,"tail":false,"route":null},
+  {"name":"selected runtime","owner":"inputs","args":["inputs","demo:check","--graph-policy=fresh"],"environment":{},"runtime":true,"promotion":false,"tail":false,"route":null},
+  {"name":"report owner","owner":"show","args":["show","project","p","--file","report.json","--graph-policy=fresh"],"environment":{},"runtime":false,"promotion":false,"tail":false,"route":null},
+  {"name":"literal tail","owner":"graph","args":["graph","--graph-policy=fresh"],"environment":{},"runtime":false,"promotion":false,"tail":true,"route":null},
+  {"name":"current overrides fresh","owner":"show","args":["show","projects","--graph-policy=current"],"environment":{"SEMIO_BUILD_GRAPH_POLICY":"fresh"},"runtime":false,"promotion":false,"tail":false,"route":null},
+  {"name":"pinned owner","owner":"show","args":["show","projects","--graph-policy=fresh"],"environment":{"SEMIO_BUILD_GRAPH_PATH":"somewhere"},"runtime":false,"promotion":false,"tail":false,"route":null},
+  {"name":"other command","owner":"run","args":["run","demo:check","--graph-policy=fresh"],"environment":{},"runtime":false,"promotion":false,"tail":false,"route":null}
+]

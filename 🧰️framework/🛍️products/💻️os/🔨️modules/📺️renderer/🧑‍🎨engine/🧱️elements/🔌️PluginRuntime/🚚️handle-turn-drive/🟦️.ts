@@ -446,7 +446,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
         };
         const cancelImportAtBoundary = async (): Promise<void> => {
           let consumed = 0;
-          let deferred = results.findLast((turn) => turn.deferredEvents !== undefined)?.deferredEvents ?? 0;
+          let deferred = results.at(-1)?.deferredEvents ?? 0;
           for (let step = 0; ; step += 1) {
             while (consumed < results.length) await call.accept(results[consumed++]!.effects);
             if (acknowledgements.length === 0 && deferred === 0) break;

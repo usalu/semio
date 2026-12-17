@@ -37,7 +37,8 @@
     },
     "Protocol": {
       "const": {
-        "completionMarker": "CAD_ROOT_E2E_COMPLETED_V1"
+        "completionMarker": "CAD_ROOT_E2E_COMPLETED_V1",
+        "signedOriginalCompletionMarker": "HUB_LAYOUT_SIGNED_ORIGINAL_COMPLETE_V1"
       }
     }
   }

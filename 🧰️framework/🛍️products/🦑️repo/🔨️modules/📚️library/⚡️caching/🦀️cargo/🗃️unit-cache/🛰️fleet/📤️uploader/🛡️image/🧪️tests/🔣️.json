@@ -1,0 +1,187 @@
+[
+  {
+    "a": {
+      "initialState": "mounted",
+      "receiptSha256": "a",
+      "directory": {
+        "dev": "1",
+        "ino": "2"
+      },
+      "backing": {
+        "dev": "1",
+        "ino": "3",
+        "size": 10
+      },
+      "root": {
+        "dev": "4",
+        "ino": "5"
+      }
+    },
+    "b": {
+      "initialState": "mounted",
+      "receiptSha256": "a",
+      "directory": {
+        "dev": "1",
+        "ino": "2"
+      },
+      "backing": {
+        "dev": "1",
+        "ino": "3",
+        "size": 10
+      },
+      "root": {
+        "dev": "4",
+        "ino": "5"
+      }
+    },
+    "expected": true
+  },
+  {
+    "a": {
+      "initialState": "mounted",
+      "receiptSha256": "a",
+      "directory": {
+        "dev": "1",
+        "ino": "2"
+      },
+      "backing": {
+        "dev": "1",
+        "ino": "3",
+        "size": 10
+      },
+      "root": {
+        "dev": "4",
+        "ino": "5"
+      }
+    },
+    "b": {
+      "initialState": "inactive",
+      "receiptSha256": "a",
+      "directory": {
+        "dev": "1",
+        "ino": "2"
+      },
+      "backing": {
+        "dev": "1",
+        "ino": "3",
+        "size": 10
+      },
+      "root": {
+        "dev": "4",
+        "ino": "5"
+      }
+    },
+    "expected": false
+  },
+  {
+    "a": {
+      "initialState": "mounted",
+      "receiptSha256": "a",
+      "directory": {
+        "dev": "1",
+        "ino": "2"
+      },
+      "backing": {
+        "dev": "1",
+        "ino": "3",
+        "size": 10
+      },
+      "root": {
+        "dev": "4",
+        "ino": "5"
+      }
+    },
+    "b": {
+      "initialState": "mounted",
+      "receiptSha256": "b",
+      "directory": {
+        "dev": "1",
+        "ino": "2"
+      },
+      "backing": {
+        "dev": "1",
+        "ino": "3",
+        "size": 10
+      },
+      "root": {
+        "dev": "4",
+        "ino": "5"
+      }
+    },
+    "expected": false
+  },
+  {
+    "a": {
+      "initialState": "mounted",
+      "receiptSha256": "a",
+      "directory": {
+        "dev": "1",
+        "ino": "2"
+      },
+      "backing": {
+        "dev": "1",
+        "ino": "3",
+        "size": 10
+      },
+      "root": {
+        "dev": "4",
+        "ino": "5"
+      }
+    },
+    "b": {
+      "initialState": "mounted",
+      "receiptSha256": "a",
+      "directory": {
+        "dev": "1",
+        "ino": "2"
+      },
+      "backing": {
+        "dev": "1",
+        "ino": "9",
+        "size": 10
+      },
+      "root": {
+        "dev": "4",
+        "ino": "5"
+      }
+    },
+    "expected": false
+  },
+  {
+    "a": {
+      "initialState": "mounted",
+      "receiptSha256": "a",
+      "directory": {
+        "dev": "1",
+        "ino": "2"
+      },
+      "backing": {
+        "dev": "1",
+        "ino": "3",
+        "size": 10
+      },
+      "root": {
+        "dev": "4",
+        "ino": "5"
+      }
+    },
+    "b": {
+      "initialState": "mounted",
+      "receiptSha256": "a",
+      "directory": {
+        "dev": "1",
+        "ino": "2"
+      },
+      "backing": {
+        "dev": "1",
+        "ino": "3",
+        "size": 10
+      },
+      "root": {
+        "dev": "7",
+        "ino": "5"
+      }
+    },
+    "expected": false
+  }
+]

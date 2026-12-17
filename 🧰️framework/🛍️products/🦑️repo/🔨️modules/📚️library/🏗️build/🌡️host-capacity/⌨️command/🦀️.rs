@@ -27,6 +27,7 @@ pub trait Runtime {
 }
 
 use semio_framework_repo_disk_admission as disk_admission;
+pub use disk_admission::{cargo_host_room, state_once as disk_state_once};
 
 #[path="📜️contract/🦀️.rs"]
 pub mod checkout;
@@ -219,29 +220,13 @@ pub fn admission(root:&Path,language:&str)->Result<Option<Value>,i32>{
 
 #[path="📋️status/🦀️.rs"]
 mod status;
-
-fn status_arguments(args:&[String])->Option<bool> {
-    let mut args=args.iter().map(String::as_str);
-    let mut positional=Vec::new();
-    let mut tool=false;
-    while let Some(word)=args.next() {
-        match word {
-            "--language" if matches!(args.next(),Some("en"|"de"))=>{},
-            "--language=en"|"--language=de"=>{},
-            "--tool=semio" if positional.is_empty()&&!tool=>tool=true,
-            "--tool" if positional.is_empty()&&!tool=>{
-                if args.next()!=Some("semio"){return None;}
-                tool=true;
-            }
-            word=>positional.push(word),
-        }
-    }
-    match positional.as_slice(){["capacity","status"]=>Some(false),["capacity","status","--json"]=>Some(true),_=>None}
-}
+#[path="📋️status/arguments.rs"]
+mod status_arguments;
+use status_arguments::{Mode,status_arguments};
 
 /// 📋️ Renders the public, read-only host capacity report directly from Rust.
 pub fn try_run(args:&[String])->Option<i32> {
-    let json=status_arguments(args)?;
+    let mode=status_arguments(args)?;
     let env=|name:&str|std::env::var(name).ok();
     let start=version::start_directory(&env).ok()?;
     let root=version::paired_root(&start).ok()??;
@@ -259,21 +244,24 @@ pub fn try_run(args:&[String])->Option<i32> {
         }
         elapsed>=deadline
     };
-    let policy=checkout::served(root)?;
-    let source=match observe_with_policy(&directory,&policy,&env,&cancelled){Ok(source)=>source?,Err(code)=>return Some(code)};
-    let now=session_store::now();
-    let render=||->Option<Vec<u8>>{
-        let report=status::model(source,&directory,root,&policy,&env,now,&cancelled)?;
-        let mut bytes=if json{serde_json::to_vec_pretty(&report).ok()?}else{status::lines(&report,language,now,&cancelled)?.join("\n").into_bytes()};
-        if bytes.len()>=contract()["maximumResponseBytes"].as_u64()? as usize||cancelled(){return None;}
-        bytes.push(b'\n');
-        Some(bytes)
+    let mut bytes=if mode==Mode::PressureHistory {
+        host_capacity::warden_pressure_history(&directory,session_store::now(),&cancelled)
+            .and_then(|report|serde_json::to_vec(&report).ok())
+    }else{
+        let policy=checkout::served(root)?;
+        let source=match observe_with_policy(&directory,&policy,&env,&cancelled){Ok(source)=>source?,Err(code)=>return Some(code)};
+        let now=session_store::now();
+        status::model(source,&directory,root,&policy,&env,now,mode,&cancelled).and_then(|report| {
+            if mode==Mode::Json{serde_json::to_vec_pretty(&report).ok()}
+            else{Some(status::lines(&report,language,now,&cancelled)?.join("\n").into_bytes())}
+        })
     };
-    let Some(bytes)=render() else{
+    let Some(bytes)=bytes.as_mut().filter(|bytes|bytes.len()<contract()["maximumResponseBytes"].as_u64().unwrap_or_default() as usize&&!cancelled()) else{
         eprintln!("{}",if language=="de"{"Kapazitätsstatus: Berichtsgrenze erreicht."}else{"Capacity status: report budget reached."});
         return Some(1);
     };
-    Some(io::stdout().write_all(&bytes).map_or(1,|_|0))
+    bytes.push(b'\n');
+    Some(io::stdout().write_all(bytes).map_or(1,|_|0))
 }
 
 #[path="🏃️run/🦀️.rs"]
@@ -298,9 +286,23 @@ mod authority_tests{
         let cases: Value = serde_json::from_str(include_str!("📋️status/🧪️tests/arguments.json")).unwrap();
         for row in cases.as_array().unwrap() {
             let arguments: Vec<_> = row["args"].as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect();
-            assert_eq!(status_arguments(&arguments), row["json"].as_bool(), "{}", row["name"]);
+            let expected=if row["pressureHistory"]==true {Some(Mode::PressureHistory)}
+                else {row["json"].as_bool().map(|json|if json{Mode::Json}else{Mode::Text})};
+            assert_eq!(status_arguments(&arguments), expected, "{}", row["name"]);
         }
     }
+    #[test]
+    fn only_full_json_reads_the_estimate_store() {
+        let cases: Value = serde_json::from_str(include_str!("📋️status/🧪️tests/estimates.json")).unwrap();
+        for case in cases.as_array().unwrap() {
+            let arguments: Vec<_> = case["args"].as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect();
+            let mut reads = 0;
+            let estimates = status_arguments(&arguments).unwrap().estimate_store(|| { reads += 1; });
+            assert_eq!(Some(reads), case["estimateReads"].as_u64(), "{arguments:?}");
+            assert_eq!(estimates.is_some(), reads != 0);
+        }
+    }
+
     #[test]
     fn source_agreement_preserves_semantic_checks_for_changed_documents(){
         let corpus:Value=serde_json::from_str(include_str!("🏃️run/🧪️tests/source-agreement.json")).unwrap();

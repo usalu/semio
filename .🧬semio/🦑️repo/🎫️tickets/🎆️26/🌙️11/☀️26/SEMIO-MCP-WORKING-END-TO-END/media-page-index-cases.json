@@ -1,0 +1,1 @@
+{"capacity": 2, "cases": [{"head": 0, "slots": [1, 2], "expected": [1, 2]}, {"head": 1, "slots": [3, 2], "expected": [2, 3]}]}

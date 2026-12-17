@@ -1,0 +1,44 @@
+{
+  "unitBytes": 1048576,
+  "workspaceBytes": 4294967296,
+  "artifactBytes": 1073741824,
+  "maximumBytes": 103080263680,
+  "cases": [
+    {
+      "id": "payload lacks metadata",
+      "filesystemMiB": 5120,
+      "physicalMiB": 5121,
+      "accepted": false
+    },
+    {
+      "id": "one mebibyte below usable boundary",
+      "filesystemMiB": 5143,
+      "physicalMiB": 5144,
+      "accepted": false
+    },
+    {
+      "id": "first sufficient usable boundary",
+      "filesystemMiB": 5144,
+      "physicalMiB": 5145,
+      "accepted": true
+    },
+    {
+      "id": "larger valid child",
+      "filesystemMiB": 8192,
+      "physicalMiB": 8193,
+      "accepted": true
+    },
+    {
+      "id": "wrong physical envelope",
+      "filesystemMiB": 8192,
+      "physicalMiB": 8194,
+      "accepted": false
+    },
+    {
+      "id": "declared capacity exceeded",
+      "filesystemMiB": 98305,
+      "physicalMiB": 98306,
+      "accepted": false
+    }
+  ]
+}

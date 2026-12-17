@@ -11,6 +11,9 @@
         "restagedLine": "[semio-os-mcp] restarting from an updated publication"
       }
     },
+    "ServingPublication": {"const": {"prefix": "[semio-os-mcp] serving-publication "}},
+    "ConfiguredStaging": {"const": {"readyLine": "[semio-os-mcp] configured staging is serving", "failedLine": "[semio-os-mcp] configured staging did not begin serving"}},
+    "ServingPublicationRecord": {"type":"object","additionalProperties":false,"required":["version","digest","bytes"],"properties":{"version":{"const":1},"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"},"bytes":{"type":"integer","minimum":1,"maximum":9007199254740991}}},
     "Shutdown": {
       "const": {
         "graceMilliseconds": 250,

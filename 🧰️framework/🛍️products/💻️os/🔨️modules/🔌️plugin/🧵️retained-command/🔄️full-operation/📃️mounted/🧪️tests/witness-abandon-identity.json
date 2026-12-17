@@ -1,0 +1,6 @@
+[
+ {"receiver":7,"operation":42,"generation":9,"matches":true},
+ {"receiver":8,"operation":42,"generation":9,"matches":false},
+ {"receiver":7,"operation":43,"generation":9,"matches":false},
+ {"receiver":7,"operation":42,"generation":10,"matches":false}
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "extension": "flow-extension-brep",
+    "available": false
+  },
+  {
+    "extension": "unknown-extension",
+    "available": false
+  }
+]

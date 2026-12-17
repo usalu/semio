@@ -34,7 +34,7 @@ fn snapshot_read_staging_projects_and_releases_the_exact_store_read() {
         let authority=fixture["authorityGeneration"].as_u64().unwrap();let revision=[fixture["revisionByte"].as_u64().unwrap()as u8;32];assert!(registry.publish_authority(authority,revision));
         let original=Arc::new(source.to_owned());
         let lease=registry.try_issue(original.clone()).unwrap();
-        let read=ErasedSnapshotRead::new(original.clone(),lease).try_into_typed::<String>().ok().unwrap();
+        let read=ErasedSnapshotRead::new_captured(original.clone(),lease,authority,revision).try_into_typed::<String>().ok().unwrap();
         let (_, index, generation)=read.lease_identity().unwrap();
         let mut stage=SnapshotReadSourceStaging::default();
         stage.begin(read).ok().unwrap();

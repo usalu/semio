@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-artifact-flow-flow-document = { path = "../../../../🧾️document/📦️packages/🦀️rust" }
 semio-os-kernel = { workspace = true }
 

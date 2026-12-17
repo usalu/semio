@@ -1,7 +1,7 @@
 //! 🧩️ App-command and app-frame helpers plus the `ArtifactChannel` implementation of the plugin channel.
 
 #[cfg(not(target_arch = "wasm32"))]
-use crate::plugin_artifact_channel::{PluginArtifactChannel, headless_agent_ops};
+use crate::plugin_artifact_channel::{PluginArtifactChannel, checked_archive_carrier, headless_agent_ops};
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_foundation::base64_codec::encode_base64;
 #[cfg(not(target_arch = "wasm32"))]
@@ -153,18 +153,31 @@ pub fn bind_inference_document(declared: &semio_framework::ContributedInferenceM
 impl PluginArtifactChannel {
     /// 📤️ Loads the original pair before reading the real guest's media under the same caller scope.
     pub fn export_media_scoped(&mut self, instance: u32, port: String, document: Vec<u8>, document_spr: Vec<u8>, scope: &ActivationScope) -> Result<AppFrame, Fault> {
-        let outcome = self.drive_export_media(instance, port, document, document_spr, scope);
+        let outcome = self.drive_export_media(instance, port, document, document_spr, None, scope);
         match outcome {
             Err(fault) if fault.code == ACTIVATION_CANCELLED_FAULT_CODE => Err(self.settle_instance_cancellation(instance, fault)),
             outcome => outcome,
         }
     }
 
-    fn drive_export_media(&mut self, instance: u32, port: String, document: Vec<u8>, document_spr: Vec<u8>, scope: &ActivationScope) -> Result<AppFrame, Fault> {
+    /// 📦️ Exports through the selected canonical pair and its sealed owned-member archive.
+    pub fn export_media_with_archive_scoped(&mut self, instance: u32, port: String, document: Vec<u8>, document_spr: Vec<u8>, archive: &[u8], scope: &ActivationScope) -> Result<AppFrame, Fault> {
+        let outcome = self.drive_export_media(instance, port, document, document_spr, Some(archive), scope);
+        match outcome {
+            Err(fault) if fault.code == ACTIVATION_CANCELLED_FAULT_CODE => Err(self.settle_instance_cancellation(instance, fault)),
+            outcome => outcome,
+        }
+    }
+
+    fn drive_export_media(&mut self, instance: u32, port: String, document: Vec<u8>, document_spr: Vec<u8>, archive: Option<&[u8]>, scope: &ActivationScope) -> Result<AppFrame, Fault> {
         self.ensure_export_instance(instance, scope)?;
         self.session_documents.remove(&instance);
         scope.enter(ActivationPhase::LoadingDocument)?;
-        self.load_archive_carrier(instance, store::DocumentArchivePack { parent_pack: document, parent_spr: document_spr, members: Vec::new() }, scope)?;
+        let carrier = match archive {
+            Some(bytes) => checked_archive_carrier(bytes, &document, &document_spr)?,
+            None => store::DocumentArchivePack { parent_pack: document, parent_spr: document_spr, members: Vec::new() },
+        };
+        self.load_archive_carrier(instance, carrier, scope)?;
         scope.enter(ActivationPhase::ReadingDocument)?;
         self.drive_headless_evaluation(instance, &port, scope)?;
         let frame = self.exchange_one_real_scoped(instance, store::AppCommand::MediaOut { seq: 0, port, request: Vec::new() }, scope)?;
@@ -190,16 +203,21 @@ impl PluginArtifactChannel {
 impl ArtifactChannel for PluginArtifactChannel {
     /// 💡️ `Infer` never touches the retained command-page lane, so it must not be gated on the [Design notes](README.md#source-notes-456).
     async fn exchange(&mut self, instance: u32, commands: Vec<AppCommand>) -> Result<Vec<AppFrame>, Fault> {
+        self.exchange_scoped(instance, commands, &ActivationScope::detached()).await
+    }
+
+    async fn exchange_scoped(&mut self, instance: u32, commands: Vec<AppCommand>, scope: &ActivationScope) -> Result<Vec<AppFrame>, Fault> {
+        scope.checkpoint()?;
         if commands.len() != 1 {
             return Err(Self::not_wired("exchange", format!("expected exactly one command, received {}", commands.len())));
         }
         if !matches!(commands.first(), Some(AppCommand::Infer(_) | AppCommand::ExportMedia { .. })) {
-            self.ensure_instance(instance)?;
+            self.ensure_instance_scoped(instance, scope)?;
         }
         let mut frames = Vec::with_capacity(commands.len());
         for command in commands {
             let frame = match command {
-                AppCommand::ReadHistory => match self.exchange_one_real(instance, store::AppCommand::ReadHistory { seq: 0 })? {
+                AppCommand::ReadHistory => match self.exchange_one_real_scoped(instance, store::AppCommand::ReadHistory { seq: 0 }, scope)? {
                     store::AppFrame::HistorySnapshot { history_patch, .. } => {
                         let value = store::pack_rt::decode_wire_value(&history_patch).map_err(|error| Self::not_wired("decoding HistoryPatch", error))?;
                         let patch: semio_framework::kernel::HistoryPatch = semio_framework_value::FromValue::from_value(value).map_err(|error| Self::not_wired("decoding HistoryPatch", error))?;
@@ -213,12 +231,12 @@ impl ArtifactChannel for PluginArtifactChannel {
                 },
                 AppCommand::FrameworkHistory { action } => {
                     let command = framework_history_wire(action);
-                    match self.exchange_one_real(instance, store::AppCommand::ArtifactCommand { seq: 0, command })? {
+                    match self.exchange_one_real_scoped(instance, store::AppCommand::ArtifactCommand { seq: 0, command }, scope)? {
                         store::AppFrame::Invocation { .. } => {},
                         store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
                         other => return Err(Self::not_wired("FrameworkHistory", format!("unexpected real AppFrame variant {other:?}"))),
                     }
-                    match self.exchange_one_real(instance, store::AppCommand::ReadHistory { seq: 0 })? {
+                    match self.exchange_one_real_scoped(instance, store::AppCommand::ReadHistory { seq: 0 }, scope)? {
                         store::AppFrame::HistorySnapshot { history_patch, .. } => {
                             let value = store::pack_rt::decode_wire_value(&history_patch).map_err(|error| Self::not_wired("decoding HistoryPatch", error))?;
                             let patch: semio_framework::kernel::HistoryPatch = semio_framework_value::FromValue::from_value(value).map_err(|error| Self::not_wired("decoding HistoryPatch", error))?;
@@ -242,9 +260,10 @@ impl ArtifactChannel for PluginArtifactChannel {
                     };
                     let request = semio_framework::kernel::PureCommandRequest { invocation, view_state };
                     let command = store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&request));
-                    match self.exchange_one_real(
+                    match self.exchange_one_real_scoped(
                         instance,
                         store::AppCommand::PureCommand { seq: 0, command, head: Vec::new() },
+                        scope,
                     )? {
                         store::AppFrame::Emit { document_ops, config_ops, draft_ops, child_ops, output, .. } => {
                             let (ops, warnings) = headless_agent_ops(&capability_id, PreparedOps { document: ops_pack_lane(document_ops)?, config: ops_pack_lane(config_ops)?, draft: ops_pack_lane(draft_ops)?, children: child_ops })?;
@@ -264,7 +283,7 @@ impl ArtifactChannel for PluginArtifactChannel {
                     if !ops.config.is_empty() || !ops.draft.is_empty() {
                         return Err(Self::not_wired("TransactionPrepare", "a headless agent's transaction carries document operations only; its preview (`headless_agent_ops`) already kept config/draft view state in the shell"));
                     }
-                    match self.exchange_one_real(
+                    match self.exchange_one_real_scoped(
                         instance,
                         store::AppCommand::TransactionPrepare { seq: 0, txn_id: txn_id.clone(), mutation_id: String::new(), payload: Vec::new(), prepared_ops: ops.document, origin: Vec::new(), prepared_child_ops: ops.children },
                     )? {
@@ -274,17 +293,17 @@ impl ArtifactChannel for PluginArtifactChannel {
                         other => return Err(Self::not_wired("TransactionPrepare", format!("unexpected real AppFrame variant {other:?}"))),
                     }
                 }
-                AppCommand::TransactionCommit { txn_id } => match self.exchange_one_real(instance, store::AppCommand::TransactionCommit { seq: 0, txn_id: txn_id.clone() })? {
+                AppCommand::TransactionCommit { txn_id } => match self.exchange_one_real_scoped(instance, store::AppCommand::TransactionCommit { seq: 0, txn_id: txn_id.clone() }, scope)? {
                     store::AppFrame::TransactionCommitted { txn_id, edit_id } => AppFrame::TransactionCommitted { txn_id, edit_id, relay: None, output: None },
                     store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
                     other => return Err(Self::not_wired("TransactionCommit", format!("unexpected real AppFrame variant {other:?}"))),
                 },
-                AppCommand::TransactionRollback { txn_id } => match self.exchange_one_real(instance, store::AppCommand::TransactionRollback { seq: 0, txn_id: txn_id.clone() })? {
+                AppCommand::TransactionRollback { txn_id } => match self.exchange_one_real_scoped(instance, store::AppCommand::TransactionRollback { seq: 0, txn_id: txn_id.clone() }, scope)? {
                     store::AppFrame::TransactionRolledBack { txn_id } => AppFrame::TransactionRolledBack { txn_id },
                     store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
                     other => return Err(Self::not_wired("TransactionRollback", format!("unexpected real AppFrame variant {other:?}"))),
                 },
-                AppCommand::TransactionUndo { group_id } => match self.exchange_one_real(instance, store::AppCommand::TransactionUndo { seq: 0, group_id: group_id.clone() })? {
+                AppCommand::TransactionUndo { group_id } => match self.exchange_one_real_scoped(instance, store::AppCommand::TransactionUndo { seq: 0, group_id: group_id.clone() }, scope)? {
                     store::AppFrame::Done { .. } => AppFrame::TransactionUndone { group_id },
                     store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
                     other => return Err(Self::not_wired("TransactionUndo", format!("unexpected real AppFrame variant {other:?}"))),
@@ -293,12 +312,12 @@ impl ArtifactChannel for PluginArtifactChannel {
                     let result = Box::pin(self.infer_real(&command)).await?;
                     AppFrame::Inferred { inference_schema: result.inference_schema, complete: result.complete, payload: result.canonical_payload }
                 }
-                AppCommand::TransactionRedo { group_id } => match self.exchange_one_real(instance, store::AppCommand::TransactionRedo { seq: 0, group_id: group_id.clone() })? {
+                AppCommand::TransactionRedo { group_id } => match self.exchange_one_real_scoped(instance, store::AppCommand::TransactionRedo { seq: 0, group_id: group_id.clone() }, scope)? {
                     store::AppFrame::Done { .. } => AppFrame::TransactionRedone { group_id },
                     store::AppFrame::Error { fault, .. } => return Err(decode_guest_fault(&fault)),
                     other => return Err(Self::not_wired("TransactionRedo", format!("unexpected real AppFrame variant {other:?}"))),
                 },
-                AppCommand::ExportMedia { port, document, document_spr } => self.export_media_scoped(instance, port, document, document_spr, &ActivationScope::detached())?,
+                AppCommand::ExportMedia { port, document, document_spr } => self.export_media_scoped(instance, port, document, document_spr, scope)?,
                 AppCommand::ReadArtifact => {
                     let (pack, spr) = self.read_artifact_pair(instance)?;
                     AppFrame::Artifact { pack, spr }

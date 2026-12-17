@@ -1,0 +1,22 @@
+{
+  "snapshot": {
+    "version": 1,
+    "observedAtMs": 1797510000000,
+    "origin": "g1-server",
+    "components": {
+      "replica": { "state": "running", "atMs": 1797509995000 },
+      "buildAgent": { "state": "stopped", "atMs": 1797509900000 },
+      "mesh": { "state": "running", "atMs": 1797509998000, "port": 22977 }
+    },
+    "active": 1,
+    "total": 4,
+    "activity": [
+      { "id": "0000000000000000000000000000000a", "atMs": 1797509999000, "peer": "g1-m02", "verb": "collect", "state": "running", "capture": null, "durationMs": null, "exitCode": null },
+      { "id": "0000000000000000000000000000000b", "atMs": 1797509998000, "peer": "g1-m03", "verb": "status", "state": "succeeded", "capture": "present", "durationMs": 41, "exitCode": 0 },
+      { "id": "0000000000000000000000000000000c", "atMs": 1797509997000, "peer": "g1-m04", "verb": null, "state": "refused", "capture": "present", "durationMs": 2, "exitCode": 77 },
+      { "id": null, "atMs": 1797509996000, "peer": "g1-m05", "verb": "ping", "state": "succeeded", "capture": null, "durationMs": null, "exitCode": null }
+    ]
+  },
+  "transcript": { "version": 1, "id": "0000000000000000000000000000000b", "peer": "g1-m03", "atMs": 1797509998000, "finishedAtMs": 1797509998041, "durationMs": 41, "command": "status", "exitCode": 0, "stdout": "{\"ok\":true}\nzweite Zeile ✓\u0000\u001b[0m\n", "stderr": "" },
+  "expected": { "warning": true, "running": 1, "rows": 4, "states": ["running", "succeeded", "refused", "succeeded"], "stdoutBytes": 34 }
+}

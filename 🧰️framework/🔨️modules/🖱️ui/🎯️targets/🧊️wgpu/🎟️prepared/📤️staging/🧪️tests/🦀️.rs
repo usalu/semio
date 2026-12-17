@@ -59,6 +59,42 @@ fn retire_raster_upload(mut upload: PreparedRenderUpload) {
 }
 
 #[test]
+fn exact_raster_upload_attempt_follows_the_producer_into_its_packet() {
+    let _guard = prepared_process_guard();
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🔣️raster-upload-handoff.json")).unwrap();
+    for row in cases.as_array().unwrap() {
+        let (receipt, attempt) = RasterUploadReceipt::new(|| {});
+        let (mut producer, _) = PreparedRasterProducer::try_admit("handoff".into(), vec![7; 4], 1, 1).unwrap();
+        producer.pages.as_mut().unwrap().upload_attempt = Some(attempt);
+        assert_eq!(receipt.disposition(), RasterUploadDisposition::Pending);
+        let end = row["end"].as_str().unwrap();
+        if end == "producer-close" {
+            producer.begin_close();
+            assert!((0..64).any(|_| close_original_staging(|grant| producer.close_step(grant))));
+        } else {
+            assert!(producer.bind_frame_generation(19));
+            let upload = (0..8).find_map(|_| match producer.step(19) {
+                PreparedRasterProducerStep::Complete(upload) => Some(upload),
+                PreparedRasterProducerStep::Pending => None,
+                PreparedRasterProducerStep::Fault(fault) => panic!("raster producer failed: {fault}"),
+            }).expect("bounded prepared-page handoff");
+            let PreparedRenderUpload::RasterPages { mut key, mut pixels } = upload else { panic!("expected raster pages") };
+            assert_eq!(receipt.disposition(), RasterUploadDisposition::Pending);
+            if end == "packet-commit" {
+                pixels.upload_attempt().unwrap().commit();
+            }
+            assert!((0..64).any(|_| close_original_staging(|grant| pixels.close_with_key_granted(&mut key, grant))));
+        }
+        let expected = match row["disposition"].as_str().unwrap() {
+            "retry" => RasterUploadDisposition::Retry,
+            "presented" => RasterUploadDisposition::Presented,
+            disposition => panic!("unknown upload disposition {disposition}"),
+        };
+        assert_eq!(receipt.disposition(), expected);
+    }
+}
+
+#[test]
 fn paged_raster_producer_advances_one_page_and_moves_page_identity() {
     let _guard = prepared_process_guard();
     let source = vec![7; PREPARED_RASTER_PAGE_BYTES * 2];
@@ -312,6 +348,192 @@ fn raster_simultaneous_source_decode_peak_exact_and_plus_one() {
     while !close_original_staging(|grant| rejected.close_step(grant)) {}
 }
 
+
+#[test]
+fn raster_finalizer_funds_each_stage_and_retires_every_partial_owner() {
+    let _guard = prepared_process_guard();
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 65536, maximum_release_bytes: 65536, maximum_depth: 1 };
+    for row in include_str!("🔣️finalizer.tsv").lines().filter(|line| !line.starts_with('#') && !line.is_empty()) {
+        let fields: Vec<_> = row.split('\t').collect();
+        let width: u32 = fields[0].parse().unwrap();
+        let height: u32 = fields[1].parse().unwrap();
+        let key = fields[2];
+        let rgba: Vec<u8> = fields[3].split(',').map(|byte| byte.parse().unwrap()).collect();
+        for cut in 0..=key.chars().count() + 3 {
+            let reservation = PreparedRasterReservation::try_reserve(key.to_owned()).unwrap().claim(width, height).unwrap();
+            let mut finalizer = reservation.begin_finalization(rgba.clone(), Vec::new(), width, height).unwrap();
+            let denied = RetainedCloneGrant { maximum_items: 0, ..grant };
+            let step = prepared_close_authored(denied, |effect| Ok(CloseStep::Pending { progress: finalizer.advance(effect)? })).unwrap();
+            assert_eq!(step.progress().copied_items, 0);
+            for _ in 0..cut {
+                if finalizer.is_ready() { break; }
+                prepared_close_authored(grant, |effect| Ok(CloseStep::Pending { progress: finalizer.advance(effect)? })).unwrap();
+            }
+            while !close_original_staging(|credit| finalizer.close_step(credit)) {}
+            assert!(finalizer.terminal_is_empty());
+        }
+        let reservation = PreparedRasterReservation::try_reserve(key.to_owned()).unwrap().claim(width, height).unwrap();
+        let mut finalizer = reservation.begin_finalization(rgba.clone(), Vec::new(), width, height).unwrap();
+        while !finalizer.is_ready() {
+            prepared_close_authored(grant, |effect| Ok(CloseStep::Pending { progress: finalizer.advance(effect)? })).unwrap();
+        }
+        let mut output = None;
+        prepared_close_authored(grant, |effect| {
+            let (producer, key, progress) = finalizer.take(effect)?.unwrap();
+            output = Some((producer, key));
+            Ok(CloseStep::Pending { progress })
+        }).unwrap();
+        let (mut producer, actual_key) = output.unwrap();
+        assert_eq!(actual_key, key);
+        assert_eq!(producer.source, rgba);
+        assert!(finalizer.terminal_is_empty());
+        drop(actual_key);
+        producer.begin_close();
+        while !close_original_staging(|credit| producer.close_step(credit)) {}
+    }
+}
+
+#[test]
+fn raster_scratch_credit_covers_actual_capacity_until_retirement() {
+    let _guard = prepared_process_guard();
+    for row in include_str!("🔣️scratch.tsv").lines().filter(|line| !line.starts_with('#') && !line.is_empty()) {
+        let fields: Vec<_> = row.split('\t').collect();
+        let quote: usize = fields[0].parse().unwrap();
+        let requested: usize = fields[1].parse().unwrap();
+        let expected: bool = fields[2].parse().unwrap();
+        let mut reservation = PreparedRasterReservation::try_reserve(String::new()).unwrap();
+        let (admission, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| reservation.with_scratch_turn(quote, || {
+            let scratch = Vec::<u8>::with_capacity(requested);
+            let actual = scratch.capacity();
+            let result: Result<_, Vec<u8>> = if expected { Ok(scratch) } else { Err(scratch) };
+            (result, actual, 0)
+        }));
+        let (result, within_quote) = admission.unwrap();
+        assert_eq!(result.is_ok(), expected);
+        let scratch = result.unwrap_or_else(|scratch| scratch);
+        let actual = scratch.capacity();
+        assert!(!heap.overflowed);
+        assert_eq!((heap.requested_bytes, heap.released_bytes), (actual, 0));
+        assert_eq!(within_quote, expected);
+        assert_eq!(reservation.credit.as_ref().unwrap().bytes, actual);
+        let mut refused = reservation.reject("test scratch custody", Vec::new());
+        for _ in 0..6 { assert!(!close_original_staging(|grant| refused.close_step(grant))); }
+        assert!(!refused.terminal_is_empty());
+        drop(scratch);
+        assert!(!refused.trim_scratch(actual + 1));
+        assert!(refused.trim_scratch(actual));
+        while !close_original_staging(|grant| refused.close_step(grant)) {}
+        assert!(refused.terminal_is_empty());
+    }
+}
+
+#[test]
+fn raster_scratch_checkout_preserves_one_yielded_original_receipt() {
+    let _guard = prepared_process_guard();
+    let row = include_str!("🔣️checkout.tsv").lines().find(|line| !line.starts_with('#')).unwrap();
+    let fields: Vec<_> = row.split('\t').map(|value| value.parse::<usize>().unwrap()).collect();
+    let (quote, requested, minimum_release) = (fields[0], fields[1], fields[2]);
+    let mut reservation = PreparedRasterReservation::try_reserve(String::new()).unwrap();
+    let blocker = PREPARED_RASTER_LEDGER.lock().unwrap().reserve(1, PREPARED_RASTER_PRODUCER_BYTES - quote).unwrap();
+    assert!(reservation.begin_scratch_turn(quote));
+    let scratch = Vec::<u8>::with_capacity(requested);
+    let actual = scratch.capacity();
+    assert!(actual >= requested && actual >= minimum_release);
+    assert!(reservation.book_scratch_actual(actual));
+    assert_eq!(PREPARED_RASTER_LEDGER.lock().unwrap().bytes, PREPARED_RASTER_PRODUCER_BYTES - quote + actual);
+    assert!(reservation.scratch_turn_pending());
+    assert!(!reservation.begin_scratch_turn(0));
+    assert!(reservation.book_scratch_actual(actual));
+    assert_eq!(PREPARED_RASTER_LEDGER.lock().unwrap().bytes, PREPARED_RASTER_PRODUCER_BYTES - quote + actual);
+    assert_eq!(reservation.settle_scratch_turn(actual - 1, 0), None);
+    assert_eq!(reservation.settle_scratch_turn(actual, 0), Some(false));
+    assert!(!reservation.scratch_turn_pending());
+    assert_eq!(reservation.scratch_bytes(), actual);
+    assert!(reservation.begin_scratch_turn(0));
+    drop(scratch);
+    assert!(reservation.book_scratch_actual(0));
+    assert_eq!(reservation.settle_scratch_turn(0, actual), Some(true));
+    assert_eq!(reservation.scratch_bytes(), 0);
+    assert!(PREPARED_RASTER_LEDGER.lock().unwrap().release(&blocker));
+    let mut refused = reservation.reject("test settled checkout", Vec::new());
+    while !close_original_staging(|grant| refused.close_step(grant)) {}
+}
+
+#[test]
+fn raster_refusal_keeps_unsettled_checkout_until_its_receipt() {
+    let _guard = prepared_process_guard();
+    let mut reservation = PreparedRasterReservation::try_reserve(String::new()).unwrap();
+    assert!(reservation.begin_scratch_turn(1));
+    let scratch = Vec::<u8>::with_capacity(2);
+    let actual = scratch.capacity();
+    assert!(reservation.book_scratch_actual(actual));
+    let mut refused = reservation.reject("test yielded refusal", Vec::new());
+    for _ in 0..6 { assert!(!close_original_staging(|grant| refused.close_step(grant))); }
+    assert!(refused.book_scratch_actual(actual));
+    assert_eq!(refused.settle_scratch_turn(actual, 0), Some(false));
+    drop(scratch);
+    assert!(refused.trim_scratch(actual));
+    while !close_original_staging(|grant| refused.close_step(grant)) {}
+    assert!(refused.terminal_is_empty());
+}
+
+#[test]
+fn raster_scratch_turn_reconciles_actual_release() {
+    let _guard = prepared_process_guard();
+    let mut reservation = PreparedRasterReservation::try_reserve(String::new()).unwrap();
+    let (scratch, _) = reservation.with_scratch_turn(4, || {
+        let scratch = vec![0u8; 4];
+        let capacity = scratch.capacity();
+        (scratch, capacity, 0)
+    }).unwrap();
+    let bytes = scratch.capacity();
+    let (_, admitted) = reservation.with_scratch_turn(0, || { drop(scratch); ((), 0, bytes) }).unwrap();
+    assert!(admitted);
+    assert_eq!(reservation.scratch_bytes(), 0);
+    assert_eq!(reservation.credit.as_ref().unwrap().bytes, 0);
+    let mut refused = reservation.reject("test released scratch", Vec::new());
+    while !close_original_staging(|grant| refused.close_step(grant)) {}
+}
+
+#[test]
+fn raster_scratch_output_is_reclassified_without_a_release_gap() {
+    let _guard = prepared_process_guard();
+    let mut reservation = PreparedRasterReservation::try_reserve(String::new()).unwrap();
+    let (pixels, admitted) = reservation.with_scratch_turn(4, || {
+        let pixels = vec![255, 0, 0, 255];
+        let capacity = pixels.capacity();
+        (pixels, capacity, 0)
+    }).unwrap();
+    assert!(admitted);
+    assert_eq!(reservation.scratch_bytes(), pixels.capacity());
+    assert!(reservation.try_claim_scratch_output(1, 1, pixels.capacity()).unwrap());
+    assert_eq!(reservation.scratch_bytes(), 0);
+    assert!(reservation.credit.as_ref().unwrap().bytes >= pixels.capacity());
+    let mut finalizer = reservation.begin_finalization(pixels, Vec::new(), 1, 1).unwrap();
+    while !close_original_staging(|grant| finalizer.close_step(grant)) {}
+}
+
+#[test]
+fn raster_scratch_overallocation_stays_charged_beyond_the_process_limit() {
+    let _guard = prepared_process_guard();
+    let mut reservation = PreparedRasterReservation::try_reserve(String::new()).unwrap();
+    let blocker = PREPARED_RASTER_LEDGER.lock().unwrap().reserve(1, PREPARED_RASTER_PRODUCER_BYTES - 1).unwrap();
+    let (scratch, within_quote) = reservation.with_scratch_turn(1, || {
+        let scratch = Vec::<u8>::with_capacity(2);
+        let actual = scratch.capacity();
+        (scratch, actual, 0)
+    }).unwrap();
+    assert!(!within_quote);
+    assert_eq!(PREPARED_RASTER_LEDGER.lock().unwrap().bytes, PREPARED_RASTER_PRODUCER_BYTES + 1);
+    let mut ran = false;
+    assert!(reservation.with_scratch_turn(1, || { ran = true; ((), 0, 0) }).is_none());
+    assert!(!ran);
+    let actual = scratch.capacity();
+    assert!(reservation.with_scratch_turn(0, || { drop(scratch); ((), 0, actual) }).is_some());
+    assert!(PREPARED_RASTER_LEDGER.lock().unwrap().release(&blocker));
+    let mut refused = reservation.reject("test scratch retirement", Vec::new());
+    while !close_original_staging(|grant| refused.close_step(grant)) {}
+}
 
 #[test]
 fn raster_ledger_exact_item_and_generation_slot_caps_reject_plus_one() {

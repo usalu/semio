@@ -10,6 +10,7 @@
      "probationUntilMs": null
     },
     "ready": {
+     "updatedMs": 999950,
      "ready": false,
      "stage": "native",
      "stageIndex": 0,
@@ -41,6 +42,7 @@
      "probationUntilMs": 1600000
     },
     "ready": {
+     "updatedMs": 999950,
      "ready": false,
      "stage": "native",
      "stageIndex": 0,
@@ -69,6 +71,7 @@
     "nowMs": 1000000,
     "retired": null,
     "ready": {
+     "updatedMs": 999950,
      "ready": false,
      "stage": "tools",
      "stageIndex": 0,
@@ -97,6 +100,7 @@
     "nowMs": 1000000,
     "retired": null,
     "ready": {
+     "updatedMs": 999950,
      "ready": false,
      "stage": "native",
      "stageIndex": 0,
@@ -114,8 +118,8 @@
    "kind": "credential",
    "expected": {
     "kind": "credential",
-    "en": "g1-m12: no usable fleet credential (consent is blocked).",
-    "de": "g1-m12: keine nutzbaren Flotten-Zugangsdaten (Zustimmung blockiert)."
+    "en": "g1-m12: no usable fleet credential (consent is blocked: give SemioFleetHost.app Full Disk Access once).",
+    "de": "g1-m12: keine nutzbaren Flotten-Zugangsdaten (Zustimmung blockiert: SemioFleetHost.app einmal Voller Festplattenzugriff geben)."
    }
   },
   {
@@ -142,6 +146,7 @@
     "nowMs": 1000000,
     "retired": null,
     "ready": {
+     "updatedMs": 999950,
      "ready": false,
      "stage": "native",
      "stageIndex": 0,
@@ -170,6 +175,7 @@
     "nowMs": 1000000,
     "retired": null,
     "ready": {
+     "updatedMs": 999950,
      "ready": false,
      "stage": "native",
      "stageIndex": 0,
@@ -198,6 +204,7 @@
     "nowMs": 1000000,
     "retired": null,
     "ready": {
+     "updatedMs": 999950,
      "ready": false,
      "stage": "native",
      "stageIndex": 0,
@@ -230,6 +237,7 @@
     "nowMs": 1000000,
     "retired": null,
     "ready": {
+     "updatedMs": 999950,
      "ready": false,
      "stage": "native",
      "stageIndex": 0,
@@ -258,6 +266,7 @@
     "nowMs": 1000000,
     "retired": null,
     "ready": {
+     "updatedMs": 999950,
      "ready": false,
      "stage": "repo-mcp",
      "stageIndex": 2,
@@ -286,6 +295,7 @@
     "nowMs": 1000000,
     "retired": null,
     "ready": {
+     "updatedMs": 999950,
      "ready": false,
      "stage": "native",
      "stageIndex": 1,
@@ -314,6 +324,7 @@
     "nowMs": 1000000,
     "retired": null,
     "ready": {
+     "updatedMs": 999950,
      "ready": false,
      "stage": "native",
      "stageIndex": 1,
@@ -342,6 +353,7 @@
     "nowMs": 1000000,
     "retired": null,
     "ready": {
+     "updatedMs": 999950,
      "ready": true,
      "stage": null,
      "stageIndex": 5,
@@ -359,8 +371,8 @@
    "kind": "ready",
    "expected": {
     "kind": "ready",
-    "en": "g1-m12: ready.",
-    "de": "g1-m12: bereit."
+    "en": "g1-m12: reports setup ready.",
+    "de": "g1-m12: meldet Einrichtungsbereitschaft."
    }
   },
   {
@@ -370,6 +382,7 @@
     "nowMs": 1000000,
     "retired": null,
     "ready": {
+     "updatedMs": 999950,
      "ready": false,
      "stage": "workspace",
      "stageIndex": 5,
@@ -390,9 +403,108 @@
     "en": "g1-m12: working in stage workspace 5/5.",
     "de": "g1-m12: arbeitet in Stufe workspace 5/5."
    }
+  },
+  {
+   "name": "a degraded worker is ready but names its failed stage, fault and withheld capabilities",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 0,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false,
+     "degraded": {
+      "stage": "native",
+      "withheld": [
+       "tools",
+       "cargo"
+      ],
+      "fault": "error: could not compile `semio-framework-repo-cli`"
+     }
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "degraded",
+   "expected": {
+    "kind": "degraded",
+    "en": "g1-m12: ready but degraded: stage native keeps failing (error: could not compile `semio-framework-repo-cli`); withholds tools, cargo, retrying in the background.",
+    "de": "g1-m12: bereit, aber eingeschränkt: Stufe native scheitert immer wieder (error: could not compile `semio-framework-repo-cli`); hält tools, cargo zurück, Wiederholung im Hintergrund."
+   }
+  },
+  {
+   "name": "a degraded worker without a fault line says it plainly",
+   "evidence": {
+    "origin": "g1-m12",
+    "nowMs": 1000000,
+    "retired": null,
+    "ready": {
+     "updatedMs": 999950,
+     "ready": true,
+     "stage": null,
+     "stageIndex": 0,
+     "stageCount": 5,
+     "refusal": null,
+     "reasonCode": null,
+     "fault": null,
+     "lastFault": null,
+     "lastCode": null,
+     "consentBlocked": false,
+     "degraded": {
+      "stage": "native",
+      "withheld": [
+       "graph",
+       "typecheck",
+       "test"
+      ],
+      "fault": null
+     }
+    },
+    "memory": null,
+    "credential": true
+   },
+   "kind": "degraded",
+   "expected": {
+    "kind": "degraded",
+    "en": "g1-m12: ready but degraded: stage native keeps failing; withholds graph, typecheck, test, retrying in the background.",
+    "de": "g1-m12: bereit, aber eingeschränkt: Stufe native scheitert immer wieder; hält graph, typecheck, test zurück, Wiederholung im Hintergrund."
+   }
   }
  ],
+ "schedulerObservations": [
+  {"name":"empty roster","origin":"g1-m17","workers":[],"state":"missing","exit":1},
+  {"name":"different origin","origin":"g1-m17","workers":[{"origin":"g2-m17","os":["linux"],"arch":["amd64"]}],"state":"missing","exit":1},
+  {"name":"exact origin","origin":"g1-m17","workers":[{"origin":"g1-m17","os":["linux"],"arch":["amd64"]}],"state":"registered","exit":0},
+  {"name":"ambiguous registration","origin":"g1-m17","workers":[{"origin":"g1-m17","os":["linux"],"arch":["amd64"]},{"origin":"g1-m17","os":["linux"],"arch":["amd64"]}],"state":"ambiguous","exit":1},
+  {"name":"invalid platform","origin":"g1-m17","workers":[{"origin":"g1-m17","os":["linux","macos"],"arch":["amd64"]}],"state":"invalid-platform","exit":1},
+  {"name":"invalid roster","origin":"g1-m17","workers":[{"origin":null,"os":[],"arch":[]}],"state":"invalid","exit":2},
+  {"name":"unavailable roster","origin":"g1-m17","workers":null,"state":"unavailable","exit":2}
+ ],
+ "readinessObservations": [
+  { "name": "a current record needs no heartbeat to report its setup", "atMs": 1000000, "recordUpdatedMs": 1000000, "heartbeatUpdatedMs": null, "freshness": "fresh", "kind": "ready" },
+  { "name": "one millisecond inside the sidecar window", "atMs": 1000000, "recordUpdatedMs": 400001, "heartbeatUpdatedMs": 999900, "freshness": "fresh", "kind": "ready" },
+  { "name": "an expired readiness record has a current heartbeat", "atMs": 1000000, "recordUpdatedMs": 400000, "heartbeatUpdatedMs": 999900, "freshness": "stale", "kind": "unverified-record" },
+  { "name": "a future readiness record has no fresh verdict", "atMs": 1000000, "recordUpdatedMs": 1000001, "heartbeatUpdatedMs": 999900, "freshness": "future", "kind": "unverified-record" },
+  { "name": "missing record timestamp with a heartbeat", "atMs": 1000000, "recordUpdatedMs": null, "heartbeatUpdatedMs": 999900, "freshness": "unknown", "kind": "unverified-record" },
+  { "name": "zero is not a record timestamp", "atMs": 1000000, "recordUpdatedMs": 0, "heartbeatUpdatedMs": null, "freshness": "unknown", "kind": "unverified-record" },
+  { "name": "non-integer record timestamp", "atMs": 1000000, "recordUpdatedMs": 999999.5, "heartbeatUpdatedMs": 999900, "freshness": "unknown", "kind": "unverified-record" },
+  { "name": "an absent record is distinct from a missing timestamp", "atMs": 1000000, "hasRecord": false, "recordUpdatedMs": null, "heartbeatUpdatedMs": 999900, "freshness": "absent", "kind": "no-record" }
+ ],
  "reports": {
+  "observationLimit": {
+   "version": 1,
+   "workers": [],
+   "error": "observation-limit"
+  },
   "blocked": {
    "version": 1,
    "workers": [
@@ -400,7 +512,8 @@
      "origin": "g1-m03",
      "kind": "no-record",
      "en": "g1-m03: has published no readiness record yet.",
-     "de": "g1-m03: hat noch keinen Bereitschaftseintrag veröffentlicht."
+     "de": "g1-m03: hat noch keinen Bereitschaftseintrag veröffentlicht.",
+     "observation": { "atMs": 1, "recordUpdatedMs": null, "heartbeatUpdatedMs": null, "freshness": "absent" }
     }
    ]
   },

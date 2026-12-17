@@ -165,6 +165,22 @@ pub type MountedAnalysisAccess = semio_plugin::ArtifactInferenceSessionAccess<Mo
 /// 🕳️ A read of an exact revision that no committed view has published.
 pub const PROJECTION_UNAVAILABLE: &str = "BIM inference has no completed render for this document revision";
 
+/// 🎚️ The actual stage reached by one bounded analysis call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AnalysisPhase { Session, RunAdmission, Graph, Finish }
+
+/// 🧾️ A stage and its independently observed paid progress.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AnalysisObservation { pub progress: RunProgress, pub phase: AnalysisPhase, pub advanced: bool }
+
+/// 🧮️ Classifies only an actual session entry, run admission or completed graph node.
+pub fn analysis_milestone(entered: bool, had_run: bool, has_run: bool, paid_session: bool, before: usize, after: usize, done: bool) -> (AnalysisPhase, bool) {
+    if done { (AnalysisPhase::Finish, true) }
+    else if !entered { (AnalysisPhase::Session, paid_session) }
+    else if !had_run { (AnalysisPhase::RunAdmission, has_run) }
+    else { (AnalysisPhase::Graph, after > before) }
+}
+
 /// 🧵️ A stepped, cancellable bring-up of one instance's session to a snapshot: what a job holds between its steps. The first [`advance`](Analysis::advance) opens the run, every later one spends the
 /// fuel on it, the one that finishes it settles the session. [`cancel`](Analysis::cancel) closes the run as cancelled, so the nodes it finished stay cached for the next run. An analysis without an instance
 /// settles a session of its own, so its runs belong to one session all the way.
@@ -237,15 +253,25 @@ impl Analysis {
 
     /// ⏩️ Does one bounded step against `snapshot`; a run that fails or finishes is closed here.
     pub fn advance(&mut self,snapshot:&ModelSnapshot,cx:&mut semio_framework_job::StepContext<'_>)->Result<RunProgress,InferenceWorkFailure> {
+        self.advance_observed(snapshot,cx).map(|observation|observation.progress)
+    }
+
+    /// 🔎️ Observes only paid acquisition, admitted runs and completed graph nodes.
+    pub fn advance_observed(&mut self,snapshot:&ModelSnapshot,cx:&mut semio_framework_job::StepContext<'_>)->Result<AnalysisObservation,InferenceWorkFailure> {
         if cx.is_cancelled() {
             return Err(InferenceError::Cancelled.into());
         }
         if self.done {
-            return Ok(RunProgress { fraction: 1.0, done: true, ..RunProgress::default() });
+            return Ok(AnalysisObservation { progress: RunProgress { fraction: 1.0, done: true, ..RunProgress::default() }, phase: AnalysisPhase::Finish, advanced: false });
         }
+        let had_run = self.run.is_some();
+        let before = self.run.as_ref().map_or(0, SessionRun::finished);
+        let paid_before = cx.retained_progress();
+        let mut entered = false;
         let rendered_revision = self.rendered_revision;
         let stamp = self.stamp;
         let progress = self.session(cx,|session,slot,cx| {
+            entered = true;
             if let Some(revision) = rendered_revision {
                 if !session.has_rendered_revision(revision) {
                     return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, PROJECTION_UNAVAILABLE).into());
@@ -267,7 +293,8 @@ impl Analysis {
             }
         })?.unwrap_or_else(||Ok(RunProgress::default()))?;
         self.done = progress.done;
-        Ok(progress)
+        let (phase, advanced) = analysis_milestone(entered, had_run, self.run.is_some(), cx.retained_progress() != paid_before, before, progress.completed, progress.done);
+        Ok(AnalysisObservation { progress, phase, advanced })
     }
 
     fn reference_session<R>(&mut self, act: impl FnOnce(&mut ModelInferenceSession, &mut Option<SessionRun>) -> R) -> R {

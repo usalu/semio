@@ -6,6 +6,9 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const limits=schema.$defs.Limits.const;
 
+/** 📉 Defers the initial sibling scan when the graph parent's managed budget is small. */
+export function eagerSiblingSeedV1(megabytes:number):boolean{return !Number.isFinite(megabytes)||megabytes>=limits.minimumEagerMegabytes;}
+
 /** 🌱️ Seeds the owner facts of the newest admission memos of other selections of this format: an owner's facts depend on the owner, its targets and its inputs, never on the selection that asked, and every seeded entry revalidates its own rows before it answers, so a read whose own memo is missing or stale re-observes only the owners whose rows changed instead of every owner of its closure. Own scope, foreign formats, oversized memos and owners the caller already knows are skipped; the answer also names the candidates seen, the owners left out because their rows were forgotten and the memos (scope prefixes) read, so a seed that finds less than its memos hold says why; a corrupt or vanished memo is a miss.
  * @see ../🧠️admission-memo/🟦️.ts
  * @see ./🧪️tests/🟦️.ts */

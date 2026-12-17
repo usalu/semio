@@ -31,6 +31,18 @@ pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember 
         let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
 
         let mut app = contract_app_under_test(mounted_policy, &mut identity).await;
+        for id in [92, 93] {
+            let chunks = ArtifactOutputChunks::new(4);
+            assert_eq!(chunks.push(vec![1, 2, 3, 4]), Ok(4));
+            assert_eq!(chunks.seal(), Ok(4));
+            assert!(app.media.segmented_downloads.insert(id, ArtifactDownloadOutput::new("exact.bin", "application/octet-stream", None, chunks).expect("bounded segmented output")).is_ok());
+        }
+        app.media.retire_segmented_download(92).expect("exact producer transfers to retirement");
+        assert!(app.media.segmented_downloads.get(92).is_none());
+        assert!(app.media.segmented_closures.get(92).is_some());
+        assert!(app.media.segmented_downloads.get(93).is_some());
+        app.media.retire_segmented_download(92).expect("repeat retirement keeps the exact close owner");
+        app.media.retire_segmented_download(93).expect("retire second producer");
         let chunks = ArtifactOutputChunks::new(4);
         assert_eq!(chunks.push(vec![1, 2, 3, 4]), Ok(4));
         assert_eq!(chunks.seal(), Ok(4));

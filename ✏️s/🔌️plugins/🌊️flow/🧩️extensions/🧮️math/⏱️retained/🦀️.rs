@@ -439,6 +439,14 @@ impl OperatorJob for MathJob {
         }
     }
 
+    fn next_close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+        match self.writer.as_ref() {
+            Some(writer) => writer.next_close_work_demand(body),
+            None if self.input.is_some() => Ok(1),
+            None => self.retirement.next_computational_work(body),
+        }
+    }
+
     fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
         self.cancel();
         let grant = effect.grant();
@@ -460,7 +468,8 @@ impl OperatorJob for MathJob {
             return self.retirement.close_step(grant.maximum_copy_bytes, effect);
         }
         let before = effect.performed_work();
-        let result = if grant.maximum_items == 0 || grant.maximum_depth == 0 {
+        let remaining = match effect.remaining_work_units() { Ok(value) => value, Err(error) => return RetainedWorkPoll::Complete(RetainedWorkOutcome { result: Err(error.into()), work: 0 }) };
+        let result = if grant.maximum_items == 0 || grant.maximum_depth == 0 || remaining == 0 {
             Ok(RetainedCloneStep::Progress(RetainedCloneProgress::default()))
         } else {
             effect.performed(1).map(|paid| {

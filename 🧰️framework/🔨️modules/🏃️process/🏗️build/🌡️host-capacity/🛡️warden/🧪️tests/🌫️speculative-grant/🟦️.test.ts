@@ -2,11 +2,12 @@
  * @see ../../🟦️.ts
  * @see ../../🪓️memory-safety/🟦️.ts */
 import {expect,test} from "bun:test";
-import {mkdirSync,mkdtempSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {decideHostWardenV1,grantedWardenSubjectsV1,HOST_WARDEN_POLICY_V1,type HostWardenHostV1,type HostWardenRowV1,type HostWardenSubjectV1} from "../../🟦️.ts";
 import {decideHostMemorySafetyV1} from "../../🪓️memory-safety/🟦️.ts";
+import {HOST_GRANT_LADDER_SUFFIX_V1} from "../../../🧗️ladder/🟦️.ts";
 import {readHostWardenGrantsV1} from "../../🔁️loop/🟦️.ts";
 
 const policy=HOST_WARDEN_POLICY_V1,previous={level:"calm" as const,calmTicks:0};
@@ -37,14 +38,18 @@ test("the mark of a speculative grant reaches the processes below its holder and
  expect(marked.find(row=>row.pid===21)?.speculative).toBeUndefined();
 });
 
-test("the grant reader marks a grant whose row declares the class speculative",()=>{
- const root=mkdtempSync(join(tmpdir(),"warden-spec-")),grants=join(root,"grants");
- mkdirSync(grants);mkdirSync(join(root,"warden"));
- const write=(id:string,speculative:boolean)=>{
-  writeFileSync(join(grants,`${id}.json`),JSON.stringify({id,operation:"run-many",jobs:6,cpu:6,reservedMegabytes:6433,admittedAtMs:1,observedMegabytes:null,pid:99,startMs:1,bootAtMs:1,priority:speculative?"speculative":"batch"}));
- };
- write("quiet0000000000000000a",true);write("plain0000000000000000b",false);
- const read=readHostWardenGrantsV1(join(root,"warden"));
- expect(read.find(grant=>grant.id==="quiet0000000000000000a")?.speculative).toBe(true);
- expect(read.find(grant=>grant.id==="plain0000000000000000b")?.speculative).toBeUndefined();
+test("the grant reader marks speculation from the validated ladder sidecar",()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"warden-spec-")),grants=join(root,"grants");
+ try{
+  mkdirSync(grants);mkdirSync(join(root,"warden"));
+  const write=(id:string,priority:"batch"|"speculative"="batch")=>{
+   writeFileSync(join(grants,id+".json"),JSON.stringify({id,operation:"run-many",jobs:6,cpu:6,reservedMegabytes:6433,admittedAtMs:1,observedMegabytes:null,pid:99,startMs:1,bootAtMs:1,priority}));
+  };
+  write("quiet0000000000000000a");write("plain0000000000000000b");write("badinline000000000000c","speculative");
+  writeFileSync(join(grants,"quiet0000000000000000a"+HOST_GRANT_LADDER_SUFFIX_V1),JSON.stringify({priority:"speculative"}));
+  const read=readHostWardenGrantsV1(join(root,"warden"));
+  expect(read.find(grant=>grant.id==="quiet0000000000000000a")?.speculative).toBe(true);
+  expect(read.find(grant=>grant.id==="plain0000000000000000b")?.speculative).toBeUndefined();
+  expect(read.find(grant=>grant.id==="badinline000000000000c")?.speculative).toBeUndefined();
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

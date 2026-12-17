@@ -396,12 +396,8 @@ impl AppRuntime {
                 cursor.phase = FrameBuildPhase::ResourceInput;
             }
             FrameBuildPhase::ResourceInput => {
-                match semio_ui_prepared::PreparedRenderInput::try_new(cursor.presentation_witness.scene_revision, cursor.presentation_witness.input_generation, DrawList::empty(), None, 0.0) {
-                    Ok(input) => cursor.resource_input = Some(input),
-                    Err(rejected) => {
-                        cursor.input_rejected = Some(rejected);
-                        return FrameBuildBoundaryStep::Fault("frame prepared input process admission was refused");
-                    }
+                if let Err(fault) = cursor.ensure_resource_input() {
+                    return FrameBuildBoundaryStep::Fault(fault);
                 }
                 cursor.phase = FrameBuildPhase::WorldTransfer;
             }

@@ -8,9 +8,13 @@ const runImageInformationV1:ImageInformationRunV1=(program,args)=>{
  const row=spawnSync(program,[...args],{windowsHide:true,encoding:"utf8",timeout:10000,env:{PATH:"/usr/bin:/bin:/usr/sbin:/sbin",LANG:"C",LC_ALL:"C"}});
  return row.status===0?row.stdout:undefined;
 };
+const mountedApfsFactsV1=(text:string,mountPoint:string):Record<string,unknown>|undefined=>{
+ const facts=nativeImageInformationV1(text);
+ return (facts[diskInfo.mountPointKey]===mountPoint||facts[diskInfo.mountPointKey]===realpathSync(mountPoint))&&facts[diskInfo.filesystemTypeKey]===diskInfo.darwinFilesystemType?facts:undefined;
+};
 const usedOfV1=(text:string,mountPoint:string,capacity:number):number|undefined=>{
- const facts=nativeImageInformationV1(text),used=facts[diskInfo.volumeUsedKey];
- return (facts[diskInfo.mountPointKey]===mountPoint||facts[diskInfo.mountPointKey]===realpathSync(mountPoint))&&facts[diskInfo.filesystemTypeKey]===diskInfo.darwinFilesystemType&&typeof used==="number"&&Number.isSafeInteger(used)&&used>0&&used<=capacity?used:undefined;
+ const used=mountedApfsFactsV1(text,mountPoint)?.[diskInfo.volumeUsedKey];
+ return typeof used==="number"&&Number.isSafeInteger(used)&&used>0&&used<=capacity?used:undefined;
 };
 /** 🧮️ Measures occupied bytes independently of APFS availability clamped by the hosting filesystem. */
 export function nativeImageVolumeUsedBytesSyncV1(mountPoint:string,volume:Readonly<{blocks:number;bfree:number;bsize:number}>,platform:string=process.platform,run:ImageInformationRunV1=runImageInformationV1):number|undefined{
@@ -38,4 +42,12 @@ export async function nativeImageVolumeUsedBytesV1(mountPoint:string,volume:Read
   const text=await run(diskInfo.infoProgram,[...diskInfo.infoArguments,mountPoint],signal);
   return text===undefined?undefined:usedOfV1(text,mountPoint,capacity);
  }catch{return undefined;}
+}
+
+/** 🔠️ Proves case-sensitive APFS at the exact mounted compiler root using the system volume record. */
+export async function nativeImageMountedCaseSensitiveV1(mountPoint:string,signal:AbortSignal,run:ImageInformationRunAsyncV1=runImageInformationAsyncV1):Promise<boolean>{
+ signal.throwIfAborted();
+ const text=await run(diskInfo.infoProgram,[...diskInfo.infoArguments,mountPoint],signal);
+ signal.throwIfAborted();
+ return text!==undefined&&mountedApfsFactsV1(text,mountPoint)?.[diskInfo.filesystemNameKey]===diskInfo.darwinCaseSensitiveFilesystemName;
 }

@@ -8,16 +8,13 @@ import { fontAssetPublicationRootV1 } from "../../../../../../../🧰️framewor
 import { repositoryCachePartitionRootDataV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { claimServeInstanceV1, releaseServeInstanceV1, seedServeInstanceV1, serveInstanceLayoutV1, SERVE_INSTANCE_POLICY_V1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🟦️.ts";
 import { writeStagedSourceFreshness } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🔍️freshness/🟦️.ts";
-import { COMPONENT_RECEIPT_FILE, componentProfileV1, componentReceiptValueV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts";
+import { COMPONENT_RECEIPT_FILE, componentReceiptValueV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts";
 import { readComponentSourceVerdictV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
 import { playScopeTargets, playRuntimeComponentIds } from "../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🧩️runtime/🟦️.ts";
 import { playActivationComponents } from "../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🧩️runtime/♻️activation/🟦️.ts";
-import { holdNormSourceSnapshot, inspectNormSourceCohort } from "./verify-norm-source-cohort.ts";
+import { holdNormSourceSnapshot, inspectNormSourceCohort, normReplayBrowserRoot, normReplayProfile } from "./verify-norm-source-cohort.ts";
 import { publishedModules, root } from "./guarded-play.ts";
 import { normReplayComponentsV1, requireNormReplayContentsV1 } from "./norm-replay-cohort.ts";
-
-/** 🎚️ Selects the published guest profile for the private Play host. */
-export const normReplayProfile = () => componentProfileV1(process.env.NORM_PLAY_REPLAY_PROFILE ?? "prototype");
 
 /** 📸️ Seeds and verifies a private Standards instance from one attested component cohort. */
 export async function stageNormPlayReplay(sourceRoot: string, port: number, signal: AbortSignal) {
@@ -27,7 +24,7 @@ export async function stageNormPlayReplay(sourceRoot: string, port: number, sign
   const catalogIds = playRuntimeComponentIds(playScopeTargets(scope)).sort(), expected = normReplayComponentsV1(undefined);
   if (catalogIds.join() !== expected.join()) throw Error("Unexpected Standards replay closure: " + catalogIds.join(", "));
   const ids = normReplayComponentsV1(process.env.NORM_PLAY_REPLAY_COHORT);
-  const selected = (await publishedModules(join(root, ".cache/b/p/m/browser", profile))).filter(row => ids.includes(row.pluginId));
+  const selected = (await publishedModules(normReplayBrowserRoot(profile))).filter(row => ids.includes(row.pluginId));
   const verdicts = await inspectNormSourceCohort(ids, selected, sourceRoot);
   if (verdicts.some(row => row.verdict?.kind !== "current")) throw Error("Every replay module must attest the same checkout");
   const owner = `norm-replay-${process.pid}-${digest.slice(0, 12)}-${randomBytes(8).toString("hex")}`;

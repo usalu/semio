@@ -99,7 +99,8 @@ impl BudgetedEvalState{
   if self.phase==16&&self.owners.as_ref().unwrap().displaced.is_none(){let job=self.job.as_mut().unwrap();let result=job.step(cx);self.progress=result.as_ref().map_or_else(OperatorWorkFailure::retained_progress,|(_,progress)|*progress);match result?{(OperatorJobStep::Working(_),_)=>{},(OperatorJobStep::Done(output),_)=>{self.owners.as_mut().unwrap().staged_dictionary=Some(output);self.phase=17;},(OperatorJobStep::Cancelled(_),_)=>return Err(EvalError::Retained(ValueError::literal(ValueRefusalKind::Canceled,"original operator job was canceled")).into())}return Ok(BudgetedEvalStep::Working)}
   let outcome=cx.with_original_effect(RetainedCloneGrant{maximum_items:1,..grant},|_,effect|self.advance(EvalStepBudget::dispatches(1),effect)).map_err(OperatorWorkFailure::from)?;
   let Some((result,performed))=outcome else{return Ok(BudgetedEvalStep::Working)};
-  let moved=self.progress!=Default::default()||result.is_err();if performed==0&&moved{cx.consume_fuel(1)}
+  let moved=self.progress!=Default::default()||result.is_err();
+  if performed!=0{cx.consume_work(performed)}else if moved{cx.consume_fuel(1)}
   match result{Ok(step)=>{cx.consume_retained(self.progress).map_err(semio_framework_job::OriginalTurnFailure::from)?;Ok(step)},Err(error)=>Err(OperatorWorkFailure::debit_evaluation(error,self.progress,cx))}
  }
  fn advance(&mut self,budget:EvalStepBudget,effect:&mut RetainedAllocationEffect<'_>)->Result<BudgetedEvalStep,EvalError>{

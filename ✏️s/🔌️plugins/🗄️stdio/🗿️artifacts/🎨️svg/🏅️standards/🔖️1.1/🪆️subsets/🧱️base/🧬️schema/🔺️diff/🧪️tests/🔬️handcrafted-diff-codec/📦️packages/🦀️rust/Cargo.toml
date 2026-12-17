@@ -13,6 +13,7 @@ role = "library"
 workspace = true
 
 [lib]
+name = "semio_stdio_svg_handcrafted_diff_codec_tests"
 path = "🦀️.rs"
 
 [dependencies]

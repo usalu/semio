@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "a",
+      "b",
+      "rootA",
+      "rootB",
+      "equal"
+    ],
+    "properties": {
+      "a": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1
+      },
+      "b": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1
+      },
+      "rootA": {
+        "type": "string"
+      },
+      "rootB": {
+        "type": "string"
+      },
+      "equal": {
+        "type": "boolean"
+      }
+    }
+  }
+}

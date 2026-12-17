@@ -1,0 +1,5 @@
+# Directory backend import
+
+The active directory-partition backend had acquired eager registrations for mounted-child functions that the current Fixed owner does not export. The backend schema declares directory-partition only; those optional mounted operations were removed from its composition, leaving the ordinary directory operations and selected-descriptor cleanup intact. A store wrapper for recovered mounted children had no production callers and imported another removed partition export, so that unreachable wrapper was removed as well. No mounted API was fabricated.
+
+The full prepared-renderer module imported successfully using the pinned Bun runtime. The requested managed import smoke queued behind existing reservations and was cancelled before it ran to avoid competing with active work; it did not provide a managed result. The directory backend edit was observed overwritten once by the shared replica, then reapplied and rechecked (SHA-256 `1160e7343433bc43682addd2725d12583919e2469c54363e78a1c7005df8ec41`). Older mounted-recovery-specific tests describe the removed backend path and were not run.

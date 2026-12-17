@@ -1,0 +1,40 @@
+[
+  {
+    "id": "fits",
+    "available": 40,
+    "floor": 24,
+    "held": 4,
+    "request": 12,
+    "allowed": true
+  },
+  {
+    "id": "held-blocks",
+    "available": 40,
+    "floor": 24,
+    "held": 8,
+    "request": 12,
+    "allowed": false,
+    "reason": "held-commitments",
+    "shortfall": 4
+  },
+  {
+    "id": "free-below-floor",
+    "available": 20,
+    "floor": 24,
+    "held": 3,
+    "request": 1,
+    "allowed": false,
+    "reason": "insufficient-free-after-floor",
+    "shortfall": 8
+  },
+  {
+    "id": "request-exceeds-free",
+    "available": 30,
+    "floor": 24,
+    "held": 2,
+    "request": 8,
+    "allowed": false,
+    "reason": "insufficient-free-after-floor",
+    "shortfall": 4
+  }
+]

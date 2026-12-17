@@ -379,6 +379,32 @@
       "agent": ""
     },
     {
+      "id": "capacity-pressure-history",
+      "tool": "capacity_status",
+      "arguments": {"pressure_history": true},
+      "valid": true,
+      "argv": ["capacity", "status", "--pressure-history"]
+    },
+    {
+      "id": "capacity-pressure-history-disabled",
+      "tool": "capacity_status",
+      "arguments": {"pressure_history": false},
+      "valid": true,
+      "argv": ["capacity", "status", "--json"]
+    },
+    {
+      "id": "capacity-pressure-history-null",
+      "tool": "capacity_status",
+      "arguments": {"pressure_history": null},
+      "valid": false
+    },
+    {
+      "id": "capacity-pressure-history-string",
+      "tool": "capacity_status",
+      "arguments": {"pressure_history": "true"},
+      "valid": false
+    },
+    {
       "id": "capacity",
       "tool": "capacity_status",
       "arguments": {},
@@ -1463,6 +1489,48 @@
       "arguments": {
         "words": []
       },
+      "valid": false
+    },
+    {
+      "id": "remote-cache-status-native-json",
+      "tool": "remote_cache_status",
+      "arguments": {},
+      "valid": true,
+      "argv": ["remote-cache", "status", "--json"],
+      "environment": {},
+      "agent": ""
+    },
+    {
+      "id": "remote-cache-status-refuses-json-override",
+      "tool": "remote_cache_status",
+      "arguments": {"json": false},
+      "valid": false
+    },
+    {
+      "id": "remote-cache-status-refuses-null-language",
+      "tool": "remote_cache_status",
+      "arguments": {"language": null},
+      "valid": false
+    },
+    {
+      "id": "remote-cache-status-refuses-null-agent",
+      "tool": "remote_cache_status",
+      "arguments": {"agent": null},
+      "valid": false
+    },
+    {
+      "id": "remote-cache-status-accepts-declared-language",
+      "tool": "remote_cache_status",
+      "arguments": {"language": "de"},
+      "valid": true,
+      "argv": ["remote-cache", "status", "--json"],
+      "environment": {"SEMIO_LANGUAGE": "de"},
+      "agent": ""
+    },
+    {
+      "id": "remote-cache-status-refuses-mutation-flag",
+      "tool": "remote_cache_status",
+      "arguments": {"dry_run": true},
       "valid": false
     }
   ]

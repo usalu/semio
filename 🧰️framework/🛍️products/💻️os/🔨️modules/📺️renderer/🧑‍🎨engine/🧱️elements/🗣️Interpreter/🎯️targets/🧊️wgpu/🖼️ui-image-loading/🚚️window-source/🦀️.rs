@@ -2,21 +2,12 @@ use super::*;
 use semio_ui_contract::window_resource::{WindowResource, WindowResourcePage, WindowResourceReader, WINDOW_RESOURCE_REQUEST_ACTION_ID, WINDOW_RESOURCE_REQUEST_OWNER_ARG};
 use semio_ui_declaration::ui::UiImageNode;
 use semio_ui_wgpu_hosting::scene_slots::{ScenePaintCursor, ScenePaintStep};
-use std::{
-    collections::HashMap,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, TryRecvError},
-    },
-};
+use std::{collections::HashMap, sync::{atomic::{AtomicBool, Ordering}, mpsc::TryRecvError}};
+use crate::raster_decode_worker::{DecodedRaster as Decoded, RasterDecodeHandle as DecodeHandle, wake_raster_frame};
 
-#[path = "🎞️tiles/🦀️.rs"]
-mod tiles;
-use tiles::ImageLayout;
+use crate::{RasterTileBatch, RasterTileLayout, RasterTileUploadError};
 
 type Owner = (String, u64, String);
-type Decoded = (Vec<u8>, u32, u32);
 
 struct ImageResource {
     resource: WindowResource,
@@ -28,20 +19,9 @@ struct ImageResource {
 enum Display {
     Fetching(WindowResourceReader),
     Decoding(DecodeHandle),
-    Staging { layout: ImageLayout, pixels: Vec<u8>, next: usize, tile: Vec<u8> },
-    Ready(ImageLayout),
+    Staging(RasterTileBatch),
+    Ready(RasterTileLayout),
     Failed,
-}
-
-struct DecodeHandle {
-    cancelled: Arc<AtomicBool>,
-    result: Receiver<Option<Decoded>>,
-}
-
-impl Drop for DecodeHandle {
-    fn drop(&mut self) {
-        self.cancelled.store(true, Ordering::Release);
-    }
 }
 
 static IMAGE_RESOURCES: WorkerCell<HashMap<Owner, ImageResource>> = WorkerCell::new(Default::default);
@@ -76,7 +56,7 @@ fn decode(source: &str, cancelled: &AtomicBool) -> Option<Decoded> {
     }
     use semio_framework_pixels::image_decoding::{EncodedDecodeLimits, decode_encoded_blocking};
     let (media, data) = source.split_once(',')?;
-    if !matches!(media, "data:image/png;base64" | "data:image/jpeg;base64") {
+    if !matches!(media, "data:image/png;base64" | "data:image/jpeg;base64" | "data:image/gif;base64") {
         return None;
     }
     let bytes = semio_framework_io_base64::base64_standard_decode(data).ok()?;
@@ -85,27 +65,8 @@ fn decode(source: &str, cancelled: &AtomicBool) -> Option<Decoded> {
 }
 
 fn decode_in_background(source: &str) -> Option<DecodeHandle> {
-    let (send, result) = mpsc::sync_channel(1);
-    let cancelled = Arc::new(AtomicBool::new(false));
-    let flag = cancelled.clone();
     let source = source.to_owned();
-    let job = move || {
-        let output = decode(&source, &flag);
-        if !flag.load(Ordering::Acquire) {
-            let _ = send.try_send(output);
-            wake_raster_frame();
-        }
-    };
-    #[cfg(not(target_arch = "wasm32"))]
-    semio_renderer_wgpu_host_base::renderer_worker_pool().try_submit(semio_framework_async::Lane::Maintenance, Box::new(job)).ok()?;
-    #[cfg(target_arch = "wasm32")]
-    job();
-    Some(DecodeHandle { cancelled, result })
-}
-
-fn wake_raster_frame() {
-    #[cfg(not(target_arch = "wasm32"))]
-    semio_renderer_wgpu_host_base::request_retained_image_raster_frame();
+    DecodeHandle::spawn(move |cancelled| decode(&source, cancelled))
 }
 
 impl ImageResource {
@@ -130,23 +91,19 @@ fn raster_key(generation: u64, resource: WindowResource, index: usize) -> String
 }
 
 fn stage_raster(window: &str, generation: u64, resource: WindowResource, display: &mut Display) {
-    let Display::Staging { layout, pixels, next, tile } = display else {
-        return;
-    };
-    let bounds = layout.tile(*next);
-    if tile.is_empty() {
-        bounds.fill(pixels, layout.width, tile);
-    }
-    match crate::queue_decoded_raster_upload_retaining_source(window, raster_key(generation, resource, *next), bounds.padded_width, bounds.padded_height, tile) {
+    let Display::Staging(batch) = display else { return; };
+    let accepted = batch.stage_next(|index, tile, pixels| {
+        crate::queue_decoded_raster_upload_retaining_source(window, raster_key(generation, resource, index), tile.padded_width, tile.padded_height, pixels)
+    });
+    match accepted {
         Ok(_) => {
-            *next += 1;
-            if *next == layout.count() {
-                *display = Display::Ready(*layout);
+            if batch.completed() == batch.count() {
+                *display = Display::Ready(batch.layout());
             }
             wake_raster_frame();
         }
-        Err(RasterUploadRefusal::Busy) => wake_raster_frame(),
-        Err(RasterUploadRefusal::Invalid(_)) => *display = Display::Failed,
+        Err(RasterTileUploadError::Sink(RasterUploadRefusal::Busy)) => wake_raster_frame(),
+        Err(RasterTileUploadError::Backing | RasterTileUploadError::Sink(RasterUploadRefusal::Invalid(_))) => *display = Display::Failed,
     }
 }
 
@@ -206,7 +163,7 @@ pub fn render_window_image_resource(image: &UiImageNode, bounds: Rect, ctx: &mut
                         resident += reader.resource().bytes as usize;
                     }
                 }
-                Display::Decoding(_) | Display::Staging { .. } => raster_busy = true,
+                Display::Decoding(_) | Display::Staging(_) => raster_busy = true,
                 Display::Ready(_) | Display::Failed => {}
             }
         }
@@ -247,9 +204,9 @@ pub fn render_window_image_resource(image: &UiImageNode, bounds: Rect, ctx: &mut
                 }
             }
             Display::Decoding(handle) => {
-                match handle.result.try_recv() {
+                match handle.try_recv() {
                     Ok(Some((pixels, width, height))) if width > 0 && height > 0 => {
-                        entry.display = Display::Staging { layout: ImageLayout { width, height }, pixels, next: 0, tile: Vec::new() };
+                        entry.display = RasterTileBatch::new(width, height, pixels).map_or(Display::Failed, Display::Staging);
                         stage_raster(window, generation, page.resource, &mut entry.display);
                     }
                     Ok(_) | Err(TryRecvError::Disconnected) => entry.display = Display::Failed,
@@ -257,7 +214,7 @@ pub fn render_window_image_resource(image: &UiImageNode, bounds: Rect, ctx: &mut
                 }
                 Some(0)
             }
-            Display::Staging { .. } => {
+            Display::Staging(_) => {
                 stage_raster(window, generation, page.resource, &mut entry.display);
                 Some(0)
             }
@@ -273,7 +230,7 @@ pub fn render_window_image_resource(image: &UiImageNode, bounds: Rect, ctx: &mut
                 wake_raster_frame();
                 (None, Some(0.75))
             }
-            Display::Staging { layout, next, .. } => (None, Some(0.75 + *next as f32 / layout.count() as f32 * 0.25)),
+            Display::Staging(batch) => (None, Some(0.75 + batch.completed() as f32 / batch.count() as f32 * 0.25)),
             Display::Failed => (None, None),
         }
     });
@@ -285,11 +242,9 @@ pub fn render_window_image_resource(image: &UiImageNode, bounds: Rect, ctx: &mut
         if ctx.draw.try_reserve_retained_items(1).is_err() {
             return ScenePaintStep::Fault;
         }
-        let target = object_contain_rect(bounds, layout.width as f32, layout.height as f32);
-        let tile = layout.tile(index);
-        let sx = target.w / layout.width as f32;
-        let sy = target.h / layout.height as f32;
-        ctx.draw.push_raster_quad(&raster_key(generation, page.resource, index), [target.x + tile.left as f32 * sx, target.y + tile.top as f32 * sy, tile.width as f32 * sx, tile.height as f32 * sy], tile.uv(), 1.0);
+        let target = object_contain_rect(bounds, layout.width() as f32, layout.height() as f32);
+        let Some((rect, uv)) = layout.presentation(index, [target.x, target.y, target.w, target.h]) else { return ScenePaintStep::Fault; };
+        ctx.draw.push_raster_quad(&raster_key(generation, page.resource, index), rect, uv, 1.0);
         if cursor.advance_item().is_err() {
             return ScenePaintStep::Fault;
         }

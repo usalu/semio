@@ -1,0 +1,38 @@
+[
+  {
+    "status": "idle",
+    "work": 1,
+    "items": 0,
+    "bytes": 0
+  },
+  {
+    "status": "pending",
+    "work": 2,
+    "items": 0,
+    "bytes": 0
+  },
+  {
+    "status": "settled",
+    "work": 3,
+    "items": 2,
+    "bytes": 9
+  },
+  {
+    "status": "childPending",
+    "work": 4,
+    "items": 0,
+    "bytes": 0
+  },
+  {
+    "status": "unsupported",
+    "work": 5,
+    "items": 0,
+    "bytes": 0
+  },
+  {
+    "status": "failed",
+    "work": 6,
+    "items": 0,
+    "bytes": 0
+  }
+]

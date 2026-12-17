@@ -1,4 +1,5 @@
 //! 🧪 Native retained replacement preparation, inverse and original factory retirement.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 #[path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/🧪️tests/source-bank.rs"] mod source_bank;
 #[path = "../../../🔺️diff/🧪️tests/🔬️central-owner/native-outcome-close.rs"] mod native_outcome_close;
 use std::{mem::size_of,sync::Arc};

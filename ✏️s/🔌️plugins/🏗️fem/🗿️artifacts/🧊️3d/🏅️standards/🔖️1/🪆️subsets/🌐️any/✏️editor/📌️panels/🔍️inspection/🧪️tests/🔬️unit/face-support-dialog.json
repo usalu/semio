@@ -1,0 +1,8 @@
+{
+  "solidId": "sol1",
+  "face": 3,
+  "fixed": "tx,ty",
+  "springTz": 30000000,
+  "dialog": "addFaceSupportOnSolid",
+  "picker": "fem3d-play-inspection.solid.add-face-support"
+}

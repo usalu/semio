@@ -2,8 +2,7 @@
 
 use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
 use semio_s_artifact_procedural_2d_model::GENERATION2D_PLAY_APP_ID;
-use semio_s_artifact_procedural_2d_io_text::snapshot::scene_layers_from_drawing_handle;
-use semio_s_artifact_procedural_2d_io_text::snapshot::collect_drawing_handles_from_eval;
+use semio_s_artifact_procedural_2d_io_text::snapshot::evaluated_drawing_layers_with_text;
 use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
 use semio_os_flow::FlowEvalSession;
 use semio_plugin::BuiltNode;
@@ -48,19 +47,13 @@ pub fn definition() -> WindowKindDefinition {
 /// 👁️ Overlays evaluated draw-handle layers, plus (in `"wire"` show mode) a schematic node box per
 /// visible widget.
 pub fn render(document: &Generation2dSnapshot, app_config: &Generation2dConfig, window_config: &config::Generation2dEditPreviewWindowConfig, session: &FlowEvalSession, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    render_with_text(document, app_config, window_config, session, locale, |_| None)
+}
+
+/// 📮 Renders the accepted Text reply for its evaluated drawing handle.
+pub fn render_with_text<'a>(document: &Generation2dSnapshot, app_config: &Generation2dConfig, window_config: &config::Generation2dEditPreviewWindowConfig, session: &FlowEvalSession, locale: semio_ui_locale::Locale, text_reply: impl FnMut(&str) -> Option<&'a semio_framework_value::DslValue>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let fixture = &document.host_snapshot;
-    let eval_json = session.eval_json();
-    let prefix = "generation2d-preview";
-    let mut layers = Vec::new();
-    if let Ok(outputs) = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject) {
-        let mut handles = Vec::new();
-        collect_drawing_handles_from_eval(&outputs, &mut handles);
-        handles.sort();
-        handles.dedup();
-        for handle in handles {
-            layers.extend(scene_layers_from_drawing_handle(&handle, prefix));
-        }
-    }
+    let mut layers = evaluated_drawing_layers_with_text(session.eval_json(), "generation2d-preview", text_reply);
     if app_config.show_mode == "wire" {
         for widget in &fixture.widgets {
             let id = semio_s_artifact_procedural_2d_model::widget_id(widget).to_string();

@@ -1,0 +1,38 @@
+[
+  {
+    "first": 5000,
+    "maximum": 60000,
+    "attempts": 1,
+    "delay": 5000
+  },
+  {
+    "first": 5000,
+    "maximum": 60000,
+    "attempts": 2,
+    "delay": 10000
+  },
+  {
+    "first": 5000,
+    "maximum": 60000,
+    "attempts": 3,
+    "delay": 20000
+  },
+  {
+    "first": 5000,
+    "maximum": 60000,
+    "attempts": 5,
+    "delay": 60000
+  },
+  {
+    "first": 50,
+    "maximum": 200,
+    "attempts": 17,
+    "delay": 200
+  },
+  {
+    "first": 50,
+    "maximum": 200,
+    "attempts": 0,
+    "delay": 50
+  }
+]

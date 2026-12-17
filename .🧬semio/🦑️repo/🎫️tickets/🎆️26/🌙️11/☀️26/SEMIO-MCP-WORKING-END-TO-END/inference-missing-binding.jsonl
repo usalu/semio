@@ -1,0 +1,6 @@
+{"name":"inference_get","arguments":{"artifactId":"missing-${run}","inferenceSchema":"s.gis.gismap.inference"},"expect":"NOT_FOUND"}
+{"name":"inference_run","arguments":{"artifactId":"missing-${run}","inferenceSchema":"s.gis.gismap.inference","documentGeneration":0,"revision":0,"workUnits":100000,"maximumElapsedMilliseconds":60000,"retainedPolicy":{"maximumItems":100000,"maximumCopyBytes":50000000,"maximumCapacityBytes":50000000,"maximumReleaseBytes":50000000,"maximumDepth":64},"cancellationId":"run-${run}"},"expect":"NOT_FOUND"}
+{"name":"inference_submit","arguments":{"documentId":"missing-${run}","inferenceSchema":"s.gis.gismap.inference","documentGeneration":0,"revision":0,"workUnits":100000,"maximumElapsedMilliseconds":60000,"retainedPolicy":{"maximumItems":100000,"maximumCopyBytes":50000000,"maximumCapacityBytes":50000000,"maximumReleaseBytes":50000000,"maximumDepth":64},"cancellationId":"submit-${run}"},"expect":"NOT_FOUND"}
+{"name":"inference_events","arguments":{"jobHandle":"missing-${run}","after":0},"expect":"NOT_FOUND"}
+{"name":"inference_cancel","arguments":{"jobHandle":"missing-${run}"},"expect":"NOT_FOUND"}
+{"name":"inference_approve","arguments":{"jobHandle":"missing-${run}","proposalHash":"0000000000000000000000000000000000000000000000000000000000000000"},"expect":"NOT_FOUND"}

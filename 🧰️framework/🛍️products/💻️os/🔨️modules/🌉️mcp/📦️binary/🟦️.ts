@@ -66,16 +66,17 @@ export type McpBinaryStaging = Readonly<{ stage: (progress: (line: string) => vo
 
 const mcpStagingEnvironment = (environment: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv => ({ ...environment, CARGO_INCREMENTAL: environment.CARGO_INCREMENTAL ?? "0", [CARGO_BUILD_OWNER_PID_ENV]: String(process.pid) });
 
-/** 🚀️ Runs one `repo` command as a fresh child of the launcher, so it loads the current implementation instead of the one this long-lived process loaded: its output lines are the progress, `signal` stops it, and it resolves with its exit status, `-1` when it cannot start. */
+/** 🚀️ Runs a fresh `repo` child and reports its output until its process and streams close. A child error or signal returns `-1`. */
 export function runMcpRepoChildV1(repoRoot: string, args: readonly string[], progress: (line: string) => void, signal?: AbortSignal, environment: NodeJS.ProcessEnv = process.env): Promise<number> {
   return new Promise((resolveStatus) => {
     const child = startToolV1("repo", args, { cwd: repoRoot, shell: false, env: mcpStagingEnvironment(environment), stdio: ["ignore", "pipe", "pipe"], signal });
+    let failed = false;
     for (const stream of [child.stdout, child.stderr]) createInterface({ input: stream }).on("line", (line) => void (line.trim() && progress(line)));
     child.on("error", (error) => {
+      failed = true;
       progress(`[semio-os-mcp] ${error.message}`);
-      resolveStatus(-1);
     });
-    child.on("close", (code) => resolveStatus(code ?? -1));
+    child.once("close", (code) => resolveStatus(failed ? -1 : code ?? -1));
   });
 }
 

@@ -1,5 +1,6 @@
 import {beginAdmissionWaitV1} from "../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import {registeredToolExecutableV1} from "../../../🧰️tools/🏃️run/🟦️.ts";
+import {lockedCargoArgumentsV1} from "../../../🦀️cargo-workspace/🔒️lock/🧷️locked-arguments/🟦️.ts";
 import {requireNativeStorageReservationV1,type NativeStorageReservationV1} from "../💾️storage/🟦️.ts";
 import {requireNativeStoragePathV1} from "../💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {unitCacheChainEnvironmentV1} from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
@@ -436,7 +437,7 @@ export function admissionWouldWaitV1(state: AdmissionStateV1, waiting: readonly 
 export function admissionFrozenV1(wasFrozen: boolean, sample: Readonly<{ actualBytes: number; budgetBytes: number; swapOutBytesPerSecond: number | null }>): boolean {
   const policy = ADMISSION_POLICY_V1;
   if (sample.actualBytes > sample.budgetBytes || admissionSwappingV1(sample.swapOutBytesPerSecond)) return true;
-  return wasFrozen && sample.actualBytes >= policy.resumeFraction * sample.budgetBytes;
+  return wasFrozen && sample.budgetBytes > 0 && sample.actualBytes >= policy.resumeFraction * sample.budgetBytes;
 }
 
 const admissionSwappingV1 = (rate: number | null | undefined): boolean => (rate ?? 0) > ADMISSION_POLICY_V1.swapOutBytesPerSecond;
@@ -1334,7 +1335,7 @@ export async function buildSchedulerV1(options: Readonly<{ cwd: string; targetDi
   const selection=schedulerCargoSelectionV1(options.examples),args=options.arguments??selection.args,manifest=schedulerSelectedManifestV1(args,options.cwd);
   const receiptFile=join(options.targetDirectory,schedulerReceiptFileV1()),identity=options.toolchain&&!options.examples?schedulerIdentityV1(options.toolchain,options.environment):undefined,sourceDigest=schedulerSourceDigestV1(manifest),held=identity?schedulerReceiptHoldsV1(readSchedulerReceiptV1(receiptFile),identity,manifest):undefined;if(held&&[...held.values()].every(path=>schedulerExecutableMatchesV1(path,sourceDigest)))return held;
   const graph=await captureCargoCompilationGraphV1({workspaceRoot:options.cwd,cwd:options.cwd,program:"cargo",prefix:[],args,environment:options.environment,maximumOutputBytes:cargoPlanningOutputBytesV1},options.control,actualCargoCompilerPlanningPortV1());await admitCargoSourceBoundariesV1(graph,options.cwd,options.sourceBoundary,options.control,actualCargoSourceAdmissionPortV1(options.environment,options.cwd,options.storage));await options.storage.recheck();
-  const child = spawn(registeredToolExecutableV1("cargo"), [...args,"--message-format=json-render-diagnostics"], {windowsHide:true, cwd: options.cwd, env: { ...options.environment, CARGO_TARGET_DIR: options.targetDirectory, CARGO_UNSTABLE_MTIME_ON_USE: "true", CARGO_BUILD_BUILD_DIR: options.buildDirectory, RUSTC_WRAPPER: "", CARGO_BUILD_RUSTC_WRAPPER: "", SEMIO_SCHEDULER_SOURCE_DIGEST: sourceDigest }, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
+  const child = spawn(registeredToolExecutableV1("cargo"), [...lockedCargoArgumentsV1(args),"--message-format=json-render-diagnostics"], {windowsHide:true, cwd: options.cwd, env: { ...options.environment, CARGO_TARGET_DIR: options.targetDirectory, CARGO_UNSTABLE_MTIME_ON_USE: "true", CARGO_BUILD_BUILD_DIR: options.buildDirectory, RUSTC_WRAPPER: "", CARGO_BUILD_RUSTC_WRAPPER: "", SEMIO_SCHEDULER_SOURCE_DIGEST: sourceDigest }, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
   let stoppedBy: "deadline" | "abort" | undefined;
   const cancel = (why: "deadline" | "abort"): void => { stoppedBy ??= why; terminateOwnedChildTree(child); }, onAbort = (): void => cancel("abort");
   const stopDeadline = watchResourceLeaseControlDeadlineV1(options.control, () => cancel("deadline"));

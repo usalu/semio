@@ -1,0 +1,23 @@
+# Retained Hub child runtime path
+
+The Process matrix root issues the repository script-provider designation before launching its retained Hub child. The designation contains paths relative to the implementation root; each loaded provider resolves against its own code copy. The child authenticates its parent and overlay receipt, receives the issued invocation, holds the exact source snapshot, and lends custody only for that callback. The matrix stage imports its code from the authenticated preparation overlay while the source root remains held.
+
+The Hub owner selects release mode, maps the Hub Cargo manifest into the held snapshot and requests `--bin os-hub` through the repository Cargo admission provider. That provider obtains the compiler store and Cargo inputs, enforces the original workspace, mode, source and storage controls, and captures the resulting artifact. The Hub owner verifies the captured provenance and executable receipt before launching it with its private storage and retained source identity. The real compiler configuration captures `rustc -vV`; actual compiler, dependency and host-tool readiness remains subject to their own admission and execution checks. The Hub manifest has a substantial transitive dependency graph; the setup `cpp` entry alone is not evidence that every native library is available.
+
+This is a source trace only. It does not establish that the current state contains a usable compiler, Cargo dependency graph, native libraries or runnable Hub. No deterministic child-path defect was established from these sources, so no production patch or live build was made. An observed refusal with its first diagnostic is needed to distinguish a source-custody, compiler-store, toolchain, dependency or product failure.
+
+## Overlay to compiler, external state
+
+The retained child starts with the parent's environment projected through `scriptInvocationEnvironment` and `playgroundChildEnvironmentV1`; those functions retain the machine-state declaration while setting the overlay workspace and original live-root selector. The machine-state path owner maps `.cache` into an absolute, in-range `SEMIO_MACHINE_STATE_DIRECTORY`, with shared snapshot-lane paths resolved against the live root. This is the supported route for the selected external case-sensitive state, but a source trace cannot establish the value or actual mount of an already running process.
+
+For snapshot-only Hub production, the scheduler and Cargo preparation roots must remain within the held snapshot; compiler outputs and leases are resolved through the admitted repository compiler store. The focused Hub snapshot and snapshot-only scheduler-root suites passed 13 tests and 108 assertions. They model selection and refusals rather than executing Cargo or testing the active APFS volume. No deterministic transition fault was found, and no source, storage or live process was changed for this check.
+
+## Retained session owner restored
+
+The live Hub dev owner had lost the Process callback, retained session type, stable publication witness and owned cleanup. Those were restored from the held `0c9621b6f445` source while preserving the current snapshot API's `omitGeneratedOutputs` option. The session remains scoped to the ready Hub and broker, rechecks the exact retained source-bound catalog publication after the callback, and settles the owned Hub on completion or failure. A 256 MiB capacity-governed run passed 14 session and ready tests with 88 assertions. This is focused source and fixture validation, not a live Hub launch.
+
+## Runtime verifier restoration
+
+The deleted retained Process runtime verifier was restored from the held `e8b4be7386af` source; its generated-dependency-cache import now uses the primary checkout snapshot schema's `GeneratedDependencyCache` definition. It still checks issued custody, held snapshot bytes, overlay inventory and source links, local dependency bindings, and the exact fixed runtime entry bytes. The focused run was initially blocked before tests by a separately missing checkout-snapshot generated-output matcher; after its owner was restored, the 256 MiB capacity-governed runtime suite passed three tests and 30 assertions.
+
+At inspection the Hub entry imports custody relative to itself and loads the stage from the received overlay, while the parent selected the entry relative to its own module. A separate owner is correcting the launch to select and verify the overlay entry against the held source ledger before spawn; the runtime verifier alone does not establish entry provenance. No Hub or browser was launched by this check.

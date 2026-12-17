@@ -104,12 +104,13 @@ pub enum HookEvent {
     AgentToolBuildEnded,
     AgentToolTerminalStarting,
     AgentToolTerminalEnded,
+    AgentToolFailed,
     AgentThinkingStarting,
     AgentThinkingEnded,
 }
 
 /// 📋️ Every valid hook event, in the Go declaration order.
-pub const ALL_HOOK_EVENTS: [HookEvent; 26] = [
+pub const ALL_HOOK_EVENTS: [HookEvent; 27] = [
     HookEvent::VersionCheckpointStarting,
     HookEvent::VersionCheckpointEnded,
     HookEvent::VersionCheckinStarting,
@@ -134,6 +135,7 @@ pub const ALL_HOOK_EVENTS: [HookEvent; 26] = [
     HookEvent::AgentToolBuildEnded,
     HookEvent::AgentToolTerminalStarting,
     HookEvent::AgentToolTerminalEnded,
+    HookEvent::AgentToolFailed,
     HookEvent::AgentThinkingStarting,
     HookEvent::AgentThinkingEnded,
 ];
@@ -166,6 +168,7 @@ impl HookEvent {
             HookEvent::AgentToolBuildEnded => "agent.tool.build.ended",
             HookEvent::AgentToolTerminalStarting => "agent.tool.terminal.starting",
             HookEvent::AgentToolTerminalEnded => "agent.tool.terminal.ended",
+            HookEvent::AgentToolFailed => "agent.tool.failed",
             HookEvent::AgentThinkingStarting => "agent.thinking.starting",
             HookEvent::AgentThinkingEnded => "agent.thinking.ended",
         }

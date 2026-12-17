@@ -1,0 +1,9 @@
+[
+  {"case":"retired_during_replay","follow":true,"batches":[{"ms":0,"events":["running","out:prefix"]},{"ms":1,"events":["removed"]}],"expected":["not_found","prefix",2]},
+  {"case":"retired_after_replay","follow":true,"batches":[{"ms":0,"events":["exited","out:complete","replay"]},{"ms":20,"events":["removed"]}],"expected":["ended","complete",2]},
+  {"case":"unrelated_retirement","follow":false,"batches":[{"ms":0,"events":["running","other_removed"]},{"ms":20,"events":["out:complete","replay"]}],"expected":["alive","complete",2]},
+  {"case":"unrelated_frames_do_not_extend_quiet","follow":true,"batches":[{"ms":0,"events":["exited","out:main","replay"]},{"ms":100,"events":["other_status"]},{"ms":200,"events":["other_output"]},{"ms":250,"events":["other_removed"]}],"expected":["ended","main",4]},
+  {"case":"target_final_bytes_extend_quiet","follow":true,"batches":[{"ms":0,"events":["exited","out:head","replay"]},{"ms":200,"events":["out:tail"]},{"ms":250,"events":["other_status"]},{"ms":450,"events":["other_output"]}],"expected":["ended","headtail",4]},
+  {"case":"restart_starts_a_new_quiet_period","follow":true,"batches":[{"ms":0,"events":["exited","replay"]},{"ms":200,"events":["running"]},{"ms":260,"events":["exited"]},{"ms":300,"events":["other_status"]},{"ms":510,"events":["other_output"]}],"expected":["ended","",5]},
+  {"case":"cancel_before_subscription","follow":true,"cancelled":true,"batches":[],"expected":["cancelled","",0]}
+]

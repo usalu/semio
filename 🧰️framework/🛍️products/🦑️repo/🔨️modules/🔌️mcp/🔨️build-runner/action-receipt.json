@@ -1,0 +1,34 @@
+{
+  "request": {
+    "action_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "task": "crate:check:λ"
+  },
+  "report": {
+    "version": 1,
+    "tool": "semio",
+    "task": "crate:check:λ",
+    "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "status": "matched"
+  },
+  "wire": [
+    {"name":"formatted receipt fits inline", "mode":"padded", "accepted":true},
+    {"name":"receipt exceeds capture", "mode":"truncated", "accepted":false, "result":"incomplete-output"},
+    {"name":"receipt child fails", "mode":"failure", "accepted":false, "exit":7}
+  ],
+  "reports": [
+    {"name": "matched action", "accepted": true},
+    {"name": "missing action", "set": {"status": "missing"}, "accepted": true},
+    {"name": "different bound task", "result": "output-identity-mismatch", "set": {"task": "other:check"}, "accepted": false},
+    {"name": "different bound key", "result": "output-identity-mismatch", "set": {"key": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}, "accepted": false},
+    {"name": "foreign tool", "set": {"tool": "nx"}, "accepted": false},
+    {"name": "unknown status", "set": {"status": "available"}, "accepted": false},
+    {"name": "foreign schema version", "set": {"version": 2}, "accepted": false},
+    {"name": "incomplete capture", "remove": "status", "accepted": false},
+    {"name": "generic cache report", "replace": {"version": 1, "tool": "semio", "available": true, "entries": 2}, "accepted": false},
+    {"name": "positional report", "replace": [1, "semio", "crate:check:λ", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "matched"], "accepted": false},
+    {"name": "unrequested field", "set": {"directory": "unexpected"}, "accepted": false},
+    {"name": "over the output budget", "limit": 16, "accepted": false},
+    {"name": "malformed output", "raw": "{", "accepted": false},
+    {"name": "duplicate JSON status", "raw": "{\"version\":1,\"tool\":\"semio\",\"task\":\"crate:check:λ\",\"key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"status\":\"missing\",\"status\":\"matched\"}", "accepted": false}
+  ]
+}

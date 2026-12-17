@@ -1,14 +1,114 @@
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import registry from "../../🗂️registry/🔣️.json" with { type: "json" };
 import type { NativeBuildCallerCapabilitiesV1 } from "../../../🏗️build/📥️caller/📋️contract/🟦️.ts";
 import { validateJsonSchemaSubset } from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { MCP_BINARY_TARGET, MCP_STDIO_BUILD_MODE_V1, mcpStagingTargetV1 } from "../../../../../../💻️os/🔨️modules/🌉️mcp/📦️binary/🎯️staging/🟦️.ts";
 import { readBuildMode, type BuildMode } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import stagingSchema from "../../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🏗️staging/🧬️schema/🔣️.json" with { type: "json" };
+import { rootDevHubRequestV1 } from "./🌐️hub-request/🟦️.ts";
 import { rootDevPlaygroundPreparedChildV1, rootDevPlaygroundRequestV1 } from "./📨️playground-request/🟦️.ts";
 import { refuseDevV1 } from "../📖️texts/🟦️.ts";
+import { resolve } from "node:path";
 
 const protocol = schema.$defs.Protocol.const;
 const generatedOwners = stagingSchema.definitions.Producer.const.prerequisites.map(row => Object.freeze(["run", row.target, protocol.outputFlag]));
+type ProcessMatrixProtocolV1=Readonly<{prefix:readonly string[];sourceCaptureReserveMegabytes:number;sourceDigestFlag:string;captureCutFlag:string;artifactPath:readonly string[];profile:string;packages:string;browser:readonly string[]}>;
+const matrixDefinitions=schema.$defs as Record<string,unknown>;
+const matrixRoute=registry.commands.find(command=>command.id==="dev")?.routes?.find(route=>route.segments.length===1&&route.segments[0]==="process-matrix");
+const isMatrixRouteV1=(argv:readonly string[]):boolean=>matrixRoute!==undefined&&argv[0]==="dev"&&matrixRoute.segments.every((segment,index)=>argv[index+1]===segment);
+/** 🧬️ Reads the complete Process Matrix declaration only for its registered route. */
+function requireProcessMatrixProtocolV1():ProcessMatrixProtocolV1{
+ const value=(matrixDefinitions.ProcessMatrixProtocol as {const?:unknown}|undefined)?.const,request=matrixDefinitions.ProcessMatrixRequest;
+ if(!value||typeof value!=="object"||!request||typeof request!=="object")throw refuseDevV1("invalid","matrix.protocol-incomplete");
+ const row=value as ProcessMatrixProtocolV1;
+ if(!Array.isArray(row.prefix)||row.prefix.length!==2||row.prefix[0]!=="dev"||row.prefix[1]!==matrixRoute?.segments[0]||!Number.isSafeInteger(row.sourceCaptureReserveMegabytes)||row.sourceCaptureReserveMegabytes<1||typeof row.sourceDigestFlag!=="string"||typeof row.captureCutFlag!=="string"||!Array.isArray(row.artifactPath)||!row.artifactPath.every(part=>typeof part==="string")||row.profile!=="release"||typeof row.packages!=="string"||!Array.isArray(row.browser)||!row.browser.every(part=>typeof part==="string"))throw refuseDevV1("invalid","matrix.protocol-incomplete");
+ return row;
+}
+
+/** 🌡️ Books source inspection and capture above the ordinary command reservation. */
+export function processMatrixSourceReserveMegabytesV1(argv:readonly string[]):number|undefined{
+  if(!isMatrixRouteV1(argv))return;
+  const {prefix,sourceCaptureReserveMegabytes,sourceDigestFlag,captureCutFlag}=requireProcessMatrixProtocolV1();
+  if(!prefix.every((word,index)=>argv[index]===word))return;
+  if(argv.length===prefix.length)return sourceCaptureReserveMegabytes;
+  if(argv.length!==prefix.length+1)return;
+  const option=argv.at(-1)!,capturePrefix=captureCutFlag+"=";
+  if(option===sourceDigestFlag||option.startsWith(capturePrefix)&&/^[a-f0-9]{64}$/u.test(option.slice(capturePrefix.length)))return sourceCaptureReserveMegabytes;
+}
+
+/** 📥️ Routes Process source options after root capacity admission. */
+export async function runProcessMatrixSourceArgumentsV1(workspace:string,argv:readonly string[],environment:NodeJS.ProcessEnv,capacityEnvironment:Readonly<Record<string,string>>,run:(selected:readonly string[])=>Promise<void>):Promise<void>{
+  requireProcessMatrixProtocolV1();
+  const {isProcessMatrixSourceDigestV1,isProcessMatrixWorkerReadinessV1,publishProcessMatrixWorkerReadinessCommandV1,readProcessMatrixSourceDigestV1,withFreshProcessMatrixArgumentsV1}=await import("../📸️matrix-source/🟦️.ts");
+  try{
+    if(isProcessMatrixSourceDigestV1(argv)){console.log(await readProcessMatrixSourceDigestV1(workspace,environment,capacityEnvironment));return;}
+    if(isProcessMatrixWorkerReadinessV1(argv))return await publishProcessMatrixWorkerReadinessCommandV1(workspace,environment,capacityEnvironment);
+    return await withFreshProcessMatrixArgumentsV1(workspace,argv,environment,run,capacityEnvironment);
+  }catch(error){
+    const [{isRepoErrorV1,renderRepoErrorV1,repoErrorExitCodeV1},{resolveHostCapacityLanguageV1}]=await Promise.all([
+      import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts"),
+      import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts"),
+    ]);
+    if(!isRepoErrorV1(error)||!error.key.startsWith("dev.matrix.")&&error.key!=="process.build.exact-checkout-generation-required")throw error;
+    process.stderr.write(renderRepoErrorV1(error,resolveHostCapacityLanguageV1(environment))+"\n");
+    process.exitCode=repoErrorExitCodeV1(error.code);
+  }
+}
+
+/** 🧪️ Recognizes only one exact retained source digest for the Process matrix. */
+export function rootDevProcessMatrixRequestV1(argv: readonly string[]): Readonly<{sourceCutDigest:string}> | null {
+  if(!isMatrixRouteV1(argv))return null;
+  const {prefix}=requireProcessMatrixProtocolV1(), flag=schema.$defs.HubProtocol.const.sourceCutFlag+"=";
+  if(argv.length!==prefix.length+1||!prefix.every((word,index)=>word===argv[index])||!argv[prefix.length]!.startsWith(flag))return null;
+  const request={sourceCutDigest:argv[prefix.length]!.slice(flag.length)};
+  return validateJsonSchemaSubset(matrixDefinitions.ProcessMatrixRequest,request).length?null:Object.freeze(request);
+}
+
+/** 📂️ Locates Process acceptance reports independently of native compiler artifacts. */
+export function rootDevProcessMatrixArtifactDirectoryV1(workspace:string):string {
+  return resolve(workspace,...requireProcessMatrixProtocolV1().artifactPath);
+}
+
+type ProcessMatrixCapabilitiesV1=NativeBuildCallerCapabilitiesV1&Readonly<{artifacts?:string}>;
+
+/** 🧾️ Reads the one Hub endpoint and dedicated output directory from the matrix's exact declaration. */
+export function rootDevProcessMatrixLaunchV1(workspace:string,argv:readonly string[],original:ProcessMatrixCapabilitiesV1):Readonly<{digest:string;hubArgs:string[];artifactDirectory:string}>{
+  const request=rootDevProcessMatrixRequestV1(argv),artifactDirectory=rootDevProcessMatrixArtifactDirectoryV1(workspace),processMatrixProtocol=requireProcessMatrixProtocolV1();
+  const [selected,hub,browser]=original.launches;
+  const wanted=["repo",...argv],equal=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+  const hubArgs=hub?.slice(3)??[],parsed=rootDevHubRequestV1(["dev","hub",...hubArgs]);
+  if(!request||original.buildMode!==processMatrixProtocol.profile||original.artifacts!==artifactDirectory||
+    original.launches.length!==3||!equal(original.arguments,wanted)||!equal(original.selection,wanted)||!equal(selected,wanted)||
+    !parsed?.url||parsed.url!==new URL(parsed.url).origin||parsed.packages!==processMatrixProtocol.packages||parsed.sourceCutDigest!==request.sourceCutDigest||
+    !equal(hub,["repo","dev","hub",parsed.url,schema.$defs.HubProtocol.const.packagesFlag,processMatrixProtocol.packages,argv.at(-1)])||
+    !equal(browser,[...processMatrixProtocol.browser,argv.at(-1)]))throw Error("Exact retained Process matrix launch required");
+  return Object.freeze({digest:request.sourceCutDigest,hubArgs,artifactDirectory});
+}
+
+/** 🌱️ Issues only the matrix, its fixed-package Hub and the owned React browser serve. */
+export async function rootDevProcessMatrixFreshCapabilitiesV1(root:string,argv:readonly string[],environment:NodeJS.ProcessEnv):Promise<ProcessMatrixCapabilitiesV1|null>{
+  const request=rootDevProcessMatrixRequestV1(argv);
+  if(!request)return null;
+  const processMatrixProtocol=requireProcessMatrixProtocolV1(),profile=processMatrixProtocol.profile as "release";
+  if(environment.SEMIO_BUILD_MODE!==undefined&&environment.SEMIO_BUILD_MODE!==profile)throw Error("Process matrix requires the release build mode");
+  const [{createNativeBuildCallerCapabilitiesV1,readBuildAuthoringCapabilitiesV1},{parseBuildInvocationV1}]=await Promise.all([
+    import("../../../🏗️build/📥️caller/🟦️.ts"),
+    import("../../../🏗️build/🧭️invocation/🟦️.ts"),
+  ]);
+  const effective={...environment,SEMIO_BUILD_MODE:profile},{tool}=parseBuildInvocationV1([],effective);
+  if(environment.SEMIO_SCRIPT_CAPABILITIES!==undefined){
+    const authored=Object.freeze({...readBuildAuthoringCapabilitiesV1(root,argv,tool,JSON.parse(environment.SEMIO_SCRIPT_CAPABILITIES),effective),artifacts:rootDevProcessMatrixArtifactDirectoryV1(root)});
+    rootDevProcessMatrixLaunchV1(root,argv,authored);
+    return authored;
+  }
+  const original=createNativeBuildCallerCapabilitiesV1(root,argv,tool,effective);
+  const {freeLoopbackPort}=await import("../../../../../../../../🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts");
+  const origin="http://127.0.0.1:"+await freeLoopbackPort();
+  const hub=Object.freeze(["repo","dev","hub",origin,schema.$defs.HubProtocol.const.packagesFlag,processMatrixProtocol.packages,argv.at(-1)!]);
+  const issued=Object.freeze({...original,artifacts:rootDevProcessMatrixArtifactDirectoryV1(root),launches:Object.freeze([...original.launches,hub,Object.freeze([...processMatrixProtocol.browser,argv.at(-1)!])])});
+  rootDevProcessMatrixLaunchV1(root,argv,issued);
+  return issued;
+}
 
 /** 🧭️ The launcher's build mode for an environment: exactly what `servePublishedMcpStdioV1` derives from the issued invocation. */
 export const rootDevMcpBuildModeV1 = (environment: Readonly<Record<string, string | undefined>>): BuildMode => readBuildMode(environment.SEMIO_BUILD_MODE ?? MCP_STDIO_BUILD_MODE_V1);
@@ -71,27 +171,6 @@ export async function rootDevPlaygroundFreshCapabilitiesV1(root: string, argv: r
   const { generated } = await runPlaygroundStageV1(root, "generated", { variant: request.variant, scan: request.renderer === "react" && !request.sourceCut ? "react" : "all", ...environment.SEMIO_PLUGIN_CATALOG === undefined ? {} : { configured: environment.SEMIO_PLUGIN_CATALOG } }, { environment });
   const launches = [...capabilities.launches, ...generated.map(child => ["repo", ...child])];
   return Object.freeze({ ...capabilities, launches });
-}
-
-/** 🌐️ Admits the Hub owner's exact default or selected-package request. */
-export function rootDevHubRequestV1(argv: readonly string[]): Readonly<{url?: string; packages?: string; sourceCut?: true; sourceCutDigest?: string}> | null {
-  const {prefix, packagesFlag, sourceCutFlag} = schema.$defs.HubProtocol.const;
-  if (!prefix.every((word, index) => argv[index] === word)) return null;
-  const args = argv.slice(prefix.length);
-  const cut = args.at(-1), sourceCut = cut === sourceCutFlag || cut?.startsWith(sourceCutFlag+"=");
-  const sourceCutDigest = sourceCut && cut !== sourceCutFlag ? cut!.slice(sourceCutFlag.length+1) : undefined;
-  if(sourceCut)args.pop();
-  let url: string | undefined, packages: string | undefined;
-  if (args[0] !== undefined && args[0] !== packagesFlag) url = args.shift();
-  if (args.length) {
-    if (args.length !== 2 || args[0] !== packagesFlag) return null;
-    packages = args[1];
-  }
-  const request = {...url === undefined ? {} : {url}, ...packages === undefined ? {} : {packages}, ...sourceCut ? {sourceCut:true as const} : {}, ...sourceCutDigest === undefined ? {} : {sourceCutDigest}};
-  if(sourceCut&&(!url||!/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}\/?$/u.test(url)))return null;
-  if (validateJsonSchemaSubset(schema.$defs.HubRequest, request).length) return null;
-  if (url !== undefined) try { new URL(url); } catch { return null; }
-  return Object.freeze(request);
 }
 
 /** 🎟️ Issues only the original release-mode native Hub request without graph planning. */

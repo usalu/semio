@@ -197,11 +197,41 @@ pub fn dispatch_hook(context: &HookContext, environment: &dyn HookEnvironment, t
             result = result.with("stdout", Value::String(outcome.stdout));
             result.with("stderr", Value::String(outcome.stderr))
         }
+        HookEvent::AgentToolFailed => {
+            let tool = first_non_empty(&[context.tool_name.clone(), extract_tool_name(input)]);
+            let language = first_non_empty(&[context.extra.get("language").cloned().unwrap_or_default(), environment.language()]);
+            let failure = extract_tool_failure(input).unwrap_or_default();
+            let message = if is_trivial_tool_failure(&tool, &extract_terminal_command(input, &context.tool_args), &failure) { String::new() } else { tool_failure_nudge(&tool, &language) };
+            let result = HookResult { allowed: true, message, extra: base.extra, message_shadowed: base.message_shadowed };
+            insert_when_present(result, "name", &tool)
+        }
         HookEvent::AgentThinkingStarting | HookEvent::AgentThinkingEnded => {
             let text = find_nested_string_value(input, &["text"]);
             HookResult { allowed: base.allowed, message: text, extra: base.extra, message_shadowed: base.message_shadowed }
         }
         _ => base,
+    }
+}
+
+/// 🙈️ Whether a failure is too trivial to nudge: a cancellation, a user-denied permission, a missing file on a read, or a failing blocker report itself (through `repo blocker` or the TypeScript fallback entry).
+pub fn is_trivial_tool_failure(tool: &str, command: &str, failure: &ToolFailure) -> bool {
+    let error = failure.error.to_lowercase();
+    let tool = tool.to_lowercase();
+    let denied = ["doesn't want to proceed", "does not want to proceed", "was rejected", "has been denied", "permission denied by", "denied by the user", "rejected by the user", "request interrupted", "cancelled", "canceled", "aborted by"];
+    let missing = ["no such file", "does not exist", "not found", "enoent"];
+    let reading = matches!(tool.as_str(), "read" | "read_file" | "readfile" | "view");
+    failure.interrupted || denied.iter().any(|needle| error.contains(needle)) || (reading && missing.iter().any(|needle| error.contains(needle))) || tool.contains("blocker_") || command.contains("blocker report") || command.contains("🚧️blockers/📦️packages/🟦️typescript/📜️script.ts")
+}
+
+/// 📣️ The bilingual nudge to report a blocker; only the resolved language is written, both when none resolves.
+pub fn tool_failure_nudge(tool: &str, language: &str) -> String {
+    let tool = if tool.is_empty() { "tool" } else { tool };
+    let english = format!("Tool call failed: {tool}. If this failure costs you time or needs a workaround, call blocker_report (or: repo blocker report; when `repo blocker` is unknown the installed repo is older, so run `repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/📦️packages/🟦️typescript/📜️script.ts report` with the same flags) with a suggested long-term fix, then keep working. If it is the same problem as a listed blocker, call blocker_confirm instead.");
+    let german = format!("Werkzeugaufruf fehlgeschlagen: {tool}. Kostet dich dieser Fehler Zeit oder brauchst du einen Umweg, rufe blocker_report (oder: repo blocker report; ist `repo blocker` unbekannt, ist das installierte repo älter, dann `repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/📦️packages/🟦️typescript/📜️script.ts report` mit denselben Flags) mit einem Vorschlag für die dauerhafte Lösung auf und arbeite dann weiter. Ist es dasselbe Problem wie ein aufgelisteter Blocker, nutze stattdessen blocker_confirm.");
+    match language {
+        "en" => english,
+        "de" => german,
+        _ => format!("{english}\n{german}"),
     }
 }
 
@@ -373,6 +403,12 @@ pub fn render_hook_output(client: &str, event: HookEvent, parent_info: &str, nat
         if provider.kind() == "copilot-chat" {
             let hook_event_name = if native_event_name.is_empty() { HookFormatter::native_event_from_hook_event(&provider, event, parent_info) } else { native_event_name.to_string() };
             return HookOutput { stdout: HookFormatter::format_hook_output(&provider, &hook_event_name, result), stderr: String::new(), exit_code: 0 };
+        }
+    }
+    if event == HookEvent::AgentToolFailed {
+        if let Some(provider) = get_agent_client_provider(client).filter(|provider| matches!(provider.kind(), "claude-code" | "droid" | "codex" | "antigravity-chat")) {
+            let hook_event_name = if native_event_name.is_empty() { "PostToolUseFailure" } else { native_event_name };
+            return HookOutput { stdout: if result.message.trim().is_empty() { String::new() } else { HookFormatter::format_hook_output(&provider, hook_event_name, result) }, stderr: String::new(), exit_code: 0 };
         }
     }
     if json_mode {

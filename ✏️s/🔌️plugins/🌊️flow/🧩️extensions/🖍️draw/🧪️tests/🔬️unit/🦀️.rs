@@ -242,10 +242,23 @@ async fn bool_intersection_operator_combines_two_drawings() {
 
 #[semio_framework_async_macros::async_test]
 async fn text_operator_creates_drawing_with_default_size() {
+    let _guard = kernel_read_guard();
     let input =
-        Dictionary::new().insert("x", Value::Dictionary(number_dictionary(0.0))).insert("y", Value::Dictionary(number_dictionary(0.0))).insert("text", Value::Dictionary(Dictionary::new().insert("value", Value::Atom(Atom::String("hi".into())))));
+        Dictionary::new().insert("x", Value::Dictionary(number_dictionary(0.0))).insert("y", Value::Dictionary(number_dictionary(0.0))).insert("text", Value::Dictionary(Dictionary::new().insert("value", Value::Atom(Atom::String("hi".into()))))).insert("family", Value::Dictionary(Dictionary::new().insert("value", Value::Atom(Atom::String("Anta".into())))));
     let out = DrawText.evaluate_cold(input).unwrap();
     assert_eq!(drawing_kind_of(&out), "text");
+    let handle = out.get("draw.drawing").and_then(|v| v.as_dictionary()).and_then(|d| d.get("handle")).and_then(|v| v.as_atom()).and_then(|a| a.as_str()).unwrap();
+    let scene = render_scene_json(handle);
+    assert!(scene.contains(r#""family":"Anta""#));
+    assert!(scene.contains(r#""content":"hi""#));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn text_operator_refuses_missing_or_unknown_family() {
+    let input = || Dictionary::new().insert("x", Value::Dictionary(number_dictionary(0.0))).insert("y", Value::Dictionary(number_dictionary(0.0))).insert("text", Value::Dictionary(Dictionary::new().insert("value", Value::Atom(Atom::String("hi".into())))));
+    assert!(DrawText.evaluate_cold(input()).is_err());
+    let unknown = input().insert("family", Value::Dictionary(Dictionary::new().insert("value", Value::Atom(Atom::String("Unknown".into())))));
+    assert!(DrawText.evaluate_cold(unknown).is_err());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -408,4 +421,19 @@ async fn bundle_contributes_draw_for_flow_and_procedural3d_play() {
     let fuel = cx.fuel_remaining();
     drop(cx);
     original_caller.retire(fuel).expect("original extension fixture source close");
+}
+
+#[test]
+fn drawing_response_carries_the_authoritative_portable_stroked_rectangle(){
+ use neural_engine::ColdRetire;
+ let fixture=semio_framework_pack_json::parse(include_str!("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🧪️tests/🔣️.json"),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+ let mut store=DrawingStore::new();let rect=store.rect(0.0,0.0,30.0,10.0).unwrap();
+ let styled=store.set_stroke(&rect,StrokeStyle{color:[0.0,0.0,0.0,1.0],width:1.0,cap:LineCap::Butt,join:LineJoin::Miter,dash:Vec::new()}).unwrap();
+ let output=drawing_dict(&store,&styled).unwrap();
+ drop(store); let other=DrawingStore::new(); assert!(other.entry(&styled).is_err(),"remote component has no sender-local store entry");
+ let wire=output.get("projection").and_then(Value::as_atom).and_then(Atom::as_str).unwrap();
+ let view=flow_extension_sdk::decode_rectangle_projection(wire).expect("portable rectangle");
+ assert_eq!([view.x,view.y,view.width,view.height],[0.0,0.0,30.0,10.0]);assert_eq!(view.stroke.unwrap().color,[0.0,0.0,0.0,1.0]);
+ assert_eq!(wire,fixture.get("cases").and_then(|v|v.as_array()).and_then(|rows|rows.first()).and_then(|v|v.get("wire")).and_then(|v|v.as_str()).unwrap());
+ output.retire_cold();
 }

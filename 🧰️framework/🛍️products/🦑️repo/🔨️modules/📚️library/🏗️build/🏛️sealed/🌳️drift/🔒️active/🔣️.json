@@ -1,0 +1,5 @@
+[
+  {"phase":"collector acquired the slot","retained":1,"canStart":false},
+  {"phase":"collector gone and physical worker still running","retained":1,"canStart":false},
+  {"phase":"all physical workers gone","retained":0,"canStart":true}
+]

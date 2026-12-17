@@ -1,0 +1,6 @@
+[
+  {"id": "case-sensitive substrate is admitted", "caseMode": "sensitive", "accepted": true},
+  {"id": "fold-safe directory partition is refused before compiling", "caseMode": "fold-safe", "accepted": false},
+  {"id": "undeclared mode is refused", "caseMode": "insensitive", "accepted": false},
+  {"id": "empty mode is refused", "caseMode": "", "accepted": false}
+]

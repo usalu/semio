@@ -1,3 +1,4 @@
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use crate::{standards::v_rfc4180::subsets::any::schema::snapshot::CsvSnapshot, standards::v_rfc4180::subsets::any::schema::snapshot::CsvRecord, standards::v_rfc4180::subsets::any::schema::snapshot::CsvField};
 use semio_os_kernel::{sqlite_snapshot::SnapshotEncoding, sqlite_snapshot::ValueError};
 use crate::standards::v_rfc4180::subsets::any::io::sqlite::snapshot::{admission};

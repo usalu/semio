@@ -124,6 +124,7 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
       const requestedWindowId = inputActionWindowV1(requested, activeWindowIdRef.current);
       const endUtilityInput = requested.action === SET_ACTIVE_UTILITY_ACTION_ID && !requested.commandAddress && requestedWindowId ? beginActiveInput(core.utilityRegisterCell(requestedWindowId)) : undefined;
       const endToolInput = requested.action === SET_ACTIVE_TOOL_ACTION_ID && !requested.commandAddress ? beginActiveInput(core.toolRegisterRef.current) : undefined;
+      if (endUtilityInput || endToolInput) core.bumpRegisterRevision();
       const ledger = inputLedgerRef.current;
       const entry = ledger.issue(requested, { windowId: requestedWindowId ?? activeWindowIdRef.current ?? null, origin: requested.provenance?.origin ?? "user" });
       const refuse = (reason: InputRefusalReasonV1, detail?: string, alreadyNotified = false, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1, level: "warning" | "debug" = "warning"): InputOutcomeV1 => {
@@ -171,6 +172,7 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
       } finally {
         endUtilityInput?.();
         endToolInput?.();
+        if (endUtilityInput || endToolInput) core.bumpRegisterRevision();
       }
     },
     [

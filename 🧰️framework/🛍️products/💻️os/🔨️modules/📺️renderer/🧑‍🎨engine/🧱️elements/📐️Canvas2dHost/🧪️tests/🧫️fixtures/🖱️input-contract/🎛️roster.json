@@ -77,5 +77,21 @@
     "target": 0,
     "expected": [],
     "catalogueDrag": false
+  },
+  {
+    "windows": [
+      [
+        "canvasDoubleClick"
+      ],
+      [
+        "setCamera"
+      ]
+    ],
+    "appActions": [
+      "canvasDoubleClick"
+    ],
+    "target": 1,
+    "expected": [],
+    "catalogueDrag": false
   }
 ]

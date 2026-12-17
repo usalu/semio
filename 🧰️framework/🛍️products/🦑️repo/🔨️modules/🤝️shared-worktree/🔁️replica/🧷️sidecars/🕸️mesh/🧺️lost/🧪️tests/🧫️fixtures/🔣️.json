@@ -1,0 +1,62 @@
+{
+ "description": "EN: Language-agnostic vectors of the lost verbs: the verdict on a worktree-relative path (`null` is acceptable), the stamp form, and a tree for the listing and sweep scenarios. DE: Sprachunabhängige Vektoren der Lost-Verben.",
+ "policy": {"directory": ".cache/f/lost", "maximumPathCharacters": 40, "protected": [".git", ".cache"], "samples": 20, "maximumDirectories": 3, "maximumListedEntries": 4, "maximumDirectoryEntries": 100, "maximumPaths": 50, "maximumReadPaths": 4, "maximumReadFileBytes": 6, "maximumReadTotalBytes": 12, "readIgnored": [".git", ".cache", "node_modules", "target"], "stampPattern": "^[0-9a-z][0-9a-z-]{0,47}$", "maximumInputBytes": 4194304},
+ "paths": [
+  {"path": "a/b.txt", "root": false, "expected": null},
+  {"path": "", "root": false, "expected": "empty"},
+  {"path": "", "root": true, "expected": null},
+  {"path": "/etc/passwd", "root": false, "expected": "absolute"},
+  {"path": "C:/x", "root": false, "expected": "absolute"},
+  {"path": "a/../b", "root": false, "expected": "traversal"},
+  {"path": "./a", "root": false, "expected": "traversal"},
+  {"path": "a//b", "root": false, "expected": "traversal"},
+  {"path": "a/", "root": false, "expected": "traversal"},
+  {"path": "a\\b", "root": false, "expected": "separator"},
+  {"path": ".git/config", "root": false, "expected": "protected"},
+  {"path": ".GIT/config", "root": false, "expected": "protected"},
+  {"path": ".cache/f/lost/x", "root": false, "expected": "protected"},
+  {"path": "x/.git/config", "root": false, "expected": null},
+  {"path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "root": false, "expected": "too-long"},
+  {"path": "🧬semio/ticket/old.md", "root": false, "expected": null}
+ ],
+ "stamps": [
+  {"stamp": "1797459308252-sweep", "expected": true},
+  {"stamp": "a", "expected": true},
+  {"stamp": "-a", "expected": false},
+  {"stamp": "A", "expected": false},
+  {"stamp": "a/b", "expected": false},
+  {"stamp": "..", "expected": false},
+  {"stamp": "", "expected": false},
+  {"stamp": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "expected": false}
+ ],
+ "tree": [
+  {"path": "keep/known.txt", "bytes": 3},
+  {"path": "old/ticket/a.md", "bytes": 5},
+  {"path": "old/ticket/b.md", "bytes": 7},
+  {"path": "old/c.md", "bytes": 1},
+  {"path": ".git/HEAD", "bytes": 2}
+ ],
+ "read": [
+  {
+   "paths": ["old/c.md", "old/ticket/b.md", "x/node_modules/y.js", "../o", "keep/known.txt", "old/ticket/a.md"],
+   "policy": {},
+   "expected": {"rows": [{"path": "old/c.md", "bytes": 1}, {"path": "old/ticket/b.md", "error": "too-large"}, {"path": "x/node_modules/y.js", "error": "ignored"}, {"path": "../o", "error": "traversal"}], "rest": ["keep/known.txt", "old/ticket/a.md"]}
+  },
+  {
+   "paths": ["old/ticket/a.md", "keep/known.txt", "old/c.md", "gone.txt"],
+   "policy": {"maximumReadTotalBytes": 7},
+   "expected": {"rows": [{"path": "old/ticket/a.md", "bytes": 5}], "rest": ["keep/known.txt", "old/c.md", "gone.txt"]}
+  },
+  {
+   "paths": ["gone.txt", ".GIT/HEAD", "old", "old/ticket/a.md/x", "keep/known.txt"],
+   "policy": {},
+   "expected": {"rows": [{"path": "gone.txt", "error": "missing"}, {"path": ".GIT/HEAD", "error": "protected"}, {"path": "old", "error": "not-file"}, {"path": "old/ticket/a.md/x", "error": "not-directory"}], "rest": ["keep/known.txt"]}
+  }
+ ],
+ "sweep": {
+  "stamp": "100-sweep",
+  "paths": ["old/ticket/a.md", "old/ticket/b.md", "old/c.md", "gone.txt", ".git/HEAD", "../outside.txt", "keep/known.txt/x"],
+  "expected": {"moved": 3, "bytes": 13, "missing": 1, "refused": 3, "failed": 0, "changed": 0},
+  "lost": ["old/ticket/a.md", "old/ticket/b.md", "old/c.md"]
+ }
+}

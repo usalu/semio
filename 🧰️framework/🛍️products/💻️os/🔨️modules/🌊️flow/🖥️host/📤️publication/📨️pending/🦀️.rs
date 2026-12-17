@@ -1,7 +1,7 @@
 //! 📨️ Original pending evaluations retain their session origins and yield one canonical dispatch at a time.
 use crate as flow;
 use crate::{close_with_effect,poll_outcome};
-use crate::invocation_publication::{FlowInvocationOriginWork,FlowInvocationDispatchWork,FlowInvocationOriginLease,FlowInvocationDispatch};
+use semio_os_flow_host_invocation::{FlowInvocationOriginWork,FlowInvocationDispatchWork,FlowInvocationOriginLease,FlowInvocationDispatch};
 use semio_framework_artifact_flow_flow::{FlowSnapshotSource,FlowSourceIdentity,neural};
 use semio_framework_job::{StepContext,OriginalTurnFailure,OriginalSourceBinding,InteractiveJobCloseStep as Close,close_original_retained_step,receive_original_retained_work};
 use semio_framework_value::{RetireOwned,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,ValueError,ValueRefusalKind,retained_clone::{RetainedCloneClose,retained_clone_grant_admits}};

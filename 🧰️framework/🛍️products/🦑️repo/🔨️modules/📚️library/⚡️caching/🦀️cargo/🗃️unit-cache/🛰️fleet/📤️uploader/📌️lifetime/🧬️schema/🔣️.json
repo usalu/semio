@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:rust-unit-spool-pin-lifetime/v1",
+  "title": "Rust unit spool pin lifetime",
+  "$defs": {
+    "Observation": {
+      "type": "object",
+      "required": [
+        "state",
+        "digests"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "unknown",
+            "partial",
+            "complete"
+          ]
+        },
+        "digests": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    "Policy": {
+      "const": {
+        "version": 1,
+        "refreshDivisor": 3,
+        "maximumHandoffDigests": 131072,
+        "maximumHandoffBytes": 16777216
+      }
+    }
+  }
+}

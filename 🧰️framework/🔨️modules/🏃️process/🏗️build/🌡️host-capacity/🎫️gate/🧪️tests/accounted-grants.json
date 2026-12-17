@@ -273,8 +273,23 @@
         "startMs": 50
       }
     ],
-    "expected": [
-      "real"
-    ]
+    "expected": ["synthetic", "real"]
+  },
+  {
+    "id":"lent-synthetic",
+    "grants":[{"id":"synthetic","operation":"unadmitted-run","bootAtMs":100,"pid":42,"startMs":50,"lentSinceMs":70},{"id":"real","operation":"maintenance","bootAtMs":100,"pid":42,"startMs":50}],
+    "expected":["synthetic","real"]
+  },
+  {
+    "id":"unknown-live-start",
+    "observedStart":null,
+    "grants":[{"id":"synthetic","operation":"unadmitted-run","bootAtMs":100,"pid":42,"startMs":50},{"id":"real","operation":"maintenance","bootAtMs":100,"pid":42,"startMs":50}],
+    "expected":["synthetic","real"]
+  },
+  {
+    "id":"reused-live-pid",
+    "observedStart":51,
+    "grants":[{"id":"synthetic","operation":"unadmitted-run","bootAtMs":100,"pid":42,"startMs":50},{"id":"real","operation":"maintenance","bootAtMs":100,"pid":42,"startMs":50}],
+    "expected":["synthetic","real"]
   }
 ]

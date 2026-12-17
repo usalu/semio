@@ -1,3 +1,6 @@
+import { installStockWorker } from "./🧷️actor-reservation/📥️original-media/🪙️stock-port/🟦️.ts";
+import { originalUploadRequest } from "./📤️original-upload/🟦️.ts";
+import { canvasOriginalRequest } from "./🖼️canvas-original/🟦️.ts";
 
 
 import {admitCheckpointSelectionV1} from "../../📇️directory/🚪️io/🧱️binary/🪢️checkpoint-pair/🟦️.ts";
@@ -150,7 +153,7 @@ function dispatchBackboneWorkerRequest(request: BackboneWorkerRequest, host: Rus
     typescriptDispatch(request);
     return;
   }
-  if (request.kind === "browser-actor-action" || request.kind === "browser-actor-ui-patch-result" || request.kind === "browser-actor-view-state" || request.kind === "document-settle" || request.kind === "document-archive-read" || request.kind === "document-archive-read-cancel") {
+  if (request.kind === "signed-original-media-open" || request.kind === "signed-original-media-cancel" || request.kind === "signed-original-media-cross" || request.kind === "signed-original-media-applied" || request.kind === "browser-actor-action" || request.kind === "browser-actor-ui-patch-result" || request.kind === "browser-actor-view-state" || request.kind === "document-settle" || request.kind === "document-archive-read" || request.kind === "document-archive-read-cancel") {
     typescriptDispatch(request);
     return;
   }
@@ -199,6 +202,10 @@ function decodeWorkerRequest(message: BackboneWorkerWireMessage): BackboneWorker
 
 if (workerScope) {
   workerScope.onmessage = (messageEvent: MessageEvent<unknown>) => {
+    if (typeof messageEvent.data === "object" && messageEvent.data !== null && Reflect.get(messageEvent.data, "kind") === "semio-original-stock-port" && Reflect.get(messageEvent.data, "port") instanceof MessagePort) {
+      installStockWorker(Reflect.get(messageEvent.data, "port") as MessagePort);
+      return;
+    }
     if (typeof messageEvent.data === "object" && messageEvent.data !== null && Reflect.get(messageEvent.data, "kind") === "semio-hub-session-port" && Reflect.get(messageEvent.data, "port") instanceof MessagePort) {
       attachHubSessionPort(Reflect.get(messageEvent.data, "port") as MessagePort);
       return;
@@ -346,6 +353,17 @@ export type BackboneWorkerTestDependencies = {
 //#region 🔖️MessageBridge
 function handleTsRequest(request: BackboneWorkerRequest): void {
   switch (request.kind) {
+    case "original-upload-open":
+    case "original-upload-page":
+    case "original-upload-commit":
+    case "original-upload-cancel":
+      originalUploadRequest(request);
+      break;
+    case "canvas-original-open":
+    case "canvas-original-read":
+    case "canvas-original-cancel":
+      canvasOriginalRequest(request);
+      break;
     case "open":
       openArtifact(request);
       break;
@@ -452,15 +470,50 @@ function handleTsRequest(request: BackboneWorkerRequest): void {
       }
       break;
     }
+    case "signed-original-media-open":
+    case "signed-original-media-cancel":
+    case "signed-original-media-cross":
+    case "signed-original-media-applied": {
+      const { spaceId, documentId, clientInstanceId, requestId, issued } = request;
+      const state = artifactState(documentId, spaceId);
+      void (async () => {
+        let status: "opened" | "cancel-pending" | "accepted" | "refused" = "refused";
+        let mutationCount = 0; let hostEffects: readonly (readonly number[])[] = []; let historyPatches: readonly (readonly number[])[] = [];
+        const actor = state?.openClientInstanceId === clientInstanceId ? state.browserActorReservation : null;
+        try {
+          if (actor !== null && actor !== undefined) {
+            if (request.kind === "signed-original-media-open") await actor.openOriginalMedia(issued);
+            else if (request.kind === "signed-original-media-cancel") await actor.cancelOriginalMedia(issued);
+            else if (request.kind === "signed-original-media-applied") await actor.settleOriginalMedia(issued, requestId);
+            else { if (!request.frame) throw new Error("signed-original-media.worker-frame"); const crossed = await actor.crossOriginalMedia(issued, request.frame, requestId); mutationCount = crossed.mutationCount; hostEffects = crossed.hostEffects; historyPatches = crossed.historyPatches; }
+            if (artifactState(documentId, spaceId) === state && state?.openClientInstanceId === clientInstanceId && state.browserActorReservation === actor) status = request.kind === "signed-original-media-open" ? "opened" : request.kind === "signed-original-media-cancel" ? "cancel-pending" : "accepted";
+          }
+        } catch { status = "refused"; }
+        post({ kind: "signed-original-media-reply", spaceId, documentId, clientInstanceId, requestId, status, mutationCount, hostEffects, historyPatches });
+      })();
+      break;
+    }
+    case "browser-actor-witness-cancel": {
+      const state=artifactState(request.owner.scope.documentId,request.owner.scope.spaceId);
+      if(state?.openClientInstanceId===request.clientInstanceId) state.browserActorReservation?.cancelWitnessReceiver(request.owner);
+      break;
+    }
+    case "browser-actor-witness-answer": {
+      const state=artifactState(request.owner.scope.documentId,request.owner.scope.spaceId);
+      if(state?.openClientInstanceId===request.clientInstanceId) state.browserActorReservation?.settleWitnessAnswer(request);
+      break;
+    }
     case "browser-actor-action": {
       const state = artifactState(request.scope.documentId, request.scope.spaceId),
         { clientInstanceId, ...raw } = request,
         action = parseBrowserActorActionRequestV1(raw);
       void (async () => {
-        const result = state?.openClientInstanceId === clientInstanceId && state.browserActorReservation !== null
-          ? await state.browserActorReservation.dispatchAction(action)
+        const reservation = state?.openClientInstanceId === clientInstanceId ? state.browserActorReservation : null;
+        const result = reservation !== null && reservation !== undefined
+          ? await reservation.dispatchAction(action)
           : browserActorActionDisposition(action, "rejected", 0, null, [], "action-owner-mismatch");
         post({ ...result, clientInstanceId });
+        if (action.commitWitness && state?.openClientInstanceId === clientInstanceId && state.browserActorReservation === reservation) reservation?.markWitnessReplyPosted(result);
       })();
       break;
     }

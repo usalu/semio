@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::collections::BTreeMap;
 use semio_plugin_window_kits::AppActionRegistry;
 use semio_plugin_operation::CANCEL_TYPED_OPERATION_ACTION_ID;
-use semio_plugin_decl_viewer_actions::is_time_travel_action_id;
+use semio_plugin_decl_app::is_time_travel_action_id;
 use crate::lifted_job::is_tool_run_action_id;
 use semio_plugin_interaction::interaction_topology::INTERACTION_ACTION_IDS;
 use semio_framework_value::DslValue;
@@ -1099,10 +1099,10 @@ pub(crate) fn validate_tool_job_rows<A: ArtifactApp>(
                 FaultOrigin::Framework,
                 FaultCode::new("interactive-job.catalog-authority"),
                 format!(
-                    "tool factory proof rejected tool '{}': owner='{}' expected_owner='{}', controller='{}' expected_controller='{}', schema='{}' expected_schema='{}', factory='{}' registered_factory='{}', owner_file_present={}, generated_migrated={}, unique={unique}, typed_join={exact_registered}; catalog-authority-detail: owner_witness={:?} expected_witness={:?} owner_eq={} controller_eq={} schema_eq={} generic={generic} migrated={migrated:?} generated_ids={generated_ids:?}",
+                    "tool factory proof rejected tool '{}': owner='{:?}' expected_owner='{:?}', controller='{}' expected_controller='{}', schema='{}' expected_schema='{}', factory='{}' registered_factory='{}', owner_file_present={}, generated_migrated={}, unique={unique}, typed_join={exact_registered}; catalog-authority-detail: owner_witness={:?} expected_witness={:?} owner_eq={} controller_eq={} schema_eq={} generic={generic} migrated={migrated:?} generated_ids={generated_ids:?}",
                     row.tool_id,
-                    row.owner.owner_type_name,
-                    owner.owner_type_name,
+                    row.owner,
+                    owner,
                     row.controller_id,
                     runtime_controller_id,
                     row.artifact_schema,

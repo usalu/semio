@@ -36,11 +36,58 @@
        "pass": true,
        "detail": {}
       },
-      "Both start from an empty timeline": {
+      "Both share a split baseline": {
        "pass": true,
        "detail": {
         "artifactId": "document",
-        "locale": "de"
+        "locale": "de",
+        "before": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         }
+        ],
+        "pieces": [
+         "step-seed#0",
+         "step-seed#1"
+        ],
+        "treeA": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         }
+        ],
+        "treeB": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         }
+        ]
        }
       },
       "Both author at once": {
@@ -48,6 +95,10 @@
        "detail": {
         "artifactId": "document",
         "verb": "addStep",
+        "pieces": [
+         "step-seed#0",
+         "step-seed#1"
+        ],
         "submittedGapMs": 12,
         "windowMs": 3000
        }
@@ -57,15 +108,30 @@
        "detail": {
         "artifactId": "document",
         "locale": "de",
-        "before": [],
+        "before": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         }
+        ],
+        "pieces": [
+         "step-seed#0",
+         "step-seed#1"
+        ],
         "a": [
          {
           "index": 0,
-          "id": "step-a",
+          "id": "step-seed",
           "kind": "Cut"
          },
          {
           "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         },
+         {
+          "index": 2,
           "id": "step-b",
           "kind": "Cut"
          }
@@ -73,13 +139,70 @@
         "b": [
          {
           "index": 0,
-          "id": "step-a",
+          "id": "step-seed",
           "kind": "Cut"
          },
          {
           "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         },
+         {
+          "index": 2,
           "id": "step-b",
           "kind": "Cut"
+         }
+        ],
+        "treeA": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         },
+         {
+          "id": "step-b",
+          "parent": "step-seed#1"
+         }
+        ],
+        "treeB": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         },
+         {
+          "id": "step-b",
+          "parent": "step-seed#1"
          }
         ]
        }
@@ -145,11 +268,16 @@
     "value": [
      {
       "index": 0,
-      "id": "step-b",
+      "id": "step-seed",
       "kind": "Cut"
      },
      {
       "index": 1,
+      "id": "step-b",
+      "kind": "Cut"
+     },
+     {
+      "index": 2,
       "id": "step-a",
       "kind": "Cut"
      }
@@ -169,6 +297,11 @@
     "value": [
      {
       "index": 0,
+      "id": "step-seed",
+      "kind": "Cut"
+     },
+     {
+      "index": 1,
       "id": "step-a",
       "kind": "Cut"
      }
@@ -188,6 +321,11 @@
     "value": [
      {
       "index": 0,
+      "id": "step-seed",
+      "kind": "Cut"
+     },
+     {
+      "index": 1,
       "id": "step-a",
       "kind": "Cut"
      }
@@ -226,11 +364,16 @@
     "value": [
      {
       "index": 0,
-      "id": "step-a",
+      "id": "step-seed",
       "kind": "Cut"
      },
      {
       "index": 1,
+      "id": "step-a",
+      "kind": "Cut"
+     },
+     {
+      "index": 2,
       "id": "step-a",
       "kind": "Cut"
      }
@@ -268,7 +411,7 @@
     "accepted": false
    },
    {
-    "name": "the starting timeline was not empty",
+    "name": "the split baseline is missing",
     "path": [
      "rows",
      0,
@@ -277,13 +420,116 @@
      "detail",
      "before"
     ],
+    "value": [],
+    "accepted": false
+   },
+   {
+    "name": "a split output is absent on both peers",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Both share a split baseline",
+     "detail",
+     "treeA"
+    ],
     "value": [
      {
-      "index": 0,
+      "id": "stock",
+      "parent": null
+     },
+     {
       "id": "step-seed",
-      "kind": "Cut"
+      "parent": "stock"
+     },
+     {
+      "id": "step-seed#0",
+      "parent": "step-seed"
      }
     ],
+    "accepted": false,
+    "also": [
+     {
+      "path": [
+       "rows",
+       0,
+       "checks",
+       "Both share a split baseline",
+       "detail",
+       "treeB"
+      ],
+      "value": [
+       {
+        "id": "stock",
+        "parent": null
+       },
+       {
+        "id": "step-seed",
+        "parent": "stock"
+       },
+       {
+        "id": "step-seed#0",
+        "parent": "step-seed"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "the baseline differs between peers",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Both share a split baseline",
+     "detail",
+     "treeB"
+    ],
+    "value": [
+     {
+      "id": "stock",
+      "parent": null
+     },
+     {
+      "id": "step-seed",
+      "parent": "stock"
+     },
+     {
+      "id": "step-seed#0",
+      "parent": "step-seed"
+     }
+    ],
+    "accepted": false
+   },
+   {
+    "name": "both authors target the same piece",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Both author at once",
+     "detail",
+     "pieces"
+    ],
+    "value": [
+     "step-seed#0",
+     "step-seed#0"
+    ],
+    "accepted": false
+   },
+   {
+    "name": "a concurrent step is attached to the wrong piece",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "Concurrent edits converge",
+     "detail",
+     "treeB",
+     5,
+     "parent"
+    ],
+    "value": "step-seed#0",
     "accepted": false
    },
    {
@@ -476,35 +722,737 @@
       },
       "A edits → B sees": {
        "pass": true,
-       "detail": {}
+       "detail": {
+        "artifactId": "document",
+        "seed": "step-seed",
+        "aId": "step-a",
+        "a": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         }
+        ],
+        "b": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         }
+        ],
+        "treeA": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         }
+        ],
+        "treeB": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         }
+        ],
+        "hubHead": [
+         4,
+         5
+        ],
+        "pieces": [
+         "step-seed#0",
+         "step-seed#1"
+        ],
+        "verb": "addStep"
+       }
       },
       "B edits → A sees": {
        "pass": true,
-       "detail": {}
+       "detail": {
+        "artifactId": "document",
+        "seed": "step-seed",
+        "aId": "step-a",
+        "a": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         },
+         {
+          "index": 2,
+          "id": "step-b",
+          "kind": "Cut"
+         }
+        ],
+        "b": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         },
+         {
+          "index": 2,
+          "id": "step-b",
+          "kind": "Cut"
+         }
+        ],
+        "treeA": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         },
+         {
+          "id": "step-b",
+          "parent": "step-seed#1"
+         }
+        ],
+        "treeB": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         },
+         {
+          "id": "step-b",
+          "parent": "step-seed#1"
+         }
+        ],
+        "hubHead": [
+         5,
+         6
+        ],
+        "bId": "step-b",
+        "pieces": [
+         "step-seed#0",
+         "step-seed#1"
+        ]
+       }
       },
       "A's undo under B's later edit keeps B's edit": {
        "pass": true,
-       "detail": {}
+       "detail": {
+        "artifactId": "document",
+        "seed": "step-seed",
+        "aId": "step-a",
+        "a": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-b",
+          "kind": "Cut"
+         }
+        ],
+        "b": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-b",
+          "kind": "Cut"
+         }
+        ],
+        "treeA": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-b",
+          "parent": "step-seed#1"
+         }
+        ],
+        "treeB": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-b",
+          "parent": "step-seed#1"
+         }
+        ],
+        "hubHead": [
+         8,
+         9
+        ],
+        "bId": "step-b"
+       }
       },
       "A's redo restores A's edit under B's": {
        "pass": true,
-       "detail": {}
+       "detail": {
+        "artifactId": "document",
+        "seed": "step-seed",
+        "aId": "step-a",
+        "a": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         },
+         {
+          "index": 2,
+          "id": "step-b",
+          "kind": "Cut"
+         }
+        ],
+        "b": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         },
+         {
+          "index": 2,
+          "id": "step-b",
+          "kind": "Cut"
+         }
+        ],
+        "treeA": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         },
+         {
+          "id": "step-b",
+          "parent": "step-seed#1"
+         }
+        ],
+        "treeB": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         },
+         {
+          "id": "step-b",
+          "parent": "step-seed#1"
+         }
+        ],
+        "hubHead": [
+         9,
+         10
+        ],
+        "bId": "step-b"
+       }
       },
       "B's undo withdraws only B's edit": {
        "pass": true,
-       "detail": {}
+       "detail": {
+        "artifactId": "document",
+        "seed": "step-seed",
+        "aId": "step-a",
+        "a": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         }
+        ],
+        "b": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         }
+        ],
+        "treeA": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         }
+        ],
+        "treeB": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         }
+        ],
+        "hubHead": [
+         6,
+         7
+        ],
+        "bId": "step-b"
+       }
       },
       "B's redo restores only B's edit": {
        "pass": true,
-       "detail": {}
+       "detail": {
+        "artifactId": "document",
+        "seed": "step-seed",
+        "aId": "step-a",
+        "a": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         },
+         {
+          "index": 2,
+          "id": "step-b",
+          "kind": "Cut"
+         }
+        ],
+        "b": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         },
+         {
+          "index": 2,
+          "id": "step-b",
+          "kind": "Cut"
+         }
+        ],
+        "treeA": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         },
+         {
+          "id": "step-b",
+          "parent": "step-seed#1"
+         }
+        ],
+        "treeB": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         },
+         {
+          "id": "step-b",
+          "parent": "step-seed#1"
+         }
+        ],
+        "hubHead": [
+         7,
+         8
+        ],
+        "bId": "step-b"
+       }
       },
       "B's next undo leaves A's edit alone": {
        "pass": true,
-       "detail": {}
+       "detail": {
+        "artifactId": "document",
+        "seed": "step-seed",
+        "aId": "step-a",
+        "a": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         }
+        ],
+        "b": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         }
+        ],
+        "treeA": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         }
+        ],
+        "treeB": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         }
+        ],
+        "hubHead": [
+         7,
+         7
+        ],
+        "bId": "step-b"
+       }
       },
       "the hub refuses another actor's crafted undo of A's edit, and nothing changes": {
        "pass": true,
-       "detail": {}
+       "detail": {
+        "artifactId": "document",
+        "seed": "step-seed",
+        "aId": "step-a",
+        "a": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         },
+         {
+          "index": 2,
+          "id": "step-b",
+          "kind": "Cut"
+         }
+        ],
+        "b": [
+         {
+          "index": 0,
+          "id": "step-seed",
+          "kind": "Cut"
+         },
+         {
+          "index": 1,
+          "id": "step-a",
+          "kind": "Cut"
+         },
+         {
+          "index": 2,
+          "id": "step-b",
+          "kind": "Cut"
+         }
+        ],
+        "treeA": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         },
+         {
+          "id": "step-b",
+          "parent": "step-seed#1"
+         }
+        ],
+        "treeB": [
+         {
+          "id": "stock",
+          "parent": null
+         },
+         {
+          "id": "step-seed",
+          "parent": "stock"
+         },
+         {
+          "id": "step-seed#0",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-seed#1",
+          "parent": "step-seed"
+         },
+         {
+          "id": "step-a",
+          "parent": "step-seed#0"
+         },
+         {
+          "id": "step-b",
+          "parent": "step-seed#1"
+         }
+        ],
+        "hubHead": [
+         10,
+         10
+        ],
+        "bId": "step-b",
+        "aOperations": [
+         "operation-a"
+        ],
+        "hubAccepted": false,
+        "refusal": "history.foreign-transition",
+        "persisted": false
+       }
       }
      },
      "faults": {
@@ -563,6 +1511,172 @@
     ],
     "value": [
      "pageerror"
+    ],
+    "accepted": false
+   },
+   {
+    "name": "foreign transition accepted",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "the hub refuses another actor's crafted undo of A's edit, and nothing changes",
+     "detail",
+     "hubAccepted"
+    ],
+    "value": true,
+    "accepted": false
+   },
+   {
+    "name": "foreign transition persisted",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "the hub refuses another actor's crafted undo of A's edit, and nothing changes",
+     "detail",
+     "persisted"
+    ],
+    "value": true,
+    "accepted": false
+   },
+   {
+    "name": "foreign transition refused for wrong reason",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "the hub refuses another actor's crafted undo of A's edit, and nothing changes",
+     "detail",
+     "refusal"
+    ],
+    "value": "not-authorized",
+    "accepted": false
+   },
+   {
+    "name": "foreign transition advanced head",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "the hub refuses another actor's crafted undo of A's edit, and nothing changes",
+     "detail",
+     "hubHead"
+    ],
+    "value": [
+     10,
+     11
+    ],
+    "accepted": false
+   },
+   {
+    "name": "foreign transition has no A operation",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "the hub refuses another actor's crafted undo of A's edit, and nothing changes",
+     "detail",
+     "aOperations"
+    ],
+    "value": [],
+    "accepted": false
+   },
+   {
+    "name": "A undo lost B",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "A's undo under B's later edit keeps B's edit",
+     "detail",
+     "a"
+    ],
+    "value": [
+     {
+      "index": 0,
+      "id": "step-seed",
+      "kind": "Cut"
+     },
+     {
+      "index": 1,
+      "id": "step-a",
+      "kind": "Cut"
+     }
+    ],
+    "accepted": false
+   },
+   {
+    "name": "B cut targets wrong output",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "B edits → A sees",
+     "detail",
+     "treeB",
+     5,
+     "parent"
+    ],
+    "value": "step-seed#0",
+    "accepted": false
+   },
+   {
+    "name": "peer B misses B redo",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "B's redo restores only B's edit",
+     "detail",
+     "b"
+    ],
+    "value": [
+     {
+      "index": 0,
+      "id": "step-seed",
+      "kind": "Cut"
+     },
+     {
+      "index": 1,
+      "id": "step-a",
+      "kind": "Cut"
+     }
+    ],
+    "accepted": false
+   },
+   {
+    "name": "baseline disappears",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "B's next undo leaves A's edit alone",
+     "detail",
+     "a"
+    ],
+    "value": [
+     {
+      "index": 0,
+      "id": "step-a",
+      "kind": "Cut"
+     }
+    ],
+    "accepted": false
+   },
+   {
+    "name": "undo head did not advance",
+    "path": [
+     "rows",
+     0,
+     "checks",
+     "B's undo withdraws only B's edit",
+     "detail",
+     "hubHead"
+    ],
+    "value": [
+     6,
+     6
     ],
     "accepted": false
    }

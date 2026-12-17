@@ -132,8 +132,7 @@ impl PluginArtifactChannel {
         self.ensure_instance_scoped(instance, scope)?;
         match archive {
             Some(bytes) => {
-                let carrier = semio_framework_async::block_on(store::decode_document_archive_bytes(bytes)).map_err(|error| Fault { code: "document.loading".into(), message: error.to_string() })?;
-                if carrier.parent_pack != pack || carrier.parent_spr != spr { return Err(Fault { code: "document.loading".into(), message: "archive root differs from the selected canonical pair".into() }); }
+                let carrier = checked_archive_carrier(bytes, pack, spr)?;
                 self.load_archive_carrier(instance, carrier, scope)?;
             }
             None => self.load_document_archive(instance, pack, spr, scope)?,
@@ -249,4 +248,10 @@ pub(crate) fn load_progress_note(polls: u64, elapsed: std::time::Duration, last:
         Some((state, completed, total)) => format!(" ({polls} polls in {} s, last status {state:?} {completed}/{total})", elapsed.as_secs()),
         None => format!(" ({polls} polls in {} s, no status polled)", elapsed.as_secs()),
     }
+}
+
+fn checked_archive_carrier(bytes: &[u8], pack: &[u8], spr: &[u8]) -> Result<store::DocumentArchivePack, Fault> {
+    let carrier = semio_framework_async::block_on(store::decode_document_archive_bytes(bytes)).map_err(|error| Fault { code: "document.loading".into(), message: error.to_string() })?;
+    if carrier.parent_pack != pack || carrier.parent_spr != spr { return Err(Fault { code: "document.loading".into(), message: "archive root differs from the selected canonical pair".into() }); }
+    Ok(carrier)
 }

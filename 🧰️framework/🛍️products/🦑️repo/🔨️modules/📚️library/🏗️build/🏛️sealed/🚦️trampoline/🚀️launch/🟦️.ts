@@ -1,4 +1,5 @@
 import{spawn}from"node:child_process";
+import terminationSchema from "../../../../../../../../🔨️modules/🏃️process/🪓️termination/🧬️schema/🔣️.json" with {type:"json"};
 import{closeSync,createReadStream}from"node:fs";
 import{constants as osConstants}from"node:os";
 import{graphChildEnvironmentV1}from"../../../🧠️memory/🐏️child-environment/🟨️.mjs";
@@ -19,18 +20,18 @@ export type SealedDoorNotStartedV1=Readonly<{stage:"spawn"|"timeout"|"exited-bef
 export function runSealedDoorV1(input:SealedDoorLaunchV1):Promise<number|undefined>{
  return new Promise(accept=>{
   const child=spawn(process.execPath,[...input.launch],{windowsHide:true,stdio:["inherit","inherit",input.onNotStarted?"pipe":"inherit",input.snapshotDescriptor??"pipe","pipe"],env:{...input.environment,...(input.readsGraph?graphChildEnvironmentV1():{}),...(input.pin&&input.pinned?{SEMIO_SEALED_PARTITION_PIN:input.pin,[partitionDigestVariableV1]:input.pinned,[partitionRootVariableV1]:input.pinRoot??input.root}:{}),[SEALED_WORKSPACE_ROOT_VARIABLE_V1]:input.root,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",...input.overrides}}),forwards=(["SIGINT","SIGTERM","SIGHUP"] as const).map(signal=>[signal,()=>{stopped=true;try{child.kill(signal);}catch{}}] as const);
-  let ready=false,stopped=false,timer:ReturnType<typeof setTimeout>|undefined,firstLine="";
+  let ready=false,stopped=false,timedOut=false,timer:ReturnType<typeof setTimeout>|undefined,killTimer:ReturnType<typeof setTimeout>|undefined,firstLine="";
   const unanswered=(detail:Partial<SealedDoorNotStartedV1>&Pick<SealedDoorNotStartedV1,"stage">)=>{try{input.onNotStarted?.({exit:null,signal:null,error:"",line:firstLine,...detail});}catch{}};
   child.stderr?.on("data",(chunk:Buffer)=>{try{process.stderr.write(chunk);}catch{}if(firstLine===""){const lines=chunk.toString("utf8").split(/\r?\n/u).map(line=>line.trim()).filter(Boolean);firstLine=(lines.find(line=>/error|cannot|not found|unexpected/iu.test(line))??lines[0]??"").slice(0,300);}});
   for(const[signal,forward] of forwards)process.on(signal,forward);
-  const finish=(value:number|undefined)=>{if(timer!==undefined)clearTimeout(timer);for(const[signal,forward] of forwards)process.off(signal,forward);accept(value);};
-  if(input.timeoutMilliseconds!==undefined)timer=setTimeout(()=>{try{child.kill("SIGTERM");}catch{}unanswered({stage:"timeout"});finish(undefined);},input.timeoutMilliseconds);
+  const finish=(value:number|undefined)=>{if(timer!==undefined)clearTimeout(timer);if(killTimer!==undefined)clearTimeout(killTimer);for(const[signal,forward] of forwards)process.off(signal,forward);accept(value);};
+  if(input.timeoutMilliseconds!==undefined)timer=setTimeout(()=>{timedOut=true;try{child.kill("SIGTERM");}catch{}unanswered({stage:"timeout"});killTimer=setTimeout(()=>{try{child.kill("SIGKILL");}catch{}},terminationSchema.definitions.Policy.const.graceMilliseconds);},input.timeoutMilliseconds);
   if(input.snapshotDescriptor!==undefined)try{closeSync(input.snapshotDescriptor);}catch{}
   const feed=child.stdio[3] as NodeJS.WritableStream|null;
   if(feed){feed.on("error",()=>{});createReadStream(input.snapshotPath).on("error",()=>{try{feed.end();}catch{}}).pipe(feed);}
   const report=child.stdio[4],reported=new Promise<void>(settle=>{if(!report){settle();return;}for(const event of["close","end","error"])report.once(event,()=>settle());});
   report?.on("data",()=>{ready=true;});
-  child.once("error",error=>{unanswered({stage:"spawn",error:error.name+": "+error.message});finish(undefined);});
-  child.once("close",(status,signal)=>{void new Promise<void>(accept=>{const wait=setTimeout(accept,input.startReportMilliseconds);void reported.then(()=>{clearTimeout(wait);accept();});}).then(()=>{const exit=status??(signal?128+(osConstants.signals[signal]??0):1);const answered=ready||stopped||process.platform==="win32"||status===0;if(!answered)unanswered({stage:"exited-before-start",exit:status,signal});finish(answered?exit:undefined);});});
+  child.once("error",error=>{unanswered({stage:"spawn",error:error.name+": "+error.message});if(!timedOut||!child.pid)finish(undefined);});
+  child.once("close",(status,signal)=>{if(timedOut){finish(undefined);return;}void new Promise<void>(accept=>{const wait=setTimeout(accept,input.startReportMilliseconds);void reported.then(()=>{clearTimeout(wait);accept();});}).then(()=>{const exit=status??(signal?128+(osConstants.signals[signal]??0):1);const answered=ready||stopped||process.platform==="win32"||status===0;if(!answered)unanswered({stage:"exited-before-start",exit:status,signal});finish(answered?exit:undefined);});});
  });
 }

@@ -19,11 +19,11 @@ use semio_plugin_decl_views::tool_run_contract::FRAMEWORK_TOOL_RUN_BODY_KEY;
 #[cfg(test)]
 use semio_plugin_window_kits::AppActionRegistry;
 #[cfg(test)]
-use semio_plugin_decl_app::VIEWER_REJECTED_ACTION_IDS;
+use semio_plugin_decl_viewer_actions::VIEWER_REJECTED_ACTION_IDS;
 #[cfg(test)]
 use semio_plugin_job::reserved_jobs::join_framework_shared_action_dispositions;
 #[cfg(test)]
-use semio_plugin_decl_app::is_time_travel_action_id;
+use semio_plugin_decl_viewer_actions::is_time_travel_action_id;
 #[allow(unused_imports)]
 use semio_plugin_app_builder::*;
 include!("../../../../🧪️tests/🔬️app-app-builder/🦀️.rs");

@@ -71,6 +71,16 @@ fn prepare(parsed: &Arguments<'_>, args: &[String], root: &Path, env: version::E
     if parsed.capture && !capture::supports(root) { return deny("captureUnsupported", root, parsed.tool); }
     let known = owner(registry, parsed.tool, true).or_else(|| owner(registry, command_name(parsed.tool), false)).or_else(|| deny("toolUnknown", root.join(REGISTRY_PATH), parsed.tool))?;
     let requested = if known["id"] == parsed.tool { text(&known["commands"][0]) } else { command_name(parsed.tool) };
+    let sealed:Vec<String>;
+    let rebuilt;
+    let parsed=match cargo_operands(registry,known,requested,parsed.tail){
+        Some(words)=>{
+            sealed=[&parsed.tail[..parsed.tail.len()-words.len()],&semio_framework_repo_cargo_request::locked_arguments::locked(words)[..]].concat();
+            rebuilt=Arguments{tool:parsed.tool,cwd:parsed.cwd,tail:&sealed,light:parsed.light,capture:parsed.capture,expected:parsed.expected};
+            &rebuilt
+        }
+        None=>parsed,
+    };
     let platform = Host::current(None, env).platform;
     let go_test=mode==Preparation::GoTest&&known["id"]=="go"&&requested=="go"&&known["capacity"]["mode"]=="admit";
     let owner=mode==Preparation::Owner&&known["id"]=="cargo"&&requested=="cargo";

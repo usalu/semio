@@ -1,0 +1,7 @@
+# BIM Analyse Observed Progress
+
+`Analysis::advance_observed` preserves the old `advance` result while reporting the phase reached and whether that call observed a real milestone. Before entering the mounted session it reports session acquisition only when the caller's retained receipt advanced. Once the session is entered, it reports run admission only if a funded run was actually retained. During graph work it reports progress only when the completed-node count increased. A completed and adopted run reports finish; repeated completion does not invent a new advance. No percentage is calculated or reported by this change.
+
+`AnalyseWork` now returns `Pending` for an unfunded or unchanged step and `Progress` only for those observed milestones. Its bounded stage names distinguish session, run admission, graph and finish; completion and cancellation behavior, original Source ownership, and graph result remain unchanged. The existing retained command route can carry these stages internally, but no live evidence yet proves that this particular guest's stage is forwarded into MCP progress notifications.
+
+The neutral fixture covers a blocked and a paid session, blocked/admitted run, graph with and without a completed node, blocked reacquisition and finish. The independent SQLite oracle passed all eight cases. Rust source parsing passed for the inference, command and test files. The Rust test, guest build and live BIM replay were not run; a new BIM component must be built and tested before any live-progress or throughput claim.

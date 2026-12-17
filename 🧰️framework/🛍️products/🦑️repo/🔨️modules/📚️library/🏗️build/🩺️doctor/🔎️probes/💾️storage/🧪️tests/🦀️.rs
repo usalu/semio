@@ -92,3 +92,8 @@ fn existing_backing_and_dependency_recovery_use_the_same_directory_observation()
     }
     fs::remove_dir_all(&base).unwrap();
 }
+
+#[test]
+fn unknown_partition_never_passes_dependency_admission() {
+    assert!(super::super::partition_blocks_opening(Path::new("."), "unknown-partition"));
+}

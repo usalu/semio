@@ -1,0 +1,137 @@
+{
+  "support": "ss_0",
+  "cases": [
+    {
+      "id": "node-to-face",
+      "source": {
+        "kind": "node",
+        "nodeId": "sc1"
+      },
+      "target": {
+        "kind": "face",
+        "solidId": "sol1",
+        "index": 1
+      },
+      "schemaValid": true,
+      "accepted": true,
+      "rejectIfSpringWasAdded": true
+    },
+    {
+      "id": "face-to-node",
+      "source": {
+        "kind": "face",
+        "solidId": "sol1",
+        "index": 1
+      },
+      "target": {
+        "kind": "node",
+        "nodeId": "sc1"
+      },
+      "schemaValid": true,
+      "accepted": true,
+      "rejectIfSpringWasAdded": true
+    },
+    {
+      "id": "retained-rotation",
+      "source": {
+        "kind": "node",
+        "nodeId": "sc1"
+      },
+      "target": {
+        "kind": "face",
+        "solidId": "sol1",
+        "index": 1
+      },
+      "schemaValid": true,
+      "rotation": true,
+      "accepted": false
+    },
+    {
+      "id": "point-spring-units",
+      "source": {
+        "kind": "node",
+        "nodeId": "sc1"
+      },
+      "target": {
+        "kind": "face",
+        "solidId": "sol1",
+        "index": 1
+      },
+      "schemaValid": true,
+      "springTy": 12,
+      "accepted": false
+    },
+    {
+      "id": "face-spring-units",
+      "source": {
+        "kind": "face",
+        "solidId": "sol1",
+        "index": 1
+      },
+      "target": {
+        "kind": "node",
+        "nodeId": "sc1"
+      },
+      "schemaValid": true,
+      "springTy": 12,
+      "accepted": false
+    },
+    {
+      "id": "nonexistent-face",
+      "source": {
+        "kind": "node",
+        "nodeId": "sc1"
+      },
+      "target": {
+        "kind": "face",
+        "solidId": "sol1",
+        "index": 2147483647
+      },
+      "schemaValid": true,
+      "accepted": false
+    },
+    {
+      "id": "fractional-face",
+      "source": {
+        "kind": "node",
+        "nodeId": "sc1"
+      },
+      "target": {
+        "kind": "face",
+        "solidId": "sol1",
+        "index": 1.5
+      },
+      "schemaValid": false,
+      "accepted": false
+    },
+    {
+      "id": "mixed-targets",
+      "source": {
+        "kind": "node",
+        "nodeId": "sc1"
+      },
+      "target": {
+        "kind": "face",
+        "solidId": "sol1",
+        "index": 1,
+        "nodeId": "sc1"
+      },
+      "schemaValid": false,
+      "accepted": false
+    },
+    {
+      "id": "empty-node",
+      "source": {
+        "kind": "face",
+        "solidId": "sol1",
+        "index": 1
+      },
+      "target": {
+        "kind": "node",
+        "nodeId": ""
+      },
+      "schemaValid": false,
+      "accepted": false
+    }
+  ]
+}

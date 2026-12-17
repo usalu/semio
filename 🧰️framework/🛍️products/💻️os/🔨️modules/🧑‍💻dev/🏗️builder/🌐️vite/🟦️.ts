@@ -143,6 +143,8 @@ return {
   resolve: {
     alias: [
       sessionAlias,
+      { find: "virtual:semio-playground-plugins", replacement: path.join(sessionRoot, plugin, "🔌️plugins.json") },
+      { find: "virtual:semio-playground-variants", replacement: path.join(sessionRoot, plugin, "🎠️playgrounds.json") },
       ...playgroundSceneHostResolveAliases(repoRoot),
       { find: /^@semio-tech\/ui-react\/test$/u, replacement: path.resolve(repoRoot, "./🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🖌️render/🟦️.ts") },
       { find: /^@semio-tech\/ui-react\/runtime$/u, replacement: path.resolve(repoRoot, "./🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🎠️runtime/🟦️.ts") },

@@ -43,3 +43,7 @@ mod sphere_box_fuse_tests;
 #[cfg(test)]
 #[path = "🍩️sphere-cut-with-torus/🧪️tests/🧩️example/🦀️.rs"]
 mod sphere_cut_with_torus_tests;
+
+#[path = "📚️catalogue/🦀️.rs"]
+mod catalogue;
+pub use catalogue::examples;

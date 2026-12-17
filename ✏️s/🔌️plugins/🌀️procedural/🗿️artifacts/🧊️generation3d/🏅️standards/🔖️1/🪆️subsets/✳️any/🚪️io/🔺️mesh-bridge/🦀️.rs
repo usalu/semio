@@ -2,6 +2,15 @@
 //! Geometry evaluation and retention belong to the calling composition.
 #![allow(clippy::result_large_err)]
 
+#[path = "🔺️stl-cursor/🦀️.rs"]
+pub mod stl_cursor;
+#[path = "🗽️obj-cursor/🦀️.rs"]
+pub mod obj_cursor;
+pub use semio_s_artifact_stdio_stl::engine::{StlAsciiRecordMeasure, StlAsciiRecordStream};
+pub use semio_s_artifact_stdio_stl::schema::snapshot::StlTriangle;
+pub use semio_s_artifact_stdio_obj::schema::snapshot::{ObjFaceVertex, ObjNormal, ObjTexCoord, ObjVertex};
+pub use semio_s_artifact_stdio_obj::standards::v3_0::subsets::any::io::{ObjRecord, ObjRecordMeasure, ObjRecordStream};
+
 use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
 use semio_framework_artifact_flow_flow::neural::Dictionary;
 use semio_framework_artifact_flow_flow::{CameraJson, FlowHostSnapshot, OrderedMap, OrderedSet, SynapseSpec, Widget, WidgetLayout};

@@ -29,12 +29,19 @@ try{
   const editor=surface.getByRole("application",{name:"Bildeditor",exact:true});
   await editor.focus();await page.keyboard.press("w");
   await surface.and(page.locator('[data-scene-utility="selectWand"]')).waitFor({timeout:15000});
-  await page.keyboard.press("Enter");
-  await surface.getByRole("status").filter({hasText:/^Passende Pixel werden gesucht;/}).waitFor({timeout:15000});
-  await checkpoint("Wand pending before Aufgaben");
-  await page.getByRole("button",{name:"Aufgaben",exact:true}).click();
+  const tasks=page.getByRole("button",{name:"Aufgaben",exact:true});
   const cancel=page.getByRole("button",{name:/ abbrechen$/i}).and(page.locator('[data-semio-task-manager-cancel^="operation:"]:visible'));
-  await cancel.waitFor({state:"visible",timeout:15000});
+  if(process.argv.includes("--tasks-first")){
+    await tasks.press("Enter");
+    await editor.focus();
+    await Promise.all([cancel.waitFor({state:"visible",timeout:15000}),page.keyboard.press("Enter")]);
+  }else{
+    await page.keyboard.press("Enter");
+    await surface.getByRole("status").filter({hasText:/^Passende Pixel werden gesucht;/}).waitFor({timeout:15000});
+    await checkpoint("Wand pending before Aufgaben");
+    await tasks.click();
+    await cancel.waitFor({state:"visible",timeout:15000});
+  }
   const taskId=await cancel.getAttribute("data-semio-task-manager-cancel");assert(taskId?.startsWith("operation:"));
   await checkpoint("operation visible before cancel");
   await cancel.click();await checkpoint("cancel click returned");

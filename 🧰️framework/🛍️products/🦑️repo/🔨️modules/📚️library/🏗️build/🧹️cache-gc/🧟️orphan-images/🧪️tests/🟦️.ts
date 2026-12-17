@@ -88,3 +88,12 @@ test("the CAS bundle is never swept, whatever the listing and the checkout root 
  }
  expect(calls.some(call=>call==="/dev/disk30"||call==="/dev/disk31")).toBe(false);
 });
+
+test("birth mount siblings protect renamed live images",async()=>{
+ const cases=JSON.parse(readFileSync(new URL("./🥾️birth.json",import.meta.url),"utf8")) as {image:string;mount:string;live:string;detaches:number}[];
+ for(const c of cases){let detaches=0;await sweepOrphanImagesV1("/w",{attached:async()=>[{image:c.image,device:"/dev/disk2",mounts:[c.mount]}],exists:p=>p===c.live,holders:async()=>0,detach:async()=>{detaches++;return true;}},{dryRun:false});expect(detaches,JSON.stringify(c)).toBe(c.detaches);}
+});
+
+test("a birth sibling appearing during holder checks prevents detach",async()=>{
+ for(const after of [1,2]){let checks=0,detaches=0;const mount="/w/.cache/b/birth-003aa935ea79f9b25d1befa6/m";const rows=await sweepOrphanImagesV1("/w",{attached:async()=>[{image:"/w/.cache/b/r/fixed.dmg",device:"/dev/disk2",mounts:[mount]}],exists:p=>p.endsWith("/birth-003aa935ea79f9b25d1befa6/fixed.dmg")&&checks>=after,holders:async()=>{checks++;return 0;},detach:async()=>{detaches++;return false;}},{dryRun:false});expect(detaches).toBe(after-1);expect(rows[0]?.reason).toBe("image-live");}
+});

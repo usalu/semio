@@ -241,6 +241,14 @@ test("an invalid group never reaches HTTP", async (context) => {
   assert.equal(simulated.calls.mock.callCount(), 0);
 });
 
+test("a renamed outlet is left out of a grouped snapshot without hiding the others", async (context) => {
+  const simulated = await simulate(context, { name: "multi-outlet", generation: 4, mutations: 0 });
+  const readings = await readDevice([{ ...fixture.device, name: "Computer" }, { ...fixture.device, channel: 2, name: "Renamed" }], context.signal);
+  assert.deepEqual([...readings.keys()], [0]);
+  assert.deepEqual(readings.get(0), { watts: 7.5, on: true, generation: 4, safe: true });
+  assert.deepEqual(simulated.failures, []);
+});
+
 test("grouped monitoring rejects a missing outlet or mismatched name", async (context) => {
   const simulated = await simulate(context, { name: "invalid group readings", generation: 4, mutations: 0 });
   await assert.rejects(readDevice([{ ...fixture.device, channel: 1 }], context.signal));

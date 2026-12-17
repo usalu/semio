@@ -1,0 +1,12 @@
+[
+  {"id":"bim-genesis","callerMilliseconds":null,"readyMilliseconds":191300,"stopMilliseconds":210000,"settleMilliseconds":270000,"success":true},
+  {"id":"short-caller-budget","callerMilliseconds":160000,"readyMilliseconds":191300,"stopMilliseconds":100000,"settleMilliseconds":160000,"success":false},
+  {"id":"cleanup-only-caller","callerMilliseconds":12000,"readyMilliseconds":1,"stopMilliseconds":0,"settleMilliseconds":12000,"success":false},
+  {"id":"unsettled-archive","callerMilliseconds":null,"readyMilliseconds":230000,"stopMilliseconds":210000,"settleMilliseconds":270000,"success":false},
+  {"id":"build33-slow-bim","callerMilliseconds":null,"polls":[[197000,2075,2107,"running"],[209000,2106,2107,"running"],[215000,2147,2158,"running"]],"readyMilliseconds":222000,"stopMilliseconds":245000,"settleMilliseconds":305000,"success":true},
+  {"id":"same-completed-with-growing-total","callerMilliseconds":null,"polls":[[199000,2075,2107,"running"],[222000,2075,2158,"running"],[225000,2074,2160,"running"]],"readyMilliseconds":230000,"stopMilliseconds":229000,"settleMilliseconds":289000,"success":false},
+  {"id":"late-receipt-cannot-resume","callerMilliseconds":null,"polls":[[210000,2075,2107,"running"]],"readyMilliseconds":211000,"stopMilliseconds":210000,"settleMilliseconds":270000,"success":false},
+  {"id":"pending-and-terminal-do-not-extend","callerMilliseconds":null,"polls":[[189000,10,20,"pending"],[199000,20,20,"ready"]],"readyMilliseconds":210000,"stopMilliseconds":210000,"settleMilliseconds":270000,"success":false},
+  {"id":"bounded-sustained-work","callerMilliseconds":null,"polls":[[208000,1,7,"running"],[236000,2,7,"running"],[264000,3,7,"running"],[289000,4,7,"running"]],"readyMilliseconds":301000,"stopMilliseconds":300000,"settleMilliseconds":360000,"success":false},
+  {"id":"progress-reserves-caller-cleanup","callerMilliseconds":280000,"polls":[[209000,1,7,"running"],[219000,2,7,"running"]],"readyMilliseconds":221000,"stopMilliseconds":220000,"settleMilliseconds":280000,"success":false}
+]

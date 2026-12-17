@@ -79,6 +79,8 @@ pub struct Replica {
     pub kept_edits: HashMap<String, u64>,
     pub held_edits: HashSet<String>,
     pub publish_gates: HashMap<String, (u64, PublishGate, Option<u64>)>,
+    /// 🔓️ The last `HELD_LINE_DEPTH` contents of each (origin, path) that the publish gate saw, held or not: a put whose base and head both lie in the line continues the own line of the origin (`held_stays_held` `chain`); bounded by `HELD_LINES` paths.
+    pub held_lines: HashMap<(String, String), Vec<String>>,
     pub retirements: HashMap<String, (u64, Option<(String, bool, Option<u64>)>)>,
     pub(crate) lag_checked: (u64, bool),
     pub(crate) ground: (u64, u64, u64, u64),
@@ -156,6 +158,12 @@ pub(crate) struct RingState { pub head: Option<String>, pub ring: Vec<String>, p
 
 /// 🪪️ The origin a hlc (`ms-counter-origin`) was minted by.
 pub(crate) fn hlc_origin(hlc: &str) -> &str { hlc.splitn(3, '-').nth(2).unwrap_or("") }
+
+/// 🔓️ The bounds of `Replica::held_lines`: contents kept per (origin, path) and paths kept before the memory of the own lines of held origins is cleared.
+const HELD_LINE_DEPTH: usize = 16;
+const HELD_LINES: usize = 100_000;
+/// 🔑️ Whether a path is content-addressed store of the tool (`.git/`, `.cache/f/`): the same path holds the same object whatever bytes it is compressed to, so a differing put there is no stale base and the probation never judges it.
+fn content_addressed(path: &str) -> bool { path.starts_with(".git/") || path.starts_with(".cache/f/") }
 
 const PACK_PATH: &str = ".git/objects/pack/";
 const PACK_FILES: [&str; 7] = ["pack", "idx", "rev", "mtimes", "bitmap", "keep", "promisor"];
@@ -273,7 +281,7 @@ impl Replica {
         fs::create_dir_all(&tmp)?;
         let text = fs::read_to_string(settings.worktree.join(".gitignore")).unwrap_or_default();
         let (now, started_ms) = (settings.now.clone(), (settings.now)());
-        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), ring: HashMap::new(), ring_tick: 0, ring_saved_ms: None, jump_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), retire_checked: HashMap::new(), probes: HashMap::new(), prestaged: HashMap::new(), damaged_seen: HashMap::new(), pack_checks: HashMap::new(), pack_slice_bytes: policy("packCheckBytes"), pack_budget_left: 0, stop_checks: false, check_progress: None, probed_bytes: 0, compare: None, receive_only: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
+        let mut replica = Self { files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, loose: stage::LooseDrainState::default(), echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), ring: HashMap::new(), ring_tick: 0, ring_saved_ms: None, jump_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), retire_checked: HashMap::new(), probes: HashMap::new(), prestaged: HashMap::new(), damaged_seen: HashMap::new(), pack_checks: HashMap::new(), pack_slice_bytes: policy("packCheckBytes"), pack_budget_left: 0, stop_checks: false, check_progress: None, probed_bytes: 0, compare: None, receive_only: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
         let restored = semio_framework_replica_engine_persist::load_state(&replica.settings.worktree).map_err(|text| Error::Io(io::Error::other(text)))?;
         let loaded = restored.is_some();
         let recovered = restored.as_ref().is_some_and(|state| state.recovered.is_some());
@@ -409,6 +417,14 @@ impl Replica {
         let now = wall(&self.settings);
         self.refresh_publish_gate(origin, now);
         !self.publish_gates[origin].1.admit
+    }
+
+    /// 🛡️ Whether `origin` attests a publish level at or above the floor (`PublishFloorPolicy`): its publisher refuses a stale put before it publishes, so a put of it on a base that is not the head lost a concurrent race and is no stale tree (`ProbationPutCase` `guarded`).
+    fn publisher_guarded(&mut self, origin: &str) -> bool {
+        let now = wall(&self.settings);
+        self.refresh_publish_gate(origin, now);
+        let (_, gate, level) = self.publish_gates[origin];
+        gate.admit && level.is_some_and(|level| level >= minimum_publish_code())
     }
 
     fn refresh_publish_gate(&mut self, origin: &str, now: u64) {
@@ -682,8 +698,9 @@ impl Replica {
             let (sha256, base) = self.breach_events.remove(&hlc).unwrap_or_default();
             let head = match self.manifest.get(&path).map(|entry| &entry.operation) { Some(Operation::Put { sha256, .. }) => Some(sha256.clone()), _ => None };
             let held = self.base_is_held(&path, base.as_deref());
+            if content_addressed(&path) { continue; }
             let Some((since, false, until)) = self.read_retirement(&origin) else { continue };
-            if !probation_put_verdict(Some((since.as_str(), false, until)), now, &hlc, head.as_deref(), sha256.as_deref(), base.as_deref(), held).admit { confirmed.push((origin, path, hlc)); }
+            if !probation_put_verdict(Some((since.as_str(), false, until)), now, &hlc, head.as_deref(), sha256.as_deref(), base.as_deref(), held, self.publisher_guarded(&origin)).admit { confirmed.push((origin, path, hlc)); }
         }
         confirmed
     }
@@ -708,7 +725,7 @@ impl Replica {
             let deleting = matches!(event.operation, Operation::Delete);
             let admitted = match (&sha256, probation) {
                 (Some(_), false) => retired_put_verdict(Some((since.as_str(), true)), &event.hlc, seen.contains_key(&event.path) || self.manifest.contains_key(&event.path)).admit,
-                (_, true) if sha256.is_some() || deleting => { let held = self.base_is_held(&event.path, event.base.as_deref()); probation_put_verdict(Some((since.as_str(), false, until)), now, &event.hlc, head.as_deref(), sha256.as_deref(), event.base.as_deref(), held).admit },
+                (_, true) if (sha256.is_some() || deleting) && !content_addressed(&event.path) => { let held = self.base_is_held(&event.path, event.base.as_deref()); let first = probation_put_verdict(Some((since.as_str(), false, until)), now, &event.hlc, head.as_deref(), sha256.as_deref(), event.base.as_deref(), held, false).admit; first || (event.base.is_some() && probation_put_verdict(Some((since.as_str(), false, until)), now, &event.hlc, head.as_deref(), sha256.as_deref(), event.base.as_deref(), held, self.publisher_guarded(origin)).admit) },
                 _ => true,
             };
             if admitted { seen.insert(event.path.clone(), sha256); kept.push(event); continue; }
@@ -735,7 +752,7 @@ impl Replica {
         if fs::create_dir_all(&directory).is_ok() { if let Ok(mut handle) = fs::OpenOptions::new().append(true).create(true).open(directory.join("held-stale.jsonl")) { use std::io::Write; let _ = writeln!(handle, "{row}"); } }
     }
 
-    /// 🔓️ Splits the events of an origin the publish gate holds into the puts that are released (not a stale tree, `held_stays_held`) and the number that stay held (stale puts, deletes, links, Git objects), audited in `.cache/f/held-stale.jsonl` (twin of `partitionHeldV1`).
+    /// 🔓️ Splits the events of an origin the publish gate holds into the puts that are released (not a stale tree, on the head or on an own line of the origin that contains the head, `held_stays_held`) and the number that stay held (stale puts, deletes, links, Git objects), audited in `.cache/f/held-stale.jsonl` (twin of `partitionHeldV1`).
     fn partition_held(&mut self, origin: &str, events: Vec<Event>) -> (Vec<Event>, usize) {
         let (mut release, mut held) = (Vec::new(), 0usize);
         let now = wall(&self.settings);
@@ -744,7 +761,15 @@ impl Replica {
             let head = match self.manifest.get(&event.path) { Some(Entry { operation: Operation::Put { sha256, .. }, .. }) if plain => Some(sha256.clone()), _ => None };
             let ring = match head.as_deref() { Some(head) => self.ring_of(&event.path, head).ring.clone(), None => Vec::new() };
             let sha = match &event.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None };
-            if plain && !held_stays_held(&ring, head.as_deref(), sha.as_deref().unwrap_or(""), event.base.as_deref()) { release.push(event); continue; }
+            let key = (origin.to_owned(), event.path.clone());
+            let chain = match (&event.base, &head, self.held_lines.get(&key)) { (Some(base), Some(head), Some(line)) => line.contains(base) && line.contains(head), _ => false };
+            if let Some(sha) = &sha {
+                if self.held_lines.len() >= HELD_LINES { self.held_lines.clear(); }
+                let line = self.held_lines.entry(key).or_default();
+                line.push(sha.clone());
+                if line.len() > HELD_LINE_DEPTH { line.remove(0); }
+            }
+            if plain && !held_stays_held(&ring, head.as_deref(), sha.as_deref().unwrap_or(""), event.base.as_deref(), chain) { release.push(event); continue; }
             held += 1;
             self.judged.keep(&event.path, &event.hlc, !matches!(event.operation, Operation::Delete));
             if !event.path.starts_with(".git/") { self.audit_held(json!({"version": 1, "wallMs": now, "origin": origin, "hlc": event.hlc, "path": event.path, "operation": match event.operation { Operation::Put { .. } => "put", Operation::Delete => "delete", Operation::Link { .. } => "link" }, "sha256": sha, "base": event.base, "head": head, "reason": "publish-held"})); }

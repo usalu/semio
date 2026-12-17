@@ -71,7 +71,7 @@ fn page_node(node: &DrawNode, matrix: [f64; 6]) -> DrawNode {
             DrawNode::Group { transform: SemioTransform::identity(), children: children.iter().map(|child| page_node(child, inner)).collect() }
         }
         DrawNode::Path { segments, style } => DrawNode::Path { segments: transformed_segments(segments, &matrix), style: style.clone() },
-        DrawNode::Text { value, at, style } => DrawNode::Text { value: value.clone(), at: apply(at), style: style.clone() },
+        DrawNode::Text { value, at, style, metadata } => { let mut metadata = metadata.clone().unwrap_or_default(); let inner = metadata.transform.as_ref().map_or([1.0,0.0,0.0,1.0,0.0,0.0], |t| [t.a,t.b,t.c,t.d,t.e,t.f]); let t = compose_affine(&matrix, &inner); metadata.transform = Some(semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawingTextAffine { a:t[0], b:t[1], c:t[2], d:t[3], e:t[4], f:t[5] }); DrawNode::Text { value: value.clone(), at: at.clone(), style: style.clone(), metadata: Some(metadata) } },
         DrawNode::Image { at, width, height, mime, bytes } => DrawNode::Image { at: apply(&SemioPoint2 { x: at.x, y: at.y + height }), width: *width, height: *height, mime: mime.clone(), bytes: bytes.clone() },
     }
 }

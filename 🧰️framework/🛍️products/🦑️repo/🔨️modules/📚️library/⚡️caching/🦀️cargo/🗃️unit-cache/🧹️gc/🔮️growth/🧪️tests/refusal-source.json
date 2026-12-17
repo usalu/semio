@@ -1,0 +1,10 @@
+[
+  {
+    "hostBound": true,
+    "key": "laneGrowthPhysicalRefused"
+  },
+  {
+    "hostBound": false,
+    "key": "laneGrowthRefused"
+  }
+]

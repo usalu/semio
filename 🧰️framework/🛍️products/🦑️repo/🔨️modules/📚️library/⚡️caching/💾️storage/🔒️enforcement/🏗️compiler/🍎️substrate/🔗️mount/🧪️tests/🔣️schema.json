@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["id","fault","accepted"],"properties":{"id":{"type":"string"},"fault":{"enum":["none","image","device","duplicate-image","duplicate-mount","nested","missing","noise","overlap"]},"accepted":{"type":"boolean"}}}

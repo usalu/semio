@@ -1,0 +1,25 @@
+{
+  "caseId": "live",
+  "caseName": "Live Load",
+  "newCase": "Dead Load",
+  "initial": 31.125,
+  "edited": -19.625,
+  "inspector": {
+    "2d": {
+      "regionId": ["Regions", "Add region thermal load in load case", "Add Region Thermal Load"],
+      "elementId": ["Elements", "Add member thermal load in load case", "Add Member Thermal Load"]
+    },
+    "3d": {
+      "solidId": ["Solids", "Thermal load", "Add Thermal Load"],
+      "elementId": ["Elements", "Thermal load", "Add Member Thermal Load"]
+    }
+  },
+  "2d": {
+    "regionId": "r1",
+    "elementId": "e5"
+  },
+  "3d": {
+    "solidId": "sol1",
+    "elementId": "col_20_l"
+  }
+}

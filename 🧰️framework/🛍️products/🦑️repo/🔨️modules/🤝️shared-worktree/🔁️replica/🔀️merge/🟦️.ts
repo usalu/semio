@@ -100,3 +100,59 @@ export function mergeTextV1(base:Uint8Array,ours:Uint8Array,theirs:Uint8Array):M
  for(let line=cursor;line<b.length;line++)out.push(b[line]!);
  return {clean:true,merged:Buffer.from(out.join(""),"latin1")};
 }
+
+const membership=schema.definitions.Membership.const;
+
+type Entry=Readonly<{start:number;end:number;text:string}>;
+
+function arrayEntries(text:string,open:number):{entries:Entry[];end:number}{
+ const entries:Entry[]=[];
+ let depth=0,at=open;
+ for(;at<text.length;at++){
+  const char=text[at]!;
+  if(char==="#"){const stop=text.indexOf("\n",at);if(stop===-1)return {entries,end:text.length};at=stop;}
+  else if(char==="\""||char==="'"){
+   const start=at;
+   for(at++;at<text.length&&text[at]!==char&&text[at]!=="\n";at++)if(char==="\""&&text[at]==="\\")at++;
+   if(depth===1)entries.push({start,end:at+1,text:text.slice(start+1,at)});
+  }
+  else if(char==="[")depth++;
+  else if(char==="]"&&--depth===0)return {entries,end:at+1};
+ }
+ return {entries,end:text.length};
+}
+
+function removal(text:string,entry:Entry):[number,number]{
+ const lineStart=text.lastIndexOf("\n",entry.start-1)+1,skip=(at:number)=>{while(text[at]===" "||text[at]==="\t")at++;return at;},comma=text[skip(entry.end)]===",",tail=comma?skip(skip(entry.end)+1):skip(entry.end);
+ let after=tail;
+ if(text[after]==="#"){const stop=text.indexOf("\n",after);after=stop===-1?text.length:stop;}
+ if(skip(lineStart)===entry.start&&(after>=text.length||text[after]==="\n"||text[after]==="\r"))return [lineStart,text[after]==="\r"?after+2:after+1];
+ if(comma)return [entry.start,tail];
+ let before=entry.start;
+ while(text[before-1]===" "||text[before-1]==="\t")before--;
+ if(text[before-1]===","){before--;while(text[before-1]===" "||text[before-1]==="\t")before--;}
+ return [before,entry.end];
+}
+
+/** 🧭️ Drops from the `members` array of the `[workspace]` table every entry that its `exclude` array names too (exclusion wins), so that a peer adding a crate the local workspace excludes cannot put it back; the layout of every other byte, table and key stays. Run on the clean merge of a `Cargo.toml`. Twin of `reconcile_workspace_membership` in `🦀️.rs`.
+ * @see ./🧬️schema/🔣️.json */
+export function reconcileWorkspaceMembershipV1(bytes:Uint8Array):Uint8Array{
+ const text=latin(bytes),members:Entry[]=[],excluded=new Set<string>();
+ let inside=false;
+ for(let line=0;line<text.length;){
+  const stop=text.indexOf("\n",line),next=stop===-1?text.length:stop+1,row=text.slice(line,next),trimmed=row.trimStart();
+  if(trimmed.startsWith("[")){inside=new RegExp(`^\\[\\s*${membership.table}\\s*\\]\\s*(#.*)?$`).test(trimmed.trimEnd());line=next;continue;}
+  const key=/^([A-Za-z0-9_.-]+)\s*=\s*\[/.exec(trimmed);
+  if(key===null){line=next;continue;}
+  const {entries,end}=arrayEntries(text,line+row.length-trimmed.length+key[0].length-1);
+  if(inside&&key[1]===membership.kept)members.push(...entries);
+  else if(inside&&key[1]===membership.excluded)for(const entry of entries)excluded.add(entry.text);
+  const rest=text.indexOf("\n",end);
+  line=rest===-1?text.length:rest+1;
+ }
+ const drops=members.filter(entry=>excluded.has(entry.text));
+ if(drops.length===0)return bytes;
+ let out=text;
+ for(const entry of drops.reverse()){const [from,to]=removal(out,entry);out=out.slice(0,from)+out.slice(to);}
+ return Buffer.from(out,"latin1");
+}

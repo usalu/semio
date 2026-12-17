@@ -13,6 +13,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-native-image-attach = { path = "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔗️attach/📦️packages/🦀️rust" }
 semio-framework-image-detach = { path = "../../../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-lanes = { path = "../../../../🛤️lanes/📦️packages/🦀️rust" }
 semio-framework-repo-cargo-unit-hashes-policy = { path = "../../../🧬️schema/📦️packages/🦀️rust" }

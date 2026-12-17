@@ -1,0 +1,38 @@
+[
+  {
+    "code": "0123456789abcdef",
+    "reason": "exited",
+    "pid": 42,
+    "emit": true
+  },
+  {
+    "code": "0123456789abcdef",
+    "reason": "exited",
+    "pid": 43,
+    "emit": false
+  },
+  {
+    "code": "0123456789abcdef",
+    "reason": "timeout",
+    "pid": 44,
+    "emit": true
+  },
+  {
+    "code": "fedcba9876543210",
+    "reason": "timeout",
+    "pid": 45,
+    "emit": true
+  },
+  {
+    "code": "not-a-digest",
+    "reason": "exited",
+    "pid": 46,
+    "emit": false
+  },
+  {
+    "code": "0123456789abcdef",
+    "reason": "private-secret",
+    "pid": 47,
+    "emit": false
+  }
+]

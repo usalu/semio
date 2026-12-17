@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "cached-user",
+      "selected": "/user/bun/id/bun",
+      "tools": "/work/m/bun/id",
+      "user": "/user/bun/id",
+      "action": "use"
+    },
+    {
+      "id": "workspace-only",
+      "selected": "/work/m/bun/id/bun",
+      "tools": "/work/m/bun/id",
+      "user": "/user/bun/id",
+      "action": "adopt"
+    },
+    {
+      "id": "overlapping-target",
+      "selected": "/work/m/bun/id/bun",
+      "tools": "/work/m/bun/id",
+      "user": "/work/m/other/id",
+      "action": "refuse"
+    },
+    {
+      "id": "selected-overlap",
+      "selected": "/work/m/other/id/bun",
+      "tools": "/work/m/bun/id",
+      "user": "/work/m/other/id",
+      "action": "refuse"
+    }
+  ]
+}

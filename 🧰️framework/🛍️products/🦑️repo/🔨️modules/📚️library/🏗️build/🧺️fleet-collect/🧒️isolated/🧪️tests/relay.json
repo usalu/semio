@@ -1,0 +1,26 @@
+[
+  {
+    "id": "success",
+    "exit": 0,
+    "outcome": true,
+    "expected": "success"
+  },
+  {
+    "id": "failed-after-outcome",
+    "exit": 3,
+    "outcome": true,
+    "expected": "failure"
+  },
+  {
+    "id": "no-answer",
+    "exit": 0,
+    "outcome": false,
+    "expected": "failure"
+  },
+  {
+    "id": "failed-without-answer",
+    "exit": 4,
+    "outcome": false,
+    "expected": "failure"
+  }
+]

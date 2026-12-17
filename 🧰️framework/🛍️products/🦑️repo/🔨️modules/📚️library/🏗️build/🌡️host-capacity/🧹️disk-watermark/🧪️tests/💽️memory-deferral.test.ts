@@ -2,6 +2,7 @@ import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import rows from "./🧫️fixtures/💽️memory-deferral.json" with {type:"json"};
+import dangerRows from "./🧫️fixtures/💽️memory-danger.json" with {type:"json"};
 import schema from "./🧬️schema/💽️memory-deferral.json" with {type:"json"};
 import {createDiskWatermarkV1,shouldDeferSoftReclaimV1} from "../🎛️controller/🟦️.ts";
 import {DISK_WATERMARK_POLICY_V1,isDiskWatermarkStateV1} from "../🟦️.ts";
@@ -29,4 +30,30 @@ test("hard and inode recovery remain reachable and soft resumes after hold",asyn
   else expect(starts).toEqual([{level:"hard"}]);
   await new Promise(resolve=>setImmediate(resolve));await controller.stop();
  }
+});
+
+test("critical memory pressure cancels the controller's owned reclaim",async()=>{
+ const G=1024**3,db=new Database(":memory:");
+ try{
+  for(const entry of dangerRows){
+   let starts=0,aborted=false,release:(()=>void)|undefined;
+   const controller=createDiskWatermarkV1({platform:"darwin",pid:1,facts:()=>({partition:"/",totalBytes:1000*G,freeBytes:5*G}),now:()=>1,override:()=>({source:"machine-file",value:{soft:{bytes:30*G,percent:100},hard:{bytes:10*G,percent:100},hysteresis:{bytes:G,percent:100}}}),lease:()=>()=>{},run:async request=>{starts++;await new Promise<void>(resolve=>{release=resolve;request.signal.addEventListener("abort",()=>{aborted=true;resolve();},{once:true});});return{exitCode:0};},write:()=>{},publish:()=>{}});
+   try{
+    if(entry.running)controller.tick("enforce");
+    const mode=entry.mode as "enforce"|"observe";
+    controller.tick(mode,{memoryHold:true,memoryDanger:entry.danger});
+    expect(aborted,entry.name).toBe(entry.aborted);
+    expect(starts,entry.name).toBe(entry.starts);
+    const [oracle]=db.query("SELECT ?1='enforce' AND ?2 AND ?3").values(mode,Number(entry.danger),Number(entry.running))[0];
+    expect(entry.aborted,entry.name).toBe(Boolean(oracle));
+    if(entry.aborted){
+     await new Promise(resolve=>setImmediate(resolve));
+     expect(controller.state().last?.outcome).toBe("cancelled");
+     expect(controller.state().backoff?.[0]?.passes).toBe(1);
+     controller.tick("enforce");
+     expect(starts).toBe(1);
+    }
+   }finally{release?.();await controller.stop();}
+  }
+ }finally{db.close();}
 });

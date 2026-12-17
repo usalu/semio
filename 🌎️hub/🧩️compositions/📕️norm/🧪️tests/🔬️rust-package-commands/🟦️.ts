@@ -22,19 +22,23 @@ type WasmSection = { readonly id: number; readonly name: string; readonly bytes:
 type NormComponentCensus = { readonly total: number; readonly module: number; readonly name: number; readonly code: number; readonly data: number };
 type MutationLeafSelector = { readonly kind: "id" | "index" | "implied"; readonly key: string | null };
 type MutationLeafEdit = {
-  readonly rule: "set-field" | "insert-item" | "remove-item" | "id-removal";
+  readonly rule: "set-field" | "insert-item" | "remove-item" | "id-removal" | "move-item";
   readonly path: string;
   readonly selectors: readonly MutationLeafSelector[];
+  readonly source: string;
   readonly value?: string;
   readonly index?: string;
   readonly item?: string;
   readonly id?: string;
+  readonly from?: string;
+  readonly to?: string;
+  readonly arguments?: readonly { readonly argument: string; readonly kind: "sibling" | "text"; readonly value: string }[];
   readonly owns?: readonly { readonly path: string; readonly key: string }[];
 };
 type MutationLeafTaxonomyRow = {
   readonly aggregateVariant: string;
   readonly artifact: string;
-  readonly edit: MutationLeafEdit | null;
+  readonly edits: readonly MutationLeafEdit[];
   readonly entity: string;
   readonly kind: string;
   readonly module: string;
@@ -47,30 +51,39 @@ type MutationLeafTaxonomyRow = {
   readonly verb: string;
 };
 type MutationLeafTaxonomy = {
-  readonly contractId: "semio.norm.mutation-leaf-taxonomy/v1";
+  readonly contractId: "semio.norm.mutation-leaf-taxonomy/v2";
   readonly rows: readonly MutationLeafTaxonomyRow[];
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 2;
 };
-const EDIT_RULE_KINDS: Readonly<Record<string, MutationLeafEdit["rule"]>> = { SetFieldRule: "set-field", InsertItemRule: "insert-item", RemoveItemRule: "remove-item", IdRemoval: "id-removal" };
-const EDIT_RULE_TAILS = ["value", "index", "item", "id"] as const;
+const EDIT_RULE_KINDS: Readonly<Record<string, MutationLeafEdit["rule"]>> = { SetFieldRule: "set-field", InsertItemRule: "insert-item", RemoveItemRule: "remove-item", IdRemoval: "id-removal", MoveItemRule: "move-item" };
+const EDIT_RULE_TAILS = ["value", "index", "item", "id", "from", "to"] as const;
 /** 🧭 The explicit collection path and selectors every kind declares, read from the `EDIT_RULES` / `ID_REMOVALS` of the artifact's `edit-rules` leaf. */
-function editRules(mutationsRoot: string): Map<string, MutationLeafEdit> {
-  const rules = new Map<string, MutationLeafEdit>();
-  const file = join(mutationsRoot, "🧭️edit-rules", "🦀️.rs");
-  if (!existsSync(file)) return rules;
-  for (const match of readFileSync(file, "utf8").matchAll(/\b(SetFieldRule|InsertItemRule|RemoveItemRule|IdRemoval)\s*\{\s*path:\s*"([^"]*)",\s*kind:\s*"([^"]*)",\s*selectors:\s*&\[([^\]]*)\]((?:,\s*\w+:\s*"[^"]*")*)/g)) {
+export function editRules(mutationsRoot: string, repoRoot: string): Map<string, MutationLeafEdit[]> {
+  const rules = new Map<string, MutationLeafEdit[]>();
+  const directory = join(mutationsRoot, "🧭️edit-rules");
+  if (!existsSync(directory)) return rules;
+  const root = join(directory, "🦀️.rs");
+  const children = filesBelow(directory).filter((file) => file !== root && file.endsWith("🦀️.rs") && !file.replaceAll("\\", "/").includes("/🧪️tests/"));
+  const files = [root, ...children.sort((left, right) => Buffer.from(left).compare(Buffer.from(right)))].filter(existsSync);
+  const texts = files.map((file) => ({ file, text: readFileSync(file, "utf8") }));
+  const owned = texts.flatMap(({ text }) => [...text.matchAll(/\bOwnedRows\s*\{\s*owner:\s*"([^"]*)",\s*rows:\s*"([^"]*)",\s*key:\s*"([^"]*)"/g)]);
+  const argumentsByPath = texts.flatMap(({ text }) => [...text.matchAll(/\bSetFieldArgument\s*\{\s*path:\s*"([^"]*)",\s*kind:\s*"([^"]*)",\s*argument:\s*"([^"]*)",\s*source:\s*SetFieldArgumentSource::(Sibling|Text)\("([^"]*)"\)/g)]);
+  const rawCount = (pattern: RegExp): number => texts.reduce((sum, { text }) => sum + [...text.matchAll(pattern)].length, 0);
+  if (owned.length !== rawCount(/(?<!struct )\bOwnedRows\s*\{/g) || argumentsByPath.length !== rawCount(/(?<!struct )\bSetFieldArgument\s*\{/g)) throw new Error(`edit rule arguments are unreadable: ${directory}`);
+  let count = 0;
+  for (const { file, text } of texts) for (const match of text.matchAll(/\b(SetFieldRule|InsertItemRule|RemoveItemRule|IdRemoval|MoveItemRule)\s*\{\s*path:\s*"([^"]*)",\s*kind:\s*"([^"]*)",\s*selectors:\s*&\[([^\]]*)\]((?:,\s*\w+:\s*"[^"]*")*)/g)) {
+    count++;
     const selectors = [...match[4]!.matchAll(/SelectorKey::(Id|Index|Implied)(?:\("([^"]*)"\))?/g)].map((selector) => ({ kind: selector[1]!.toLowerCase() as MutationLeafSelector["kind"], key: selector[2] ?? null }));
     const tails = new Map([...match[5]!.matchAll(/(\w+):\s*"([^"]*)"/g)].map((tail) => [tail[1]!, tail[2]!]));
-    const edit: Record<string, unknown> = { rule: EDIT_RULE_KINDS[match[1]!], path: match[2]!, selectors };
+    const edit: Record<string, unknown> = { rule: EDIT_RULE_KINDS[match[1]!], path: match[2]!, selectors, source: relative(repoRoot, file).replaceAll("\\", "/") };
     for (const name of EDIT_RULE_TAILS) if (tails.has(name)) edit[name] = tails.get(name);
-    rules.set(match[3]!, edit as MutationLeafEdit);
+    const arguments_ = argumentsByPath.filter((arg) => arg[1] === match[2] && arg[2] === match[3]).map((arg) => ({ argument: arg[3]!, kind: arg[4]!.toLowerCase(), value: arg[5]! }));
+    if (arguments_.length) edit.arguments = arguments_;
+    const owns = owned.filter((entry) => entry[1] === match[2]).map((entry) => ({ path: entry[2]!, key: entry[3]! }));
+    if ((edit.rule === "id-removal" || edit.rule === "remove-item") && owns.length) edit.owns = owns;
+    rules.set(match[3]!, [...(rules.get(match[3]!) ?? []), edit as MutationLeafEdit]);
   }
-  const owned = [...readFileSync(file, "utf8").matchAll(/\bOwnedRows\s*\{\s*owner:\s*"([^"]*)",\s*rows:\s*"([^"]*)",\s*key:\s*"([^"]*)"/g)];
-  for (const [kind, edit] of rules) {
-    if (edit.rule !== "id-removal" && edit.rule !== "remove-item") continue;
-    const owns = owned.filter((match) => match[1] === edit.path).map((match) => ({ path: match[2]!, key: match[3]! }));
-    if (owns.length > 0) rules.set(kind, { ...edit, owns });
-  }
+  if (count !== rawCount(/(?<!struct )\b(?:SetFieldRule|InsertItemRule|RemoveItemRule|IdRemoval|MoveItemRule)\s*\{/g)) throw new Error(`edit rules are unreadable: ${directory}`);
   return rules;
 }
 function filesBelow(root: string): string[] {
@@ -79,7 +92,7 @@ function filesBelow(root: string): string[] {
 function taxonomy(repoRoot: string): MutationLeafTaxonomy {
   const artifactsRoot = join(repoRoot, PLUGIN_OWNER, "🗿️artifacts");
   const rows: MutationLeafTaxonomyRow[] = [];
-  const rulesByRoot = new Map<string, Map<string, MutationLeafEdit>>();
+  const rulesByRoot = new Map<string, Map<string, MutationLeafEdit[]>>();
   for (const source of filesBelow(artifactsRoot)) {
     const normalizedSource = source.replaceAll("\\", "/");
     if (!normalizedSource.endsWith("/🦀️.rs") || !normalizedSource.includes("/🧬️schema/🧬️mutations/")) continue;
@@ -122,11 +135,11 @@ function taxonomy(repoRoot: string): MutationLeafTaxonomy {
       continue;
     }
     const mutationsRoot = segments.slice(0, mutationsIndex + 1).join("/");
-    if (!rulesByRoot.has(mutationsRoot)) rulesByRoot.set(mutationsRoot, editRules(mutationsRoot));
+    if (!rulesByRoot.has(mutationsRoot)) rulesByRoot.set(mutationsRoot, editRules(mutationsRoot, repoRoot));
     rows.push({
       aggregateVariant: type,
       artifact: segments[artifactIndex + 1]!,
-      edit: rulesByRoot.get(mutationsRoot)!.get(semantics[3]!) ?? null,
+      edits: rulesByRoot.get(mutationsRoot)!.get(semantics[3]!) ?? [],
       entity: semantics[2]!,
       kind: semantics[3]!,
       module,
@@ -140,7 +153,7 @@ function taxonomy(repoRoot: string): MutationLeafTaxonomy {
     });
   }
   rows.sort((left, right) => Buffer.from(left.source).compare(Buffer.from(right.source)));
-  return { contractId: "semio.norm.mutation-leaf-taxonomy/v1", rows, schemaVersion: 1 };
+  return { contractId: "semio.norm.mutation-leaf-taxonomy/v2", rows, schemaVersion: 2 };
 }
 function validateUniqueTaxonomy(value: MutationLeafTaxonomy): boolean {
   const sources = new Set<string>();
@@ -405,21 +418,28 @@ export function runComponentBudgetScript(context: Readonly<{ root: string; repoR
 /** 🏃️ Runs the `MutationLeafTaxonomyGenerateScript` command under the caller's roots and invocation. */
 export function runMutationLeafTaxonomyGenerateScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>): void {
   const value = taxonomy(context.repoRoot);
-  writeFileSync(join(context.repoRoot, "✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v1/🔣️.json"), `${JSON.stringify(value, null, 2)}\n`);
+  const directory = join(context.repoRoot, "✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v2");
+  const validate = new Ajv({ allErrors: true, strict: true }).compile(JSON.parse(readFileSync(join(directory, "🧬️schema/🔣️.json"), "utf8")));
+  if (!validate(value)) throw new Error(`norm mutation-leaf taxonomy violates its schema: ${JSON.stringify(validate.errors)}`);
+  writeFileSync(join(directory, "🔣️.json"), `${JSON.stringify(value, null, 2)}\n`);
   console.log(`norm mutation-leaf taxonomy generated: ${value.rows.length} payloads`);
 }
 
 /** 🏃️ Runs the `MutationLeafTaxonomyCheckScript` command under the caller's roots and invocation. */
 export function runMutationLeafTaxonomyCheckScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>): void {
   const actual = taxonomy(context.repoRoot);
-  const module = JSON.parse(readFileSync(join(context.repoRoot, PLUGIN_OWNER, "🧬️schema/🔣️.json"), "utf8"));
-  const fixture = JSON.parse(readFileSync(join(context.repoRoot, "✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v1/🔣️.json"), "utf8")) as MutationLeafTaxonomy;
+  const directory = join(context.repoRoot, "✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v2");
+  const fixture = JSON.parse(readFileSync(join(directory, "🔣️.json"), "utf8")) as MutationLeafTaxonomy;
   const ajv = new Ajv({ allErrors: true, strict: true });
-  ajv.addKeyword({ keyword: "x-semio-formats", metaSchema: { type: "array", items: { type: "string" } } });
-  ajv.addSchema(module);
+  const validate = ajv.compile(JSON.parse(readFileSync(join(directory, "🧬️schema/🔣️.json"), "utf8")));
 
+  if (!validate(fixture)) throw new Error(`norm mutation-leaf taxonomy violates its schema: ${JSON.stringify(validate.errors)}`);
   if (!validateUniqueTaxonomy(fixture)) throw new Error("norm mutation-leaf taxonomy contains a duplicate source or aggregate variant");
   if (JSON.stringify(actual) !== JSON.stringify(fixture)) throw new Error("norm mutation-leaf taxonomy is stale; run the registered generate target");
+  const missingEdit: { rows: { edits: Record<string, unknown>[] }[] } = JSON.parse(JSON.stringify(fixture));
+  const edit = missingEdit.rows.find((row) => row.edits.length > 0)!.edits[0]!;
+  delete edit.source;
+  if (validate(missingEdit)) throw new Error("taxonomy schema accepted an edit without its source");
   const missing: { rows: Record<string, unknown>[] } = JSON.parse(JSON.stringify(fixture));
   delete missing.rows[0]!.kind;
   if (JSON.stringify(actual) === JSON.stringify(missing)) throw new Error("Actual taxonomy omitted its semantic kind");

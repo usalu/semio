@@ -1,5 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { runtimeParseTomlV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
+import { parsePrototypeComponentV1, type PrototypeComponentV1 } from "../../../🧑‍💻dev/🧩️contribution/🧬️schema/🟦️.ts";
 import { type AreaState } from "../../../../../🦑️repo/🔨️modules/📚️library/🔍️discovery/📜️taxonomy-contracts/🟦️.ts";
 import { type DiscoveredPackage, declaredComponentKind } from "../../../../../🦑️repo/🔨️modules/📚️library/🔍️discovery/🪧️owner-markers/🟦️.ts";
 import { type RegistryCatalogInputView } from "../../../../../🦑️repo/🔨️modules/📚️library/🔍️discovery/📇️registry-catalog-inputs/🟦️.ts";
@@ -272,6 +275,9 @@ export function readDescriptorJson(repoRoot: string, cratePath: string, view: Re
 /** 📇️ Reads source identity and, when selected, its required compiled descriptor. */
 export function parseComponentSourceOwnerV1(manifestPath: string, repoRoot: string, view?: RegistryCatalogInputView): ComponentSourceOwnerV1 {
   const text = view ? view.readText(relative(repoRoot, manifestPath).replaceAll("\\", "/")) : readFileSync(manifestPath, "utf8");
+  return parseComponentSourceTextV1(text, manifestPath, repoRoot);
+}
+function parseComponentSourceTextV1(text: string, manifestPath: string, repoRoot: string, prototypeRole?: ComponentSourceOwnerV1["role"]): ComponentSourceOwnerV1 {
   const packageName = text.match(/^name = "([^"]+)"/m)?.[1];
   if (!packageName) throw new Error(`missing package name in ${manifestPath}`);
   const packageId = parseComponentPackageId(text, manifestPath);
@@ -282,7 +288,7 @@ export function parseComponentSourceOwnerV1(manifestPath: string, repoRoot: stri
   const semioBlock = tomlBlocksAfterHeader(text.split("\n"), (line) => line === "[package.metadata.semio]")[0];
   const semioText = semioBlock?.join("\n") ?? "";
   const consumes = parseTomlStringArray(semioText, "consumes");
-  const role = declaredComponentKind(text);
+  const role = declaredComponentKind(text) ?? prototypeRole;
   if (!role) throw new Error("Missing authored component kind in " + manifestPath);
   const extendsHost = semioText.match(/^extends\s*=\s*"([^"]+)"/m)?.[1];
   const hostBlock = semioText.match(/^host\s*=\s*\{([^}]*)\}/m)?.[1];
@@ -295,6 +301,21 @@ export function parseComponentSourceOwnerV1(manifestPath: string, repoRoot: stri
   return parseComponentSourceRowV1({ pluginId, packageId, cratePath, packageName, wasmOut,
     ...(directoryName === undefined ? {} : { directoryName }), role, consumes, dependsOn,
     ...(extendsHost ? { extends: extendsHost } : {}), ...(host ? { host } : {}) });
+}
+
+/** 🧪️ Binds a non-discovered alternate crate to its exact discovered production component. */
+export function parsePrototypeComponentSourceOwnerV1(manifestPath: string, repoRoot: string, value: PrototypeComponentV1): ComponentSourceOwnerV1 {
+  const selected = parsePrototypeComponentV1(value), root = resolve(repoRoot), manifest = resolve(root, selected.manifest);
+  if (resolve(manifestPath) !== manifest || realpathSync(manifest) !== resolve(realpathSync(root), selected.manifest)) throw Error("Exact captured prototype manifest required");
+  const text = readFileSync(manifest, "utf8"), parsed: any = runtimeParseTomlV1(text);
+  if (declaredComponentKind(text) !== undefined || parsed.package?.name !== selected.alternatePackage || parsed.package?.metadata?.component?.package !== selected.componentPackageId || typeof parsed.package?.workspace !== "string" || !parsed.lib?.["crate-type"]?.includes("cdylib") || selected.outputName !== selected.alternatePackage.replace(/-/g, "_") + ".wasm") throw Error("Exact non-discovered prototype package required");
+  const matches = findPluginCargoFiles(root).map(path => ({path, owner:parseComponentSourceOwnerV1(path, root)})).filter(row => row.owner.packageName === selected.productionPackage && row.owner.pluginId === selected.pluginId && row.owner.packageId === selected.componentPackageId);
+  if (matches.length !== 1) throw Error("Exact production component owner required");
+  const production = matches[0]!, original: any = runtimeParseTomlV1(readFileSync(production.path, "utf8"));
+  if (typeof original.package?.workspace !== "string" || resolve(dirname(manifest), parsed.package.workspace, "Cargo.toml") !== resolve(dirname(production.path), original.package.workspace, "Cargo.toml")) throw Error("Prototype component workspace differs from production");
+  const alternate = parseComponentSourceTextV1(text, manifest, root, production.owner.role);
+  if (!isDeepStrictEqual({...alternate, cratePath:production.owner.cratePath, packageName:production.owner.packageName, wasmOut:production.owner.wasmOut}, production.owner)) throw Error("Prototype component contract differs from production");
+  return alternate;
 }
 
 /** ⏳️ The activation events a crate AUTHORS in `[package.metadata.semio].activates-on` (`on-node-kind:brep`): catalog-level events a
@@ -311,33 +332,25 @@ export function parseSemioActivatesOn(semioText: string, manifestPath: string): 
 export function parseCompiledComponentOwnerV1(manifestPath: string, repoRoot: string, view?: RegistryCatalogInputView): CompiledComponentOwnerV1 {
   const source = parseComponentSourceOwnerV1(manifestPath, repoRoot, view);
   const descriptor = readDescriptorJson(repoRoot, source.cratePath, view);
-  let capabilities: string[];
-  let contributes: string[];
-  let activationEvents: string[] = [];
-  let extensionPoints: string[] = [];
-  let executionMode: string | undefined;
-  {
-    if (descriptor.role !== source.role || descriptor.packageId !== source.packageId || (descriptor.manifest as { pluginId: string }).pluginId !== source.pluginId) throw new Error("Compiled descriptor differs from its authored component identity in " + manifestPath);
-    const capabilityRequests = Array.isArray(descriptor.capabilityRequests) ? descriptor.capabilityRequests : [];
-    capabilities = uniqueStrings(capabilityRequests.map((row) => (row as { id?: unknown }).id).filter((id): id is string => typeof id === "string"));
-    const contributions = descriptor.contributions as Record<string, unknown> | undefined;
-    const topicContributions = Array.isArray(contributions?.topicContributions) ? (contributions!.topicContributions as unknown[]) : [];
-    contributes = uniqueStrings(topicContributions.map((row) => (row as { topic?: unknown }).topic).filter((topic): topic is string => typeof topic === "string"));
-    const rawActivationEvents = Array.isArray(descriptor.activationEvents) ? descriptor.activationEvents : [];
-    activationEvents = rawActivationEvents.map(formatActivationEvent).filter((event): event is string => event !== undefined);
-    for (const kind of descriptorSurfaceArtifactKinds(descriptor)) {
-      const event = `${ON_ARTIFACT_KIND_PREFIX}${kind}`;
-      if (!activationEvents.includes(event)) activationEvents.push(event);
-    }
-    const rawExtensionPoints = Array.isArray(descriptor.extensionPoints) ? descriptor.extensionPoints : [];
-    extensionPoints = uniqueStrings(rawExtensionPoints.map((row) => (row as { id?: unknown }).id).filter((id): id is string => typeof id === "string"));
-    const manifestText = view ? view.readText(relative(repoRoot, manifestPath).replaceAll("\\", "/")) : readFileSync(manifestPath, "utf8");
-    const authoredBlock = tomlBlocksAfterHeader(manifestText.split("\n"), (line) => line === "[package.metadata.semio]")[0];
-    activationEvents = uniqueStrings([...activationEvents, ...parseSemioActivatesOn(authoredBlock?.join("\n") ?? "", manifestPath)]);
-    executionMode = typeof descriptor.execution === "string" ? descriptor.execution : undefined;
-  }
-  return parseCompiledComponentRowV1({ ...source, capabilities, contributes, activationEvents, extensionPoints,
-    ...(executionMode ? { executionMode } : {}) });
+  const manifestText = view ? view.readText(relative(repoRoot, manifestPath).replaceAll("\\", "/")) : readFileSync(manifestPath, "utf8");
+  const authoredBlock = tomlBlocksAfterHeader(manifestText.split("\n"), (line) => line === "[package.metadata.semio]")[0];
+  return compiledComponentFromDescriptorV1(source, descriptor, parseSemioActivatesOn(authoredBlock?.join("\n") ?? "", manifestPath), manifestPath);
+}
+
+/** 🧩 Projects an admitted compiled descriptor against its captured component source. */
+export function compiledComponentFromDescriptorV1(source: ComponentSourceOwnerV1, descriptor: Record<string, unknown>, authoredEvents: readonly string[], manifestPath: string): CompiledComponentOwnerV1 {
+  if (descriptor.role !== source.role || descriptor.packageId !== source.packageId || (descriptor.manifest as { pluginId?: string } | undefined)?.pluginId !== source.pluginId) throw Error("Compiled descriptor differs from its authored component identity in " + manifestPath);
+  const requests = Array.isArray(descriptor.capabilityRequests) ? descriptor.capabilityRequests : [];
+  const capabilities = uniqueStrings(requests.map((row) => row.id).filter((id): id is string => typeof id === "string"));
+  const contributions = descriptor.contributions as Record<string, unknown> | undefined;
+  const topics = Array.isArray(contributions?.topicContributions) ? contributions.topicContributions : [];
+  const contributes = uniqueStrings(topics.map((row) => row.topic).filter((topic): topic is string => typeof topic === "string"));
+  const events = Array.isArray(descriptor.activationEvents) ? descriptor.activationEvents : [];
+  const activationEvents = uniqueStrings([...events.map(formatActivationEvent).filter((event): event is string => event !== undefined), ...descriptorSurfaceArtifactKinds(descriptor).map(kind => ON_ARTIFACT_KIND_PREFIX + kind), ...authoredEvents]);
+  const points = Array.isArray(descriptor.extensionPoints) ? descriptor.extensionPoints : [];
+  const extensionPoints = uniqueStrings(points.map((row) => row.id).filter((id): id is string => typeof id === "string"));
+  const executionMode = typeof descriptor.execution === "string" ? descriptor.execution : undefined;
+  return parseCompiledComponentRowV1({...source, capabilities, contributes, activationEvents, extensionPoints, ...(executionMode ? {executionMode} : {})});
 }
 
 

@@ -1,0 +1,7 @@
+# Native Install Admission Audit
+
+The canonical `repo run repo-mcp:install --language=en` recovery target owns the native executable and dispatcher release. It builds through the scoped native release owner, publishes the executable and source receipt and probes the active generation. The release task also declares outputs in the shared checkout cache. The installed generation and executable pair are local. Native activation is separate from coherent TypeScript kernel promotion.
+
+The earlier explicit Library-state run `20261217T043638190Z-74774-pu7698` reached the owned source and neutral child before the old case-sensitive compiler store failed. The currently active local build uses the verified short Rust partition. The original workspace links have since moved to the default checkout dependency generation. A fresh setup attempt must bind the ordinary JS generation as actually installed and verify any separate short Rust placement against its machine-state receipt. The already-issued Library-state browser build remains a separate owner.
+
+Disable automatic self-reinstall while measuring the chosen command. The prepared local install uses documented `SEMIO_FLEET_FETCH=off` and a private empty `SEMIO_FLEET_ENTRY_DIR` under ticket output to avoid fleet publish and replica-supervisor configuration. The owned installer itself must still pass all declaration, binary, scope and release probes. Neither the old nor the independently refreshed native executable passes the new Cargo source-root boundary.

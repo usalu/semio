@@ -17,10 +17,20 @@
   },
   "rootManifest": "Cargo.toml",
   "manifestArgument": "--manifest-path",
-  "excludedSegments": ["target", "node_modules", ".cache", ".git", ".🧬semio", "bazel-out", "dist", "tmp", "temp", "test-results", "🗑️generated", "🤖️generated"],
+  "excludedSegments": ["target", "node_modules", ".cache", ".git", ".🧬semio", "bazel-out", "dist", "tmp", "temp", "test-results", "🗑️generated", "🤖️generated", ".lake", ".venv"],
   "observableExclusions": ["tests", "benches", "examples"],
   "rustExtension": ".rs",
-  "limits": {"maximumMountedFiles": 64},
+  "limits": {
+    "maximumEntries": 500000,
+    "maximumDepth": 64,
+    "maximumManifests": 16384,
+    "maximumFileBytes": 1048576,
+    "maximumManifestBytes": 16777216,
+    "maximumReadBytes": 1073741824,
+    "maximumMountedFiles": 1024,
+    "maximumMountedPathCharacters": 256,
+    "maximumMountCacheBytes": 8388608
+  },
   "manifestName": "Cargo.toml",
   "buildScriptName": "build.rs",
   "gate": {

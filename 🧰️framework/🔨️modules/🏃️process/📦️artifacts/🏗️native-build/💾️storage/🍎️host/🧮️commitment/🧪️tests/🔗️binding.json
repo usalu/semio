@@ -1,0 +1,7 @@
+[
+  {"id":"fresh","bound":false,"row":"unbound","same":true,"writes":1,"expected":true},
+  {"id":"recovered","bound":true,"row":"bound","same":true,"writes":0,"expected":true},
+  {"id":"changed","bound":true,"row":"bound","same":false,"writes":0,"expected":false},
+  {"id":"missing-bound","bound":true,"row":"unbound","same":true,"writes":0,"expected":false},
+  {"id":"unissued-bound","bound":false,"row":"bound","same":true,"writes":0,"expected":false}
+]

@@ -1,0 +1,5 @@
+# Cargo Capacity Inheritance
+
+The Cargo ingress overlays the explicit child environment with the result of `inheritedBuildCapacityEnvironmentV1({...process.env,...environment})`; explicit keys win in the input merge. Copying all of `process.env` from the helper would defeat the explicit child-environment boundary and forward unrelated variables. The parent grant and serialized plan, plus capacity directory when configured, are the core handover data; retain other capacity-specific controls only where their contract requires them.
+
+`readHostCapacityPlanV1` validates the plan schema but does not authenticate a live reservation. `readLiveHostCapacityReservationV1` uses the plan ID to check a current same-boot ledger grant and live holder, rejects a lent grant and reports zero reserved memory for a quiet grant. `readLiveHostGrantV1` independently validates grant identity, live PID/start, boot and freshness. A bare environment grant or plan does not by itself prove available capacity. Actual request admission and growth remain the existing gate's responsibility.

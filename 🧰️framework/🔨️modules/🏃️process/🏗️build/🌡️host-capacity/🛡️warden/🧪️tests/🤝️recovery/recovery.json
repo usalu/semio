@@ -1,0 +1,10 @@
+[
+  { "name": "exact owner and successor", "fresh": true, "sameOwner": true, "sameSource": true, "ack": true, "armed": true, "moves": false, "ready": true, "signal": 1, "result": "replaced" },
+  { "name": "stale owner state", "fresh": false, "sameOwner": true, "sameSource": true, "ack": true, "armed": true, "moves": false, "ready": true, "signal": 0, "result": "refused" },
+  { "name": "reused predecessor PID", "fresh": true, "sameOwner": false, "sameSource": true, "ack": true, "armed": true, "moves": false, "ready": true, "signal": 0, "result": "refused" },
+  { "name": "wrong local source", "fresh": true, "sameOwner": true, "sameSource": false, "ack": true, "armed": true, "moves": false, "ready": true, "signal": 0, "result": "refused" },
+  { "name": "different digest in ACK", "fresh": true, "sameOwner": true, "sameSource": true, "ack": false, "armed": true, "moves": false, "ready": true, "signal": 0, "result": "unready" },
+  { "name": "missing arm acknowledgment", "fresh": true, "sameOwner": true, "sameSource": true, "ack": true, "armed": false, "moves": false, "ready": true, "signal": 0, "result": "unready" },
+  { "name": "owner moves after arm", "fresh": true, "sameOwner": true, "sameSource": true, "ack": true, "armed": true, "moves": true, "ready": true, "signal": 0, "result": "refused" },
+  { "name": "post-release proof unavailable", "fresh": true, "sameOwner": true, "sameSource": true, "ack": true, "armed": true, "moves": false, "ready": false, "signal": 1, "result": "released" }
+]

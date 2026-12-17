@@ -1,0 +1,51 @@
+[
+  {
+    "name": "product dist target missing in copy",
+    "entry": "package/dist",
+    "zone": "overlay-products",
+    "exists": false,
+    "outcome": "removed"
+  },
+  {
+    "name": "original Products target currently exists",
+    "entry": "package/📤️dist/prototype",
+    "zone": "original-products",
+    "exists": true,
+    "outcome": "removed"
+  },
+  {
+    "name": "authored link remains in the overlay",
+    "entry": "package/source",
+    "zone": "internal",
+    "exists": true,
+    "outcome": "kept"
+  },
+  {
+    "name": "non-Products dist remains source",
+    "entry": "package/dist",
+    "zone": "internal",
+    "exists": true,
+    "outcome": "kept"
+  },
+  {
+    "name": "an unrelated dist target outside the overlay",
+    "entry": "package/dist",
+    "zone": "outside",
+    "exists": true,
+    "outcome": "refused"
+  },
+  {
+    "name": "dangling authored source link",
+    "entry": "package/source",
+    "zone": "internal",
+    "exists": false,
+    "outcome": "refused"
+  },
+  {
+    "name": "Products prefix with a sibling name",
+    "entry": "package/dist",
+    "zone": "similar-name",
+    "exists": true,
+    "outcome": "refused"
+  }
+]

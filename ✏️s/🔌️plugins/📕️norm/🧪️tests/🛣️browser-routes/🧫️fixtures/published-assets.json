@@ -14,5 +14,44 @@
     ]
   ],
   "unmapped": "https://media.assets.semio-tech.com/icons/icon.svg",
-  "unrelated": "https://modules.assets.semio-tech.com.example.invalid/norm.wasm"
+  "unrelated": "https://modules.assets.semio-tech.com.example.invalid/norm.wasm",
+  "failures": [
+    {
+      "url": "http://127.0.0.1:25100/play.js",
+      "status": 404,
+      "expected": "/play.js: HTTP 404"
+    },
+    {
+      "url": "https://map.assets.semio-tech.com/osm/tiles.mvt",
+      "status": 404,
+      "expected": "https://map.assets.semio-tech.com/osm/tiles.mvt: HTTP 404"
+    },
+    {
+      "url": "https://media.assets.semio-tech.com/icons/icon.svg",
+      "error": "net::ERR_FAILED",
+      "expected": "https://media.assets.semio-tech.com/icons/icon.svg: net::ERR_FAILED"
+    },
+    {
+      "url": "https://modules.assets.semio-tech.com/s.norm@1/norm.wasm?source=external",
+      "status": 503,
+      "expected": "https://modules.assets.semio-tech.com/s.norm@1/norm.wasm: HTTP 503"
+    },
+    {
+      "url": "https://modules.assets.semio-tech.com/s.norm@1/ready.wasm",
+      "status": 200
+    },
+    {
+      "url": "https://modules.assets.semio-tech.com.example.invalid/norm.wasm",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://media.assets.semio-tech.com/icons/bad%escape.svg",
+      "status": 404,
+      "expected": "https://media.assets.semio-tech.com/icons/bad%escape.svg: HTTP 404"
+    },
+    {
+      "url": "https://modules.assets.semio-tech.com:8443/norm.wasm",
+      "status": 404
+    }
+  ]
 }

@@ -1,5 +1,7 @@
 [
   {"name":"first allocation","receipt":null,"allocation":"a1","refused":false,"publishes":true},
+  {"name":"fold-safe first allocation","receipt":null,"allocation":"a1","caseMode":"fold-safe","refused":false,"publishes":true},
+  {"name":"sensitive first allocation","receipt":null,"allocation":"a1","caseMode":"sensitive","refused":false,"publishes":true},
   {"name":"same durable allocation","receipt":"a1","allocation":"a1","refused":false,"publishes":false},
   {"name":"receipt and journal disagree","receipt":"a1","allocation":"b2","refused":true,"publishes":false},
   {"name":"concurrent writer publishes same allocation","receipt":null,"late":"a1","allocation":"a1","refused":false,"publishes":false},

@@ -1,7 +1,7 @@
 //! 🚪️ The IO job retains both native directions until the caller has paid for their retirement.
 use super::IoRunControl;
 use semio_framework_job::{OriginalTurnFailure, StepContext};
-use semio_framework_job::{OriginalJobConstructionDriver, OriginalJobConstructionRecipient, OriginalJobWorkDriver, OriginalJobWorkRecipient};
+use semio_framework_job_receiving::{OriginalJobConstructionDriver, OriginalJobConstructionRecipient, OriginalJobWorkDriver, OriginalJobWorkRecipient};
 use semio_framework_value::{ErasedSnapshotRetirement, NativeEncodeControl, RetainedCloneGrant, RetainedCloneProgress, RetainedWorkPoll, ValueError, native_encoding::NativeEncodeRetirementRecipient};
 use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl, NativeDecodeRetirementRecipient, OriginalConstructionAuthority, OriginalWorkAuthority};
 

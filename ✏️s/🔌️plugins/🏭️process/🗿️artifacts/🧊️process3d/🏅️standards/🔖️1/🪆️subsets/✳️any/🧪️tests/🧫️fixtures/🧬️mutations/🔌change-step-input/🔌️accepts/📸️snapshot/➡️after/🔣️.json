@@ -66,9 +66,9 @@
     }
   },
   "steps": {
-    "childId": "steps-flow-8c062e594609a362",
+    "childId": "steps-flow-1793668a7a894574",
     "target": {
-      "artifactId": "steps-flow-8c062e594609a362",
+      "artifactId": "steps-flow-1793668a7a894574",
       "dialect": {
         "artifactKind": "s.stdio.semio",
         "standard": "v1",

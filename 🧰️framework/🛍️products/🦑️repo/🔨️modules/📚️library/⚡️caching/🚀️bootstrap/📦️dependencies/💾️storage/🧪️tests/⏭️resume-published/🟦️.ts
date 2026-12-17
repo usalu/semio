@@ -27,7 +27,7 @@ const pass=async(parent:string,bindings:readonly{sourceDirectory:string;targetDi
   const previous=expected.get(binding.sourceDirectory)!,resumed=resumeJavascriptDependencyPublishedBindingV1(binding,previous,parents.get(parent)!,expected,parents,ancestors);
   if(resumed){counts.resumed++;continue;}
   const source={sha256:"s",rows:[...expected.values()],parents:[{path:parent,identity:parents.get(parent)!}],ancestors:[...ancestors].map(([path,identity])=>({path,identity}))} as never;
-  const result=await publishJavascriptDependencyPreservingSourceDescriptorV1(binding,previous as never,source,{sourceSha256:"s",generation:"g",readySha256:"r",inputSha256:"i",recipeSha256:"c",fundingSha256:"f"},()=>{});
+  const result=await publishJavascriptDependencyPreservingSourceDescriptorV1(binding,previous as never,source,{sourceSha256:"s",generation:"g",readySha256:"r",inputSha256:"i",recipeSha256:"c",fundingSha256:"f"},()=>{},()=>{});
   counts.published++;if(result.changed)counts.changed++;
   expected.set(binding.sourceDirectory,{sourceDirectory:binding.sourceDirectory,kind:"link",stamp:javascriptDependencyStampV1(result.binding.identity!),target:result.binding.target!});
  }
@@ -65,7 +65,7 @@ test("resuming a finished binding is at least ten times cheaper than publishing 
   const start=performance.now();for(const binding of bindings)expect(resumeJavascriptDependencyPublishedBindingV1(binding,expected.get(binding.sourceDirectory)!,parents.get(parent)!,expected,parents,ancestors)).toBeDefined();
   const resume=performance.now()-start,{expected:again,parents:more,ancestors:chain}=observe(parent,bindings),before=performance.now();
   for(const binding of bindings){const source={sha256:"s",rows:[...again.values()],parents:[{path:parent,identity:more.get(parent)!}],ancestors:[...chain].map(([path,identity])=>({path,identity}))} as never;
-   expect((await publishJavascriptDependencyPreservingSourceDescriptorV1(binding,again.get(binding.sourceDirectory) as never,source,{sourceSha256:"s",generation:"g",readySha256:"r",inputSha256:"i",recipeSha256:"c",fundingSha256:"f"},()=>{})).changed).toBe(false);}
+   expect((await publishJavascriptDependencyPreservingSourceDescriptorV1(binding,again.get(binding.sourceDirectory) as never,source,{sourceSha256:"s",generation:"g",readySha256:"r",inputSha256:"i",recipeSha256:"c",fundingSha256:"f"},()=>{},()=>{})).changed).toBe(false);}
   const publish=performance.now()-before;
   expect(resume*10).toBeLessThan(publish);
   expect(dirname(bindings[0]!.sourceDirectory)).toBe(parent);

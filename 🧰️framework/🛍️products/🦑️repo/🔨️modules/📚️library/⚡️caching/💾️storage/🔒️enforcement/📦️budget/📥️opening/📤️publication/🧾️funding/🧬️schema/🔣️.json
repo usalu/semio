@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dependency Bootstrap Funding Diagnostic",
+  "description": "Bounded diagnostic fields for the issued Source roots and the last actual funding observation.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "maximumRootCharacters": 180,
+        "maximumCauseCharacters": 240
+      }
+    }
+  }
+}

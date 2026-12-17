@@ -10,7 +10,8 @@
         "releaseBuildClass": "interactive",
         "releaseBuildPatterns": [
           "(^|[\\\\/ ])cargo(\\.exe)? +(build|b|rustc|install)( .*)? --release( |$)",
-          "(^|[\\\\/ ])repo(\\.exe)? +(.* )?release( |$)"
+          "(^|[\\\\/ ])repo(\\.exe)? +(.* )?release( |$)",
+          "^(?:[^ ]*[\\\\/])?repo(?:\\.exe)? +(run|cargo|prelaunch) +(?:(?!--(?: |$))[^ ]+ +)*(?:--configuration|-c)(?:=| +)release(?: |$)"
         ],
         "processListMaximumAgeMilliseconds": 5000
       }

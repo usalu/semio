@@ -387,6 +387,7 @@ fn archive_registered_factory_resumes_the_exact_cursor_and_refuses_another_revis
         let (snapshot_read, lease) = snapshot_read(snapshot.clone(), 3, revision);
         let payload = ArtifactRetainedCommandPayload::<App>::new(
             ArtifactRetainedCommandInputs {
+                contract: semio_plugin::ToolExecutionContract::resumable(1, 1, 1, 1, 1, 1, 1),
                 command: Editor::command_from_action("set-node", &mut Some((arguments).clone()), &mut None).unwrap(),
                 snapshot: snapshot.clone(),
                 snapshot_read,

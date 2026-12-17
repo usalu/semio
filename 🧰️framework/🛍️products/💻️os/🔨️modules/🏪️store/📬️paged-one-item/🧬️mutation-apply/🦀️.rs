@@ -1,4 +1,5 @@
 //! 🧬️ Genuine retained decision, central preflight, inverse and capability commit share one original issuer.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::{PagedOneItemEdit,PagedOneItemEditStep,PagedOneItemPreparationFactory};
 use semio_framework_value_snapshot_projection::snapshot_projection::post::{PagedOneItemPostMode,PagedOneItemPostRead,PagedOneItemPost,OriginalPostHandback};
 use semio_framework_value_snapshot_projection::snapshot_projection::SnapshotProjection;
@@ -242,7 +243,7 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> PagedOneItemEdit<S,M> for Mutat
   if self.commit_post.is_some()&&self.original_close_effect.has_pending_recovery(){return self.original_close_effect.pending_recovery().map(NativeRecoveryLoan::Retirement)}
   self.semantic_effect.pending_recovery().map(NativeRecoveryLoan::Retirement)
  }
- fn finish_receiving_recovery(&mut self,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
+ fn finish_receiving_recovery(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
   let turn=if self.birth_effect.has_pending_recovery(){control.finish_receiving(&mut self.birth_effect)}else if self.semantic_effect.has_pending_recovery(){control.finish_retirement_receiving(&mut self.semantic_effect)}else if self.preflight_close_demand().is_some(){self.plan.as_mut().expect("checked native preflight owner").recover_preflight_close(control)}else{semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0}};
   if self.closing&&!self.has_pending_receiving_recovery(){if let Some(o)=self.semantics.as_mut(){o.begin_close();}if let Some(o)=self.plan.as_mut(){o.begin_close();}if let Some(o)=self.join.as_mut(){o.begin_close();}}
   turn
@@ -255,7 +256,7 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> PagedOneItemEdit<S,M> for Mutat
    _=>None,
   }
  }
- fn recover_closing_edit(&mut self,before:RetainedCloneRef<'_,S>,post:PagedOneItemPost<'_,S>,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Option<RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>>{
+ fn recover_closing_edit(&mut self,before:RetainedCloneRef<'_,S>,post:PagedOneItemPost<'_,S>,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->Option<RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>>{
   if self.closing_recovery_post_mode()?==PagedOneItemPostMode::Original{
    return self.recover_closing_preflight(before,post,control)
   }
@@ -293,7 +294,7 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> PagedOneItemEdit<S,M> for Mutat
   source.next_close_demand(body).map(Some)
  }
  fn original_close_pending_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{self.original_close_effect.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::Retirement)}
- fn original_close_receiving_step(&mut self,mutations:&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,body:usize,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
+ fn original_close_receiving_step(&mut self,mutations:&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,body:usize,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
   let mut work=0u64;let result=(||{
    let demand=self.original_close_receiving_demand(mutations,body)?.ok_or_else(||fault("original retained edit close is not selected"))?;
    if self.original_close_body.is_none(){
@@ -361,7 +362,7 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> PagedOneItemEdit<S,M> for Mutat
  fn terminal_is_empty(&self)->bool{self.owner_terminal_is_empty()}
 }
 impl<S:SnapshotProjection,M:RetainedMutation<S>> MutationApplyEdit<S,M>{
- fn recover_closing_preflight(&mut self,before:RetainedCloneRef<'_,S>,post:PagedOneItemPost<'_,S>,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Option<RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>>{
+ fn recover_closing_preflight(&mut self,before:RetainedCloneRef<'_,S>,post:PagedOneItemPost<'_,S>,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->Option<RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>>{
   let body=self.plan.as_ref()?.pending_original_preflight_body()?;
   let mut work=0u64;
   let result=(||{

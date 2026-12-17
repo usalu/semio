@@ -1,19 +1,39 @@
 {
  "classify": [
   {
-   "name": "the fixed requirement",
-   "text": "Executable=/x/repo\ndesignated => identifier \"semio.repo\"\n",
+   "name": "the fixed requirement of the repo",
+   "text": "Executable=/x/repo\ndesignated => identifier \"tech.semio.repo\" and certificate leaf = H\"84f9e57968275d63f0a76da460bebeafbfe8efb2\"\n",
    "expected": "stable"
   },
   {
    "name": "commented form of the tool",
-   "text": "# designated => identifier \"semio.repo\"\n",
+   "text": "# designated => identifier \"tech.semio.fleet.host\" and certificate leaf = H\"84f9e57968275d63f0a76da460bebeafbfe8efb2\"\n",
+   "expected": "stable"
+  },
+  {
+   "name": "the status client",
+   "text": "designated => identifier \"tech.semio.fleet.worker-status.client\" and certificate leaf = H\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
    "expected": "stable"
   },
   {
    "name": "another identifier is no stable identity",
-   "text": "designated => identifier \"other\"\n",
+   "text": "designated => identifier \"other\" and certificate leaf = H\"84f9e57968275d63f0a76da460bebeafbfe8efb2\"\n",
+   "expected": "certificate"
+  },
+  {
+   "name": "the identifier alone is no stable identity",
+   "text": "designated => identifier \"tech.semio.repo\"\n",
    "expected": "unknown"
+  },
+  {
+   "name": "a short certificate hash is no stable identity",
+   "text": "designated => identifier \"tech.semio.repo\" and certificate leaf = H\"abc123\"\n",
+   "expected": "certificate"
+  },
+  {
+   "name": "an upper-case certificate hash is no stable identity",
+   "text": "designated => identifier \"tech.semio.repo\" and certificate leaf = H\"84F9E57968275D63F0A76DA460BEBEAFBFE8EFB2\"\n",
+   "expected": "certificate"
   },
   {
    "name": "a code hash of the linker",
@@ -26,7 +46,7 @@
    "expected": "cdhash"
   },
   {
-   "name": "a certificate bound requirement",
+   "name": "a requirement bound to an anchor",
    "text": "designated => identifier \"x\" and anchor apple generic and certificate leaf[subject.CN] = \"Dev\"\n",
    "expected": "certificate"
   },
@@ -39,6 +59,127 @@
    "name": "no requirement line",
    "text": "Executable=/x/repo\n",
    "expected": "unknown"
+  }
+ ],
+ "derive": [
+  {
+   "kind": "repo",
+   "sha1": "84f9e57968275d63f0a76da460bebeafbfe8efb2",
+   "requirement": "designated => identifier \"tech.semio.repo\" and certificate leaf = H\"84f9e57968275d63f0a76da460bebeafbfe8efb2\"",
+   "verify": "identifier \"tech.semio.repo\" and certificate leaf = H\"84f9e57968275d63f0a76da460bebeafbfe8efb2\""
+  },
+  {
+   "kind": "host",
+   "sha1": "84f9e57968275d63f0a76da460bebeafbfe8efb2",
+   "requirement": "designated => identifier \"tech.semio.fleet.host\" and certificate leaf = H\"84f9e57968275d63f0a76da460bebeafbfe8efb2\"",
+   "verify": "identifier \"tech.semio.fleet.host\" and certificate leaf = H\"84f9e57968275d63f0a76da460bebeafbfe8efb2\""
+  },
+  {
+   "kind": "status",
+   "sha1": "84f9e57968275d63f0a76da460bebeafbfe8efb2",
+   "requirement": "designated => identifier \"tech.semio.fleet.worker-status.client\" and certificate leaf = H\"84f9e57968275d63f0a76da460bebeafbfe8efb2\"",
+   "verify": "identifier \"tech.semio.fleet.worker-status.client\" and certificate leaf = H\"84f9e57968275d63f0a76da460bebeafbfe8efb2\""
+  }
+ ],
+ "refused": [
+  {
+   "kind": "repo",
+   "sha1": ""
+  },
+  {
+   "kind": "repo",
+   "sha1": "ABC"
+  },
+  {
+   "kind": "repo",
+   "sha1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "kind": "repo",
+   "sha1": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "kind": "repo",
+   "sha1": "gggggggggggggggggggggggggggggggggggggggg"
+  },
+  {
+   "kind": "nope",
+   "sha1": "84f9e57968275d63f0a76da460bebeafbfe8efb2"
+  }
+ ],
+ "certificate": {
+  "pem": "-----BEGIN CERTIFICATE-----\nMIIDATCCAemgAwIBAgIJAMuJOUs24G5TMA0GCSqGSIb3DQEBCwUAMCIxIDAeBgNV\nBAMMF3NlbWlvIGNvZGUgc2lnbmluZyB0ZXN0MCAXDTI2MTIxNzE0MTkwN1oYDzIx\nMjYxMTIzMTQxOTA3WjAiMSAwHgYDVQQDDBdzZW1pbyBjb2RlIHNpZ25pbmcgdGVz\ndDCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBANBEPId4qkOGbQvXUnym\nE/jMmeVwxePhDkQrxNPprtVxx7FpgVyYyUwBn43g7Bmpu394+pldo/n1YSrEnWJ5\nbclZ47GgdiLuB9rxkp9+Fhitd4y0Y4pd59sRH48gJF5eybkMkDtlhYAV+HQGHY3R\nAMEqW4zTVwH+qwEgnBzJdX0FfcVSk8patc2KuEsPMmbXQYVnw4HK/WbEHABQLqg1\n/5OYFDNmTcTERKnq1quGQj/bKTvZPlgQsYzmEI4A9S1tUmmJArqwiS2i+w98elCZ\nG9c7AMj69uDWiOC1zr3Lxfg6IGJ81Xtw1eXdAijhyQUe/ldE68g3x99KpVayGEqf\n5NsCAwEAAaM4MDYwDAYDVR0TAQH/BAIwADAOBgNVHQ8BAf8EBAMCB4AwFgYDVR0l\nAQH/BAwwCgYIKwYBBQUHAwMwDQYJKoZIhvcNAQELBQADggEBAMiLKj4GCRHOrIrW\nHraLbtVzlMYOcr5QasdLUIx8dEyiMQgouLVnxvN1wSOpEKMuXUU1BmtGAPzw7i2j\n7GIX1k8bRt2sVzGtsAePa0DIAkA++BvCqwWz1c1mibQGp1hzfTtyiWH2E4+9j5en\n9J4LeL3G+5B77J7yjodKJ25U/vNJ3hxS+Y3XWaCmETYQZvFNBLHdpQtDlY56U8Cz\n9o+NE8CiyKQL6GYLRtJoPjXmd4fsf6Tzp5ZQ0SexYt0/R9OtP6CZP7B8ayzvgj+s\nbsfbgcVIQqcxzLeub4Q5/IN71t3enOJ+7RS0G+w6zcVYiZIsMBKLFkefzRZIo3/K\nJbywBUY=\n-----END CERTIFICATE-----\n",
+  "sha1": "84f9e57968275d63f0a76da460bebeafbfe8efb2"
+ },
+ "subject": [
+  {
+   "host": "g1-server.local",
+   "subject": "semio code signing g1-server.local"
+  },
+  {
+   "host": "Ueli's Mac mini",
+   "subject": "semio code signing Ueli-s-Mac-mini"
+  },
+  {
+   "host": "",
+   "subject": "semio code signing machine"
+  }
+ ],
+ "configuration": {
+  "subject": "semio code signing g1-m12",
+  "text": "[req]\ndistinguished_name=dn\nx509_extensions=ext\nprompt=no\n[dn]\nCN=semio code signing g1-m12\n[ext]\nbasicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,codeSigning\n"
+ },
+ "hostProgram": [
+  {
+   "home": "/Users/ueli",
+   "program": [
+    "/bin/sh",
+    "/Users/ueli/Library/Application Support/semio/fleet/entry/boot.sh",
+    "run"
+   ],
+   "expected": [
+    "/Users/ueli/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost",
+    "/bin/sh",
+    "/Users/ueli/Library/Application Support/semio/fleet/entry/boot.sh",
+    "run"
+   ],
+   "plist": "<key>ProgramArguments</key><array><string>/Users/ueli/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/bin/sh</string><string>/Users/ueli/Library/Application Support/semio/fleet/entry/boot.sh</string><string>run</string></array>"
+  },
+  {
+   "home": "__WORKER_HOME__/",
+   "program": [
+    "/usr/local/bin/repo",
+    "./📜️script.ts",
+    "compact",
+    "--collect-blobs"
+   ],
+   "expected": [
+    "__WORKER_HOME__/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost",
+    "/usr/local/bin/repo",
+    "./📜️script.ts",
+    "compact",
+    "--collect-blobs"
+   ],
+   "plist": "<key>ProgramArguments</key><array><string>__WORKER_HOME__/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/usr/local/bin/repo</string><string>./📜️script.ts</string><string>compact</string><string>--collect-blobs</string></array>"
+  },
+  {
+   "home": "/Users/worker & co",
+   "program": [
+    "/usr/local/bin/repo",
+    "./📜️script.ts",
+    "relay",
+    "--peers",
+    "g2=/Volumes/semio-peers/g2"
+   ],
+   "expected": [
+    "/Users/worker & co/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost",
+    "/usr/local/bin/repo",
+    "./📜️script.ts",
+    "relay",
+    "--peers",
+    "g2=/Volumes/semio-peers/g2"
+   ],
+   "plist": "<key>ProgramArguments</key><array><string>/Users/worker &amp; co/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/usr/local/bin/repo</string><string>./📜️script.ts</string><string>relay</string><string>--peers</string><string>g2=/Volumes/semio-peers/g2</string></array>"
   }
  ]
 }

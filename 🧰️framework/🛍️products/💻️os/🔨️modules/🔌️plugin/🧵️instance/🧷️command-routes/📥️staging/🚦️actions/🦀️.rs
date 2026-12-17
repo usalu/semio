@@ -7,14 +7,16 @@ use semio_plugin_job::{AgentLaneCarriage, AgentLanePublication, EmitWire, agent_
 use semio_framework::{ActionKind, AppRole, Fault, FaultCode, FaultFrom, FaultOrigin, REVERT_TO_COMMAND_ACTION_ID, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID};
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use std::sync::Arc;
-use semio_plugin_decl_app::{ArtifactApp, ArtifactOwnedContextHandle, viewer_rejects_action};
+use semio_plugin_decl_app::{ArtifactApp, ArtifactOwnedContextHandle};
+use semio_plugin_decl_viewer_actions::viewer_rejects_action;
 use semio_plugin_operation::{ArtifactDocumentAuthority, CANCEL_TYPED_OPERATION_ACTION_ID, ToolOperationKey};
 use semio_plugin_decl_media::ArtifactOutputChunks;
 /// 🔗️ Funded typing-before units one host turn chains while the grant pays them and the caller neither cancels nor yields.
 const TYPING_UNITS_PER_TURN:usize=128;
 const TYPED_UNITS_PER_TURN:usize=128;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
-use semio_plugin_decl_app::tool_contract::{ArtifactOwnedToolJobContext, ArtifactOwnedToolJobInputs, ArtifactOwnedToolJobRequest, ArtifactOwnedToolJobSnapshots, ArtifactToolCompletion, ArtifactToolRawInput};
+use semio_plugin_decl_app::tool_contract::{ArtifactOwnedToolJobContext, ArtifactOwnedToolJobInputs, ArtifactOwnedToolJobRequest, ArtifactOwnedToolJobSnapshots, ArtifactToolCompletion};
+use semio_plugin_decl_tool_records::ArtifactToolRawInput;
 use pack::snapshot::ArtifactPack;
 use semio_plugin_decl_views::ArtifactView;
 use std::collections::BTreeMap;
@@ -133,7 +135,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     }
 
     /// 🔗️ One advance chains the typed source's funded units up to the handoff (receipt construction and the final handoff keep their own turns) while each pays progress, instead of one unit per host turn.
-    pub async fn drive_original_typed_command(&mut self,tool_tag:&mut Option<ToolTag>,metadata:&mut Option<ActionMeta>,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>{
+    pub async fn drive_original_typed_command(&mut self,tool_tag:&mut Option<ToolTag>,metadata:&mut Option<ActionMeta>,_commit_witness:bool,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>{
         for unit in 0..TYPED_UNITS_PER_TURN{
             let(progress,work)=(cx.retained_progress(),cx.original_work_units_spent());
             if unit>0{semio_framework_job::StepContext::clear_silent_gate()}
@@ -172,16 +174,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     async fn prepare_original_action_source_unit(&mut self,action:&str,source:&mut semio_plugin_instance_stores::action_ingress::ActionIngressSource,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         if !self.original_typed_command.admit(cx)?{cx.note_silent_gate("action-source#admit-pending",None);return Ok(false)}
         let Some(kind)=self.original_typed_command.select_argument(source.assembled.is_some(),source.prepared.is_some(),cx)?else{cx.note_silent_gate("action-source#select-argument-pending",None);return Ok(false)};
-        let semio_plugin_instance_stores::action_ingress::ActionIngressSource{action:original,assembled,prepared,args,fault,..}=source;
-        let retained=original.as_deref().filter(|name|*name==action).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"typed action differs from its retained ingress name"))?;
-        self.prepare_original_typed_action(retained,match kind{0=>assembled,1=>prepared,2=>args,_=>return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original action argument selection changed").into())},fault,cx).await
+        let semio_plugin_instance_stores::action_ingress::ActionIngressSource{assembled,prepared,args,fault,..}=source;
+        self.prepare_original_typed_action(action,match kind{0=>assembled,1=>prepared,2=>args,_=>return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original action argument selection changed").into())},fault,cx).await
     }
 
     /// 🧱️ Dispatches one action; the received-action state machine sits behind one boxed future so the layout depth of the `handle_action` chain stays bounded however many layers are added below.
-    pub async fn dispatch_action(&mut self, action: &str, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>, semio_framework_job::OriginalTurnFailure> {
+    pub async fn dispatch_action(&mut self, action: &str, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, commit_witness:bool, meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>, semio_framework_job::OriginalTurnFailure> {
         let Some(slot)=self.ingress.stage_action_source(action, source_args, original_fault, cx)?else{cx.note_silent_gate("action-route#stage-source-pending",None);return Ok(None)};
         let Some(mut source)=self.ingress.action_ingress_sources.get_mut(slot).unwrap().loan_source(cx)?else{cx.note_silent_gate("action-route#loan-source-pending",None);return Ok(None)};
-        let result=Box::pin(self.dispatch_action_received(action,&mut source,meta,identity,cx)).await;
+        let result=Box::pin(self.dispatch_action_received(action,&mut source,commit_witness,meta,identity,cx)).await;
         let terminal=!matches!(&result,Ok(None));
         self.ingress.action_ingress_sources.get_mut(slot).unwrap().return_source(std::mem::ManuallyDrop::into_inner(source),terminal);
         if terminal{self.ingress.pending_action_ingress_identity=None;}
@@ -209,7 +210,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         Box::pin(typed.prepare_original_tool_dispatch(action,args,metadata,typing,&mut source.original_typing_control_ready,&mut source.original_tool_tag,&mut source.original_tool_tag_ready,&mut source.original_tool_dispatch,identity,cx)).await
     }
 
-    async fn dispatch_action_received(&mut self,action:&str,source:&mut semio_plugin_instance_stores::action_ingress::ActionIngressSource,source_meta:&mut Option<ActionMeta>,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>{
+    async fn dispatch_action_received(&mut self,action:&str,source:&mut semio_plugin_instance_stores::action_ingress::ActionIngressSource,commit_witness:bool,source_meta:&mut Option<ActionMeta>,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>{
         if self.host_events.resumes.in_flight(){cx.note_silent_gate("action-received#host-events-resume-in-flight",None);return Ok(None)}
         if let Some(meta)=source_meta.as_ref(){meta.admit_document_revision(&self.stores.store.content_revision_now(),self.tools.live_runtime_instance_id)?;}
         if self.host_events.delivering{if let Some(turn)=self.drive_host_events(action,source,source_meta,identity,cx).await?{return Ok(turn)}}
@@ -220,8 +221,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
         if self.original_typing.pending(){if self.original_typing.control_pass(){if self.prepare_action_tool_dispatch(action,source,source_meta,identity,cx).await?.is_none(){cx.note_silent_gate("action-received#control-pass-tool-dispatch-pending",None);return Ok(None)}}else if !self.prepare_action_typing_before(action,source,source_meta,identity,cx).await?{cx.note_silent_gate("action-received#typing-before-pending",None);return Ok(None)}if source.original_tool_dispatch==Some(true){self.original_emission.admit_empty(action,source_meta,cx)?;cx.note_silent_gate("action-received#typing-tool-dispatch-settled",None);return Ok(None)}}
         if self.original_emission.input.is_some()||self.tools.original_emission_admission.is_some()||self.tools.original_emission_receipt.is_some(){return self.drive_original_emission(cx).await}
-        if self.original_typed_command.input_ready()||self.original_typed_command.receipt.is_some()||self.original_typed_command.metadata.is_some(){return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,identity,cx).await}
-        if self.original_typed_command.production_pending(){if !self.prepare_original_action_source(action,source,cx).await?{cx.note_silent_gate("action-received#production-source-pending",None);return Ok(None)}return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,identity,cx).await}
+        if self.original_typed_command.input_ready()||self.original_typed_command.receipt.is_some()||self.original_typed_command.metadata.is_some(){return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,identity,cx).await}
+        if self.original_typed_command.production_pending(){if !self.prepare_original_action_source(action,source,cx).await?{cx.note_silent_gate("action-received#production-source-pending",None);return Ok(None)}return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,identity,cx).await}
         let meta=source_meta.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original action metadata source is absent"))?;
         let args=source.assembled.as_ref().or(source.prepared.as_ref()).or(source.args.as_ref());
         if A::ROLE == AppRole::Viewer && viewer_rejects_action(action) {
@@ -285,7 +286,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         } else {
             if !self.prepare_original_action_source(action,source,cx).await?{cx.note_silent_gate("action-received#action-source-pending",None);return Ok(None)}
             self.media.require_complete_tool_operation_pipeline(self.original_typed_command.admission.as_ref().unwrap())?;
-            let result=self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,identity,cx).await;
+            let result=self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,identity,cx).await;
             result
         }
     }
@@ -315,9 +316,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
 
     /// 🎯️ Validates manifest structural app/mode ownership, converts the addressed
     /// invocation arguments once into the app's typed command, and enters the typed dispatch channel.
-    pub async fn dispatch_command(&mut self, address: &ManifestCommandAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, source_meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure> {
+    pub async fn dispatch_command(&mut self, address: &ManifestCommandAddress, source_args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, active_mode_id: Option<&str>, commit_witness:bool, source_meta: &mut Option<ActionMeta>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure> {
         if self.host_events.resumes.in_flight(){cx.note_silent_gate("command-route#host-events-resume-in-flight",None);return Ok(None)}
         let command_id=address.command_id.as_str();
+        if commit_witness && (!matches!(&address.owner, ManifestCommandOwnerAddress::App { .. }) || matches!(command_id, "undo" | "redo" | "copy" | "cut" | "paste") || A::original_host_configuration(command_id).is_some()) {
+            return Err(plugin_sdk_fault("commit witness requires an original app-owned typed command").into());
+        }
         if shell_owned_verb(command_id){return Err((Fault::new(FaultOrigin::Framework, FaultCode::new("framework.document-transfer.shell-owned"), format!("{command_id} is performed by the shell, never by the program"))).into())}
         let Some(slot)=self.ingress.stage_action_source(command_id, source_args, original_fault, cx)?else{cx.note_silent_gate("command-route#stage-source-pending",None);return Ok(None)};
         let Some(mut source)=self.ingress.action_ingress_sources.get_mut(slot).unwrap().loan_source(cx)?else{cx.note_silent_gate("command-route#loan-source-pending",None);return Ok(None)};
@@ -330,8 +334,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
         if self.original_typing.pending(){if self.original_typing.control_pass(){if self.prepare_action_tool_dispatch(command_id,&mut source,source_meta,identity,cx).await?.is_none(){cx.note_silent_gate("command-route#control-pass-tool-dispatch-pending",None);return Ok(None)}}else if !self.prepare_action_typing_before(command_id,&mut source,source_meta,identity,cx).await?{cx.note_silent_gate("command-route#typing-before-pending",None);return Ok(None)}if source.original_tool_dispatch==Some(true){self.original_emission.admit_empty(command_id,source_meta,cx)?;cx.note_silent_gate("command-route#typing-tool-dispatch-settled",None);return Ok(None)}}
         if self.original_emission.input.is_some()||self.tools.original_emission_admission.is_some()||self.tools.original_emission_receipt.is_some(){return self.drive_original_emission(cx).await}
-        if self.original_typed_command.input_ready()||self.original_typed_command.receipt.is_some()||self.original_typed_command.metadata.is_some(){return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,identity,cx).await}
-        if self.original_typed_command.production_pending(){if !self.prepare_original_action_source(command_id,&mut source,cx).await?{cx.note_silent_gate("command-route#production-source-pending",None);return Ok(None)}return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,identity,cx).await}
+        if self.original_typed_command.input_ready()||self.original_typed_command.receipt.is_some()||self.original_typed_command.metadata.is_some(){return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,identity,cx).await}
+        if self.original_typed_command.production_pending(){if !self.prepare_original_action_source(command_id,&mut source,cx).await?{cx.note_silent_gate("command-route#production-source-pending",None);return Ok(None)}return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,identity,cx).await}
         if source_meta.is_none() { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "original command metadata source is absent").into()); }
         let kind = self.manifest_command_kind(address, active_mode_id).await?;
         if A::original_host_configuration(command_id).is_some(){return self.drive_original_host_configuration(command_id,kind,&mut source,source_meta,identity,cx).await}
@@ -387,7 +391,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if !self.prepare_original_action_source(command_id,&mut source,cx).await?{cx.note_silent_gate("command-route#action-source-pending",None);return Ok(None)}
         self.media.require_complete_tool_operation_pipeline(self.original_typed_command.admission.as_ref().unwrap())?;
         let previous_kind = self.host_events.invocation_kind.replace(kind);
-        let result=self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,identity,cx).await;
+        let result=self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,identity,cx).await;
         self.host_events.invocation_kind=previous_kind;
         result
         }.await;

@@ -10,6 +10,21 @@ import schema from"../🧬️schema/🔣️.json";
 import corpus from"./🧫️fixtures/🔣️.json";
 import vectors from"../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🔒️lock/📥️registry/🧪️tests/🧫️fixtures/🔣️.json";
 import nativeSchema from"../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🔒️lock/🧬️schema/lock.json";
+import recovery from"./🧫️fixtures/recovery.json";
+import recoverySchema from"./🧫️fixtures/recovery.schema.json";
+
+test("a replica-stale verification receives one bounded recovery under the original lease",async()=>{
+ expect(new Ajv({strict:true}).validate(recoverySchema,recovery)).toBe(true);
+ const {Database}=await import("bun:sqlite"),db=new Database(":memory:");
+ try{for(const row of recovery){
+  const calls:string[]=[],results=[...row.results];let held=false,releases=0;
+  const port:CargoLockPortV1={run:async args=>{if(args[0]==="locate-project")return{status:0,stdout:"/w/Cargo.toml\n",stderr:""};expect(held).toBe(true);calls.push(args.includes("--locked")?"probe":"update");const result=results.shift();if(result===undefined)throw Error("unexpected Cargo call");return{status:result==="ok"?0:result==="cancelled"?null:101,signal:result==="cancelled"?"SIGINT":null,stdout:"",stderr:result==="stale"?"error: cannot update the lock file because --locked was passed":result==="error"?"error: permission denied":""};},tryHold:async()=>{held=true;return{release(){held=false;releases++;}};},pause:async()=>{},report:()=>{}};
+  const result=await ensureCargoLockV1({workspaceRoot:"/w",manifest:"/w/Cargo.toml",receiptDirectory:null,language:"en",offline:true,force:true,refresh:!row.immutable},port).catch(()=>"refused");
+  expect(result,row.name).toBe(row.outcome);expect(calls,row.name).toEqual(row.calls);expect(results,row.name).toEqual([]);expect(releases,row.name).toBe(1);
+  const oracle=db.query("select case when ?1=0 and ?2='stale' then 2 else 1 end as updates").get(row.immutable?1:0,row.results[2]??"") as {updates:number};
+  if(!row.immutable)expect(calls.filter(call=>call==="update").length,row.name).toBe(oracle.updates);
+ }}finally{db.close();}
+});
 
 type Expectation={outcomes?:CargoLockOutcomeV1[];cargoCalls?:number;oracle?:"locked-ok"|"locked-stale";refusedCrate?:string};
 type LockCase={name:string;files:Readonly<Record<string,string>>;manifest?:string;online?:boolean;steps:readonly{do:string;files?:Readonly<Record<string,string>>;expect:Expectation}[]};
@@ -47,7 +62,7 @@ for(const row of cases)test("Cargo lock currency: "+row.name,async()=>{
  const root=mkdtempSync(join(tmpdir(),"semio-lock-")),home=join(root,".home"),receipts=join(root,".receipts"),env={CARGO_HOME:home,CARGO_TARGET_DIR:join(root,".target")},calls={count:0},lines:string[]=[];
  const write=(files:Readonly<Record<string,string>>)=>{for(const[name,body]of Object.entries(files)){mkdirSync(dirname(join(root,name)),{recursive:true});writeFileSync(join(root,name),body);}};
  const manifest=join(root,row.manifest??"Cargo.toml"),online=row.online===true;
- const request=(force=false)=>({workspaceRoot:root,manifest,receiptDirectory:receipts,language:"en" as const,offline:!online,force});
+ const request=(force=false)=>({workspaceRoot:root,manifest,receiptDirectory:receipts,language:"en" as const,offline:!online,force,refresh:true});
  try{
   mkdirSync(home,{recursive:true});write(row.files);
   for(const step of row.steps){
@@ -76,7 +91,7 @@ import diagnostics from"./🧫️fixtures/🧾️diagnostic.json";
 import offline from"./🧫️fixtures/offline.json";
 test("offline Cargo refusal names the actual Cargo synchronization target",async()=>{
  const calls:string[][]=[],port:CargoLockPortV1={run:async args=>{calls.push([...args]);return args[0]==="locate-project"?{status:0,stdout:"/w/Cargo.toml\n",stderr:""}:{status:101,stdout:"",stderr:offline.stderr};},tryHold:async()=>({release(){}}),pause:async()=>{},report:()=>{}};
- const failure=await ensureCargoLockV1({workspaceRoot:"/w",manifest:"/w/Cargo.toml",receiptDirectory:null,language:"en",offline:true,force:true},port).then(()=>null,error=>error);expect(failure).toBeInstanceOf(CargoLockRefusedV1);expect(failure.crate).toBe(offline.crate);for(const language of ["en","de"] as const){expect(failure.texts[language]).toContain(offline.command);expect(failure.texts[language]).not.toContain(offline.obsolete);}expect(calls.every(args=>args[0]==="locate-project"||args.includes("--offline"))).toBe(true);
+ const failure=await ensureCargoLockV1({workspaceRoot:"/w",manifest:"/w/Cargo.toml",receiptDirectory:null,language:"en",offline:true,force:true,refresh:true},port).then(()=>null,error=>error);expect(failure).toBeInstanceOf(CargoLockRefusedV1);expect(failure.crate).toBe(offline.crate);for(const language of ["en","de"] as const){expect(failure.texts[language]).toContain(offline.command);expect(failure.texts[language]).not.toContain(offline.obsolete);}expect(calls.every(args=>args[0]==="locate-project"||args.includes("--offline"))).toBe(true);
  const db=new Database(":memory:");try{const project=JSON.parse(readFileSync(join(process.cwd(),"📋️project.json"),"utf8")),row=db.query("select json_extract(?1,'$.name') name,json_extract(?1,'$.targets.'||?2||'.options.command') command").get(JSON.stringify(project),offline.target) as {name:string;command:string};expect(row.name).toBe("workspace");expect(row.command).toMatch(/sync cargo$/u);}finally{db.close();}
 });
 test("lock refusal retains bounded original resolver streams and nested causes",async()=>{
@@ -86,7 +101,7 @@ test("lock refusal retains bounded original resolver streams and nested causes",
   expect(validCase(row)).toBe(true);const run={status:row.status,signal:row.signal,stderr:row.stderr.repeat(row.repeat),stdout:row.stdout.repeat(row.repeat)};let released=0;
   const updates:boolean[]=[],reports:string[]=[];
   const port:CargoLockPortV1={run:async args=>{if(args[0]==="locate-project")return{status:0,stdout:"/original/Cargo.toml\n",stderr:""};updates.push(!args.includes("--locked"));return run;},tryHold:async()=>({release:()=>{released++;}}),pause:async()=>{},report:line=>reports.push(line)};
-  const failure=await ensureCargoLockV1({workspaceRoot:"/original",manifest:"/original/Cargo.toml",receiptDirectory:null,language:"en",offline:false,force:true},port).then(()=>null,error=>error);
+  const failure=await ensureCargoLockV1({workspaceRoot:"/original",manifest:"/original/Cargo.toml",receiptDirectory:null,language:"en",offline:false,force:true,refresh:true},port).then(()=>null,error=>error);
   expect(failure).toBeInstanceOf(CargoLockRefusedV1);const cause=failure.cause;
   expect(validDiagnostic(cause)).toBe(true);expect(Object.isFrozen(cause)).toBe(true);expect(cause.status).toBe(run.status);expect(cause.signal).toBe(run.signal);
   for(const stream of["stderr","stdout"]as const){const expected=oracle.get(run[stream],policy.diagnosticCharacters,policy.diagnosticLines)as{value:string};expect(cause[stream]).toBe(expected.value);expect(Buffer.from(cause[stream],"utf8").toString("utf8")).toBe(cause[stream]);expect([...cause[stream]].length).toBeLessThanOrEqual(policy.diagnosticCharacters);}
@@ -117,7 +132,7 @@ test("a path dependency whose manifest does not exist is refused at once as such
  expect(cargoLockMissingPathManifestV1(stderr)).toBe("/w/presence/test-support/Cargo.toml");expect(cargoLockMissingPathManifestV1("error: no matching package named `serde` found")).toBeNull();expect(cargoLockMissingCrateV1(stderr)).toBe("semio-os-store-test-support");
  const calls:string[][]=[],lines:string[]=[];
  const port:CargoLockPortV1={run:async args=>{calls.push([...args]);return args[0]==="locate-project"?{status:0,stdout:"/w/Cargo.toml\n",stderr:""}:{status:101,stdout:"",stderr};},tryHold:async()=>({release(){}}),pause:async()=>undefined,report:line=>lines.push(line)};
- const failure=await ensureCargoLockV1({workspaceRoot:"/w",manifest:"/w/presence/Cargo.toml",receiptDirectory:null,language:"en",offline:false,force:true},port).then(()=>null,error=>error);
+ const failure=await ensureCargoLockV1({workspaceRoot:"/w",manifest:"/w/presence/Cargo.toml",receiptDirectory:null,language:"en",offline:false,force:true,refresh:true},port).then(()=>null,error=>error);
  expect(failure).toBeInstanceOf(CargoLockRefusedV1);expect((failure as CargoLockRefusedV1).texts.en).toContain("whose manifest does not exist");expect((failure as CargoLockRefusedV1).texts.de).toContain("Manifest nicht existiert");
  expect(calls.filter(call=>call[0]==="update"&&!call.includes("--offline")).length,"no online update was tried").toBe(0);
 });

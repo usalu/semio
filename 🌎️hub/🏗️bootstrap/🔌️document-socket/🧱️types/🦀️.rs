@@ -138,9 +138,10 @@ pub async fn submit_commands(handle: &db::ArtifactHandle, gate: &db::security::S
 /// 🧾️ Publishes one durable receipt, selected only after the native WAL frontier advances.
 pub async fn submit_admitted_batch(handle: &db::ArtifactHandle, gate: &db::security::SecurityGate, actor: &ActorId, batch_id: u64, committed_before: Option<u64>, batch: db::document::CommandBatch, policy: protocol::MergePolicy) -> (ServerFrame, Option<ServerFrame>) {
     let group_id = batch.atomic_edit().map(|group| group.edit_id.clone());
-    let envelopes = batch.envelopes.clone();
+    let envelopes = batch.share_envelopes();
     match handle.submit(batch, db::document::SubmitOptions { durability: db::DurabilityClass::Fsync, policy }).await {
         Ok(Ok(receipt)) => {
+            let envelopes = envelopes.into_vec();
             gate.record_committed(&db::security::DocumentLane::Root { parent: handle.document_id().await.clone() }, None, &envelopes.iter().map(|envelope| (&envelope.actor, &envelope.mutation_id)).collect::<Vec<_>>(), now_ms().max(0) as u64);
             let frontier = engine_frontier_to_wire(&receipt.frontier, group_id.unwrap_or_else(|| receipt.command_id.0.clone()));
             let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Received, AckStage::Persisted, AckStage::Applied { outcome: Box::new(ApplyOutcome::Accepted) }], frontier: frontier.clone() };
@@ -362,7 +363,18 @@ pub fn project_server_frame(frame: &mut ServerFrame, document_id: &str) {
         | ServerFrame::Error { .. }
         | ServerFrame::Session { .. }
         | ServerFrame::ArtifactBootstrapChunk { .. }
-        | ServerFrame::ArtifactBootstrapDone { .. } => {}
+        | ServerFrame::ArtifactBootstrapDone { .. }
+        | ServerFrame::OriginalOpened { .. }
+        | ServerFrame::OriginalPage { .. }
+        | ServerFrame::OriginalClosed { .. }
+        | ServerFrame::OriginalMissing { .. }
+        | ServerFrame::OriginalProgress { .. }
+        | ServerFrame::OriginalError { .. }
+        | ServerFrame::OriginalUploadOpened { .. }
+        | ServerFrame::OriginalUploadAccepted { .. }
+        | ServerFrame::OriginalUploadCommitted { .. }
+        | ServerFrame::OriginalUploadClosed { .. }
+        | ServerFrame::OriginalUploadError { .. } => {}
     }
 }
 

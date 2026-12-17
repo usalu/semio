@@ -1,0 +1,7 @@
+[
+  {"space":"space-a","document":"doc-a","plugin":"plugin","app":"editor","instance":1,"livePlugin":"plugin","liveApp":"editor","liveDocument":"doc-a","liveInstance":1,"accepted":true},
+  {"space":"space-a","document":"doc-b","plugin":"plugin","app":"editor","instance":1,"livePlugin":"plugin","liveApp":"editor","liveDocument":"doc-a","liveInstance":1,"accepted":false},
+  {"space":"space-a","document":"doc-a","plugin":"plugin","app":"editor","instance":1,"livePlugin":"plugin","liveApp":"editor","liveDocument":"doc-a","liveInstance":2,"accepted":false},
+  {"space":"space-a","document":"doc-a","plugin":"plugin","app":"editor","instance":1,"livePlugin":"other","liveApp":"editor","liveDocument":"doc-a","liveInstance":1,"accepted":false},
+  {"space":"space-a","document":"doc-a","plugin":"plugin","app":"editor","instance":1,"livePlugin":"plugin","liveApp":"other","liveDocument":"doc-a","liveInstance":1,"accepted":false}
+]

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "vectors": [
+    {"name": "macos launchd default", "soft": 256, "hard": "unlimited", "maxPerProcess": 122880, "target": 65536, "expected": 65536},
+    {"name": "per process cap below target", "soft": 256, "hard": "unlimited", "maxPerProcess": 10240, "target": 65536, "expected": 10240},
+    {"name": "hard cap below target", "soft": 1024, "hard": 4096, "maxPerProcess": null, "target": 65536, "expected": 4096},
+    {"name": "soft already higher", "soft": 100000, "hard": "unlimited", "maxPerProcess": 122880, "target": 65536, "expected": 100000},
+    {"name": "linux without per process cap", "soft": 1024, "hard": 1048576, "maxPerProcess": null, "target": 65536, "expected": 65536},
+    {"name": "unlimited soft stays", "soft": "unlimited", "hard": "unlimited", "maxPerProcess": 122880, "target": 65536, "expected": "unlimited"}
+  ]
+}

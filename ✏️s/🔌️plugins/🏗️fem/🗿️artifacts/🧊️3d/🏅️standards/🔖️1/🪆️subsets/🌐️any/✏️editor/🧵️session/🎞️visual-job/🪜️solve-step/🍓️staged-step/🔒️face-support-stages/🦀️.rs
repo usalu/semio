@@ -15,7 +15,7 @@ impl Fem3dNumericalChild {
         if support.fixed.len() > 6 {
             return Err((b"fem3d.numerical-support-dof-capacity".to_vec()).into());
         }
-        if support.face.index >= 2 + semio_s_artifact_fem_3d_engine::fem3d_engine::meshing::solid_footprint_edges(solid).len() {
+        if support.face.index >= 2 + solid.footprint_edge_count() {
             return Err((b"fem3d.numerical-face-support-face".to_vec()).into());
         }
         self.stage = Fem3dNumericalStage::SupportFaceCount;

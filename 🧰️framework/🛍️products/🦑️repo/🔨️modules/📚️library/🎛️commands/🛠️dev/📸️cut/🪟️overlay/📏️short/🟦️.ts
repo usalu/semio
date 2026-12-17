@@ -1,4 +1,4 @@
-import {sleepUnlessAborted} from "@semio-tech/framework-async/event-wait";
+import {sleepUnlessAborted} from "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {randomBytes} from "node:crypto";
 import {constants,copyFileSync,mkdirSync,lstatSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";

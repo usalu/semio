@@ -1,0 +1,7 @@
+# Rust Image Import Boundary
+
+The repository has an `installVerifiedNativeBackingV1` primitive under Native storage birth, but it installs an already-verified same-volume inode specifically as `fixed.dir` under a real writer and publication claim. It is not a mounted `fixed.dmg` or raw-device import. The mounted image owner emits its receipt only from its private creator after actual birth, activation and kernel observation; it has no existing API to adopt a raw block archive as the original deleted backing.
+
+A complete authenticated import would need a new issued creator path: independently verify the full saved archive digest and declared volume identity, create or transform a new physical backing under the original accepted writer and capacity, verify the mounted result and only then emit its own new receipt. The raw block bytes and new backing cannot be represented as the deleted original inode. No such import, mount or device action was performed in this review. A cold generation can instead use the normal mounted creator under a Rust-only backend selection, but it does not recover the old lane.
+
+A committed mounted-Rust record with no canonical image now refuses ordinary fresh birth. Its regression was red in `20261217T081510593Z-41894-3ds9ol` and the complete owned-recovery suite passed 6 tests, 24 assertions in `20261217T081534975Z-42349-33hr78`. This source guard requires promotion before it can affect the normal door.

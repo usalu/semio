@@ -1,0 +1,16 @@
+[
+  {
+    "kind": "node",
+    "nodeId": "n1"
+  },
+  {
+    "kind": "regionEdge",
+    "regionId": "r1",
+    "index": 3
+  },
+  {
+    "kind": "nodePair",
+    "startNodeId": "n1",
+    "endNodeId": "n2"
+  }
+]

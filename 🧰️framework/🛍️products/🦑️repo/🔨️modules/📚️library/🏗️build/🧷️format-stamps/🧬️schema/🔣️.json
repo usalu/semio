@@ -173,6 +173,11 @@
             "id": "cache.graph-image",
             "schema": "⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🧬️schema/🔣️.json",
             "pointer": "/$defs/Protocol/const/format"
+          },
+          {
+            "id": "native.publication",
+            "schema": "../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json",
+            "pointer": "/definitions/ImageProtocol/const/publicationDirectory"
           }
         ],
         "resources": [
@@ -213,7 +218,8 @@
           {
             "prefix": "native-fixed-image:",
             "stamps": [
-              "cache.graph-image"
+              "cache.graph-image",
+              "native.publication"
             ]
           }
         ],

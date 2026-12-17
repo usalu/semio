@@ -1,0 +1,26 @@
+{
+  "nowMs": 2000000,
+  "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 150,
+    "swapUsedMegabytes": 2800,
+    "swapOutMegabytesPerSecond": 100,
+    "compressedMegabytes": 3800,
+    "pressure": "critical",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+  },
+  "slots": [
+    {"bucket":0,"slotLevel":"danger","atMs":630020,"level":"danger","storage":"regular"},
+    {"bucket":1,"slotLevel":"calm","atMs":31000,"level":"calm","storage":"regular"},
+    {"bucket":4,"slotLevel":"guard","atMs":120001,"level":"guard","storage":"regular"},
+    {"bucket":5,"slotLevel":"guard","atMs":120002,"level":"guard","storage":"regular"},
+    {"bucket":6,"slotLevel":"calm","atMs":180001,"level":"danger","storage":"regular"},
+    {"bucket":3,"slotLevel":"danger","atMs":90001,"level":"danger","storage":"unknown-field"},
+    {"bucket":9,"slotLevel":"danger","atMs":270001,"level":"danger","storage":"partial"},
+    {"bucket":10,"slotLevel":"danger","atMs":300001,"level":"danger","storage":"oversized"},
+    {"bucket":11,"slotLevel":"danger","atMs":330001,"level":"danger","storage":"symlink"},
+    {"bucket":4,"slotLevel":"danger","atMs":2010001,"level":"danger","storage":"regular"}
+  ],
+  "expectedAtMs": [630020, 120001, 31000]
+}

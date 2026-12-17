@@ -18,3 +18,19 @@ Every `repo cargo` call was refused from 2026-12-15 21:40 to 2026-12-16 02:36: t
 - 🧊️ The rustc wrapper's sealed TypeScript snapshot (`.cache/b/r/m/u/sealed/<hash>`) is rewritten while builds read it, producing transient "Cannot find module" failures. A seal should be written to a temporary directory and renamed atomically.
 - 🚧️ One broken crate anywhere in the shared tree blocks `repo` for every agent on the machine. The installed repo should keep serving with its last good build while the reinstall fails, and edits should be compile-gated before they reach the shared tree.
 - 📸️ An install snapshotting the tree mid-edit of another agent fails spuriously; retrying after the file settles succeeds.
+
+## Later blockers (07:00–07:45)
+
+| Where | Cause | Fix |
+| --- | --- | --- |
+| `🟢️green-generation/🟦️.ts` (repo fleet fetch) | file silently returned to its committed content while `🔨️build/🟢️green/🟦️.ts` (05:55) imports `greenPayloadArtifactsV1`, `greenPayloadIdentityV1`, `greenReceiptVerifiedV1`; promotion refused (exit 75) | restored `🟦️.ts` and `🧬️schema/🔣️.json` from bootstrap snapshot `108fef1c…` (06:09), whose `green` module is byte-identical to live; every importer's names verified against it |
+| `🎯️placement/🟦️.ts` (remote operation) | `resolveWorkerNameV1` and `workerNamesTextV1` imported by the client and `why-not-ready` but never written; the fixture `🧪️names.json` and oracle `🐍️names.py` existed | implemented both, en/de text in the placement schema `WorkerNames`, new test `🧪️tests/🏷️names/🟦️.ts` checks the fixture and the Python oracle (3 pass); `why-not-ready` tests pass |
+| `semio-framework-repo-cli` source budget | 18948 active lines over `maxActiveLines` 18500 after the in-progress `🏃️script-runtime` split into `fresh_direct.rs`, `native_graph.rs`, `native_graph_output.rs`, `selected_source.rs` | budget raised to 19500 in `⚡️caching/🔣️policy.json`. **Debt:** move `🏃️script-runtime` into its own crate and lower the budget back once the owning agent's split settles |
+
+- 🔁️ Replicated files can return to committed content without anyone editing them (lost write under last-writer-wins). A replica check should flag files whose content regresses to `HEAD` while importers depend on newer exports.
+
+## Bulk rollback at 07:47:12
+
+111 files under `🧰️framework` and `✏️s` were rewritten in the same second; 51 of them now equal `HEAD`, the rest an older state. This undid the `green-generation` restore and the `into_pages`, `widened_demand` and `Settlement` fixes, and replaced the daemon's change-rate wiring with the owner's design (`report::ChangeMeter` over `replica.stats.folded_events`). Re-applied at 08:20: `into_pages`, `widened_demand`, `Settlement`, `green-generation` from snapshot `108fef1c…`. `Epoch::bump` returned to its argument-free form so it matches the owner's daemon. The raster split and the placement functions survived.
+
+- 🧯️ A bulk restore on the shared tree silently reverts other agents' fixes. Restores should go through the replica with per-file provenance and refuse to overwrite content newer than the source.

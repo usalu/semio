@@ -233,7 +233,7 @@ impl ChromeDialogRequest {
                         (ChromeDialogFieldKind::Number { precision, .. }, Some(value)) => value.as_f64().map_or_else(String::new, |value| chrome_dialog_number_text(value, *precision)),
                         (ChromeDialogFieldKind::Axis { axis, precision, .. }, Some(value)) => value.as_array().and_then(|tuple| tuple.get(*axis)).and_then(semio_framework_value::DslValue::as_f64).map_or_else(String::new, |value| chrome_dialog_number_text(value, *precision)),
                         (ChromeDialogFieldKind::Color { alpha }, Some(value)) => ui_contract::ui_color_hex(&value.as_array().map(|components| components.iter().filter_map(semio_framework_value::DslValue::as_f64).collect::<Vec<_>>()).unwrap_or_default(), *alpha),
-                        (ChromeDialogFieldKind::Text, Some(value)) => value.as_str().unwrap_or_default().to_string(),
+                        (ChromeDialogFieldKind::Text, Some(value)) => value.as_str().map(ToOwned::to_owned).unwrap_or_else(|| serde_json::Value::from(value).to_string()),
                         _ => String::new(),
                     };
                     ChromeDialogField { id: def.id.clone(), label, required: def.required, kind, draft }
@@ -306,6 +306,18 @@ impl ChromeDialogRequest {
     /// one the colour prints as) changes nothing, so an untouched colour keeps its exact components.
     pub fn effective(&self) -> DslValue {
         let mut effective = semio_framework::effective_action_args(&self.defs, &semio_framework_value::DslValue::Object(self.staged.clone()), self.seed.as_ref());
+        if let DslValue::Object(entries) = &mut effective {
+            for def in &self.defs {
+                if !matches!(def.schema, semio_framework::ArgSchema::Array { .. } | semio_framework::ArgSchema::Object { .. }) { continue; }
+                let Some((_, slot)) = entries.iter_mut().find(|(id, _)| id == &def.id) else { continue; };
+                let DslValue::String(text) = slot else { continue; };
+                if text.trim().is_empty() { entries.retain(|(id, _)| id != &def.id); continue; }
+                if let Ok(value) = semio_framework_pack_json::parse(text, semio_framework_pack_json::JsonMemberPolicy::Replace) {
+                    let parsed = semio_framework_pack_json::to_dsl_value(&value);
+                    if matches!(parsed, DslValue::Array(_) | DslValue::Object(_)) { *slot = parsed; }
+                }
+            }
+        }
         for field in &self.fields {
             let ChromeDialogFieldKind::Color { alpha } = field.kind else { continue };
             let base: Vec<f64> = effective.get(&field.id).and_then(|value| value.as_array().map(|components| components.iter().filter_map(semio_framework_value::DslValue::as_f64).collect())).unwrap_or_default();

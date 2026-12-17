@@ -1,0 +1,57 @@
+import {validateJsonSchemaSubset} from "../../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {nativeImageCommitmentReserveBytesV1} from "../🟦️.ts";
+
+export type HostCommitmentEventV1=
+ |Readonly<{type:"reserved";id:string;target:string;bytes:number}>
+ |Readonly<{type:"bound";id:string;backing:string}>
+ |Readonly<{type:"released";id:string;backing:string|null}>;
+type HostCommitmentRowV1=Readonly<{id:string;target:string;bytes:number;backing:string|null}>;
+export type HostCommitmentJournalV1=Readonly<{version:1;containerUuid:string;events:readonly HostCommitmentEventV1[]}>;
+export type HostCommitmentStateV1=Readonly<{containerUuid:string;heldBytes:number;rows:readonly HostCommitmentRowV1[]}>;
+
+/** 🧾️ Projects a bounded APFS commitment journal; unfinished reservations retain their full charge across process lifetimes. */
+export function projectHostCommitmentJournalV1(value:unknown,containerUuid:string):HostCommitmentStateV1{
+ if(validateJsonSchemaSubset(schema,value).length)throw Error("Closed APFS commitment journal required");
+ const journal=value as HostCommitmentJournalV1;
+ if(journal.containerUuid!==containerUuid||containerUuid==="00000000-0000-0000-0000-000000000000")throw Error("Exact APFS commitment container required");
+ const rows=new Map<string,HostCommitmentRowV1>(),usedIds=new Set<string>(),targets=new Set<string>(),backings=new Set<string>();let heldBytes=0;
+ for(const event of journal.events){
+  if(event.type==="reserved"){
+   if(usedIds.has(event.id)||targets.has(event.target)||!Number.isSafeInteger(heldBytes+event.bytes))throw Error("Distinct finite host commitment required");
+   usedIds.add(event.id);targets.add(event.target);heldBytes+=event.bytes;
+   rows.set(event.id,Object.freeze({id:event.id,target:event.target,bytes:event.bytes,backing:null}));continue;
+  }
+  const row=rows.get(event.id);
+  if(!row)throw Error("Original host commitment required");
+  if(event.type==="bound"){
+   if(row.backing!==null||backings.has(event.backing))throw Error("Distinct original backing identity required");
+   backings.add(event.backing);rows.set(row.id,Object.freeze({...row,backing:event.backing}));continue;
+  }
+  if(row.backing!==event.backing)throw Error("Exact retired backing identity required");
+  rows.delete(row.id);targets.delete(row.target);if(row.backing!==null)backings.delete(row.backing);heldBytes-=row.bytes;
+ }
+ return Object.freeze({containerUuid,heldBytes,rows:Object.freeze([...rows.values()])});
+}
+
+export type HostCommitmentCapacityV1=Readonly<{containerUuid:string;volumeBytes:number;availableBytes:number;minimumFreeBytes:number}>;
+
+export type HostCommitmentRoomDetailsV1=Readonly<{version:1;reason:"insufficient-free-after-floor"|"held-commitments";availableBytes:number;floorBytes:number;heldBytes:number;requestedBytes:number;shortfallBytes:string}>;
+
+/** 📏️ A bounded refusal names only measured capacity and existing promises, never host paths. */
+export class HostCommitmentRoomErrorV1 extends Error{
+ readonly details:HostCommitmentRoomDetailsV1;
+ constructor(details:HostCommitmentRoomDetailsV1){super("APFS host commitment would exceed free space above its reserve: "+JSON.stringify(details));this.name="HostCommitmentRoomError";this.details=Object.freeze({...details});}
+}
+
+/** 📏️ Charges each outstanding promise at full value against the measured container free space above its floor. */
+export function requireHostCommitmentRoomV1(state:HostCommitmentStateV1,sample:HostCommitmentCapacityV1,requestBytes:number):void{
+ const {containerUuid,volumeBytes,availableBytes,minimumFreeBytes}=sample;
+ if(containerUuid!==state.containerUuid||![volumeBytes,availableBytes,minimumFreeBytes,requestBytes].every(Number.isSafeInteger)||volumeBytes<=0||availableBytes<0||availableBytes>volumeBytes||minimumFreeBytes<0||requestBytes<=0)throw Error("Exact bounded APFS host capacity sample required");
+ const floor=Math.max(minimumFreeBytes,nativeImageCommitmentReserveBytesV1(volumeBytes));
+ if(requestBytes>availableBytes-floor-state.heldBytes){
+  if(!Number.isSafeInteger(state.heldBytes)||state.heldBytes<0||!Number.isSafeInteger(floor))throw Error("APFS host commitment would exceed free space above its reserve");
+  const shortfall=BigInt(requestBytes)+BigInt(floor)+BigInt(state.heldBytes)-BigInt(availableBytes);
+  throw new HostCommitmentRoomErrorV1({version:1,reason:requestBytes>availableBytes-floor?"insufficient-free-after-floor":"held-commitments",availableBytes,floorBytes:floor,heldBytes:state.heldBytes,requestedBytes:requestBytes,shortfallBytes:shortfall.toString()});
+ }
+}

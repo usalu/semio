@@ -62,6 +62,12 @@ pub use reservation::{mapping_resource_prefix, read as read_charge_record, stora
 mod directory;
 pub use directory::{DirectoryAttachment, DirectoryAttachmentError};
 
+#[cfg(any(test, target_os = "macos"))]
+#[path = "🍎️mounted/🦀️.rs"]
+mod mounted;
+#[cfg(target_os = "macos")]
+pub use mounted::{MountedGraphAttachment, inventory_deadline};
+
 #[cfg(test)]
 #[path = "🧪️tests/🆔️identity/🦀️.rs"]
 mod tests;

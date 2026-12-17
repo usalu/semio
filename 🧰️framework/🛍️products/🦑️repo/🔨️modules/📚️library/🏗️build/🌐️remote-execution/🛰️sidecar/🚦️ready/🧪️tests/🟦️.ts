@@ -1154,3 +1154,8 @@ test("the status of a worker that waits for the consent validates against its sc
  expect(file.refusal?.code).toBe("consent-blocked");expect(file.consentBlocked).toEqual(fault as never);
  expect(validateJsonSchemaSubset(READY_STATUS_SCHEMA_V1,file,schema)).toEqual([]);
 });
+
+test("a refusal code whose text a lagging schema does not carry never throws: the loop of the worker keeps running and the refusal names the code",()=>{
+ const lagging=readyRefusalV1("image-unknown-in-this-schema" as never,{stage:"native"});
+ expect([lagging.code,lagging.en,lagging.de]).toEqual(["image-unknown-in-this-schema","image-unknown-in-this-schema","image-unknown-in-this-schema"]);
+});

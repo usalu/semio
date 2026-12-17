@@ -2,6 +2,80 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "description": "EN: The case table of the Norm browser route suite: one row per standard route (the checks each must pass against a served Play instance), the EN 1992 remedy case, and synthetic evidence rows with the verdict they must receive, so any language can re-derive the verdicts. DE: Die Falltabelle der Norm-Browser-Routen-Suite: eine Zeile je Normroute (die Prüfungen gegen eine laufende Play-Instanz), der Abhilfe-Fall für EN 1992 und synthetische Belege mit dem erwarteten Urteil.",
   "definitions": {
+    "PublishedAssets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origins",
+        "requests",
+        "unmapped",
+        "unrelated",
+        "failures"
+      ],
+      "properties": {
+        "origins": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "requests": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "unmapped": {
+          "type": "string"
+        },
+        "unrelated": {
+          "type": "string"
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "status": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 599
+              },
+              "error": {
+                "type": "string"
+              },
+              "expected": {
+                "type": "string"
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "status"
+                ]
+              },
+              {
+                "required": [
+                  "error"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
     "Policy": {
       "const": {
         "version": 1,

@@ -13,6 +13,9 @@ pub use gateway_verbs::{graphql, hook, test};
 #[path = "🎫️ticket-verbs/🦀️.rs"]
 mod ticket_verbs;
 pub use ticket_verbs::{ticket_change, ticket_close, ticket_files, ticket_list, ticket_open, ticket_purge_artifacts, ticket_reopen, ticket_show};
+#[path = "🚧️blocker-verbs/🦀️.rs"]
+mod blocker_verbs;
+pub use blocker_verbs::{blocker_confirm, blocker_list, blocker_report, blocker_resolve, blocker_show, blocker_triage};
 #[path = "🎯️planning-verbs/🦀️.rs"]
 mod planning_verbs;
 pub use planning_verbs::{contributor_add, contributor_list, contributor_remove, goal_change, goal_close, goal_list, goal_open, goal_reopen, goal_tree, todo_change, todo_create, todo_delete, todo_list, todo_search, todo_watch};

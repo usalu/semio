@@ -1,0 +1,10 @@
+[
+  {"id":"session-blocked","entered":false,"hadRun":false,"hasRun":false,"paid":false,"before":0,"after":0,"done":false,"phase":"session","advanced":false},
+  {"id":"session-paid","entered":false,"hadRun":false,"hasRun":false,"paid":true,"before":0,"after":0,"done":false,"phase":"session","advanced":true},
+  {"id":"admission-blocked","entered":true,"hadRun":false,"hasRun":false,"paid":true,"before":0,"after":0,"done":false,"phase":"admit","advanced":false},
+  {"id":"run-admitted","entered":true,"hadRun":false,"hasRun":true,"paid":true,"before":0,"after":0,"done":false,"phase":"admit","advanced":true},
+  {"id":"graph-no-node","entered":true,"hadRun":true,"hasRun":true,"paid":true,"before":2,"after":2,"done":false,"phase":"graph","advanced":false},
+  {"id":"graph-node","entered":true,"hadRun":true,"hasRun":true,"paid":false,"before":2,"after":3,"done":false,"phase":"graph","advanced":true},
+  {"id":"reacquire-blocked","entered":false,"hadRun":true,"hasRun":true,"paid":false,"before":2,"after":0,"done":false,"phase":"session","advanced":false},
+  {"id":"finish","entered":true,"hadRun":true,"hasRun":false,"paid":true,"before":2,"after":3,"done":true,"phase":"finish","advanced":true}
+]

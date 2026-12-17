@@ -1,6 +1,6 @@
 import {expect,test}from"bun:test";
 import Ajv from"ajv";
-import {availableParallelism,tmpdir}from"node:os";
+import {availableParallelism,tmpdir,totalmem}from"node:os";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
 import {join}from"node:path";
 import {spawnSync}from"node:child_process";
@@ -65,6 +65,32 @@ test("compile requests admit minimum within maximum like the schema oracle",()=>
  for(const row of fixture.requests){expect(oracleRequest(row.value),row.name).toBe(row.schemaAccepts);if(row.accepted)expect(readCompilerCapacityRequestV1(row.value as never),row.name).toMatchObject(row.value);else expect(()=>readCompilerCapacityRequestV1(row.value as never),row.name).toThrow();}
  expect(compileUnitsRequestV1(planCompileUnitsV1({cores:10,availableMegabytes:null,pressure:null,grantedJobs:null,grantedMegabytes:null,unitMegabytes:2048}))).toEqual({kind:"available",maximumParallelism:5,minimumParallelism:3});
 });
+test("compiler planning sees pressure derived from host counters",async()=>{
+ const physical=totalmem(),mebibyte=1024**2;
+ const oracle=new Ajv({strict:true});oracle.addSchema(schema,"units");
+ const valid=oracle.getSchema("units#/definitions/Host")!;
+ const rows=await Promise.all(fixture.observedPressure.map(async row=>{
+  const share=(basisPoints:number)=>Math.floor(physical*basisPoints/10_000);
+  const bytes=share(row.availableBasisPoints);
+  const probe:HostProbeV1=row.platform==="darwin"?{
+   platform:"darwin",
+   run:async(command,args)=>command==="vm_stat"
+    ?`Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free: ${Math.floor(bytes/16384)}.\nPages occupied by compressor: ${Math.floor(share(row.compressedBasisPoints)/16384)}.\n`
+    :args.includes("vm.swapusage")?`total = 65536.00M  used = ${Math.floor(share(row.swapBasisPoints)/mebibyte)}M`:"1",
+   read:async()=>null,
+  }:{
+   platform:"linux",
+   run:async()=>"",
+   read:async path=>path==="/proc/meminfo"?`MemAvailable: ${Math.floor(bytes/1024)} kB\n`:path==="/proc/vmstat"?"":path==="/proc/pressure/memory"?`some avg10=${row.stallPercent} avg60=0.00 avg300=0.00 total=0\n`:null,
+  };
+  const host=await readCompileUnitsHostV1({environment:{},cores:10,probe});
+  expect(host.pressure,row.name).toBe(row.expected);
+  expect(valid(host),row.name).toBe(true);
+  return {host,intent:{needed:null}};
+ }));
+ const expected=python(rows);
+ rows.forEach((row,index)=>expect(planCompileUnitsV1(row.host,row.intent)).toEqual(expected[index] as never));
+});
 test("a nested compile respects the caller's explicit parallelism limit",async()=>{
  const probe={platform:"darwin" as const,run:async()=>{throw Error("counter unavailable");},read:async()=>""};
  for(const row of fixture.parallelismLimits){
@@ -80,7 +106,7 @@ test("the live host is read with free memory, pressure and the cores of the mach
  const aborted=AbortSignal.abort(Error("cancelled"));await expect(readCompileUnitsHostV1({environment:{},signal:aborted})).rejects.toThrow("cancelled");
 });
 test("the footprint of one compile unit is the measured quantile of the newest unit peaks, equal to the Python model and numpy",()=>{
- const history=(peaks:readonly number[])=>new Map(peaks.map((peak,index)=>[`unit-${index}`,[{peakRssBytes:peak*3,pressured:true},{peakRssBytes:peak,pressured:false}]] as const));
+ const history=(peaks:readonly number[])=>new Map(peaks.map((peak,index)=>[`unit-${index}`,[{peakRssBytes:peak*3},{peakRssBytes:peak}]] as const));
  const cases=[[],[700],Array.from({length:7},(_,index)=>(index+1)*300*1048576),Array.from({length:8},(_,index)=>(index+1)*300*1048576),Array.from({length:40},(_,index)=>((index*7919)%97+1)*31*1048576+index),Array.from({length:12},()=>10*1048576),Array.from({length:200},(_,index)=>(index%13+1)*512*1048576)];
  const answers=python(cases.map(peaks=>({history:Object.fromEntries([...history(peaks)].map(([key,rows])=>[key,rows]))})));
  cases.forEach((peaks,index)=>expect(compileUnitMegabytesV1(history(peaks)),String(index)).toBe(answers[index] as number));
@@ -95,7 +121,7 @@ test("a compile under a grant that grew after the process started plans with the
  const before=await readCompileUnitsHostV1({environment,cores:10});expect([before.grantedJobs,before.grantedMegabytes],"without a readable row the carried plan holds").toEqual([1,2048]);
  writeFileSync(join(grants,"abcdefgh.json"),JSON.stringify({id:"abcdefgh",operation:"run",jobs:4,cpu:4,reservedMegabytes:9728,admittedAtMs:1,observedMegabytes:3000,pid:process.pid,startMs:1,bootAtMs:1,grownAtMs:2}));
  const after=await readCompileUnitsHostV1({environment,cores:10});expect([after.grantedJobs,after.grantedMegabytes],"the grown row is followed").toEqual([4,8192]);
- const measured=new Map(Array.from({length:16},(_,index)=>[`u${index}`,[{peakRssBytes:900*1048576,pressured:false}]] as const)),one=await readCompileUnitsHostV1({environment:{SEMIO_HOST_CAPACITY_PLAN:JSON.stringify(plan)},cores:10,history:measured});
+ const measured=new Map(Array.from({length:16},(_,index)=>[`u${index}`,[{peakRssBytes:900*1048576}]] as const)),one=await readCompileUnitsHostV1({environment:{SEMIO_HOST_CAPACITY_PLAN:JSON.stringify(plan)},cores:10,history:measured});
  const decision=planCompileUnitsV1({...one,availableMegabytes:20000,pressure:"normal"});
  expect([one.unitMegabytes,decision.preferred,decision.reason,decision.budgetMegabytes],"one granted job whose 2048 MB carry two units of 900 MB plans two cores within that memory").toEqual([900,2,"granted",2048]);
  expect(planCompileUnitsV1({...one,unitMegabytes:2048,availableMegabytes:20000,pressure:"normal"}).preferred,"at the authored footprint it is one core, as before").toBe(1);

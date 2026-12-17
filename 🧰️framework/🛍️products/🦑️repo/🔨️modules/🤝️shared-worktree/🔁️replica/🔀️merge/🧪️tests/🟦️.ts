@@ -5,7 +5,8 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
-import {editDistanceV1,mergeBytesLimitV1,mergeEditsLimitV1,mergeTextV1} from "../🟦️.ts";
+import membership from "./🧫️fixtures/🧭️membership/🔣️.json" with {type:"json"};
+import {editDistanceV1,mergeBytesLimitV1,mergeEditsLimitV1,mergeTextV1,reconcileWorkspaceMembershipV1} from "../🟦️.ts";
 
 const scratch=mkdtempSync(join(tmpdir(),"replica-merge-")),gitTest=Bun.spawnSync(["git","--version"]).exitCode===0?test:test.skip;
 afterAll(()=>rmSync(scratch,{recursive:true,force:true}));
@@ -61,4 +62,37 @@ test("a large file with a few edits on each side merges in as many rounds as edi
  expect(editDistanceV1(bytes(base.join("")),bytes(mine.join("")),1)).toBeNull();
  const outcome=mergeTextV1(bytes(base.join("")),bytes(mine.join("")),bytes(yours.join("")));
  expect(outcome.clean&&Buffer.from(outcome.merged).toString("utf8").split("\n").slice(0,base.length).filter((line,index)=>line!==base[index]!.slice(0,-1)).length).toBe(2);
+});
+
+const reconciled=(text:string):string=>Buffer.from(reconcileWorkspaceMembershipV1(bytes(text))).toString("utf8");
+
+test("the membership fixture follows its schema",()=>{
+ const validate=new Ajv({strict:true,allowUnionTypes:true}).compile({...schema,$ref:"#/definitions/MembershipFixture"});
+ expect(validate(membership),JSON.stringify(validate.errors)).toBe(true);
+});
+
+test("the reconciliation matches every membership vector",()=>{
+ for(const row of membership.reconciliations)expect(reconciled(row.input),row.name).toBe(row.output);
+});
+
+test("a replayed merge reconciles to the expected manifest",()=>{
+ for(const row of membership.replays){
+  expect(ours(row.base,row.ours,row.theirs),row.name).toBe(row.merged);
+  expect(reconciled(row.merged),row.name).toBe(row.reconciled);
+  expect(reconciled(row.reconciled),row.name).toBe(row.reconciled);
+ }
+});
+
+test("inline arrays, comments and a last entry without a comma reconcile",()=>{
+ expect(reconciled('[workspace]\nmembers = ["a", "b", "c"]\nexclude = ["b"]\n')).toBe('[workspace]\nmembers = ["a", "c"]\nexclude = ["b"]\n');
+ expect(reconciled('[workspace]\nmembers = ["a", "c"]\nexclude = ["c"]\n')).toBe('[workspace]\nmembers = ["a"]\nexclude = ["c"]\n');
+ expect(reconciled('[workspace]\nmembers = [\n  "a", # keep\n  "b" # drop\n]\nexclude = [\n  "b",\n]\n')).toBe('[workspace]\nmembers = [\n  "a", # keep\n]\nexclude = [\n  "b",\n]\n');
+ expect(reconciled('[workspace]\r\nmembers = [\r\n "a",\r\n "b",\r\n]\r\nexclude = [\r\n "b",\r\n]\r\n')).toBe('[workspace]\r\nmembers = [\r\n "a",\r\n]\r\nexclude = [\r\n "b",\r\n]\r\n');
+});
+
+test("the membership fixture agrees with the python oracle",()=>{
+ const run=Bun.spawnSync(["python3","-I",join(import.meta.dir,"🐍️.py")],{stdout:"pipe",stderr:"pipe"});
+ if(run.exitCode===127||run.exitCode===null)return;
+ expect(run.stdout.toString("utf8"),run.stderr.toString("utf8")).not.toContain("FAIL");
+ expect(run.exitCode).toBe(0);
 });

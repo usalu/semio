@@ -10,6 +10,8 @@ import schema from "../../../../🧠️memory/📋️slice-report/🧬️schema/
 import cases from "./🔣️.json" with {type:"json"};
 import owners from "./🧭️owners.json" with {type:"json"};
 import graphSchema from "../../../🧬️schema/🔣️.json" with {type:"json"};
+import verifiedSelections from "./verified-selections.json" with {type:"json"};
+import stagingNames from "./staging-names.json" with {type:"json"};
 import {instantiateOwnerClosureV1,prepareOwnerClosureV1} from "../../../../🧪️tests/🕸️graph/🧰️support/🔗️owner-closure/🟦️.ts";
 
 type Phase={phase:string;elapsedMilliseconds:number;observations?:number;completedOwners?:number;verifiedMemoRows?:number;files?:number;published?:boolean};
@@ -34,7 +36,7 @@ for(const vector of cases)test("inventory receipt "+vector.mode,async()=>{
   calls.push(phase);samples.push(report!);
  };
  const owner={name:"fixture owner"},invocation={control:{signal:signals.signal}},ports={
-  selected:!whole,scope:whole?undefined:"s",options:{selection:whole?{kind:"all"}:{kind:"owners",projects:["owner"],exclude:[]}},root:resolve("fixture-workspace"),memoPath:"private",registry:{},invocation,phaseControl:{},loadedGraphAdmissionFormatV1:"v",ownerRegistryInvalidationV1:{},readBuildOwnerRegistryV1:(v:unknown)=>v,buildGraphScopeKeyV1:()=>"s",registryDigest:"d",ownerRegistryDigestV1:()=>"d",askOwnerRegistryV1:()=>"d",
+  selected:!whole,scope:whole?undefined:"s",options:{selection:whole?{kind:"all"}:{kind:"owners",projects:["owner"],exclude:[]}},root:resolve("fixture-workspace"),memoPath:"private",registry:{},invocation,phaseControl:{signal:signals.signal},loadedGraphAdmissionFormatV1:"v",ownerRegistryInvalidationV1:{},readBuildOwnerRegistryV1:(v:unknown)=>v,buildGraphScopeKeyV1:()=>"s",registryDigest:"d",ownerRegistryDigestV1:()=>"d",askOwnerRegistryV1:()=>"d",
   staleOwnerRowsReportV1:()=>undefined,askOwnerHalvesV1:async(input:{ask:(question:unknown)=>Promise<unknown>;empty:unknown})=>input.ask({half:"targets",effects:input.empty,commands:{resources:{},generated:{},closures:{}}}),importModuleV1:async(specifier:string)=>specifier.includes("journal")?{connectChangeJournalV1:()=>undefined}:{useWorkspaceAnalysisStoreV1:()=>undefined},producer:{discoverOwnerOrderedV1,readBuildOwnerRegistrySourceV1:()=>"{}",mergeOwnerAdmissionFactsV1:(base:unknown)=>base,commandResourcesOfV1:()=>({resources:{},generated:{},closures:{}}),prepareOwnerRowsV1:async()=>undefined,EMPTY_OWNER_INPUT_EFFECTS_V1:{requested:false,names:[],carets:[],projects:[],entries:[]},discoverBuildOwnerAdmissionFactsV1:async()=>({})},
   readForgottenPathsV1:()=>({paths:new Map(),listings:new Map()}),rowsForgottenV1:()=>false,forgetPersistedPathsV1:async()=>true,readAdmissionMemoV1:async()=>{sample("memo-read");return{admission,observations:[1,2],owners:[],close:async()=>{}};},
   selectedAdmissionFactsV1:{entries:()=>[],suffixes:()=>[],seed:()=>undefined},ownersOfAdmissionMemoV1:()=>[],
@@ -162,4 +164,48 @@ test("an invalidated owner checkpoint retains its sizing hint for fresh discover
   expect(result).toBe("fresh");
   expect(prior).toBe((oracle.get(JSON.stringify(recovered)) as {prior:number}).prior);
  }
+});
+
+
+test("verified graph reuse preserves task and exact closure authority under a shared selection reader",async()=>{
+ const signal=new AbortController().signal,invocation={control:{signal}},held="/source-cut",scope="bound-selection",graph={projects:{}};
+ using db=new Database(":memory:");
+ const owner=await prepareOwnerClosureV1({moduleUrl:LOADER_URL,owner:"readVerifiedBuildGraphSelectionV1",provided:["requireIssuedResourceControlInvocationV1","checkResourceLeaseControl","checkScriptInvocation","graphSliceReadSelectedV1","readBuildGraphSelectionV1","buildGraphScopeKeyV1","withOwnerRegistryCustodyV1","withRepositoryBuildGraphSelectionV1","requireNativeStoragePathV1","join","lstat","buildGraphErrorCodeV1","graphSnapshotPolicyV1","importModuleV1","readBuildOwnerRegistryV1","buildGraphAuthorityRootV1","loadBuildGraphAttemptV1","isOwnerRegistryInvalidationV1"]});
+ for(const row of verifiedSelections){
+  const roots=[{project:"os-hub-ts",target:"test-authenticated-cad",configuration:"release"}];
+  const selection=row.kind==="closure"?{kind:row.kind,roots}:row.kind==="tasks"?{kind:row.kind,tasks:roots}:{kind:row.kind,projects:["os-hub-ts"],exclude:[]};
+  const verified=await instantiateOwnerClosureV1(owner,{
+   requireIssuedResourceControlInvocationV1:()=>{},checkResourceLeaseControl:()=>{},checkScriptInvocation:()=>{},
+   graphSliceReadSelectedV1:()=>row.selectedReader,readBuildGraphSelectionV1:(value:unknown)=>value,
+   buildGraphScopeKeyV1:(value:unknown,root:string)=>{expect(value).toEqual(selection);expect(root).toBe(held);return scope;},
+   withOwnerRegistryCustodyV1:(_signal:AbortSignal,body:(contain:(read:()=>unknown)=>unknown)=>unknown)=>body(read=>read()),
+   withRepositoryBuildGraphSelectionV1:(_root:string,_invocation:unknown,control:unknown,key:string,body:(store:unknown,control:unknown)=>unknown,options:{shared:boolean})=>{
+    expect(key).toBe(scope);expect(options.shared).toBe(true);
+    return body({root:"/graph",recheck:async()=>{}},control);
+   },
+   requireNativeStoragePathV1:(_root:string,path:string)=>path,join:(...parts:string[])=>parts.join("/"),
+   lstat:async(path:string)=>{if(path.endsWith(".authority.json")&&!row.authority)throw Object.assign(Error("absent"),{code:"ENOENT"});return {isFile:()=>true,isSymbolicLink:()=>false,size:33};},
+   buildGraphErrorCodeV1:(error:{code:string})=>error.code,graphSnapshotPolicyV1:{maximumSnapshotBytes:128},
+   importModuleV1:async()=>({readBuildOwnerRegistrySourceV1:()=>"{\"registry\":true}"}),readBuildOwnerRegistryV1:(value:unknown)=>value,buildGraphAuthorityRootV1:(_root:string,current:string)=>current,
+   loadBuildGraphAttemptV1:async(_root:string,_invocation:unknown,_control:unknown,options:unknown,registry:unknown,key:string)=>{
+    expect(options).toEqual({selection,verifiedSelection:true,sourceRoot:held});expect(registry).toEqual({registry:true});expect(key).toBe(scope);
+    return row.validated?graph:undefined;
+   },
+   isOwnerRegistryInvalidationV1:()=>false,
+  })("/live",invocation,{},selection,held);
+  const oracle=db.query("select (?1 in ('tasks','closure') and ?2 and ?3 and ?4) as accepted").get(row.kind,+row.selectedReader,+row.authority,+row.validated) as {accepted:number};
+  expect(Boolean(verified),row.name).toBe(row.reuse);
+  expect(Boolean(oracle.accepted),row.name).toBe(row.reuse);
+ }
+});
+
+
+test("retry cleanup recognizes abandoned memo staging only under its own graph scope",async()=>{
+ const owner=await prepareOwnerClosureV1({moduleUrl:LOADER_URL,owner:"abandonedBuildGraphStagingV1",provided:[]});
+ const abandoned=instantiateOwnerClosureV1(owner,{}),db=new Database(":memory:");
+ try{
+  const actual=stagingNames.map(([scope,name])=>abandoned(name,scope??undefined));
+  const oracle=db.query("select json_extract(value,'$[2]') as eligible from json_each(?1) order by key").all(JSON.stringify(stagingNames)) as {eligible:number}[];
+  expect(actual).toEqual(oracle.map(row=>Boolean(row.eligible)));
+ }finally{db.close();}
 });

@@ -10,6 +10,7 @@
 //! sibling `<g id="layer-<id>">`, so MULTIPLE layers DO survive, just not as anything SVG itself
 //! calls a layer); colors are emitted as `rgba(r,g,b,a)` (matches the import leaf's own parser).
 
+extern crate semio_os_kernel as store;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
 use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot};
@@ -27,17 +28,20 @@ const INTO_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.svg", standard: 
 
 //#region 🔖️PathBuild
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn segments_to_commands(segs: &[PathSegment]) -> Vec<PathCommand> {
-    segs.iter()
-        .map(|s| match *s {
-            PathSegment::MoveTo { to } => PathCommand::MoveTo { x: to.x, y: to.y, relative: false },
-            PathSegment::LineTo { to } => PathCommand::LineTo { x: to.x, y: to.y, relative: false },
-            PathSegment::CubicTo { c1, c2, to } => PathCommand::CurveTo { x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y, x: to.x, y: to.y, relative: false },
-            PathSegment::QuadTo { c, to } => PathCommand::QuadraticCurveTo { x1: c.x, y1: c.y, x: to.x, y: to.y, relative: false },
-            PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep, to } => PathCommand::Arc { rx, ry, x_axis_rotation: x_rotation, large_arc, sweep, x: to.x, y: to.y, relative: false },
-            PathSegment::Close => PathCommand::ClosePath,
-        })
-        .collect()
+fn draw_path_command(segment: &PathSegment) -> PathCommand {
+    match *segment {
+    PathSegment::MoveTo { to } => PathCommand::MoveTo { x: to.x, y: to.y, relative: false },
+    PathSegment::LineTo { to } => PathCommand::LineTo { x: to.x, y: to.y, relative: false },
+    PathSegment::CubicTo { c1, c2, to } => PathCommand::CurveTo { x1: c1.x, y1: c1.y, x2: c2.x, y2: c2.y, x: to.x, y: to.y, relative: false },
+    PathSegment::QuadTo { c, to } => PathCommand::QuadraticCurveTo { x1: c.x, y1: c.y, x: to.x, y: to.y, relative: false },
+    PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep, to } => PathCommand::Arc { rx, ry, x_axis_rotation: x_rotation, large_arc, sweep, x: to.x, y: to.y, relative: false },
+    PathSegment::Close => PathCommand::ClosePath,
+    }
+}
+
+/// 📏️ Writes one drawing segment to a caller-owned sink using the canonical SVG path writer.
+pub fn write_draw_path_segment(output: &mut impl std::fmt::Write, segment: &PathSegment) -> std::fmt::Result {
+    semio_s_artifact_stdio_svg::standards::v1_1::subsets::base::io::text::snapshot::attributes::write_path_command(output, &draw_path_command(segment))
 }
 //#endregion 🔖️PathBuild
 
@@ -52,8 +56,14 @@ fn semio_transform_to_matrix(t: &SemioTransform) -> Matrix2D {
 
 //#region 🔖️Style
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn color_to_css(c: &SemioRgba) -> String {
-    format!("rgba({},{},{},{})", (c.r * 255.0).round(), (c.g * 255.0).round(), (c.b * 255.0).round(), c.a)
+pub(super) fn write_draw_color(output: &mut impl std::fmt::Write, color: &SemioRgba) -> std::fmt::Result {
+    write!(output, "rgba({},{},{},{})", (color.r * 255.0).round(), (color.g * 255.0).round(), (color.b * 255.0).round(), color.a)
+}
+
+fn color_to_css(color: &SemioRgba) -> String {
+    let mut output = String::new();
+    write_draw_color(&mut output, color).expect("formatting into a String is infallible");
+    output
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -102,8 +112,33 @@ fn base64_encode(bytes: &[u8]) -> String {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn svg_element_from_draw_node(node: &DrawNode, styles: &[DrawStyle]) -> SvgElement {
     match node {
-        DrawNode::Path { segments, style } => SvgElement::Path { common: style_to_common(style.as_deref(), styles), d: segments_to_commands(segments) },
-        DrawNode::Text { value, at, style } => SvgElement::Text { common: style_to_common(style.as_deref(), styles), x: Some(at.x), y: Some(at.y), children: vec![SvgElement::TextNode(value.clone())] },
+        DrawNode::Path { segments, style } => SvgElement::Path { common: style_to_common(style.as_deref(), styles), d: segments.iter().map(draw_path_command).collect() },
+        DrawNode::Text { value, at, style, metadata } => {
+            let mut common = style_to_common(style.as_deref(), styles);
+            if let Some(metadata) = metadata {
+                common.presentation.font_family = metadata.family.as_ref().map(|family| family.as_str().to_string());
+                common.presentation.font_size = metadata.size.as_ref().map(|size| size.as_unitless().map(|value| value.to_string()).unwrap_or_else(|| size.as_expression().unwrap().to_string()));
+                common.transform = metadata.transform.map(|m| vec![TransformOp::Matrix { a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f }]);
+            }
+            let size = metadata.as_ref().and_then(|metadata| metadata.size.as_ref()).filter(|size| size.as_unitless().is_some());
+            let children = if value.contains(['\r', '\n']) && size.is_some() {
+                common.extra_attrs.push(XmlAttr { name: "xml:space".into(), value: "preserve".into() });
+                let mut children = Vec::new();
+                let mut remaining = value.as_str();
+                let mut line = 0;
+                loop {
+                    let end = remaining.find(['\r', '\n']).unwrap_or(remaining.len());
+                    children.push(SvgElement::Tspan { common: CommonAttrs::default(), x: Some(at.x), y: size.unwrap().unitless_line_baseline(at.y, line), children: vec![SvgElement::TextNode(remaining[..end].to_string())] });
+                    if end == remaining.len() { break; }
+                    let width = if remaining[end..].starts_with("\r\n") { 2 } else { 1 };
+                    children.push(SvgElement::TextNode(remaining[end..end + width].to_string()));
+                    remaining = &remaining[end + width..];
+                    line += 1;
+                }
+                children
+            } else { vec![SvgElement::TextNode(value.clone())] };
+            SvgElement::Text { common, x: Some(at.x), y: Some(at.y), children }
+        },
         DrawNode::Group { transform, children } => {
             let m = semio_transform_to_matrix(transform);
             SvgElement::Group {

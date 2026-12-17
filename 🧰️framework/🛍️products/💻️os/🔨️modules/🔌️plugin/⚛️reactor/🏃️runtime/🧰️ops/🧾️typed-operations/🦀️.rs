@@ -689,6 +689,30 @@ pub async fn plugin_acknowledge_typed_operation_result<PA: PluginApp>(runtime: &
     })
     .await
 }
+/// 📥️ Enqueues the exact witness page acknowledgement on its owning app.
+pub async fn plugin_enqueue_witness_ack<PA:PluginApp>(runtime:&PluginRuntime<PA>,token:TypedOperationResultToken,birth:u64,request_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<bool>,semio_framework_job::OriginalTurnFailure>{
+ with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,token.receiver)?;instance.app.enqueue_witness_ack_request(token,birth,request_id,cx)}).await
+}
+/// 🔎️ Observes the exact witness acknowledgement receipt.
+pub async fn plugin_witness_ack_settled<PA:PluginApp>(runtime:&PluginRuntime<PA>,token:TypedOperationResultToken,birth:u64,request_id:u64)->Result<Option<bool>,semio_framework_job::OriginalTurnFailure>{
+ with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,token.receiver)?;Ok(instance.app.witness_ack_receipt_settled(token,birth,request_id))}).await
+}
+/// 📤️ Releases the exact acknowledged witness page on its owner.
+pub async fn plugin_enqueue_witness_ack_release<PA:PluginApp>(runtime:&PluginRuntime<PA>,token:TypedOperationResultToken,birth:u64,request_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+ with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,token.receiver)?;instance.app.enqueue_witness_ack_release(token,birth,request_id,cx)}).await
+}
+/// 🛑️ Enqueues witness abandonment on the exact owning app.
+pub async fn plugin_request_witness_abandon<PA:PluginApp>(runtime:&PluginRuntime<PA>,receiver:u32,operation:u64,generation:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+ with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,receiver)?;instance.app.request_witness_abandon(receiver,operation,generation,cx)}).await
+}
+/// 🏁️ Reads the witness abandonment receipt without consuming it.
+pub async fn plugin_witness_abandon_ready<PA:PluginApp>(runtime:&PluginRuntime<PA>,receiver:u32,operation:u64,generation:u64)->Result<Option<bool>,semio_framework_job::OriginalTurnFailure>{
+ with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,receiver)?;Ok(instance.app.witness_abandon_ready(receiver,operation,generation))}).await
+}
+/// ✅️ Acknowledges the exact terminal witness abandonment receipt.
+pub async fn plugin_acknowledge_witness_abandon<PA:PluginApp>(runtime:&PluginRuntime<PA>,receiver:u32,operation:u64,generation:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+ with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,receiver)?;instance.app.acknowledge_witness_abandon(receiver,operation,generation,cx)}).await
+}
 pub use semio_plugin_runtime_ops_wire::drive_self_waking_ready;
 #[doc(hidden)]
 pub fn media_export_handle_from_wire(handle: protocol::MediaExportHandleWire) -> ArtifactMediaExportHandle {

@@ -1,0 +1,7 @@
+[
+  {"method":"tools/call","admitted":true},
+  {"method":"resources/read","admitted":true},
+  {"method":"resources/list","admitted":false},
+  {"method":"notifications/cancelled","admitted":false},
+  {"method":"ping","admitted":false}
+]

@@ -67,6 +67,16 @@
         "nextGeneration": { "const": 1 }
       }
     },
+    "DocumentEditEphemeralCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lane", "committed", "faultCode"],
+      "properties": {
+        "lane": { "enum": ["presence", "transient"] },
+        "committed": { "const": false },
+        "faultCode": { "const": "interactive-job.stale" }
+      }
+    },
     "ScalarConfigValue": {
       "anyOf": [
         {

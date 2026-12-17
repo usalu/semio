@@ -1,6 +1,28 @@
 /// 💬️ Command form and agent chat: the staged command form and the agent chat transcript, cancel and composer laws.
 
 //#region 🎛️StagedCommandForm
+#[test]
+fn staged_collection_arguments_follow_the_browser_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/♿️action-argument-gate/🧫️fixtures/🔣️.json")).unwrap();
+    let arg = semio_framework::ActionArgDef::text_list("units", semio_ui_locale::LocalizedLabel::native("Units", "Einheiten"));
+    for case in fixture["collectionCases"].as_array().unwrap() {
+        let mut staged = serde_json::Map::new();
+        staged.insert("units".into(), case["text"].clone());
+        let actual = resolved_execute_args(std::slice::from_ref(&arg), &staged);
+        if case["invalid"].as_bool().unwrap_or(false) {
+            assert!(actual.is_none(), "{}", case["id"]);
+        } else {
+            assert_eq!(actual.unwrap().get("units"), case.get("units"), "{}", case["id"]);
+        }
+    }
+    let object = semio_framework::ActionArgDef::with_schema("value", semio_ui_locale::LocalizedLabel::native("Value", "Wert"), semio_framework::ArgSchema::Object { fields: Vec::new() });
+    let mut staged = serde_json::Map::new();
+    staged.insert("value".into(), serde_json::Value::String("{\"x\":1,\"x\":2}".into()));
+    assert_eq!(resolved_execute_args(std::slice::from_ref(&object), &staged).unwrap().get("value"), Some(&serde_json::json!({"x":2})));
+    staged.insert("value".into(), serde_json::Value::String("[]".into()));
+    assert!(resolved_execute_args(std::slice::from_ref(&object), &staged).is_none());
+}
+
 /// 🎛️ `expanded_command_id`'s READER — the gap `📓️w1c` recorded. The expanded command's staged form is
 /// a section of its own carrying one control per argument plus Execute and Reset, and that command is
 /// filtered out of the list section below it (React's `buildCommandCategoryTree`).

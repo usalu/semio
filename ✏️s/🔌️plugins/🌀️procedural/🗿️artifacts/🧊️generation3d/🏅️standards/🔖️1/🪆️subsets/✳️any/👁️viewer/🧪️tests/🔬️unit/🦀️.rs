@@ -3,10 +3,25 @@ use semio_plugin::ArtifactViewer;
 
 #[test]
 fn view_tessellate_envelope_fits_the_declared_wire_bound() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/flow-wire-contract.json")).unwrap();
+    let ids = |key: &str| fixture[key].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect::<Vec<_>>();
+    assert_eq!(GENERATION3D_VIEW_FLOW_RESPONSE_TOOL_IDS, ids("response"));
+    assert_eq!(GENERATION3D_VIEW_FLOW_CONTROL_TOOL_IDS, ids("control"));
+    assert_eq!(GENERATION3D_VIEW_FLOW_EVAL_RAW_BYTES, fixture["controlBytes"].as_u64().unwrap() as usize);
+    assert_eq!(preview_eval::response_wire::MAXIMUM_WIRE_BYTES, fixture["responseBytes"].as_u64().unwrap() as usize);
+    let rows = <Generation3dViewer as ArtifactViewer>::bounded_first_step_tool_proofs();
+    for (group, accepted) in [("response", true), ("control", false)] {
+        for id in ids(group) {
+            let row = rows.iter().find(|row| row.tool_id == id).unwrap();
+            assert_eq!(fixture["largeResponseBytes"].as_u64().unwrap() as usize <= row.contract.max_raw_wire_bytes, accepted, "{id}");
+        }
+    }
     let maximum = semio_os_flow::mesh::tessellate_envelope_maximum_bytes();
     assert!(maximum <= GENERATION3D_VIEW_FLOW_EVAL_RAW_BYTES, "one tessellate step envelope is at most {maximum} bytes but the viewer's declared wire bound is {GENERATION3D_VIEW_FLOW_EVAL_RAW_BYTES}");
     assert!(maximum > GENERATION3D_VIEW_RAW_BYTES, "a transfer unit that still fits the gesture quota needs no route of its own");
     assert_eq!(generation3d_view_flow_eval_contract().max_raw_wire_bytes, GENERATION3D_VIEW_FLOW_EVAL_RAW_BYTES, "the registered contract and the factory-side wire cap are one bound");
+    assert_eq!(generation3d_view_flow_response_contract().max_raw_wire_bytes, preview_eval::response_wire::MAXIMUM_WIRE_BYTES);
+    assert!(generation3d_view_flow_response_contract().max_raw_wire_bytes > GENERATION3D_VIEW_FLOW_EVAL_RAW_BYTES);
 }
 
 #[test]
@@ -26,6 +41,7 @@ fn every_viewer_tool_id_is_declared_in_all_four_tables() {
         .chain(<Generation3dViewContributionsJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS.iter())
         .chain(<Generation3dViewExampleJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS.iter())
         .chain(<Generation3dViewFlowEvalJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS.iter())
+        .chain(<Generation3dViewFlowResponseJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS.iter())
         .chain(<Generation3dViewDocumentIoJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS.iter())
         .map(|contract| contract.tool_id)
         .collect();
@@ -43,6 +59,7 @@ fn no_viewer_tool_publishes_on_the_artifact_lane() {
         .chain(<Generation3dViewContributionsJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS.iter())
         .chain(<Generation3dViewExampleJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS.iter())
         .chain(<Generation3dViewFlowEvalJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS.iter())
+        .chain(<Generation3dViewFlowResponseJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS.iter())
         .chain(<Generation3dViewDocumentIoJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS.iter())
     {
         assert!(!contract.lanes.is_empty(), "{} declares no publication lane", contract.tool_id);

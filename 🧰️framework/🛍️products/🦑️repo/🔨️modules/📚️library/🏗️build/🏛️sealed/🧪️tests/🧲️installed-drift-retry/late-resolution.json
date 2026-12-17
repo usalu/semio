@@ -1,0 +1,20 @@
+[
+  {
+    "name": "absent later installed",
+    "target": "installed:playwright@absent",
+    "version": "1.2.3",
+    "accept": false
+  },
+  {
+    "name": "matching version",
+    "target": "installed:playwright@1.2.3",
+    "version": "1.2.3",
+    "accept": true
+  },
+  {
+    "name": "different version",
+    "target": "installed:playwright@1.2.4",
+    "version": "1.2.3",
+    "accept": false
+  }
+]

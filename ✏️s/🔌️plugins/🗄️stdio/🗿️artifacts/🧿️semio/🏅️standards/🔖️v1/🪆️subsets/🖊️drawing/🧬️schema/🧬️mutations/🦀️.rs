@@ -133,7 +133,7 @@ pub fn demo_mutation_cases() -> Vec<SemioDrawingMutation> {
     vec![
         SemioDrawingMutation::CreateLayer(create_layer::CreateLayer { index: 1, layer: DrawLayer { id: "l1".into(), name: "new".into(), visible: true, root: DrawNode::default() } }),
         SemioDrawingMutation::DeleteLayer(delete_layer::DeleteLayer { id: "l0".into() }),
-        SemioDrawingMutation::CreateNode(create_node::CreateNode { parent: root_path.clone(), index: 0, node: DrawNode::Text { value: "new".into(), at: SemioPoint2 { x: 1.0, y: 1.0 }, style: None } }),
+        SemioDrawingMutation::CreateNode(create_node::CreateNode { parent: root_path.clone(), index: 0, node: DrawNode::Text { metadata: None, value: "new".into(), at: SemioPoint2 { x: 1.0, y: 1.0 }, style: None } }),
         SemioDrawingMutation::DeleteNode(delete_node::DeleteNode { at: leaf_path.clone() }),
         SemioDrawingMutation::MoveNode(move_node::MoveNode { at: leaf_path.clone(), new_origin: SemioPoint2 { x: 5.0, y: 5.0 } }),
         SemioDrawingMutation::DragNodes(drag_nodes::DragNodes { ats: vec![leaf_path.clone()], offset: SemioPoint2 { x: 1.0, y: 2.0 } }),
@@ -145,7 +145,7 @@ pub fn demo_mutation_cases() -> Vec<SemioDrawingMutation> {
         SemioDrawingMutation::FlattenNode(flatten_node::FlattenNode { at: root_path.clone() }),
         SemioDrawingMutation::UnflattenNode(unflatten_node::UnflattenNode {
             at: NodePath { layer: 0, path: vec![2] },
-            original: DrawNode::Group { transform: SemioTransform::identity(), children: vec![DrawNode::Text { value: "nested".into(), at: SemioPoint2 { x: 2.0, y: 2.0 }, style: None }] },
+            original: DrawNode::Group { transform: SemioTransform::identity(), children: vec![DrawNode::Text { metadata: None, value: "nested".into(), at: SemioPoint2 { x: 2.0, y: 2.0 }, style: None }] },
         }),
         SemioDrawingMutation::ReplacePath(replace_path::ReplacePath { at: path_node_path, new_segments: vec![PathSegment::Close] }),
         SemioDrawingMutation::ReplaceFill(replace_fill::ReplaceFill { style_name: "s1".into(), new_fill: None }),

@@ -19,9 +19,9 @@ const policyOf=(lane:boolean)=>{
 };
 
 const setup=(row:(typeof fixture)["cases"][number])=>{
- const ledger:HostGrantV1[]=row.grants.map((grant,at)=>({id:`grant${at}xxxxxxxx`,operation:"command",jobs:1,cpu:1,reservedMegabytes:grant.reservedMegabytes,admittedAtMs:now-fixture.grantAgeSeconds*1000,observedMegabytes:grant.reservedMegabytes,priority:"batch",pid:1000,startMs:1,bootAtMs:0,...("loan" in grant&&grant.loan?{admission:{reason:"lane-loan",rule:"room" as const,availableMegabytes:0,spareMegabytes:0,ahead:0}}:{})}));
+ const ledger:HostGrantV1[]=row.grants.map((grant,at)=>({id:`grant${at}xxxxxxxx`,operation:"operation" in grant?grant.operation:"command",jobs:1,cpu:1,reservedMegabytes:grant.reservedMegabytes,admittedAtMs:now-fixture.grantAgeSeconds*1000,observedMegabytes:grant.reservedMegabytes,priority:"batch",pid:1000,startMs:1,bootAtMs:0,...("loan" in grant&&grant.loan?{admission:{reason:"lane-loan",rule:"room" as const,availableMegabytes:0,spareMegabytes:0,ahead:0}}:{})}));
  const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760},ledger);
- const queue:HostWaiterV1[]=row.waiters.map((entry,at)=>({request:{id:entry.id,operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:entry.megabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:now-entry.waitedSeconds*1000,pid:at+1,startMs:1}));
+ const queue:HostWaiterV1[]=row.waiters.map((entry,at)=>({request:{id:entry.id,operation:"operation" in entry?entry.operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:entry.megabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:now-entry.waitedSeconds*1000,pid:at+1,startMs:1}));
  return{ledger,host,queue};
 };
 
@@ -33,4 +33,12 @@ test("the idle lane is lent and a running borrower holds the lane exactly as the
   expect(borrowers.every(decision=>decision.verdict==="admit"&&decision.trace?.rule!==undefined),row.name).toBe(true);
   expect(decisions.filter(decision=>decision.reason==="queue-order").map(decision=>decision.id).sort(),row.name).toEqual([...expected[index]!.queueOrder].sort());
  });
+});
+
+test("a service loan retains the same ordinary memory charge",()=>{
+ const row=fixture.cases.find(entry=>entry.name==="an existing resident service loan does not park a small waiter")!;
+ const {ledger,host,queue}=setup(row),plain=ledger.map(({admission,...grant})=>grant);
+ const loan=evaluateHostCapacityV1(policyOf(true),host,ledger,queue,now),ordinary=evaluateHostCapacityV1(policyOf(true),host,plain,queue,now);
+ expect(loan.headroomMegabytes).toBe(ordinary.headroomMegabytes);
+ expect(loan.decisions).toEqual(ordinary.decisions);
 });

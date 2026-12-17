@@ -69,7 +69,7 @@ export async function testPreview2GuestLogVendoring(repoRoot: string): Promise<v
 export async function testBrowserWasiActivation(repoRoot: string, invocation: ScriptInvocation): Promise<void> {
   await testPreview2GuestLogVendoring(repoRoot);
   const fixture = JSON.parse(readFileSync(join(testSourceDirectory, "🔣️.json"), "utf8"));
-  const schemaDocument = JSON.parse(readFileSync(resolve(testSourceDirectory, "../../🧬️schema/🔣️.json"), "utf8"));
+  const schemaDocument = JSON.parse(readFileSync(resolve(testSourceDirectory, "../../../🧬️schema/🔣️.json"), "utf8"));
   const ajv = new Ajv({ strict: true, allErrors: true });
   ajv.addSchema(schemaDocument);
   
@@ -83,7 +83,7 @@ export async function testBrowserWasiActivation(repoRoot: string, invocation: Sc
     assert.equal(Boolean(validateMaintenance(row.text)), row.channel === "stderr" && row.level === "debug" && !row.text.startsWith("[TRACE]"));
   }
   const { DOCUMENT_BROWSER_ACTOR_INTERFACES } = await import("@semio-tech/framework/directory/schema/browser-actor");
-  const program = ts.createProgram([join(testSourceDirectory, "../../🌐️wasi/🟦️.ts")], { noEmit: true, strict: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, lib: ["lib.es2023.d.ts", "lib.esnext.disposable.d.ts", "lib.dom.d.ts"], types: [], skipLibCheck: true });
+  const program = ts.createProgram([join(testSourceDirectory, "../../../🌐️wasi/🟦️.ts")], { noEmit: true, strict: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, lib: ["lib.es2023.d.ts", "lib.esnext.disposable.d.ts", "lib.dom.d.ts"], types: [], skipLibCheck: true });
   const diagnostics = ts.getPreEmitDiagnostics(program);
   assert.equal(diagnostics.length, 0, ts.formatDiagnosticsWithColorAndContext(diagnostics, { getCanonicalFileName: path => path, getCurrentDirectory: () => testSourceDirectory, getNewLine: () => "\n" }));
   const writes: number[][] = [];

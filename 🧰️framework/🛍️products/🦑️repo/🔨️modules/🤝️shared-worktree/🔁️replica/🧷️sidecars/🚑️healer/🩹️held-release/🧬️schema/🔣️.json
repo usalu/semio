@@ -1,0 +1,127 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio://shared-worktree/replica/sidecars/healer/held-release",
+ "title": "Held Release",
+ "description": "EN: The coordinator side release of the edits that the publish floor holds back. A worker whose replica attests no publish code at the required level has its puts held by the coordinator (`.cache/f/held-stale.jsonl`, reason publish-held), and every later edit of the same path chains on the held one and stays held. Every round the coordinator reads the new rows incrementally (byte cursor), judges each one with the verdict of this schema and writes the accepted content atomically into its own tree, so its daemon publishes it as an ordinary put that every receiver applies. It never writes a path whose current content is not exactly the head the put was held against, never a lock file, a path of the closed prefixes or an ignored path, and each action is audited in the heal audit. DE: Die koordinatorseitige Freigabe der Änderungen, die die Veröffentlichungsschwelle zurückhält. Von einem Worker, dessen Replika keinen Veröffentlichungscode auf der geforderten Stufe bestätigt, hält der Koordinator die Puts zurück (`.cache/f/held-stale.jsonl`, Grund publish-held), und jede spätere Änderung desselben Pfads hängt sich an die gehaltene und bleibt gehalten. In jeder Runde liest der Koordinator die neuen Zeilen schrittweise (Byte-Cursor), beurteilt jede mit dem Urteil dieses Schemas und schreibt den angenommenen Inhalt atomar in seinen eigenen Baum, sodass sein Daemon ihn als gewöhnliches Put veröffentlicht, das jeder Empfänger anwendet. Er schreibt nie einen Pfad, dessen aktueller Inhalt nicht genau der Kopf ist, gegen den das Put gehalten wurde, nie eine Sperrdatei, einen Pfad der geschlossenen Präfixe oder einen ignorierten Pfad, und jede Aktion steht im Heilprotokoll.",
+ "definitions": {
+  "Sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "Verdict": {"enum": ["release", "defer", "not-put", "excluded", "ignored", "no-head", "applied", "head-moved", "superseded", "reassert", "no-event", "no-blob", "sender-changed"]},
+  "Policy": {
+   "const": {
+    "version": 1,
+    "action": "release-held",
+    "origins": ["g1-server"],
+    "intervalMilliseconds": 300000,
+    "deadlineMilliseconds": 90000,
+    "maximumReleases": 200,
+    "maximumRowBytes": 16777216,
+    "initialTailBytes": 33554432,
+    "maximumAgeMilliseconds": 86400000,
+    "maximumFileBytes": 33554432,
+    "maximumDeferred": 2000,
+    "deferMilliseconds": 21600000,
+    "listingDirectories": 500,
+    "listingTimeoutSeconds": 120,
+    "ignoreChunk": 500,
+    "excludedNames": ["Cargo.lock", "bun.lock", "bun.lockb", "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "Gemfile.lock", "poetry.lock", "uv.lock", "go.sum", "flake.lock"],
+    "excludedSuffixes": [".lock", ".lockb"],
+    "excludedPrefixes": [".git/", ".cache/"],
+    "stateFile": ".cache/f/held-release.json",
+    "restoreAction": "restore-reasserted",
+    "restoreStateFile": ".cache/f/held-restore.json",
+    "maximumRestores": 200,
+    "maximumJournalBytes": 33554432,
+    "maximumRestorePending": 1000,
+    "rebaselineAfterRegressions": 20,
+    "rebaselineWindowMilliseconds": 3600000,
+    "maximumRestoreLog": 5000,
+    "stageDirectory": ".cache/f/held-release"
+   }
+  },
+  "RestoreVerdict": {"enum": ["restore", "excluded", "ignored", "restored", "moved", "superseded", "intended", "no-newer", "not-older", "no-blob"]},
+  "RestoreCase": {
+   "description": "EN: One input of the restore verdict: a journal event that re-asserted older content (`sha256`, put by `origin` over a base `newer`), the coordinator's file now (`current`: sha256, null or `other`), whether that event is the newest put of the path in the whole journal (`latest`), whether `newer` is a put of another origin that precedes the event (`newerPut`: ok, missing, or coordinator when the coordinator itself put it, a possibly intended revert that is never undone) and whether the re-asserted content was already put before it (`older`: ok, missing), whether the blob of `newer` is in the store, whether the path is ignored. DE: Eine Eingabe des Wiederherstellungsurteils.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["path", "sha256", "newer", "current", "latest", "newerPut", "older", "blob", "ignored", "expected"],
+   "properties": {
+    "path": {"type": "string"},
+    "sha256": {"$ref": "#/definitions/Sha256"},
+    "newer": {"oneOf": [{"$ref": "#/definitions/Sha256"}, {"type": "null"}]},
+    "current": {"oneOf": [{"$ref": "#/definitions/Sha256"}, {"type": "null"}, {"const": "other"}]},
+    "latest": {"type": "boolean"},
+    "newerPut": {"enum": ["ok", "missing", "coordinator"]},
+    "older": {"enum": ["ok", "missing"]},
+    "blob": {"enum": ["ok", "missing"]},
+    "ignored": {"type": "boolean"},
+    "expected": {"$ref": "#/definitions/RestoreVerdict"}
+   }
+  },
+  "ReleaseCase": {
+   "description": "EN: One input of the verdict: the held put (`operation`, `path`, `sha256` the held content, `head` the content the coordinator held it against), what the coordinator sees now (`current`: its file's sha256, or null when absent, or `other` when not a regular file or larger than the bound), whether the blob of the held content is in the store (`blob`), whether the sender still holds the content (`sender`: has, changed, unknown), what its journal event says (`event`: edit, a reassert of older disk content, or missing when there is no plain file put of that hlc), whether another origin put the path later (`superseded`) and whether the path is ignored (`ignored`). DE: Eine Eingabe des Urteils.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["operation", "path", "sha256", "head", "current", "blob", "sender", "event", "superseded", "ignored", "expected"],
+   "properties": {
+    "operation": {"enum": ["put", "delete", "link"]},
+    "path": {"type": "string"},
+    "sha256": {"$ref": "#/definitions/Sha256"},
+    "head": {"oneOf": [{"$ref": "#/definitions/Sha256"}, {"type": "null"}]},
+    "current": {"oneOf": [{"$ref": "#/definitions/Sha256"}, {"type": "null"}, {"const": "other"}]},
+    "blob": {"enum": ["ok", "missing"]},
+    "sender": {"enum": ["has", "changed", "unknown"]},
+    "event": {"enum": ["edit", "reassert", "missing"]},
+    "superseded": {"type": "boolean"},
+    "ignored": {"type": "boolean"},
+    "expected": {"$ref": "#/definitions/Verdict"}
+   }
+  },
+  "Fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "cases", "restoreCases"],
+   "properties": {"version": {"const": 1}, "cases": {"type": "array", "items": {"$ref": "#/definitions/ReleaseCase"}}, "restoreCases": {"type": "array", "items": {"$ref": "#/definitions/RestoreCase"}}}
+  },
+  "State": {
+   "description": "EN: The cursor of a coordinator (`.cache/f/held-release.json`, local only): the byte offset into held-stale.jsonl behind the last row read, the rows deferred because the sender could not be asked, and the released counts per origin since the cursor began. DE: Der Cursor eines Koordinators.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["version", "offset", "deferred", "released"],
+   "properties": {
+    "version": {"const": 1},
+    "offset": {"type": "integer", "minimum": 0},
+    "deferred": {"type": "array", "items": {"type": "object"}},
+    "released": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+    "atMs": {"type": "integer"}
+   }
+  },
+  "Messages": {
+   "const": {
+    "heal.release-held": {
+     "en": "{peer}: released the held edit of {name} ({bytes} bytes) through the coordinator.",
+     "de": "{peer}: die gehaltene Änderung von {name} ({bytes} Bytes) über den Koordinator freigegeben."
+    },
+    "heal.release-held-failed": {
+     "en": "{peer}: could not release the held edit of {name}: {error}",
+     "de": "{peer}: die gehaltene Änderung von {name} konnte nicht freigegeben werden: {error}"
+    },
+    "heal.restore-reasserted": {
+     "en": "{peer}: restored the newer content of {name} ({bytes} bytes) that an older re-asserted version of {peer} had overwritten.",
+     "de": "{peer}: den neueren Inhalt von {name} ({bytes} Bytes) wiederhergestellt, den eine ältere erneut behauptete Fassung von {peer} überschrieben hatte."
+    },
+    "heal.restore-reasserted-failed": {
+     "en": "{peer}: could not restore the newer content of {name}: {error}",
+     "de": "{peer}: der neuere Inhalt von {name} konnte nicht wiederhergestellt werden: {error}"
+    },
+    "heal.restore-reasserted-round": {
+     "en": "re-asserted regressions: {read} new event(s), {released} restored, {deferred} deferred, {skipped} skipped, {pending} unread byte(s).",
+     "de": "erneut behauptete Rückschritte: {read} neue Ereignis(se), {released} wiederhergestellt, {deferred} zurückgestellt, {skipped} übersprungen, {pending} ungelesene Byte(s)."
+    },
+    "heal.release-held-round": {
+     "en": "held edits: {read} new row(s), {released} released, {deferred} deferred, {skipped} skipped, {pending} unread byte(s).",
+     "de": "gehaltene Änderungen: {read} neue Zeile(n), {released} freigegeben, {deferred} zurückgestellt, {skipped} übersprungen, {pending} ungelesene Byte(s)."
+    }
+   }
+  }
+ }
+}

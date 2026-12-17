@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🧬️schema/🔣️.json",
+  "$schema": "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🧬️schema/🔣️.json",
   "version": 1,
   "app": "generation3d",
   "mount": {
@@ -114,6 +114,587 @@
           "state": {
             "selected": "true"
           }
+        }
+      ]
+    },
+    {
+      "id": "evaluate-mesh-workbench",
+      "description": {
+        "en": "The Mesh Workbench example evaluates: every graph node row reports Evaluated, none is queued, computing, blocked or in error, and the 3D viewport is shown",
+        "de": "Das Beispiel Netzwerkstatt wird ausgewertet: jede Knotenzeile meldet Ausgewertet, keine ist in Warteschlange, in Berechnung, blockiert oder fehlerhaft, und die 3D-Ansicht ist sichtbar"
+      },
+      "budgetMs": 6000,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[mesh-workbench].label"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          },
+          "state": {
+            "text": "g3d-examples:examples[mesh-workbench].label"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "state": {
+            "visible": true
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_ok",
+            "exact": false
+          },
+          "state": {
+            "count": 7
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_queued",
+            "exact": false
+          },
+          "state": {
+            "visible": false
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_computing",
+            "exact": false
+          },
+          "state": {
+            "visible": false
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_error",
+            "exact": false
+          },
+          "state": {
+            "visible": false
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_blocked",
+            "exact": false
+          },
+          "state": {
+            "visible": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "evaluate-box-fillet",
+      "description": {
+        "en": "The Box Fillet Preview example evaluates: every graph node row reports Evaluated, none is queued, computing, blocked or in error, and the 3D viewport is shown",
+        "de": "Das Beispiel Kantenrundung Vorschau wird ausgewertet: jede Knotenzeile meldet Ausgewertet, keine ist in Warteschlange, in Berechnung, blockiert oder fehlerhaft, und die 3D-Ansicht ist sichtbar"
+      },
+      "budgetMs": 6000,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[box-fillet-preview].label"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          },
+          "state": {
+            "text": "g3d-examples:examples[box-fillet-preview].label"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "state": {
+            "visible": true
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_ok",
+            "exact": false
+          },
+          "state": {
+            "count": 5
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_queued",
+            "exact": false
+          },
+          "state": {
+            "visible": false
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_computing",
+            "exact": false
+          },
+          "state": {
+            "visible": false
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_error",
+            "exact": false
+          },
+          "state": {
+            "visible": false
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_blocked",
+            "exact": false
+          },
+          "state": {
+            "visible": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "edit",
+      "description": {
+        "en": "Editing the inset amount of the Mesh Workbench shows the new value, the graph evaluates again and the 3D viewport stays shown",
+        "de": "Das Ändern des Einzugs in der Netzwerkstatt zeigt den neuen Wert, der Graph wird erneut ausgewertet und die 3D-Ansicht bleibt sichtbar"
+      },
+      "budgetMs": 5000,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[mesh-workbench].label"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          },
+          "state": {
+            "text": "g3d-examples:examples[mesh-workbench].label"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_ok",
+            "exact": false
+          },
+          "state": {
+            "count": 7
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_ok",
+            "exact": false,
+            "pattern": "^(?:Inset|amount)\\b"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.inspection",
+            "name": "ui:ui.panel.inspection"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "name": "g3d-terms:value_field"
+          },
+          "state": {
+            "value": "0.1"
+          }
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "slider",
+            "name": "g3d-terms:value_field"
+          },
+          "key": "ArrowRight"
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "name": "g3d-terms:value_field"
+          },
+          "state": {
+            "value": "0.11"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_ok",
+            "exact": false
+          },
+          "state": {
+            "count": 7
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "state": {
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "undo-redo",
+      "description": {
+        "en": "Undo reverts an edited inset amount and redo restores it, each from the history panel while the inspection panel stays open",
+        "de": "Rückgängig stellt einen geänderten Einzug wieder her und Wiederholen setzt ihn erneut, jeweils im Verlaufspanel bei geöffnetem Inspektionspanel"
+      },
+      "budgetMs": 4000,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[mesh-workbench].label"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          },
+          "state": {
+            "text": "g3d-examples:examples[mesh-workbench].label"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_ok",
+            "exact": false
+          },
+          "state": {
+            "count": 7
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_ok",
+            "exact": false,
+            "pattern": "^(?:Inset|amount)\\b"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.inspection",
+            "name": "ui:ui.panel.inspection"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "name": "g3d-terms:value_field"
+          },
+          "state": {
+            "value": "0.1"
+          }
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "slider",
+            "name": "g3d-terms:value_field"
+          },
+          "key": "ArrowRight"
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "name": "g3d-terms:value_field"
+          },
+          "state": {
+            "value": "0.11"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.history",
+            "name": "ui:ui.panel.history"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "name": "ui:ui.palette.undo.label.normal"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "name": "g3d-terms:value_field"
+          },
+          "state": {
+            "value": "0.1"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "name": "ui:ui.palette.redo.label.normal"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "name": "g3d-terms:value_field"
+          },
+          "state": {
+            "value": "0.11"
+          }
+        }
+      ]
+    },
+    {
+      "id": "export",
+      "description": {
+        "en": "Exporting the Box Fillet Preview downloads a closed STL mesh with the expected rounded shape and bounds",
+        "de": "Der Export der Kantenrundung Vorschau lädt ein geschlossenes STL-Netz mit der erwarteten Rundung und den erwarteten Abmessungen herunter"
+      },
+      "budgetMs": 5400,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[box-fillet-preview].label"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "framework.panel.artifact",
+            "name": "ui:ui.panel.artifact"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_ok",
+            "exact": false
+          },
+          "state": {
+            "count": 5
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_computing",
+            "exact": false
+          },
+          "state": {
+            "visible": false
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_error",
+            "exact": false
+          },
+          "state": {
+            "visible": false
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "treeitem",
+            "name": "g3d-terms:status_blocked",
+            "exact": false
+          },
+          "state": {
+            "visible": false
+          }
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "application",
+            "name": "g3d-terms:preview_canvas"
+          },
+          "key": "ControlOrMeta+Shift+E"
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "pattern": "^Format$"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "pattern": "^STL(?: Mesh|-Netz)$"
+          }
+        },
+        {
+          "do": "download",
+          "target": {
+            "role": "button",
+            "name": "ui:ui.common.execute"
+          },
+          "key": "Enter",
+          "extension": ".stl",
+          "minBytes": 1000
         }
       ]
     }

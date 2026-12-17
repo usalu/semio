@@ -1,0 +1,43 @@
+{
+  "node": {
+    "kind": "node",
+    "id": "p0_l2"
+  },
+  "element": {
+    "kind": "element",
+    "id": "e5"
+  },
+  "region": {
+    "kind": "region",
+    "id": "r1"
+  },
+  "point": {
+    "kind": "point",
+    "at": [
+      1.25,
+      -2.5
+    ]
+  },
+  "missing": {
+    "kind": "region",
+    "id": "nowhere"
+  },
+  "foreign": {
+    "kind": "solid",
+    "id": "r1"
+  },
+  "mixed": {
+    "kind": "point",
+    "at": [
+      1.25,
+      -2.5
+    ],
+    "id": "r1"
+  },
+  "incomplete": {
+    "kind": "point",
+    "at": [
+      1.25
+    ]
+  }
+}

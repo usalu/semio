@@ -1,0 +1,11 @@
+{
+  "platforms": [
+    "darwin",
+    "linux",
+    "win32"
+  ],
+  "modes": [
+    "sensitive",
+    "fold-safe"
+  ]
+}

@@ -1,6 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
+    "RustPartitionSetup": {"const": ["tools", "setup", "toolchains", "rust"]},
     "Policy": {
       "description": "Which pinned tools a machine sets up for the role it plays. `groups` cut the table `groups.all` of the tool table into cohesive sets (every tool of the table is in exactly one group, a test pins it); `roles` name the groups a role needs. The ready stage `tools` of a fleet machine is `repo tools setup all <role>`: a worker (a fleet origin that is not the group server) runs the build, test and WebAssembly actions of the scheduler and needs the runtime, native and wasm groups, the browser for the browser tests, and the print group (tectonic, micromamba) and the .NET SDK because an offloaded job may need them; the group server (plan producer, store mirror) needs the runtime and native groups only and skips the print group and the SDK, the largest downloads of the table (`repo tools setup toolchains <tool>` installs one on purpose). Bazel is set up only on purpose on every role. No role means every tool, as before. A group selected by a role that holds a tool the platform does not provide (micromamba on Linux) is filtered by the `platforms` of the tool row.",
       "const": {

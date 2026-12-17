@@ -1,0 +1,118 @@
+[
+  {
+    "id": "success",
+    "scenario": "success",
+    "events": [
+      "create",
+      "attach",
+      "observe",
+      "observe",
+      "format:/dev/disk22",
+      "cleanup",
+      "detach:/dev/disk22",
+      "inactive"
+    ],
+    "throws": false
+  },
+  {
+    "id": "low-reserve",
+    "scenario": "reserve",
+    "events": [],
+    "throws": true
+  },
+  {
+    "id": "uncertain-attach",
+    "scenario": "attach-failure",
+    "events": [
+      "create",
+      "attach",
+      "cleanup",
+      "detach:/dev/disk22",
+      "inactive"
+    ],
+    "throws": true
+  },
+  {
+    "id": "changed-original",
+    "scenario": "second-observation",
+    "events": [
+      "create",
+      "attach",
+      "observe",
+      "observe",
+      "cleanup",
+      "detach:/dev/disk22",
+      "inactive"
+    ],
+    "throws": true
+  },
+  {
+    "id": "cancel-format",
+    "scenario": "format-cancel",
+    "events": [
+      "create",
+      "attach",
+      "observe",
+      "observe",
+      "format:/dev/disk22",
+      "cleanup",
+      "detach:/dev/disk22",
+      "inactive"
+    ],
+    "throws": true
+  },
+  {
+    "id": "ambiguous",
+    "scenario": "ambiguous-cleanup",
+    "events": [
+      "create",
+      "attach",
+      "observe",
+      "observe",
+      "format:/dev/disk22",
+      "cleanup"
+    ],
+    "throws": true
+  },
+  {
+    "id": "changed-cleanup-device",
+    "scenario": "changed-cleanup-device",
+    "events": [
+      "create",
+      "attach",
+      "observe",
+      "observe",
+      "format:/dev/disk22",
+      "cleanup"
+    ],
+    "throws": true
+  },
+  {
+    "id": "already-inactive",
+    "scenario": "already-inactive",
+    "events": [
+      "create",
+      "attach",
+      "observe",
+      "observe",
+      "format:/dev/disk22",
+      "cleanup",
+      "inactive"
+    ],
+    "throws": false
+  },
+  {
+    "id": "reserve-dropped",
+    "scenario": "reserve-drop",
+    "events": [
+      "create",
+      "attach",
+      "observe",
+      "observe",
+      "cleanup",
+      "detach:/dev/disk22",
+      "inactive"
+    ],
+    "throws": true
+  }
+]

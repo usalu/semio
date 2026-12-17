@@ -1,0 +1,5 @@
+# Raster Finalizer Reconstruction
+
+The missing staging finalizer now holds the original claimed reservation, decoded source, retained source, allocated page slots and publication key across separately funded stages. Cancellation retires the partial key and slot allocations before converting the remaining original reservation and sources into the existing bounded rejection retirement ladder. Handoff moves the original credit and sources into the producer only after a funded transfer.
+
+The language-neutral finalizer fixture covers a single pixel, a multi-pixel Unicode key and an empty key. `finalizer-oracle.cjs` independently round-trips all three raster payloads with the existing third-party `pngjs` implementation; it passed. The surviving Rust test exercises every interruption cut and the complete producer transfer. Rust test execution remains unverified: the pinned toolchain installation is in flight, and the pinned rustfmt component was unavailable when checked. Other missing staging fixtures may also prevent compilation until restored.

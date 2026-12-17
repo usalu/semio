@@ -1,0 +1,5 @@
+# Guest cancellation disposition
+
+`inference_cancel` reported `localWaitInterrupted: true` for every accepted guest cancellation, including a parked approval after its worker had completed. The registry also retained that completed worker cancellation hook until cancellation. The registry now drops the hook when an offered proposal parks. The guest response reports `false` when the atomic cancellation disposition proves immediate terminal cancellation; for an active worker it reports `null`, because signalling a cooperative token does not establish that a local wait was interrupted. The Hub branch retains its independently observed wait boolean. Worker-owned cancellation still waits for actual settlement, and an admitted commit still refuses cancellation.
+
+The neutral pending-worker, running-worker and parked cases agree with an independent SQLite query. Rust regression source exercises the actual registry hooks, cancellation and worker settlement, and a response helper checks the same fixture. Both changed Rust files parsed using the pinned compiler. These Rust tests have not been compiled or run; no live inference or heavy build was started.

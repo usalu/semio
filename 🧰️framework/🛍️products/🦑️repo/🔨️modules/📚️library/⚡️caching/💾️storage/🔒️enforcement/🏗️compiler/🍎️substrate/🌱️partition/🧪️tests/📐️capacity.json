@@ -1,0 +1,5 @@
+[
+ {"id":"bounded","free":37580963840,"hard":14495514624,"initial":1073741824,"declared":103080263680,"minimum":5368709120,"expected":22009610240},
+ {"id":"declared-cap","free":21474836480,"hard":4294967296,"initial":1073741824,"declared":8589934592,"minimum":5368709120,"expected":8589934592},
+ {"id":"below-minimum","free":7516192768,"hard":2147483648,"initial":1073741824,"declared":103080263680,"minimum":5368709120,"expected":null}
+]

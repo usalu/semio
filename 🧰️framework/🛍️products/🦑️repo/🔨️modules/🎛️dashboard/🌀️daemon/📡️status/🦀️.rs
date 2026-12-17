@@ -7,7 +7,7 @@ use super::ipc::{self, ServerMsg};
 use super::transport::Waker;
 use dashboard_fleet::{Policy, StatusView};
 use fleet_readers::live::{self, Model};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
@@ -26,13 +26,13 @@ pub struct StatusFeed {
     running: Option<Arc<AtomicBool>>,
     next: Instant,
     last: Option<StatusView>,
-    told: BTreeSet<u64>,
+    revision: u64,
 }
 
 impl Default for StatusFeed {
     fn default() -> Self {
         let (send, receive) = mpsc::channel();
-        Self { send, receive, model: Model::new(), running: None, next: Instant::now(), last: None, told: BTreeSet::new() }
+        Self { send, receive, model: Model::new(), running: None, next: Instant::now(), last: None, revision: 0 }
     }
 }
 
@@ -41,20 +41,32 @@ impl StatusFeed {
     pub fn pump(&mut self, clients: &mut BTreeMap<u64, Client>, workspace: &Path, waker: &Waker) {
         let cadence = clients.values().filter_map(|client| client.fleet.as_ref()).map(|watch| watch.request.range.refresh_ms()).min();
         let wait = Duration::from_millis(cadence.unwrap_or(Policy::get().heartbeat_ms));
-        while let Ok(report) = self.receive.try_recv() {
-            match report {
-                Report::View(view) => if self.last.as_ref() != Some(&view) { self.last = Some(view); self.told.clear(); },
-                Report::Done(model) => { if let Some(model) = model { self.model = model; } self.running = None; self.next = Instant::now() + wait; }
-            }
-        }
         if cadence.is_none() {
             if let Some(stop) = &self.running { stop.store(true, Ordering::Release); }
-            self.told.clear();
-            return;
         }
+        while let Ok(report) = self.receive.try_recv() {
+            let active = self.running.as_ref().is_some_and(|stop| !stop.load(Ordering::Acquire));
+            match report {
+                Report::View(view) => if active && self.last.as_ref() != Some(&view) {
+                    self.last = Some(view);
+                    self.revision = self.revision.wrapping_add(1);
+                },
+                Report::Done(model) => {
+                    if active { if let Some(model) = model { self.model = model; } }
+                    self.running = None;
+                    self.next = if active { Instant::now() + wait } else { Instant::now() };
+                }
+            }
+        }
+        if cadence.is_none() { return; }
         if let Some(view) = &self.last {
-            for (id, client) in clients.iter_mut().filter(|(_, client)| client.fleet.is_some()) {
-                if self.told.insert(*id) { client.tell(&ServerMsg::FleetStatus { status: Box::new(view.clone()) }); }
+            let frame = std::cell::OnceCell::new();
+            for client in clients.values_mut() {
+                let Some(watch) = client.fleet.as_mut() else { continue };
+                if watch.status_revision.replace(self.revision) != Some(self.revision) {
+                    let encoded = frame.get_or_init(|| ipc::control_frame(&ServerMsg::FleetStatus { status: Box::new(view.clone()) }).map(Arc::new));
+                    if let Ok(bytes) = encoded { client.push_shared(Arc::clone(bytes)); }
+                }
             }
         }
         if self.running.is_some() || Instant::now() < self.next { return; }
@@ -65,6 +77,7 @@ impl StatusFeed {
             let mut sent = None::<Instant>;
             let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 model.refresh(&base, None, live::timeout(), &mut |model| {
+                    if base.cancelled.load(Ordering::Acquire) { return; }
                     let now = Instant::now();
                     if sent.is_none_or(|at| now.duration_since(at) >= Duration::from_millis(Policy::get().preview_milliseconds)) {
                         sent = Some(now);
@@ -74,8 +87,9 @@ impl StatusFeed {
                 });
                 model
             }));
-            if let Ok(model) = &outcome { let _ = send.send(Report::View(model.view())); }
-            let _ = send.send(Report::Done(outcome.ok()));
+            let model = if base.cancelled.load(Ordering::Acquire) { None } else { outcome.ok() };
+            if let Some(model) = &model { let _ = send.send(Report::View(model.view())); }
+            let _ = send.send(Report::Done(model));
             wake.wake();
         });
         if spawned.is_err() { self.running = None; self.next = Instant::now() + wait; }

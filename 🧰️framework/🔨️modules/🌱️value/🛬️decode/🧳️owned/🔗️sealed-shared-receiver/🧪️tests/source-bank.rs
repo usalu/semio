@@ -1,4 +1,5 @@
 //! 🧭️ The shared receiver binds and closes one real retained input under its caller Source.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_value_control_contract::*;
 use semio_framework_value_native_decoding::*;
 use semio_framework_value_native_receiver_protocol::{NativeAdvanceSelection,NativeReceiver,NativeReceiverSeed,RetainedCursorRelease};

@@ -5,7 +5,7 @@ import type {ResourceLeaseControl} from "@semio-tech/process/leases";
 import {join} from "node:path";
 import {BundleScript} from "@semio-tech/process/routing";
 import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1,withCheckoutSnapshotV1,withExistingCheckoutSnapshotV1} from "../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
-import {rootDevHubRequestV1} from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts";
+import {rootDevHubRequestV1} from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🌐️hub-request/🟦️.ts";
 import {DEV_LOCAL_HUB_DEFAULT_URL,parseHubPort} from "@semio-tech/framework-os-dev/local-hub/execution";
 import { validateAndPublishTrustedStdioGisCandidate } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts";
 import { withMaterializedTrustedCatalogBundleV1, withRetainedMaterializedTrustedCatalogBundleV1 } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts";
@@ -69,7 +69,7 @@ export class DevLocalHubScript extends BundleScript {
    }
    if(process.env.SEMIO_RETAINED_HUB_CHILD==="1")throw Error("Retained Hub child requires an exact digest");
    const {withFreshRetainedHubChildV1,withRetainedHubChildV1}=await import("./📸️child/🟦️.ts");
-   return withCheckoutSnapshotV1({workspace:this.repoRoot,signal:phase.signal,omitGeneratedOutputLinks:true},snapshot=>withFreshRetainedHubChildV1(segments,snapshot.digest,args=>withRetainedHubChildV1(this.repoRoot,this.invocation,args,snapshot.digest)));
+   return withCheckoutSnapshotV1({workspace:this.repoRoot,signal:phase.signal,omitGeneratedOutputs:true},snapshot=>withFreshRetainedHubChildV1(segments,snapshot.digest,args=>withRetainedHubChildV1(this.repoRoot,this.invocation,args,snapshot.digest)));
   }
   return withBuiltLocalHubHostV1(this.invocation,phase,serve,{
    snapshotSources:true,...(!request.packages?{developmentState:true}:{})

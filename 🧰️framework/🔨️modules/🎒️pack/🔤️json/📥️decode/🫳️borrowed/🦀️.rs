@@ -1,5 +1,10 @@
 //! 👓️ Borrowed JSON octets feed the existing retained grammar without source materialization.
 use super::JsonError;
+use semio_framework_value::ValueError;
+
+#[path = "📄️string-token/🦀️.rs"]
+mod string_token;
+pub use string_token::{JsonStringTokenCursor, JsonStringTokenStep};
 
 pub type JsonBorrowedParseCursor<'source,S> = JsonBorrowedCursor<'source,S,super::Value>;
 pub type JsonBorrowedDslCursor<'source,S> = JsonBorrowedCursor<'source,S,semio_framework_value::DslValue>;
@@ -36,19 +41,36 @@ impl<'source,S:JsonReadSource+?Sized,V:JsonParsedValue> JsonSourceCursor<&'sourc
 pub trait JsonReadSource {
     fn byte_len(&self)->usize;
     fn byte_at(&self,index:usize)->Option<u8>;
+    fn byte_work_demand(&self, _index: usize) -> Result<u64, ValueError> { Ok(1) }
+    fn byte_span_at(&self, _index: usize) -> Option<&[u8]> { None }
+    fn byte_span_work_demand(&self, _index: usize) -> Result<Option<u64>, ValueError> { Ok(None) }
 }
-impl<S:JsonReadSource+?Sized> JsonReadSource for &S{fn byte_len(&self)->usize{(**self).byte_len()}fn byte_at(&self,index:usize)->Option<u8>{(**self).byte_at(index)}}
+impl<S: JsonReadSource + ?Sized> JsonReadSource for &S {
+    fn byte_len(&self) -> usize { (**self).byte_len() }
+    fn byte_at(&self, index: usize) -> Option<u8> { (**self).byte_at(index) }
+    fn byte_work_demand(&self, index: usize) -> Result<u64, ValueError> { (**self).byte_work_demand(index) }
+    fn byte_span_at(&self, index: usize) -> Option<&[u8]> { (**self).byte_span_at(index) }
+    fn byte_span_work_demand(&self, index: usize) -> Result<Option<u64>, ValueError> { (**self).byte_span_work_demand(index) }
+}
 impl JsonReadSource for str {
     fn byte_len(&self)->usize{self.len()}
     fn byte_at(&self,index:usize)->Option<u8>{self.as_bytes().get(index).copied()}
+    fn byte_span_at(&self, index: usize) -> Option<&[u8]> { self.as_bytes().byte_span_at(index) }
+    fn byte_span_work_demand(&self, index: usize) -> Result<Option<u64>, ValueError> { self.as_bytes().byte_span_work_demand(index) }
 }
 impl JsonReadSource for [u8] {
     fn byte_len(&self)->usize{self.len()}
     fn byte_at(&self,index:usize)->Option<u8>{self.get(index).copied()}
+    fn byte_span_at(&self, index: usize) -> Option<&[u8]> { (index < self.len()).then(|| &self[index..]) }
+    fn byte_span_work_demand(&self, index: usize) -> Result<Option<u64>, ValueError> { Ok((index < self.len()).then_some(1)) }
 }
 impl<const N:usize> JsonReadSource for semio_framework_value_persistent::list::PagedList<u8,N> {
     fn byte_len(&self)->usize{self.len()}
     fn byte_at(&self,index:usize)->Option<u8>{self.get(index).copied()}
+    fn byte_work_demand(&self, index: usize) -> Result<u64, ValueError> {
+        if index >= self.len() { return Ok(1); }
+        self.get_source_work_demand(index).map_err(ValueError::from)
+    }
 }
 pub(super) fn starts_with<S:JsonReadSource+?Sized>(source:&S,position:usize,text:&str)->bool{
     text.bytes().enumerate().all(|(index,byte)|position.checked_add(index).and_then(|offset|source.byte_at(offset))==Some(byte))

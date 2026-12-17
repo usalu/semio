@@ -4,7 +4,7 @@ import {basename,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,type ScriptInvocation} from "@semio-tech/process/routing";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "@semio-tech/process/leases";
 import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "@semio-tech/repo-lib/artifacts";
-import {checkoutSnapshotBaseOfV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,requireCheckoutSnapshotRootV1,withExistingCheckoutSnapshotV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,requireCheckoutSnapshotRootV1,withExistingCheckoutSnapshotV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {requireHeldCargoPreparationV1,requirePendingCargoPreparationBatchV1,requireCompletedCargoPreparationBatchV1,type HeldCargoPreparationV1,type CargoPreparationBatchV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts";
 import {cargoPreparationInputV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🟦️.ts";
 import {assertCargoPreparationCutInputsV1,assertCargoPreparationCutObservationsV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/📸️cut/🟦️.ts";
@@ -23,7 +23,7 @@ type Scope={retained:Retained;invocation:ScriptInvocation;control:ResourceLeaseC
 const pending=new WeakMap<object,Scope>(),claims=new WeakMap<object,Scope>();
 function checkSource(source:Source,workspace:string):void{
  const root=source.sourceRoot;if(!isAbsolute(root)||resolve(root)!==root||!/^[a-f0-9]{64}$/.test(source.sourceDigest))throw Error("Exact retained font source required");
- const id=checkoutSnapshotIdV1(source.sourceDigest),base=checkoutSnapshotBaseOfV1(workspace,id);if(root!==join(base,id)||realpathSync(root)!==join(realpathSync(base),id)||basename(root)!==id)throw Error("Managed retained font source required");
+ const id=checkoutSnapshotIdV1(source.sourceDigest),base=checkoutSnapshotBaseV1(workspace);if(root!==join(base,id)||realpathSync(root)!==join(realpathSync(base),id)||basename(root)!==id)throw Error("Managed retained font source required");
  const protocol=checkoutSnapshotProtocolV1(),receipt=JSON.parse(readFileSync(join(root,protocol.receiptName),"utf8")) as {origin?:string;digest?:string},digest=createHash("sha256").update(readFileSync(join(root,protocol.rowsName))).digest("hex");if(receipt.origin!==workspace||receipt.digest!==source.sourceDigest||digest!==source.sourceDigest)throw Error("Exact retained font snapshot receipt required");
 }
 function check(scope:Scope,invocation:ScriptInvocation,control:ResourceLeaseControl):Source{

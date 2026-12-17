@@ -1,0 +1,3 @@
+# Component Cache Audit
+
+The existing component-roster.md reports 75 registered identities and one digest-checked prepared model, Note. A read-only recursive search of the checkout including ignored files found only two semio-named WASM files: `🗑️generated/coverage-wasm-target/wasm32-wasip2/debug/semio_hub_note_component.wasm` and `🗑️generated/coverage-wasm-target/b/wasm32-wasip2/debug/build/semio-hub-note-component/8ba3b1348cb26454/out/semio_hub_note_component.wasm` under this ticket. Neither establishes a distinct published plugin. A search of repo-owned `.cache` WASM files excluding dependency caches found no Semio component. No additional candidate's freshness or usability could be established without invoking a build or describer. No builds or describers were run.

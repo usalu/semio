@@ -14,21 +14,23 @@
     "recipe": {"$ref": "#/definitions/digest"},
     "plan": {"$ref": "#/definitions/digest"},
     "observation": {"$ref": "#/definitions/digest"},
-    "grantFormat": {"type": "integer", "minimum": 1},
-    "dispatcher": {
-      "type": "object", "additionalProperties": false, "required": ["name", "sha256", "bytes"],
-      "properties": {
-        "name": {"enum": ["repo-dispatch", "repo-dispatch.exe"]},
-        "sha256": {"$ref": "#/definitions/digest"},
-        "bytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
-      }
-    },
+    "grantFormat": {"type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "Optional. The highest grant format of the host capacity ledger that this binary reads and writes (`Protocol.grantFormat` of the host capacity schema it was built from): the reader of this host raises the format its writers use to it, never above their own source."},
     "binary": {
       "type": "object",
       "additionalProperties": false,
       "required": ["name", "sha256", "bytes"],
       "properties": {
         "name": {"enum": ["repo", "repo.exe"]},
+        "sha256": {"$ref": "#/definitions/digest"},
+        "bytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      }
+    },
+    "dispatcher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "sha256", "bytes"],
+      "properties": {
+        "name": {"enum": ["repo-dispatch", "repo-dispatch.exe"]},
         "sha256": {"$ref": "#/definitions/digest"},
         "bytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
       }

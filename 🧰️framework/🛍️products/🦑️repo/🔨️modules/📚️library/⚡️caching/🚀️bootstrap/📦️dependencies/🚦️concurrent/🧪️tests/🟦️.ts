@@ -213,8 +213,19 @@ const probe=async(directory:string,workspace:string,pin:string,timeoutMs=0):Prom
 test("concurrent build: readers are never blocked during the build, only during the short publication",async()=>{
  const directory=scratch(),workspace="/w/readers",pin=generation("a"),stamps:Record<string,number>={};
  const stop=join(directory,"stop"),child=spawn(process.execPath,[here("./📖️reader/🟦️.ts"),directory,workspace,pin,stop,"20000"],{stdio:["ignore","pipe","inherit"]});let out="";child.stdout.on("data",chunk=>{out+=chunk;});
- const finished=new Promise<void>(accept=>child.on("close",()=>accept()));
- while(!existsSync(stop+".ready"))await sleep(25);
+ let exited=false,spawnFailure:Error|undefined;
+ child.once("error",error=>{spawnFailure=error;});
+ const finished=new Promise<void>(accept=>child.once("close",()=>{exited=true;accept();}));
+ const startupDeadline=performance.now()+4000;
+ while(!existsSync(stop+".ready")){
+  if(exited||spawnFailure||performance.now()>=startupDeadline){
+   if(!exited&&!spawnFailure)child.kill();
+   await finished;
+   rmSync(directory,{recursive:true,force:true});
+   throw Error("Concurrent reader did not publish its owned readiness marker",{cause:spawnFailure});
+  }
+  await sleep(25);
+ }
  const building=writer(directory,workspace,{build:async()=>{stamps.buildStart=Date.now();await sleep(1500);stamps.buildEnd=Date.now();},publish:async()=>{stamps.publishStart=Date.now();await sleep(400);stamps.publishEnd=Date.now();}});
  await sleep(150);
  const local:{served:boolean;ms:number}[]=[];

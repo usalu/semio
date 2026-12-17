@@ -1,4 +1,5 @@
 //! 🧪️ The actual decoder returns only replies deposited by its original construction producer.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_value_native_decoding::*;
  use semio_framework_value_control_contract::{OriginalConstructionAuthority,OriginalConstructionRecipient,OriginalConstructionGrant,OriginalConstructionGrantComplete,OriginalConstructionAccept,OriginalConstructionAcceptComplete};
  struct Source{binding:std::sync::Arc<u8>,grant_interrupt:bool,receipt_interrupt:bool}

@@ -3,7 +3,15 @@
 use super::*;
 
 //#region 🔖️BridgeHandle
+#[derive(Clone)]
+struct AgentJobBinding {
+    handles: Arc<semio_os_mcp_foundation::handles::HandleTable>,
+    session: semio_os_mcp_foundation::handles::SessionHandle,
+    recipients: std::collections::HashSet<ShellConnectionId>,
+}
+
 pub(crate) struct BridgeInner {
+    agent_jobs: Mutex<HashMap<String, AgentJobBinding>>,
     pub next_id: AtomicU64,
     pub connections: Mutex<HashMap<ShellConnectionId, ConnectionEntry>>,
     pub(crate) asynchronous: Arc<BridgeAsyncAuthority>,
@@ -28,7 +36,7 @@ impl BridgeHandle {
     }
 
     pub fn with_pool(pool: WorkerPool) -> Self {
-        Self { inner: Arc::new(BridgeInner { next_id: AtomicU64::new(0), connections: Mutex::new(HashMap::new()), asynchronous: BridgeAsyncAuthority::new(pool) }) }
+        Self { inner: Arc::new(BridgeInner { agent_jobs: Mutex::new(HashMap::new()), next_id: AtomicU64::new(0), connections: Mutex::new(HashMap::new()), asynchronous: BridgeAsyncAuthority::new(pool) }) }
     }
 
     pub fn register(&self) -> (ShellConnectionId, BridgeOutboxReceiver) {
@@ -38,7 +46,7 @@ impl BridgeHandle {
             .connections
             .lock()
             .expect("bridge connections lock poisoned")
-            .insert(id, ConnectionEntry { generation: id.0, outbox: Arc::clone(&outbox), flags: BridgeFlags::NONE, last_shell_state: None, last_instances: None, last_command_result: None, last_app_frames: None, last_approval: None, agent_inbox: std::collections::VecDeque::new() });
+            .insert(id, ConnectionEntry { generation: id.0, outbox: Arc::clone(&outbox), flags: BridgeFlags::NONE, last_shell_state: None, last_instances: None, pending_shell_results: HashMap::new(), pending_app_frames: HashMap::new(), last_approval: None, agent_inbox: std::collections::VecDeque::new() });
         (id, BridgeOutboxReceiver(outbox))
     }
 
@@ -61,7 +69,17 @@ impl BridgeHandle {
     /// 📝️ Records the effect of one received [`ShellToGateway`] frame against its connection — [Design notes](README.md#source-notes-68).
     pub fn record(&self, id: ShellConnectionId, frame: ShellToGateway) {
         if let ShellToGateway::AgentCancel { invocation_id } = &frame {
-            let _ = job_registry().request_cancel(invocation_id);
+            let connections = self.inner.connections.lock().expect("bridge connections lock poisoned");
+            if !connections.contains_key(&id) { return; }
+            let binding = self.inner.agent_jobs.lock().expect("bridge agent jobs lock poisoned").get(invocation_id).filter(|binding| binding.recipients.contains(&id)).cloned();
+            drop(connections);
+            if let Some(binding) = binding {
+                if let Ok(record) = binding.handles.resolve_job(invocation_id, &binding.session, bridge_wall_now_ms()) {
+                    if matches!(&record.bound_to, semio_os_mcp_foundation::handles::Attachment::Other { label } if label == "conversation") && record.payload["version"] == 1 && record.payload["kind"] == "conversation" {
+                        if let Some(job_id) = record.payload["jobId"].as_str() { let _ = job_registry().request_cancel(job_id); }
+                    }
+                }
+            }
             return;
         }
         let mut inbox_grew = false;
@@ -70,8 +88,24 @@ impl BridgeHandle {
         match frame {
             ShellToGateway::ShellState { .. } | ShellToGateway::ShellStatePatch { .. } => entry.last_shell_state = Some(frame),
             ShellToGateway::Instances { entries } => entry.last_instances = Some(entries),
-            ShellToGateway::ShellCommandResult { in_reply_to, ok, fault } => entry.last_command_result = Some((in_reply_to, ok, fault)),
-            ShellToGateway::AppFrames { in_reply_to, instance_id, frames } => entry.last_app_frames = Some((in_reply_to, instance_id, frames)),
+            ShellToGateway::ShellCommandResult { in_reply_to, ok, fault } => {
+                if fault.as_ref().is_none_or(|value| value.len() <= BRIDGE_APP_FRAMES_MAX_BYTES) {
+                    if let Some(pending) = entry.pending_shell_results.get_mut(&in_reply_to) {
+                        if pending.is_none() {
+                            *pending = Some((ok, fault));
+                        }
+                    }
+                }
+            }
+            ShellToGateway::AppFrames { in_reply_to, instance_id, frames } => {
+                if frames.len() <= BRIDGE_APP_FRAMES_MAX_ITEMS && frames.iter().try_fold(0usize, |total, frame| total.checked_add(frame.len())).is_some_and(|total| total <= BRIDGE_APP_FRAMES_MAX_BYTES) {
+                    if let Some(pending) = entry.pending_app_frames.get_mut(&in_reply_to) {
+                        if pending.instance_id == instance_id && pending.frames.is_none() {
+                            pending.frames = Some(frames);
+                        }
+                    }
+                }
+            }
             ShellToGateway::Approval { approval_id, decision, note } => entry.last_approval = Some((approval_id, decision, note)),
             ShellToGateway::AgentMessage { message_id, text } => {
                 if entry.agent_inbox.len() == BRIDGE_AGENT_INBOX_MAX_ITEMS {
@@ -86,6 +120,16 @@ impl BridgeHandle {
         if inbox_grew {
             agent_messages_changed();
         }
+    }
+
+    pub(crate) fn bind_agent_job(&self, handle: &str, handles: Arc<semio_os_mcp_foundation::handles::HandleTable>, session: semio_os_mcp_foundation::handles::SessionHandle) {
+        let connections = self.inner.connections.lock().expect("bridge connections lock poisoned");
+        let recipients = connections.keys().copied().collect();
+        self.inner.agent_jobs.lock().expect("bridge agent jobs lock poisoned").insert(handle.to_string(), AgentJobBinding { handles, session, recipients });
+    }
+
+    pub(crate) fn unbind_agent_job(&self, handle: &str) {
+        self.inner.agent_jobs.lock().expect("bridge agent jobs lock poisoned").remove(handle);
     }
 
     /// 📤️ Pushes one frame to exactly one live connection — `false` if that connection no longer
@@ -218,15 +262,29 @@ impl BridgeHandle {
         self.inner.connections.lock().expect("bridge connections lock poisoned").get(&id).map_or(BridgeFlags::NONE, |entry| entry.flags)
     }
 
-    /// 🗿️ The shell's most recent `AppFrames` reply on `id`. The caller MUST check `in_reply_to`
-    /// against the `seq` it sent — a stale reply from an earlier exchange is otherwise
-    /// indistinguishable from its own.
-    pub fn last_app_frames(&self, id: ShellConnectionId) -> Option<(u64, String, Vec<Vec<u8>>)> {
-        self.inner.connections.lock().expect("bridge connections lock poisoned").get(&id).and_then(|entry| entry.last_app_frames.clone())
+    /// 📥️ Reserves one bounded, correlation-specific reply before dispatch. Dropping the waiter releases it.
+    pub fn register_app_frames(&self, id: ShellConnectionId, seq: u64, instance_id: &str) -> Option<AppFramesWaiter> {
+        if instance_id.len() > BRIDGE_APP_FRAMES_MAX_BYTES {
+            return None;
+        }
+        let mut connections = self.inner.connections.lock().expect("bridge connections lock poisoned");
+        let entry = connections.get_mut(&id)?;
+        if entry.pending_app_frames.len() >= BRIDGE_PENDING_APP_FRAMES_MAX || entry.pending_app_frames.contains_key(&seq) {
+            return None;
+        }
+        entry.pending_app_frames.insert(seq, PendingAppFrames { instance_id: instance_id.to_owned(), frames: None });
+        Some(AppFramesWaiter { inner: Arc::clone(&self.inner), id, seq, active: true })
     }
 
-    pub fn last_command_result(&self, id: ShellConnectionId) -> Option<(u64, bool, Option<String>)> {
-        self.inner.connections.lock().expect("bridge connections lock poisoned").get(&id).and_then(|entry| entry.last_command_result.clone())
+    /// 📥️ Reserves one bounded shell command result before dispatch.
+    pub fn register_shell_command_result(&self, id: ShellConnectionId, seq: u64) -> Option<ShellCommandResultWaiter> {
+        let mut connections = self.inner.connections.lock().expect("bridge connections lock poisoned");
+        let entry = connections.get_mut(&id)?;
+        if entry.pending_shell_results.len() >= BRIDGE_PENDING_SHELL_RESULTS_MAX || entry.pending_shell_results.contains_key(&seq) {
+            return None;
+        }
+        entry.pending_shell_results.insert(seq, None);
+        Some(ShellCommandResultWaiter { inner: Arc::clone(&self.inner), id, seq, active: true })
     }
 
     pub fn last_approval(&self, id: ShellConnectionId) -> Option<(String, ApprovalDecision, Option<String>)> {
@@ -251,9 +309,75 @@ impl BridgeHandle {
     }
 }
 
+/// 📬️ Owns one registered application reply until it is consumed or abandoned.
+pub struct AppFramesWaiter {
+    inner: Arc<BridgeInner>,
+    id: ShellConnectionId,
+    seq: u64,
+    active: bool,
+}
+
+impl AppFramesWaiter {
+    /// 📥️ Consumes the matching reply once and releases its reservation.
+    pub fn take(&mut self) -> Option<Vec<Vec<u8>>> {
+        if !self.active {
+            return None;
+        }
+        let mut connections = self.inner.connections.lock().expect("bridge connections lock poisoned");
+        let pending = connections.get_mut(&self.id)?.pending_app_frames.get_mut(&self.seq)?;
+        let frames = pending.frames.take()?;
+        connections.get_mut(&self.id)?.pending_app_frames.remove(&self.seq);
+        self.active = false;
+        Some(frames)
+    }
+}
+
+impl Drop for AppFramesWaiter {
+    fn drop(&mut self) {
+        if self.active {
+            if let Some(entry) = self.inner.connections.lock().expect("bridge connections lock poisoned").get_mut(&self.id) {
+                entry.pending_app_frames.remove(&self.seq);
+            }
+        }
+    }
+}
+
+/// 📬️ Owns one registered shell command result until consumed or abandoned.
+pub struct ShellCommandResultWaiter {
+    inner: Arc<BridgeInner>,
+    id: ShellConnectionId,
+    seq: u64,
+    active: bool,
+}
+
+impl ShellCommandResultWaiter {
+    /// 📥️ Consumes the matching result once and releases its reservation.
+    pub fn take(&mut self) -> Option<(bool, Option<String>)> {
+        if !self.active {
+            return None;
+        }
+        let mut connections = self.inner.connections.lock().expect("bridge connections lock poisoned");
+        let entry = connections.get_mut(&self.id)?;
+        let result = entry.pending_shell_results.get_mut(&self.seq)?.take()?;
+        entry.pending_shell_results.remove(&self.seq);
+        self.active = false;
+        Some(result)
+    }
+}
+
+impl Drop for ShellCommandResultWaiter {
+    fn drop(&mut self) {
+        if self.active {
+            if let Some(entry) = self.inner.connections.lock().expect("bridge connections lock poisoned").get_mut(&self.id) {
+                entry.pending_shell_results.remove(&self.seq);
+            }
+        }
+    }
+}
+
 /// 🕐️ Wall-clock milliseconds — this facet's own single clock read site, same convention every
 /// other facet in this crate restates rather than sharing a private helper across module roots.
-fn bridge_wall_now_ms() -> u64 {
+pub(super) fn bridge_wall_now_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64
 }
 

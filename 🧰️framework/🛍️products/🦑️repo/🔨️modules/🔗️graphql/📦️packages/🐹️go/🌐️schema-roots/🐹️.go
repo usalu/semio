@@ -102,6 +102,9 @@ func schemaQuery() []NamedType {
 			ResolvedField("definition", Ty("Definition"), "query.definition").Arg("path", NN(Ty("String"))).Arg("name", NN(Ty("String"))),
 			ResolvedField("contributor", Ty("Contributor"), "query.contributor").Arg("id", NN(Ty("String"))),
 			ResolvedField("ticket", Ty("Ticket"), "query.ticket").Arg("year", NN(Ty("Int"))).Arg("month", NN(Ty("Int"))).Arg("day", NN(Ty("Int"))).Arg("slug", NN(Ty("String"))),
+			ResolvedField("blockers", NNList(Ty("Blocker")), "query.blockers").Arg("status", Ty("BlockerStatus")).Arg("category", Ty("BlockerCategory")).Arg("origin", Ty("String")).Arg("limit", Ty("Int")),
+			ResolvedField("blocker", Ty("Blocker"), "query.blocker").Arg("id", NN(Ty("String"))),
+			ResolvedField("blockerWarnings", NNList(Ty("BlockerWarning")), "query.blockerWarnings"),
 			ResolvedField("policy", Ty("Policy"), "query.policy").Arg("id", NN(Ty("String"))),
 			ResolvedField("statute", Ty("Statute"), "query.statute").Arg("id", NN(Ty("String"))),
 			ResolvedField("analyze", NN(Ty("AnalyzeResult")), "query.analyze").Arg("scope", Ty("String")),
@@ -126,6 +129,10 @@ func schemaMutation() []NamedType {
 		ResolvedField("ticketClose", Ty("Ticket"), "mutation.ticketClose").Arg("input", NN(Ty("TicketCloseInput"))),
 		ResolvedField("ticketReopen", Ty("Ticket"), "mutation.ticketReopen").Arg("input", NN(Ty("TicketReopenInput"))),
 		ResolvedField("ticketChange", Ty("Ticket"), "mutation.ticketChange").Arg("input", NN(Ty("TicketChangeInput"))),
+		ResolvedField("blockerReport", NN(Ty("BlockerReport")), "mutation.blockerReport").Arg("input", NN(Ty("BlockerReportInput"))),
+		ResolvedField("blockerConfirm", NN(Ty("Blocker")), "mutation.blockerConfirm").Arg("input", NN(Ty("BlockerConfirmInput"))),
+		ResolvedField("blockerTriage", NN(Ty("Blocker")), "mutation.blockerTriage").Arg("input", NN(Ty("BlockerTriageInput"))),
+		ResolvedField("blockerResolve", NN(Ty("Blocker")), "mutation.blockerResolve").Arg("input", NN(Ty("BlockerResolveInput"))),
 		ResolvedField("contributorAdd", Ty("Contributor"), "mutation.contributorAdd").Arg("input", NN(Ty("ContributorAddInput"))),
 		ResolvedField("contributorRemove", NN(Ty("Boolean")), "mutation.contributorRemove").Arg("github", NN(Ty("String"))),
 		ResolvedField("folderCreate", Ty("Folder"), "mutation.folderCreate").Arg("path", NN(Ty("String"))),
@@ -150,9 +157,9 @@ func BuildSchema() Schema {
 		types[scalar] = &ScalarType{Name: scalar}
 	}
 	fragments := [][]NamedType{
-		schemaEnums(), schemaMetrics(), schemaRepo(), schemaTechnology(), schemaBundle(), schemaFolder(), schemaFile(),
+		schemaEnums(), schemaBlockerEnums(), schemaMetrics(), schemaRepo(), schemaTechnology(), schemaBundle(), schemaFolder(), schemaFile(),
 		schemaSection(), schemaDefinition(), schemaStatute(), schemaBreach(), schemaPolicy(), schemaInteraction(),
-		schemaGoal(), schemaDraft(), schemaTodo(), schemaTicket(), schemaCheckpoint(), schemaContributor(),
+		schemaGoal(), schemaDraft(), schemaTodo(), schemaTicket(), schemaCheckpoint(), schemaContributor(), schemaBlocker(), schemaBlockerInputs(),
 		schemaInputs(), schemaQuery(), schemaMutation(),
 	}
 	for _, fragment := range fragments {

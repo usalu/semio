@@ -1,5 +1,6 @@
 /** 🏗️ Public `@semio-tech/repo-lib/build` entry (build graph, selection, inputs, caller capabilities, TypeScript check, observation and inference plugin facets); explicit re-exports of the library paths that own each member, nothing is defined here. */
 export { runOwnedBuildChildInvocationV1 } from "../../../🏗️build/📥️caller/📤️child/🟦️.ts";
+export { withHeldBuildClientV1 } from "../../../🏗️build/⌨️command/📥️entry/🤝️runtime-exec/🟦️client.ts";
 export { createNativeBuildCallerCapabilitiesV1, readBuildAuthoringCapabilitiesV1 } from "../../../🏗️build/📥️caller/🟦️.ts";
 export { withBuildFileMembershipV1 } from "../../../🏗️build/📥️inputs/📂️membership/🟦️.ts";
 export { readStableBuildFile } from "../../../🏗️build/📥️inputs/🧊️stable-file/🟦️.ts";

@@ -10,6 +10,7 @@ use std::process::Command;
 mod mcp_profile;
 
 fn main() {
+    semio_framework_repo_cli::open_files::raise();
     let _ = profile::initialize();
     let result = run();
     profile::flush();

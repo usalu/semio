@@ -93,3 +93,64 @@ async fn mounted_demo_archive_defaults_selection_on_its_funded_poll() {
         Some(&[fixture["demoOpenLayerId"].as_str().unwrap().to_owned()][..]),
     );
 }
+
+/// 🧹️ A discarded Demo predecessor retires through the runtime after its archive is adopted.
+#[semio_framework_async_macros::async_test]
+async fn adopted_demo_archive_retires_discarded_predecessor_through_runtime() {
+    use semio_framework::kernel::Effect;
+    use semio_os_kernel::os_spr::channel::DocumentArchiveLoadState;
+    use semio_os_kernel::os_store::serialization::ArtifactPackFiles;
+    use semio_plugin::{AppInstance,EditorApp,PluginApp};
+    use semio_plugin::artifact_app_laws::{self,OriginalFixtureScope,OriginalFixtureCaller};
+    use semio_plugin::plugin_runtime::{PluginRuntime,RuntimeAppCell,plugin_destroy_app,plugin_step_close_cleanup};
+    use semio_s_artifact_raster_raster_editor::{raster_mounted_owner_policy,RasterPlayApp};
+    use std::sync::Arc;
+
+    let policy=raster_mounted_owner_policy();
+    let mut source_scope=OriginalFixtureScope::admit();
+    let mut predecessor=artifact_app_laws::new_app_with_registry::<EditorApp<RasterPlayApp>>(context::raster_app_manifest_for_tests,semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()),policy,&mut artifact_app_laws::fixture_identity()).await;
+    predecessor.bind_instance_id(1).await;
+    let command=RasterCommand::SetActiveExample(semio_s_artifact_raster_raster_editor::commands::set_active_example::SetActiveExample{example_id:semio_s_artifact_raster_raster_examples::art_raster_demo::ID.into()});
+    let mut action=artifact_app_laws::meta("local");
+    action.instance_id=1;
+    action.view_state=Some(context::raster_view_state().into());
+    let mut result=artifact_app_laws::dispatch_original_fixture_command(&mut predecessor,&command,&action,policy,&mut artifact_app_laws::fixture_identity(),source_scope.cx()).await.expect("dispatch Demo");
+    let settled=artifact_app_laws::settle_registered_typed_operation(&mut predecessor,1,policy,&mut artifact_app_laws::fixture_identity(),source_scope.cx()).await.expect("settle Demo");
+    result.requested_effects.extend(settled.effects);
+    let files=result.requested_effects.into_iter().find_map(|effect|match effect{Effect::LoadDocument{pack,spr}|Effect::LoadOperationDocument{pack,spr,..}=>Some(ArtifactPackFiles{pack,spr,ops:String::new()}),_=>None}).expect("Demo archive files");
+    let archive=predecessor.document_load_archive(&files).expect("Demo archive");
+    let mut target_scope=OriginalFixtureScope::admit();
+    let mut target=artifact_app_laws::new_app_with_registry::<EditorApp<RasterPlayApp>>(context::raster_app_manifest_for_tests,semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()),policy,&mut artifact_app_laws::fixture_identity()).await;
+    target.bind_instance_id(2).await;
+    for (app,cx,operation) in [(&mut predecessor,source_scope.cx(),71),(&mut target,target_scope.cx(),72)] {
+        artifact_app_laws::admit_document_archive_load(app,operation,archive.clone(),cx).expect("admit Demo archive");
+        artifact_app_laws::ensure_fixture_cancellation_issuer(app,cx).expect("archive cancellation issuer");
+        let(grant,_)=cx.original_turn_ceiling();
+        let mut ready=false;
+        for _ in 0..OriginalFixtureCaller::maximum_turns(){
+            artifact_app_laws::fixture_renew_turn(cx,OriginalFixtureCaller::turn_fuel(),grant).expect("renew archive turn");
+            let loan=cx.retained_grant();
+            app.maintenance_step(cx,loan).expect("archive maintenance");
+            let status=app.poll_document_archive_load(operation,&mut artifact_app_laws::fixture_identity(),cx).await.expect("poll Demo archive");
+            if status.state==DocumentArchiveLoadState::Ready{ready=true;break}
+        }
+        assert!(ready,"Demo archive must be adopted");
+        app.acknowledge_document_archive_load(operation).expect("acknowledge Demo archive");
+    }
+    let body=semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE;
+    let source_render=artifact_app_laws::render_registered_fixture_app(&mut predecessor,body,&context::raster_view_state(),source_scope.cx()).await.expect("render Demo predecessor");
+    let target_render=artifact_app_laws::render_registered_fixture_app(&mut target,body,&context::raster_view_state(),target_scope.cx()).await.expect("render adopted Demo");
+    assert!(!source_render.is_empty()&&!target_render.is_empty());
+    let runtime=PluginRuntime::new(policy).expect("runtime");
+    runtime.instances.borrow_mut().insert_admitted(1,Arc::new(RuntimeAppCell::new(AppInstance{id:1,app:predecessor,surface_contexts:Default::default()},policy)));
+    plugin_destroy_app(&runtime,1).await.expect("discard predecessor");
+    let cx=source_scope.cx();
+    let(grant,_)=cx.original_turn_ceiling();
+    for _ in 0..100_000{
+        if runtime.close_quarantine.borrow().get(1).is_none(){break}
+        artifact_app_laws::fixture_renew_turn(cx,OriginalFixtureCaller::turn_fuel(),grant).expect("renew close turn");
+        plugin_step_close_cleanup(&runtime,cx).expect("close discarded Demo predecessor");
+    }
+    assert!(runtime.close_quarantine.borrow().get(1).is_none(),"discarded predecessor must retire");
+    artifact_app_laws::close_registered_fixture_app(&mut target,policy,target_scope.cx()).expect("close adopted Demo");
+}

@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"id":"temporary","failure":"admission","recover":true},{"id":"compiler","failure":"compiler","recover":false},{"id":"stalled","failure":"admission","recover":false}]}

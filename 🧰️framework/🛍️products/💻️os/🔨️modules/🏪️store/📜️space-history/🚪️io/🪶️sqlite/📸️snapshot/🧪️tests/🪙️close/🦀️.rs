@@ -1,4 +1,5 @@
 //! 🪙️ Original retirement close turns of the encoder and decoder owners, each funded by one explicit authoring wallet.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_value::retained_clone::OriginalEffectReply;
 use semio_framework_value::{AuthoringWallet,NativeEncodeControl,OriginalRetirementFailure,RetainedAllocationEffect,RetainedCloneGrant,RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll};
 use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;

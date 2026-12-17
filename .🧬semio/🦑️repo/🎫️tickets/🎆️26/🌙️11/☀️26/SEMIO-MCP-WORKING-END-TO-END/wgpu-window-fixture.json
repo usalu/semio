@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "selectionUri": "semio://ui/selection",
+  "windowSelectionPrefix": "semio://ui/selection/",
+  "untrustedSchema": "semio.mcp.untrusted-content/v1",
+  "focusTool": "ui_focus",
+  "missingWindow": "semio-regression-window-does-not-exist",
+  "timeoutMs": 15000
+}

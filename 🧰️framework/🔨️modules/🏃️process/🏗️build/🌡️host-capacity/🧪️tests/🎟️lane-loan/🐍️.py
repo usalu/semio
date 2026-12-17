@@ -3,7 +3,7 @@
 
 usage: python3 -I 🐍️.py   prints a JSON list of {"borrower": id|null, "queueOrder": [...]} per case
 Python 3.9 compatible."""
-import json, os
+import json, os, sqlite3
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURE = json.load(open(os.path.join(HERE, "🧫️fixtures", "🔣️.json"), encoding="utf8"))
@@ -12,6 +12,10 @@ POLICY = json.load(open(os.path.join(HERE, *[".."] * 6, "🛍️products", "🦑
 
 def clamp(low, high, value):
     return max(low, min(high, value))
+
+
+def eligible(operation):
+    return bool(sqlite3.connect(":memory:").execute("select ? <> ?", (operation, "interactive-service")).fetchone()[0])
 
 
 def solve(case):
@@ -25,13 +29,13 @@ def solve(case):
     laned = whole - max(0, lane["megabytes"] - held)
     small = [w for w in case["waiters"] if w["megabytes"] <= limit]
     heavy = sorted((w for w in case["waiters"] if w["megabytes"] > limit), key=lambda w: (-w["waitedSeconds"], w["id"]))
-    if any(g.get("loan") for g in case["grants"]):
+    if any(g.get("loan") and eligible(g.get("operation", "command")) for g in case["grants"]):
         return {"borrower": None, "queueOrder": sorted(w["id"] for w in small)}
     running_small = any(g["reservedMegabytes"] <= limit for g in case["grants"])
     if small or running_small or not heavy:
         return {"borrower": None, "queueOrder": []}
     head = heavy[0]
-    if not (laned < head["megabytes"] <= whole):
+    if not eligible(head.get("operation", "command")) or not (laned < head["megabytes"] <= whole):
         return {"borrower": None, "queueOrder": []}
     alone = not case["grants"]
     if not alone and head["waitedSeconds"] < FIXTURE["headOfLineSeconds"]:

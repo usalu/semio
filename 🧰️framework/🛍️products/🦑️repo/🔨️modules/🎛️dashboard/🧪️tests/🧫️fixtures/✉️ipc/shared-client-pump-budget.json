@@ -1,0 +1,10 @@
+[
+  {"case":"control_burst","front":null,"sentKiB":0,"control":[["A",3072],["B",3072],["C",64]],"agent":["J",1],"output":[["O",32]],"resync":null,"transportKiB":[null,null],"expected":[[true,[["A",3072],["B",1024]]],[false,[["B",2048],["C",64],["J",1],["O",32]]]]},
+  {"case":"agent_frame_after_controls","front":null,"sentKiB":0,"control":[["A",4095]],"agent":["J",8],"output":[["O",32]],"resync":null,"transportKiB":[null,null],"expected":[[true,[["A",4095],["J",1]]],[false,[["J",7],["O",32]]]]},
+  {"case":"peer_backpressure","front":["F",64],"sentKiB":32,"control":[["A",64]],"agent":null,"output":[],"resync":null,"transportKiB":[0,16,null],"expected":[[false,[]],[false,[["F",16]]],[false,[["F",16],["A",64]]]]},
+  {"case":"exact_control_boundary","front":null,"sentKiB":0,"control":[["A",4096],["B",1]],"agent":null,"output":[],"resync":null,"transportKiB":[null,null],"expected":[[true,[["A",4096]]],[false,[["B",1]]]]},
+  {"case":"resync_behind_full_front","front":["F",4096],"sentKiB":0,"control":[["A",1]],"agent":null,"output":[],"resync":["R",1],"transportKiB":[null,null],"expected":[[true,[["F",4096]]],[false,[["A",1],["R",1]]]]},
+  {"case":"replay_after_controls","front":null,"sentKiB":0,"control":[["A",4095]],"agent":null,"output":[["O",32],["P",32]],"resync":null,"transportKiB":[null,null],"expected":[[true,[["A",4095],["O",1]]],[false,[["O",31],["P",32]]]]},
+  {"case":"short_write_to_large_control","front":null,"sentKiB":0,"control":[["A",5120],["B",1]],"agent":null,"output":[],"resync":null,"transportKiB":[2048,null],"expected":[[false,[["A",2048]]],[false,[["A",3072],["B",1]]]]},
+  {"case":"nothing_to_send","front":null,"sentKiB":0,"control":[],"agent":null,"output":[],"resync":null,"transportKiB":[null],"expected":[[false,[]]]}
+]

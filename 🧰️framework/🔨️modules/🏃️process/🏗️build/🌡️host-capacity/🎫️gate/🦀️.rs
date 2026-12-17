@@ -10,6 +10,9 @@ mod publication;
 #[path = "../../../🧬️record-schema/🦀️.rs"]
 mod record_schema;
 
+#[path = "🪞️accounting.rs"]
+pub mod accounting;
+
 static HOST_SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🧬️schema/🗜️runtime/🔣️.json")).expect("capacity contract"));
 
 struct Layout {

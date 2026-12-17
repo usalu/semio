@@ -1,0 +1,21 @@
+{
+  "streams": [
+    {"name":"one stream","rows":[{"size":17,"bytes":4096,"nameUnits":7}],"expected":4096},
+    {"name":"named streams and sparse extents","rows":[{"size":1048576,"bytes":4096,"nameUnits":7},{"size":699,"bytes":8192,"nameUnits":14}],"expected":12288},
+    {"name":"resident data","rows":[{"size":12,"bytes":0,"nameUnits":0}],"expected":0},
+    {"name":"misaligned offset","rows":[{"size":6,"bytes":4096,"nameUnits":2,"next":29},{"size":8,"bytes":4096,"nameUnits":0}],"expected":null},
+    {"name":"overlapping offset","rows":[{"size":6,"bytes":4096,"nameUnits":8,"next":24},{"size":8,"bytes":4096,"nameUnits":0}],"expected":null},
+    {"name":"odd name length","rows":[{"size":6,"bytes":4096,"nameUnits":2,"nameBytes":3}],"expected":null},
+    {"name":"negative allocation","rows":[{"size":5,"bytes":-1,"nameUnits":0}],"expected":null},
+    {"name":"negative stream size","rows":[{"size":-1,"bytes":4096,"nameUnits":0}],"expected":null},
+    {"name":"truncated name","rows":[{"size":7,"bytes":4096,"nameUnits":4}],"cut":26,"expected":null}
+  ],
+  "standard": [
+    {"allocation":8192,"size":4097,"links":2,"pending":0,"directory":0,"valid":true},
+    {"allocation":0,"size":0,"links":1,"pending":0,"directory":1,"valid":true},
+    {"allocation":4096,"size":2,"links":1,"pending":1,"directory":0,"valid":false},
+    {"allocation":-1,"size":0,"links":1,"pending":0,"directory":0,"valid":false},
+    {"allocation":0,"size":0,"links":0,"pending":0,"directory":0,"valid":false},
+    {"allocation":0,"size":0,"links":1,"pending":0,"directory":2,"valid":false}
+  ]
+}

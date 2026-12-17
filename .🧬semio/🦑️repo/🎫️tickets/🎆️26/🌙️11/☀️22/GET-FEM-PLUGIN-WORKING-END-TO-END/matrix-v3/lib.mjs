@@ -364,8 +364,14 @@ export class Ctx {
     const t = await this.text();
     return (/^[\t ]*(?:Updating results|Case: |Mode \d+|Buckling mode|Converged|Pending|Solving|Diverged|Analysis failed|Preparing)[^\n]*/m.exec(t)?.[0] ?? "").trim();
   }
-  async solved(max = 150000) {
+  async solved(max = 150000, { fresh = 0, from } = {}) {
     if (this.legacyCaption) { await sleep(15000); return 15000; }
+    if (fresh > 0) {
+      const t = Date.now();
+      if ((await this.until(async () => this.app.pending.test(await this.caption()) || (from !== undefined && (await this.hash(this.app.resultsClip)) !== from), fresh, 100)) < 0) return -1;
+      const rest = await this.solved(Math.max(1000, max - (Date.now() - t)));
+      return rest < 0 ? -1 : Date.now() - t;
+    }
     return this.until(async () => {
       const caption = await this.caption();
       const eigenmode = /^(?:Mode \d+: -?\d+(?:\.\d+)? Hz\b|Buckling mode \d+: (?:Factor )?-?\d+(?:\.\d+)?\b)/.test(caption);
@@ -771,9 +777,15 @@ export class Ctx {
     return i >= 0 ? t.slice(i).split("\n").map(s => s.trim()).filter(s => s && !/^Commands$/i.test(s)) : [];
   }
   settingsPanel() { return this.page.locator("body"); }
+  async settingsTab(want, tabName) {
+    const tab = () => this.page.getByRole("tab", { name: tabName }).first();
+    if (!(await tab().count())) { await this.btn(/^(Settings|Einstellungen)$/, false).first().click({ timeout: 8000 }); await this.until(async () => (await tab().count()) > 0, 6000, 40); }
+    if ((await want().count()) === 0) await tab().click({ timeout: 8000 });
+    await this.until(async () => (await want().count()) > 0, 6000, 40);
+  }
   async setLanguage(name) {
     const cbs = () => this.page.getByRole("combobox", { name: /^(Language|Sprache)$/ }).first();
-    if (!(await cbs().count())) { await this.btn(/^(Settings|Einstellungen)$/, false).first().click({ timeout: 8000 }); await this.until(async () => (await cbs().count()) > 0, 6000, 40); }
+    if (!(await cbs().count())) await this.settingsTab(cbs, /^(General|Allgemein)$/);
     await cbs().click({ timeout: 8000 }); const opt = this.page.getByRole("option", { name: new RegExp(name) }).first();
     await this.until(async () => (await opt.count()) > 0, 4000, 40);
     const want = /Deutsch|German/.test(name) ? /^Sprache$/ : /^Language$/, t = Date.now();

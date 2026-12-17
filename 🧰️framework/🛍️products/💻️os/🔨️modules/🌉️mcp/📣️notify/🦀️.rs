@@ -359,7 +359,174 @@ impl ProgressBinding {
     }
 }
 
+/// 🧭️ Admission and cancellation state belonging to one transport owner.
+#[derive(Clone, Default)]
+pub struct RequestAdmissions(Arc<Mutex<AdmissionState>>);
+
+#[derive(Default)]
+struct AdmissionState {
+    next: u64,
+    closed: bool,
+    activity_active: u64,
+    activity_epoch: u64,
+    activity_invalid: bool,
+    requests: BTreeMap<String, (u64, bool, Vec<String>, Option<ProgressBinding>)>,
+    cancellation_wakers: BTreeMap<(String, u64), Vec<Weak<Mutex<Option<std::task::Waker>>>>>,
+}
+
+/// 📊️ Request leases retained by one transport owner; this does not assert process-wide idleness.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RequestActivitySnapshot {
+    pub active: u64,
+    pub epoch: u64,
+    pub closed: bool,
+}
+
+/// 🎟️ One admitted request generation. Dropping it retires only that generation.
+pub struct RequestAdmission {
+    owner: RequestAdmissions,
+    key: String,
+    generation: u64,
+}
+
+impl RequestAdmissions {
+    pub fn admit(&self, id: &serde_json::Value) -> Option<RequestAdmission> {
+        let key = request_key(id);
+        let mut state = self.0.lock().expect("request admission lock poisoned");
+        if state.closed || state.activity_invalid || state.requests.contains_key(&key) { return None; }
+        let Some(generation) = state.next.checked_add(1) else { state.activity_invalid = true; return None };
+        let Some(active) = state.activity_active.checked_add(1) else { state.activity_invalid = true; return None };
+        let Some(epoch) = state.activity_epoch.checked_add(1) else { state.activity_invalid = true; return None };
+        state.next = generation;
+        state.activity_active = active;
+        state.activity_epoch = epoch;
+        state.requests.insert(key.clone(), (generation, false, Vec::new(), None));
+        Some(RequestAdmission { owner: self.clone(), key, generation })
+    }
+
+    /// 🔎️ Observes only admitted request leases, not jobs, bridge work or other methods.
+    pub fn request_activity(&self) -> Option<RequestActivitySnapshot> {
+        let state = self.0.lock().expect("request admission lock poisoned");
+        (!state.activity_invalid).then_some(RequestActivitySnapshot { active: state.activity_active, epoch: state.activity_epoch, closed: state.closed })
+    }
+
+    pub fn cancel(&self, id: &serde_json::Value) -> bool {
+        let (jobs, wakers) = {
+            let mut state = self.0.lock().expect("request admission lock poisoned");
+            let key = request_key(id);
+            let Some((generation, cancelled, jobs, _)) = state.requests.get_mut(&key) else { return false };
+            *cancelled = true;
+            let generation = *generation;
+            let jobs = jobs.clone();
+            let wakers = state.cancellation_wakers.remove(&(key, generation)).unwrap_or_default();
+            (jobs, wakers)
+        };
+        wake_cancellation(wakers);
+        for job in jobs { let _ = job_registry().request_cancel(&job); }
+        true
+    }
+
+    pub fn close(&self) {
+        let (jobs, mut gates, wakers) = {
+            let mut state = self.0.lock().expect("request admission lock poisoned");
+            if !state.closed {
+                match state.activity_epoch.checked_add(1) { Some(epoch) => state.activity_epoch = epoch, None => state.activity_invalid = true }
+                state.closed = true;
+            }
+            let mut jobs = Vec::new();
+            let mut gates = Vec::new();
+            for (_, _, owned_jobs, progress) in std::mem::take(&mut state.requests).into_values() {
+                jobs.extend(owned_jobs);
+                gates.extend(progress);
+            }
+            let wakers = std::mem::take(&mut state.cancellation_wakers).into_values().flatten().collect();
+            (jobs, gates, wakers)
+        };
+        wake_cancellation(wakers);
+        let job_gates = {
+            let mut bindings = progress_bindings().lock().expect("progress binding lock poisoned");
+            jobs.iter().filter_map(|job| {
+                bindings.admitted_by_job.remove(job);
+                bindings.by_job.remove(job)
+            }).collect::<Vec<_>>()
+        };
+        gates.extend(job_gates);
+        for binding in gates { binding.gate.answer(); }
+        for job in jobs { let _ = job_registry().request_cancel(&job); }
+    }
+}
+
+impl RequestAdmission {
+    pub fn cancelled(&self) -> bool {
+        let state = self.owner.0.lock().expect("request admission lock poisoned");
+        state.closed || state.requests.get(&self.key).is_some_and(|(generation, cancelled, _, _)| *generation == self.generation && *cancelled)
+    }
+}
+
+impl RequestAdmission {
+    fn bind_job(&self, job: &str) -> Option<bool> {
+        let mut state = self.owner.0.lock().expect("request admission lock poisoned");
+        let (generation, cancelled, jobs, _) = state.requests.get_mut(&self.key)?;
+        if *generation != self.generation { return None; }
+        jobs.push(job.to_owned());
+        Some(*cancelled)
+    }
+
+    fn bind_progress(&self, binding: &ProgressBinding) -> bool {
+        let mut state = self.owner.0.lock().expect("request admission lock poisoned");
+        let Some((generation, _, _, progress)) = state.requests.get_mut(&self.key) else { return false };
+        if *generation != self.generation { return false; }
+        *progress = Some(binding.clone());
+        true
+    }
+
+    fn jobs(&self) -> Vec<String> {
+        let state = self.owner.0.lock().expect("request admission lock poisoned");
+        state.requests.get(&self.key).filter(|(generation, _, _, _)| *generation == self.generation).map(|(_, _, jobs, _)| jobs.clone()).unwrap_or_default()
+    }
+}
+
+/// 🎟️ Holds the reader's admitted generation during dispatch.
+pub struct AdmittedRequestScope(Option<Arc<RequestAdmission>>);
+
+pub fn enter_admitted_request_scope(admission: RequestAdmission) -> AdmittedRequestScope {
+    AdmittedRequestScope(ACTIVE_ADMISSION.with(|active| active.replace(Some(Arc::new(admission)))))
+}
+
+impl Drop for AdmittedRequestScope {
+    fn drop(&mut self) {
+        ACTIVE_ADMISSION.with(|active| { active.replace(self.0.take()); });
+    }
+}
+
+impl Drop for RequestAdmission {
+    fn drop(&mut self) {
+        let (jobs, progress, wakers) = {
+            let mut state = self.owner.0.lock().expect("request admission lock poisoned");
+            let (jobs, progress) = if state.requests.get(&self.key).is_some_and(|(generation, _, _, _)| *generation == self.generation) {
+                state.requests.remove(&self.key).map(|(_, _, jobs, progress)| (jobs, progress)).unwrap_or_default()
+            } else { (Vec::new(), None) };
+            let wakers = state.cancellation_wakers.remove(&(self.key.clone(), self.generation)).unwrap_or_default();
+            (jobs, progress, wakers)
+        };
+        wake_cancellation(wakers);
+        if let Some(binding) = progress { binding.gate.answer(); }
+        let mut bindings = progress_bindings().lock().expect("progress binding lock poisoned");
+        for job in jobs {
+            bindings.by_job.remove(&job);
+            bindings.admitted_by_job.remove(&job);
+        }
+        drop(bindings);
+        let mut state = self.owner.0.lock().expect("request admission lock poisoned");
+        match (state.activity_active.checked_sub(1), state.activity_epoch.checked_add(1)) {
+            (Some(active), Some(epoch)) => { state.activity_active = active; state.activity_epoch = epoch; }
+            _ => state.activity_invalid = true,
+        }
+    }
+}
+
 thread_local! {
+    static ACTIVE_ADMISSION: RefCell<Option<Arc<RequestAdmission>>> = const { RefCell::new(None) };
     static ACTIVE_PROGRESS: RefCell<Option<ProgressBinding>> = const { RefCell::new(None) };
     static ACTIVE_REQUEST: RefCell<Option<String>> = const { RefCell::new(None) };
 }
@@ -384,7 +551,7 @@ impl Drop for RequestScope {
 
 /// 🆔️ Enters the request scope for one `tools/call`; `None` (a notification) binds nothing.
 pub fn enter_request_scope(request_id: Option<&serde_json::Value>) -> RequestScope {
-    let key = request_id.map(request_key);
+    let key = if ACTIVE_ADMISSION.with(|active| active.borrow().is_some()) { None } else { request_id.map(request_key) };
     let previous = ACTIVE_REQUEST.with(|active| std::mem::replace(&mut *active.borrow_mut(), key.clone()));
     RequestScope { previous, key }
 }
@@ -405,6 +572,10 @@ impl Drop for ProgressScope {
 /// 📈️ Enters the progress scope for one `tools/call`. `binding` is `None` for the ordinary call that
 /// carried no `_meta.progressToken`, and the guard still restores correctly.
 pub fn enter_progress_scope(binding: Option<ProgressBinding>) -> ProgressScope {
+    if let Some(binding) = binding.as_ref() {
+        let admission = ACTIVE_ADMISSION.with(|active| active.borrow().clone());
+        if admission.as_ref().is_some_and(|admission| !admission.bind_progress(binding)) { binding.gate.answer(); }
+    }
     let previous = ACTIVE_PROGRESS.with(|active| std::mem::replace(&mut *active.borrow_mut(), binding));
     ProgressScope { previous }
 }
@@ -419,6 +590,7 @@ pub fn active_progress_binding() -> Option<ProgressBinding> {
 #[derive(Default)]
 struct ProgressBindings {
     by_job: BTreeMap<String, ProgressBinding>,
+    admitted_by_job: BTreeMap<String, (Weak<Mutex<AdmissionState>>, String, u64)>,
     jobs_by_request: BTreeMap<String, Vec<String>>,
     cancelled_requests: VecDeque<String>,
 }
@@ -442,6 +614,7 @@ fn request_key(request_id: &serde_json::Value) -> String {
 /// `JobRegistry::begin_with_id`, so EVERY job producer in the crate is covered by construction
 /// rather than each one remembering to opt in. Outside a scope this is a no-op.
 pub fn bind_job_to_active_scope(job_id: &str) {
+    let admission = ACTIVE_ADMISSION.with(|active| active.borrow().clone());
     let request = ACTIVE_REQUEST.with(|active| active.borrow().clone());
     let progress = active_progress_binding();
     let cancelled = {
@@ -452,7 +625,16 @@ pub fn bind_job_to_active_scope(job_id: &str) {
         if let Some(binding) = progress {
             bindings.by_job.insert(job_id.to_string(), binding);
         }
-        request.as_ref().is_some_and(|key| bindings.cancelled_requests.contains(key))
+        let admitted_cancelled = admission.as_ref().is_some_and(|admission| {
+            if let Some(cancelled) = admission.bind_job(job_id) {
+                bindings.admitted_by_job.insert(job_id.to_owned(), (Arc::downgrade(&admission.owner.0), admission.key.clone(), admission.generation));
+                cancelled
+            } else {
+                bindings.by_job.remove(job_id);
+                true
+            }
+        });
+        admitted_cancelled || request.as_ref().is_some_and(|key| bindings.cancelled_requests.contains(key))
     };
     if cancelled {
         let _ = job_registry().request_cancel(job_id);
@@ -510,6 +692,12 @@ pub fn answer_active_call() {
     if let Some(binding) = active_progress_binding() {
         binding.gate.answer();
     }
+    if let Some(admission) = ACTIVE_ADMISSION.with(|active| active.borrow().clone()) {
+        let jobs = admission.jobs();
+        let mut bindings = progress_bindings().lock().expect("progress binding lock poisoned");
+        for job in jobs { bindings.by_job.remove(&job); }
+        return;
+    }
     let Some(key) = ACTIVE_REQUEST.with(|active| active.borrow().clone()) else { return };
     let mut bindings = progress_bindings().lock().expect("progress binding lock poisoned");
     let jobs = bindings.jobs_by_request.get(&key).cloned().unwrap_or_default();
@@ -523,6 +711,14 @@ pub fn answer_active_call() {
 pub fn release_job_binding(job_id: &str) {
     let mut bindings = progress_bindings().lock().expect("progress binding lock poisoned");
     bindings.by_job.remove(job_id);
+    if let Some((owner, key, generation)) = bindings.admitted_by_job.remove(job_id) {
+        if let Some(owner) = owner.upgrade() {
+            let mut state = owner.lock().expect("request admission lock poisoned");
+            if let Some((current, _, jobs, _)) = state.requests.get_mut(&key) {
+                if *current == generation { jobs.retain(|candidate| candidate != job_id); }
+            }
+        }
+    }
     for jobs in bindings.jobs_by_request.values_mut() {
         jobs.retain(|candidate| candidate != job_id);
     }
@@ -535,11 +731,52 @@ pub fn jobs_for_request(request_id: &serde_json::Value) -> Vec<String> {
     bindings.jobs_by_request.get(&request_key(request_id)).cloned().unwrap_or_default()
 }
 
+fn wake_cancellation(wakers: Vec<Weak<Mutex<Option<std::task::Waker>>>>) {
+    for cell in wakers.into_iter().filter_map(|cell| cell.upgrade()) {
+        let waker = cell.lock().expect("request cancellation waker lock poisoned").take();
+        if let Some(waker) = waker { waker.wake(); }
+    }
+}
+
+/// 🛑️ A non-owning cancellation signal for the exact admitted request generation.
+pub struct RequestCancellationWatch {
+    owner: Weak<Mutex<AdmissionState>>,
+    key: String,
+    generation: u64,
+    waker: Arc<Mutex<Option<std::task::Waker>>>,
+}
+impl std::future::Future for RequestCancellationWatch {
+    type Output = ();
+    fn poll(self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<()> {
+        let Some(owner) = self.owner.upgrade() else { return std::task::Poll::Ready(()) };
+        let state = owner.lock().expect("request admission lock poisoned");
+        if state.closed || !state.requests.get(&self.key).is_some_and(|(generation, cancelled, _, _)| *generation == self.generation && !*cancelled) {
+            return std::task::Poll::Ready(())
+        }
+        *self.waker.lock().expect("request cancellation waker lock poisoned") = Some(cx.waker().clone());
+        std::task::Poll::Pending
+    }
+}
+
+/// 👁️ Captures a wakeable observer without extending the active admission's lifetime.
+pub fn active_request_cancellation_watch() -> Option<RequestCancellationWatch> {
+    let admission = ACTIVE_ADMISSION.with(|active| active.borrow().clone())?;
+    let waker = Arc::new(Mutex::new(None));
+    let mut state = admission.owner.0.lock().expect("request admission lock poisoned");
+    let watchers = state.cancellation_wakers.entry((admission.key.clone(), admission.generation)).or_default();
+    watchers.retain(|watcher| watcher.strong_count() != 0);
+    watchers.push(Arc::downgrade(&waker));
+    Some(RequestCancellationWatch { owner: Arc::downgrade(&admission.owner.0), key: admission.key.clone(), generation: admission.generation, waker })
+}
+
 /// 🛑️ Whether the `tools/call` running on this thread was asked to stop — by `notifications/cancelled`
 /// naming its request, or by a cancel of any job minted under it (the shell's `AgentCancel` flips the
 /// tool call's own job). A call that blocks on a human (a parked approval) polls this, so a stop ends
 /// the wait instead of its deadline. Outside a request scope nothing can name the call: `false`.
 pub fn active_request_cancel_requested() -> bool {
+    if let Some(admission) = ACTIVE_ADMISSION.with(|active| active.borrow().clone()) {
+        return admission.cancelled() || admission.jobs().iter().any(|job| job_registry().is_cancel_requested(job));
+    }
     let Some(key) = ACTIVE_REQUEST.with(|active| active.borrow().clone()) else { return false };
     let jobs = {
         let bindings = progress_bindings().lock().expect("progress binding lock poisoned");

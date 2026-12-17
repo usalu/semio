@@ -1,7 +1,8 @@
 import {existsSync} from "node:fs";
-import {join} from "node:path";
+import {resolve} from "node:path";
+import {rustUnitUploaderExpectedRootV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🔒️ownership/🟦️.ts";
+import {withRustUnitImageSharedReadV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🛡️image/🟦️.ts";
 import {readFleetSettingsV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📡️client/🟦️.ts";
-import {createFleetOutageCheckV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📡️client/🧯️outage/🟦️.ts";
 import {FLEET_POLICY_V1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {forgetSpoolV1,readSpoolRegistryV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📮️registry/🟦️.ts";
 import {startUploaderV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts";
@@ -15,20 +16,28 @@ type Environment=Readonly<Record<string,string|undefined>>;
 export type SpoolSweepV1=Readonly<{roots:number;waiting:number;started:number;skipped:number;forgotten:number}>;
 
 /** 🧹️ One look at every registered spool of the machine (none while `yielding`: a release build runs on the machine and the uploads wait): a root that is gone, or whose spool has been empty for `uploader.registryRetentionMilliseconds`, is forgotten; a root whose spool holds jobs gets an upload worker when none lives (the worker is a detached process of its own, so a restart of this sidecar never interrupts an upload; the build that queued the jobs needs to be neither alive nor ever run again). The cache identity decides whether the sidecar may drain a root: the registration holds no secret, so a spool queued under a token is drained only when this process names the same token. */
-export function sweepSpoolsV1(environment:Environment,yielding:boolean=false,now:number=Date.now()):SpoolSweepV1{
+/** 🚧️ Leaves a registered root untouched when admission cannot prove its image. */
+export async function withSpoolSweepCustodyV1<T>(admit:(body:(signal:AbortSignal)=>Promise<T>)=>Promise<Readonly<{status:"admitted";value:T}|{status:"paused"}>>,body:(signal:AbortSignal)=>Promise<T>):Promise<Readonly<{status:"admitted";value:T}|{status:"paused"}>>{return admit(body);}
+
+export async function sweepSpoolsV1(environment:Environment,yielding:boolean,scope:Readonly<{workspace:string;signal:AbortSignal}>):Promise<SpoolSweepV1>{
  const policy=FLEET_POLICY_V1.uploader;
  if(yielding)return Object.freeze({roots:0,waiting:0,started:0,skipped:0,forgotten:0});
  let roots=0,waiting=0,started=0,skipped=0,forgotten=0;
+ const managed=rustUnitUploaderExpectedRootV1(scope.workspace);
  for(const {registration,ageMs,file} of readSpoolRegistryV1(environment)){
   roots++;
-  if(!existsSync(registration.root)){forgetSpoolV1(file);forgotten++;continue;}
-  const depth=spoolLengthV1(registration.root);
-  if(depth===0){if(ageMs>policy.registryRetentionMilliseconds){forgetSpoolV1(file);forgotten++;}continue;}
-  waiting+=depth;
-  const token=environment.SEMIO_REMOTE_CACHE_TOKEN,effective={...registration.environment,...token===undefined||token===""?{}:{SEMIO_REMOTE_CACHE_TOKEN:token}},settings=readFleetSettingsV1(registration.root,effective);
-  if(settings===undefined||!settings.upload||settings.identity!==registration.identity){skipped++;continue;}
-  if(createFleetOutageCheckV1(join(settings.stateDirectory,FLEET_POLICY_V1.layout.down),FLEET_POLICY_V1.breaker.downFaults,FLEET_POLICY_V1.breaker.downMilliseconds)(now)){skipped++;continue;}
-  if(startUploaderV1(registration.root,effective,{parent:process.pid}))started++;
+  const inspect=async()=>{
+   if(!existsSync(registration.root)){forgetSpoolV1(file);forgotten++;return;}
+   const depth=spoolLengthV1(registration.root);
+   if(depth===0){if(ageMs>policy.registryRetentionMilliseconds){forgetSpoolV1(file);forgotten++;}return;}
+   waiting+=depth;
+   const token=environment.SEMIO_REMOTE_CACHE_TOKEN,effective={...registration.environment,...token===undefined||token===""?{}:{SEMIO_REMOTE_CACHE_TOKEN:token}},settings=readFleetSettingsV1(registration.root,effective);
+   if(settings===undefined||!settings.upload||settings.identity!==registration.identity){skipped++;return;}
+   if(startUploaderV1(registration.root,effective))started++;
+  };
+  if(process.platform==="darwin"&&resolve(registration.root)===resolve(managed)){
+   const result=await withSpoolSweepCustodyV1(body=>withRustUnitImageSharedReadV1(scope,body),inspect);if(result.status==="paused")skipped++;
+  }else await inspect();
  }
  return Object.freeze({roots,waiting,started,skipped,forgotten});
 }
@@ -41,7 +50,7 @@ export async function runSpool(context:RemoteExecutionSidecarContextV1):Promise<
   try{
    const yielding=releaseBuildRunningV1();
    if(yielding!==yieldSaid){yieldSaid=yielding;if(yielding)context.write("unit spool: a release build runs on this machine, uploads wait until it ends / Einheiten-Warteschlange: auf dieser Maschine läuft ein Release-Build, Uploads warten, bis er endet");}
-   const sweep=sweepSpoolsV1(context.environment,yielding);
+   const sweep=await sweepSpoolsV1(context.environment,yielding,{workspace:context.root,signal:context.signal});
    if(sweep.started>0||sweep.forgotten>0)context.write(`unit spool: ${sweep.waiting} unit(s) wait in ${sweep.roots} cache root(s), ${sweep.started} upload worker(s) started, ${sweep.forgotten} registration(s) forgotten / Einheiten-Warteschlange: ${sweep.waiting} Einheit(en) warten in ${sweep.roots} Cache-Wurzel(n), ${sweep.started} Upload-Worker gestartet, ${sweep.forgotten} Registrierung(en) vergessen`);
   }catch(error){context.write(`unit spool sweep failed: ${String((error as Error)?.message??error)} / Sweep der Einheiten-Warteschlange fehlgeschlagen: ${String((error as Error)?.message??error)}`);}
   await sleep(policy.sweepMilliseconds,context.signal);

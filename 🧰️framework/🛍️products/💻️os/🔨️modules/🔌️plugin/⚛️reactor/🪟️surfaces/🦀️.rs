@@ -72,6 +72,7 @@ pub struct SurfaceContexts {
     leases_exhausted:bool,
     displaced:Vec<Displaced>,
     retiring:Option<Displaced>,
+    cache_retiring:Option<native::ViewLease>,
     retirement: semio_framework_value::retained_clone::RetainedCloneClose,
     closing_slot: usize,
     cached_source:std::mem::ManuallyDrop<Option<semio_framework_value::RetainedCloneSource<ViewModel>>>,
@@ -87,20 +88,20 @@ pub enum Displaced{Binding(SurfaceBinding),View(ViewModel)}
 /// 🧱️ Every owned host projection of one registry, the only state its retirement cursor carries.
 #[doc(hidden)]
 #[derive(semio_framework_value::RetireOwned)]
-pub struct SurfaceContextsOwned{slots:[Option<SurfaceBinding>;semio_ui_contract::UI_RESIDENT_SLOTS],view_state:Option<ViewModel>,displaced:Vec<Displaced>,retiring:Option<Displaced>}
+pub struct SurfaceContextsOwned{slots:[Option<SurfaceBinding>;semio_ui_contract::UI_RESIDENT_SLOTS],view_state:Option<ViewModel>,displaced:Vec<Displaced>,retiring:Option<Displaced>,cache_retiring:Option<native::ViewLease>,view_cache:Option<native::ViewLease>}
 impl semio_framework_value::retirement::RetireOwned for SurfaceContexts{
     type RetirementCursor=<SurfaceContextsOwned as semio_framework_value::retirement::RetireOwned>::RetirementCursor;
     fn retirement_seed(self)->Self::RetirementCursor{
         assert!(self.cached_capture.is_none()&&self.cached_source.is_none()&&self.retirement.is_empty(),"surface registry retirement requires a released source and capture lease");
-        let Self{slots,view_state,mut displaced,retiring,view_cache,..}=self;
-        displaced.extend(view_cache.and_then(|(_,view)|std::sync::Arc::try_unwrap(view).ok()).map(Displaced::View));
-        semio_framework_value::retirement::RetireOwned::retirement_seed(SurfaceContextsOwned{slots,view_state,displaced,retiring})
+        let Self{slots,view_state,displaced,retiring,cache_retiring,view_cache,..}=self;
+        let view_cache=view_cache.map(|(_,view)|native::ViewLease(view));
+        semio_framework_value::retirement::RetireOwned::retirement_seed(SurfaceContextsOwned{slots,view_state,displaced,retiring,cache_retiring,view_cache})
     }
     fn controlled_retirement_supported()->bool{<SurfaceContextsOwned as semio_framework_value::retirement::RetireOwned>::controlled_retirement_supported()}
 }
 impl Default for SurfaceContexts {
     fn default() -> Self {
-        Self {slots: std::array::from_fn(|_| None),view_state: None,version:0,leases_exhausted:false,displaced:Vec::new(),retiring:None,retirement:Default::default(),closing_slot:0,cached_source:std::mem::ManuallyDrop::new(None),cached_capture:None,captured_slot:None,view_cache:None}
+        Self {slots: std::array::from_fn(|_| None),view_state: None,version:0,leases_exhausted:false,displaced:Vec::new(),retiring:None,cache_retiring:None,retirement:Default::default(),closing_slot:0,cached_source:std::mem::ManuallyDrop::new(None),cached_capture:None,captured_slot:None,view_cache:None}
     }
 }
 

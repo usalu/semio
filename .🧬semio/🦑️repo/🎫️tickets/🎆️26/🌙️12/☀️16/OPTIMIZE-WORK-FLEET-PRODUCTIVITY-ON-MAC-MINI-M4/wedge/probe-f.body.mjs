@@ -1,0 +1,2 @@
+const rows=sh("ps",["-axo","pid=,ppid=,stat=,etime=,args="]).split("\n").map(x=>x.trim().replace(/[^\x20-\x7e]/g,"").replace(/\/Users\/ueli\//g,"~/").replace(/Library\/Caches\/semio\/runtimes\/bun\/[0-9a-f]+/,"BUN").replace(/Library\/Application Support\/semio\/fleet\//,"F/").replace(/\s+/g," "));
+return rows.filter(x=>/ [UE]\S* /.test(x)||/boot\.|hdiutil|diskimages|fixed|hdik/.test(x)).filter(x=>!/probe/.test(x)).map(x=>x.slice(0,95)).slice(0,7);

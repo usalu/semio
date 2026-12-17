@@ -1,0 +1,6 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$defs": {
+    "Protocol": {"const": {"accountDirectory": ".semio-host-commitments", "maximumPathUnits": 256, "accountPathReserveUnits": 128, "hashDomain": "semio-native-host-target-v1"}}
+  }
+}

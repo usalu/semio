@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "defaultTotalBytes": 225822375936,
+  "defaultTotalBytes": 236560842752,
   "environment": "SEMIO_CACHE_BUDGET_BYTES",
   "file": "🎚️machine-budget.json",
   "hostFreeFloorBytes": 25769803776,
@@ -11,76 +11,128 @@
   "alignBytes": 268435456,
   "toleranceBytes": 1048576,
   "dedupe": [
-    { "id": "bazel-outputs", "partition": "products", "directory": "bazel/outputs", "minimumBytes": 1048576, "quietMs": 3600000, "maximumFiles": 400000 },
-    { "id": "bazel-workspaces", "partition": "products", "directory": "bazel/workspaces", "minimumBytes": 1048576, "quietMs": 3600000, "maximumFiles": 400000 },
-    { "id": "vite-products", "partition": "products", "directory": "vite", "minimumBytes": 1048576, "quietMs": 3600000, "maximumFiles": 400000 },
-    { "id": "dependency-generations", "partition": "dependencies", "directory": "j", "minimumBytes": 1048576, "quietMs": 3600000, "maximumFiles": 400000 }
+    {
+      "id": "bazel-outputs",
+      "partition": "products",
+      "directory": "bazel/outputs",
+      "minimumBytes": 1048576,
+      "quietMs": 3600000,
+      "maximumFiles": 400000
+    },
+    {
+      "id": "bazel-workspaces",
+      "partition": "products",
+      "directory": "bazel/workspaces",
+      "minimumBytes": 1048576,
+      "quietMs": 3600000,
+      "maximumFiles": 400000
+    },
+    {
+      "id": "vite-products",
+      "partition": "products",
+      "directory": "vite",
+      "minimumBytes": 1048576,
+      "quietMs": 3600000,
+      "maximumFiles": 400000
+    },
+    {
+      "id": "dependency-generations",
+      "partition": "dependencies",
+      "directory": "j",
+      "minimumBytes": 1048576,
+      "quietMs": 3600000,
+      "maximumFiles": 400000
+    }
   ],
   "stores": [
     {
       "id": "rust",
       "partition": "rust",
-      "weightBasisPoints": 4565,
+      "weightBasisPoints": 4357,
       "floorBytes": 2147483648,
       "headroomBasisPoints": 1500,
       "admitsCommands": true,
-      "purpose": { "en": "Cargo build units, registry and Nx artifacts in the compiler image.", "de": "Cargo-Build-Einheiten, Registry und Nx-Artefakte im Compiler-Image." }
+      "purpose": {
+        "en": "Cargo build units, registry and Nx artifacts in the compiler image.",
+        "de": "Cargo-Build-Einheiten, Registry und Nx-Artefakte im Compiler-Image."
+      }
     },
     {
       "id": "products",
       "partition": "products",
-      "weightBasisPoints": 1141,
+      "weightBasisPoints": 1089,
       "floorBytes": 1073741824,
       "headroomBasisPoints": 1500,
-      "purpose": { "en": "Bazel and Semio action outputs, workspaces and browser/vite products.", "de": "Bazel- und Semio-Aktionsergebnisse, Workspaces sowie Browser- und Vite-Produkte." }
+      "purpose": {
+        "en": "Bazel and Semio action outputs, workspaces and browser/vite products.",
+        "de": "Bazel- und Semio-Aktionsergebnisse, Workspaces sowie Browser- und Vite-Produkte."
+      }
     },
     {
       "id": "tools",
       "partition": "tools",
-      "weightBasisPoints": 380,
+      "weightBasisPoints": 363,
       "floorBytes": 536870912,
       "headroomBasisPoints": 1500,
-      "purpose": { "en": "Pinned tool installs (Nx tooling, SDKs, Bazel, interpreters).", "de": "Gepinnte Werkzeug-Installationen (Nx-Tooling, SDKs, Bazel, Interpreter)." }
+      "purpose": {
+        "en": "Pinned tool installs (Nx tooling, SDKs, Bazel, interpreters).",
+        "de": "Gepinnte Werkzeug-Installationen (Nx-Tooling, SDKs, Bazel, Interpreter)."
+      }
     },
     {
       "id": "dependencies",
       "partition": "dependencies",
-      "weightBasisPoints": 1522,
+      "weightBasisPoints": 1453,
       "floorBytes": 536870912,
       "headroomBasisPoints": 1500,
-      "purpose": { "en": "Package-manager caches and per-lockfile dependency trees.", "de": "Paketmanager-Caches und Abhängigkeitsbäume je Lock-Datei." }
+      "purpose": {
+        "en": "Package-manager caches and per-lockfile dependency trees.",
+        "de": "Paketmanager-Caches und Abhängigkeitsbäume je Lock-Datei."
+      }
     },
     {
       "id": "graph",
       "partition": "graph",
-      "weightBasisPoints": 285,
+      "weightBasisPoints": 272,
       "floorBytes": 1073741824,
       "headroomBasisPoints": 2000,
-      "purpose": { "en": "Retained build-graph inference, closures and publications.", "de": "Gehaltene Build-Graph-Inferenz, Abschlüsse und Veröffentlichungen." }
+      "purpose": {
+        "en": "Retained build-graph inference, closures and publications.",
+        "de": "Gehaltene Build-Graph-Inferenz, Abschlüsse und Veröffentlichungen."
+      }
     },
     {
       "id": "diagnostics",
       "partition": "diagnostics",
-      "weightBasisPoints": 48,
+      "weightBasisPoints": 91,
       "floorBytes": 268435456,
       "headroomBasisPoints": 1500,
-      "purpose": { "en": "Test evidence, run logs and sandboxes.", "de": "Testnachweise, Laufprotokolle und Sandboxes." }
+      "purpose": {
+        "en": "Test evidence, run logs and sandboxes.",
+        "de": "Testnachweise, Laufprotokolle und Sandboxes."
+      }
     },
     {
       "id": "state",
       "partition": "state",
-      "weightBasisPoints": 47,
+      "weightBasisPoints": 91,
       "floorBytes": 268435456,
       "headroomBasisPoints": 1500,
-      "purpose": { "en": "Persistent state that must outlive a cache reset: journals and durable stores.", "de": "Persistenter Zustand, der ein Zurücksetzen der Caches überleben muss: Journale und dauerhafte Speicher." }
+      "purpose": {
+        "en": "Persistent state that must outlive a cache reset: journals and durable stores.",
+        "de": "Persistenter Zustand, der ein Zurücksetzen der Caches überleben muss: Journale und dauerhafte Speicher."
+      }
     },
     {
       "id": "nx",
       "partition": "nx",
-      "weightBasisPoints": 71,
+      "weightBasisPoints": 68,
       "floorBytes": 268435456,
       "headroomBasisPoints": 1500,
-      "purpose": { "en": "Nx graph namespaces.", "de": "Nx-Graph-Namensräume." }
+      "purpose": {
+        "en": "Nx graph namespaces.",
+        "de": "Nx-Graph-Namensräume."
+      }
     },
     {
       "id": "leases",
@@ -88,15 +140,32 @@
       "weightBasisPoints": 3,
       "floorBytes": 67108864,
       "headroomBasisPoints": 1500,
-      "purpose": { "en": "Cross-process lease catalog.", "de": "Prozessübergreifender Lease-Katalog." }
+      "purpose": {
+        "en": "Cross-process lease catalog.",
+        "de": "Prozessübergreifender Lease-Katalog."
+      }
+    },
+    {
+      "id": "darwin-compiler-parent",
+      "partition": "darwinCompilerParent",
+      "weightBasisPoints": 450,
+      "floorBytes": 5394923520,
+      "headroomBasisPoints": 0,
+      "purpose": {
+        "en": "Darwin backing for the case-sensitive compiler store.",
+        "de": "Darwin-Speicher für den Compiler mit Beachtung der Groß- und Kleinschreibung."
+      }
     },
     {
       "id": "loose",
       "loose": true,
-      "weightBasisPoints": 1938,
+      "weightBasisPoints": 1763,
       "floorBytes": 268435456,
       "headroomBasisPoints": 0,
-      "purpose": { "en": "Everything cached outside the images: Go, Playwright, toolchains, binaries, indexes.", "de": "Alles Zwischengespeicherte außerhalb der Images: Go, Playwright, Toolchains, Binärdateien, Indizes." }
+      "purpose": {
+        "en": "Everything cached outside the images: Go, Playwright, toolchains, binaries, indexes.",
+        "de": "Alles Zwischengespeicherte außerhalb der Images: Go, Playwright, Toolchains, Binärdateien, Indizes."
+      }
     }
   ]
 }

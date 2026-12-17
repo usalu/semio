@@ -28,6 +28,32 @@
     {
       "id": "failed-in-name",
       "status": "pending"
+    },
+    {
+      "id": "service-address-missing",
+      "status": "running",
+      "readyUrl": ""
+    },
+    {
+      "id": "service-invalid-scheme",
+      "status": "running",
+      "readyUrl": "ftp://localhost:3000"
+    },
+    {
+      "id": "service-url-tail-missing",
+      "status": "running",
+      "readyUrl": "https://"
+    },
+    {
+      "id": "service-valid-https",
+      "status": "running",
+      "readyUrl": "https://localhost:3000/health",
+      "ready": true
+    },
+    {
+      "id": "service-stopping",
+      "status": "stopping",
+      "readyUrl": "http://localhost:3000/health"
     }
   ],
   "jobs": [
@@ -54,13 +80,17 @@
       "text": "STATUS=RUNNING",
       "ids": [
         "agent-active",
-        "compile-active"
+        "compile-active",
+        "service-address-missing",
+        "service-invalid-scheme",
+        "service-url-tail-missing"
       ]
     },
     {
       "text": "status=ready",
       "ids": [
-        "serve-ready"
+        "serve-ready",
+        "service-valid-https"
       ]
     },
     {
@@ -121,6 +151,12 @@
       "text": "failed-in-name status=pending",
       "ids": [
         "failed-in-name"
+      ]
+    },
+    {
+      "text": "status=stopping",
+      "ids": [
+        "service-stopping"
       ]
     }
   ]

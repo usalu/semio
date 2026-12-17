@@ -1,0 +1,7 @@
+# Readiness Alarm and Refresh Recurrence
+
+The Warden alarm for PID 75297 has timestamp 2026-12-17 04:41:07.576 UTC, action `cancel`, stage footprint 4,563 MiB, critical pressure, 2,462 MiB available and 208.29 MiB/s swap-out. The Ready state records native stage attempt 16 as `memory-cancelled` and SIGTERM. This is the previously documented December 17 readiness incident, distinct from the user-observed December 16 21:52 UTC Codex pause involving PID 63211. No later Codex pause is established by this alarm.
+
+The earlier observation recorded an independent optional detached promotion overlapping the native readiness stage, without establishing it as the sole cause. The current live `🏛️sealed/🚦️trampoline/🟦️.ts` has again reverted its optional `refreshV1` to raw detached promotion via `process.execPath` and the invoking script. The separately admitted, disk- and memory-gated `🚦️trampoline/📟️refresh.ts` and background admission helper still exist, but the live trampoline does not call them. This is a concrete recurrence of the previously repaired unguarded optional ingress; the earlier ticket evidence identifies the narrower prior integration and focused tests. Current Ready source also contains its separate memory and disk deferral paths, but this read does not prove which code the 04:41 process loaded or that those checks prevent all concurrent pressure.
+
+No capture, retry, build, install, signal, service change or product edit was performed during this investigation.

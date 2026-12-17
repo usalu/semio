@@ -1,0 +1,7 @@
+# Native Current Graph Admission Contract
+
+The current-only graph query `20261217T151733712Z-67295-384xx3` refused Admission before reading a graph generation. The original installed generation `9ecb1ca49706` embedded an old 6,463-byte Rust storage schema containing mounted-image and directory-partition. The live and held 5,790-byte schema contains directory-partition alone. Their SHA-256 values were `ae6d1215b1a1ee0d2ba51d5c997bbee50b24c783c19a8852ef410b2aa35ed648` and `7b33c5dc61ea7914a7cddc4830e5166c3bc58091a2b2e2453bacbbc572a33f1c`. The current query requires exact embedded storage bytes before reading a sealed generation.
+
+The independent background native activation subsequently moved the installed pointer to `9b591e1e9f6f`. That executable lacks the current graph worker and storage literals and the Cargo source-root option. Its current-project query `20261217T163156741Z-77028-038jkl` also refused Admission. The actual live lockfile refresh `20261217T160307622Z-34308-6omayy` refused stale-binary-contract before Cargo could write anything. The owned native candidate install remains required. The exact product cut has its privately resolved locks.
+
+The bounded source fix distinguishes authority, worker-contract, language and storage-backend refusals. Ajv validated the schema and SQLite matched the ordered five cases in managed run `20261217T160258280Z-34074-ucn9nj` with six assertions. Native compile and installed behavior remain pending.

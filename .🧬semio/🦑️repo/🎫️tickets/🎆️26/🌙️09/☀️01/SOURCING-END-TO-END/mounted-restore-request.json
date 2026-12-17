@@ -1,0 +1,43 @@
+[
+  {
+    "name": "complete",
+    "valid": true,
+    "request": {
+      "version": 1,
+      "stageProofPath": "/tmp/stage.json",
+      "captureReceiptPath": "/tmp/receipt.json",
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "lane": "qc2bbd7",
+      "laneInode": "2540922",
+      "productKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  },
+  {
+    "name": "extra",
+    "valid": false,
+    "request": {
+      "version": 1,
+      "extra": true
+    }
+  },
+  {
+    "name": "empty",
+    "valid": false,
+    "request": {}
+  },
+  {
+    "name": "non-product-lane",
+    "valid": false,
+    "request": {
+      "version": 1,
+      "stageProofPath": "/tmp/stage.json",
+      "captureReceiptPath": "/tmp/receipt.json",
+      "volumeUuid": "363DD4E5-D78F-43AE-B515-D313F8D2C4F9",
+      "lane": "UPPER-lane",
+      "laneInode": "2540922",
+      "productKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "at-bound",
+    "input": {
+      "freeBytes": 1100,
+      "floorBytes": 1000,
+      "peakBirthBytes": 100
+    },
+    "expected": true
+  },
+  {
+    "id": "one-short",
+    "input": {
+      "freeBytes": 1099,
+      "floorBytes": 1000,
+      "peakBirthBytes": 100
+    },
+    "expected": false
+  },
+  {
+    "id": "below-floor",
+    "input": {
+      "freeBytes": 900,
+      "floorBytes": 1000,
+      "peakBirthBytes": 1
+    },
+    "expected": false
+  },
+  {
+    "id": "unknown-peak",
+    "input": {
+      "freeBytes": 2000,
+      "floorBytes": 1000,
+      "peakBirthBytes": 0
+    },
+    "expected": false
+  }
+]

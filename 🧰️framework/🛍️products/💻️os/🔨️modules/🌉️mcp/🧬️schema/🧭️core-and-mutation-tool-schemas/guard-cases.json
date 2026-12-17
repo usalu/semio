@@ -1,0 +1,65 @@
+[
+  {
+    "id": "omitted",
+    "arguments": {
+      "preparedActionHandle": "prep"
+    },
+    "accepted": true
+  },
+  {
+    "id": "valid-genesis",
+    "arguments": {
+      "preparedActionHandle": "prep",
+      "expectedRevision": {
+        "artifactId": "doc",
+        "headEditId": "",
+        "cursor": "0"
+      }
+    },
+    "accepted": true
+  },
+  {
+    "id": "partial",
+    "arguments": {
+      "preparedActionHandle": "prep",
+      "expectedRevision": {
+        "artifactId": "doc",
+        "cursor": "1"
+      }
+    },
+    "accepted": false
+  },
+  {
+    "id": "snapshot-content",
+    "arguments": {
+      "preparedActionHandle": "prep",
+      "expectedRevision": {
+        "kind": "snapshot-content/v1",
+        "artifactId": "doc",
+        "contentSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    "accepted": false
+  },
+  {
+    "id": "null",
+    "arguments": {
+      "preparedActionHandle": "prep",
+      "expectedRevision": null
+    },
+    "accepted": false
+  },
+  {
+    "id": "foreign-field",
+    "arguments": {
+      "preparedActionHandle": "prep",
+      "expectedRevision": {
+        "artifactId": "doc",
+        "headEditId": "e",
+        "cursor": "1",
+        "kind": "snapshot-content/v1"
+      }
+    },
+    "accepted": false
+  }
+]

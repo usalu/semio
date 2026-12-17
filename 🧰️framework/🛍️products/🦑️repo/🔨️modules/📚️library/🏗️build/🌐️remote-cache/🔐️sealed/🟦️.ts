@@ -23,6 +23,23 @@ const REQUEST_INFO="semio-fleet-sealed/1 request",REPLY_INFO="semio-fleet-sealed
 const ED_PUBLIC_PREFIX=Buffer.from("302a300506032b6570032100","hex"),ED_PRIVATE_PREFIX=Buffer.from("302e020100300506032b657004220420","hex"),X_PRIVATE_PREFIX=Buffer.from("302e020100300506032b656e04220420","hex"),X_PUBLIC_PREFIX=Buffer.from("302a300506032b656e032100","hex");
 const sha=(value:Uint8Array):Buffer=>createHash("sha256").update(value).digest();
 const channel=new WeakSet<Request>();
+const fetchFailures=new WeakMap<Response,SealedFetchFailureV1>();
+
+export type SealedFetchFailureV1="server-key-unknown"|"refused"|"reply-refused";
+
+/** 🔖️ Reads a failure marked by the requesting transport, independently of response headers. */
+export const sealedFetchFailureOfV1=(response:Response):SealedFetchFailureV1|undefined=>fetchFailures.get(response);
+
+/** 🧾️ Accepts only an authored failure value when replaying diagnostic evidence. */
+export function isSealedFetchFailureV1(value:unknown):value is SealedFetchFailureV1{
+ return schema.definitions.FetchFailure.enum.some(failure=>failure===value);
+}
+
+function failedSealedFetch(failure:SealedFetchFailureV1,body:string,status:number,retryAfter?:string):Response{
+ const response=new Response(body,{status,headers:{"x-semio-sealed-error":failure,...retryAfter===undefined?{}:{"retry-after":retryAfter}}});
+ fetchFailures.set(response,failure);
+ return response;
+}
 
 /** 🔐️ Whether a request reached the handler through a sealed exchange (marked by the sealed handler itself; no header can claim it). */
 export const isSealedRequestV1=(request:Request):boolean=>channel.has(request);
@@ -192,7 +209,7 @@ export function createSealedFetchV1(options:Readonly<{group:string;serverKey:(ur
   signal?.throwIfAborted();
   const key=await options.serverKey(url,signal);
   signal?.throwIfAborted();
-  if(key===undefined)return new Response("Sealed transport: the key of the server is unknown\n",{status:503,headers:{"x-semio-sealed-error":"server-key-unknown"}});
+  if(key===undefined)return failedSealedFetch("server-key-unknown","Sealed transport: the key of the server is unknown\n",503);
   const body=await bodyOf(init,request);
   const sealed=sealRequestV1({serverPublic:exchangePublicKeyV1(key),group:options.group,now:clock()+offset,request:{method:(init?.method??request?.method??"GET").toUpperCase(),target:url.pathname+url.search,headers:headersOf(new Headers(init?.headers??request?.headers)),...(body===undefined?{}:{body})}});
   const response=await base(`${url.origin}${SEALED_ROUTE_V1}`,{method:"POST",headers:{...sealed.headers,...priorityOf(new Headers(init?.headers??request?.headers)),"content-type":"application/octet-stream"},body:sealed.body as BodyInit,signal});
@@ -202,14 +219,18 @@ export function createSealedFetchV1(options:Readonly<{group:string;serverKey:(ur
    if(Number.isFinite(server)&&server>0&&Math.abs(server-(clock()+offset))>SEALED_SKEW_MILLISECONDS_V1/4){offset=server-clock();return send(input,init,false);}
    return new Response("Unauthorized\n",{status:401});
   }
-  if(response.status!==200){await response.body?.cancel();return new Response("Sealed transport refused\n",{status:response.status===404||response.status===413||response.status===503?response.status:502,headers:{"x-semio-sealed-error":"refused",...response.status===503?{"retry-after":response.headers.get("retry-after")??"1"}:{}}});}
+  if(response.status!==200){
+   await response.body?.cancel();
+   const status=response.status===404||response.status===413||response.status===503?response.status:502;
+   return failedSealedFetch("refused","Sealed transport refused\n",status,status===503?response.headers.get("retry-after")??"1":undefined);
+  }
   const length=Number(response.headers.get("content-length"));
   if(Number.isFinite(length)&&length>limit+4096){await response.body?.cancel();return new Response("Sealed reply too large\n",{status:413});}
   try{
    const reply=sealed.open(response.headers.get(SEALED_REPLY_HEADER_V1),await collectBoundedCacheBodyV1(response,limit+4096));
    if(reply.body.length>limit)return new Response("Sealed reply too large\n",{status:413});
    return new Response(bodyless(reply.status)?null:reply.body as BodyInit,{status:reply.status,headers:reply.headers});
-  }catch(error){if(error instanceof SealedErrorV1&&error.code==="large")return new Response("Sealed reply too large\n",{status:413});return new Response("Sealed reply did not open\n",{status:502,headers:{"x-semio-sealed-error":"reply-refused"}});}
+  }catch(error){if(error instanceof SealedErrorV1&&error.code==="large")return new Response("Sealed reply too large\n",{status:413});return failedSealedFetch("reply-refused","Sealed reply did not open\n",502);}
  };
  return ((input:RequestInfo|URL,init?:RequestInit)=>send(input,init,true)) as typeof fetch;
 }

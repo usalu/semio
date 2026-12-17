@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["current","next"],"properties":{"current":{"type":"string","pattern":"^(0|[1-9][0-9]*)$"},"next":{"anyOf":[{"type":"string","pattern":"^(0|[1-9][0-9]*)$"},{"type":"null"}]}}}}

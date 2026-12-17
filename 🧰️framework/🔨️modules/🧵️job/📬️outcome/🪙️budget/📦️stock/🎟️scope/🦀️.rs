@@ -2,8 +2,8 @@
 use super::*;
 /// ⛽️ The Work paid to enter and settle one receiving scope.
 pub const ORIGINAL_RETURN_SCOPE_CONTROL_WORK:u64=4;
-pub struct OriginalReturnScopeLoan<I:OriginalReturnOrigin>{budget:usize,source:usize,serial:u64,returned:bool,_origin:std::marker::PhantomData<fn()->I>}
-impl<I:OriginalReturnOrigin> OriginalReturnScopeLoan<I>{pub fn terminal_is_empty(&self)->bool{self.returned}}
+pub struct OriginalReturnScopeLoan<I:OriginalReturnOrigin>{budget:usize,source:usize,serial:u64,returned:bool,imported:bool,_origin:std::marker::PhantomData<fn()->I>}
+impl<I:OriginalReturnOrigin> OriginalReturnScopeLoan<I>{pub fn terminal_is_empty(&self)->bool{self.returned}pub fn serial(&self)->u64{self.serial}pub fn is_imported(&self)->bool{self.imported}}
 impl<I:OriginalReturnOrigin> Drop for OriginalReturnScopeLoan<I>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.returned,"original receiving scope must return its pooled Source loan")}}
 pub(crate) struct OriginalReturnScope<I:OriginalReturnOrigin>{claim:Option<OriginalReturnStockClaim<I>>,witness:Option<OriginalReturnStockWitness<I>>,actual:A,unused:A,already_observed:P,posted:bool,reserved_progress:P,reserved_work:u64,retirement_required:bool,running:bool}
 impl<I:OriginalReturnOrigin> OriginalReturnScope<I>{pub const fn empty()->Self{Self{claim:None,witness:None,actual:A{items:0,copy_bytes:0,capacity_bytes:0,release_bytes:0,work:0},unused:A{items:0,copy_bytes:0,capacity_bytes:0,release_bytes:0,work:0},already_observed:P{copied_items:0,copied_bytes:0,retained_capacity_bytes:0,released_bytes:0},posted:false,reserved_progress:P{copied_items:0,copied_bytes:0,retained_capacity_bytes:0,released_bytes:0},reserved_work:0,retirement_required:false,running:false}}}
@@ -17,7 +17,7 @@ impl<I:OriginalReturnOrigin> OriginalReturnBudget<I>{
   let destination=std::ptr::addr_of!(self.scope)as usize;let extent=std::mem::size_of::<OriginalReturnScope<I>>();
   if let Some(loan)=loan.as_ref(){self.qualify_scope(loan)?;if self.scope.running||self.scope.witness.is_some(){return Err(bad())}let claim=self.scope.claim.as_ref().unwrap();let remaining=self.stock_remaining(claim)?;let additional=sub(maximum(remaining,wanted),remaining)?;if additional==A::default(){return Ok(Some((P::default(),0)))}let claim=self.scope.claim.take().unwrap();let result=self.top_up_stock(&claim,destination,extent,additional);self.scope.claim=Some(claim);result?;return Ok(Some((P{copied_items:1,copied_bytes:original_return_stock_top_up_copy_bytes(),..Default::default()},1)))}
   if self.scope.claim.is_some()||self.scope.witness.is_some()||self.scope.running{return Err(bad())}let copy=original_return_scope_admission_copy_bytes::<I>();let(g,fuel)=self.remaining()?;let needed=progress(wanted)?;if g.maximum_items<needed.copied_items.checked_add(2).ok_or_else(bad)?||g.maximum_copy_bytes<needed.copied_bytes.checked_add(copy).ok_or_else(bad)?||fuel<wanted.work.checked_add(2).ok_or_else(bad)?{return Err(bad())}
-  let Some(claim)=self.claim_stock(destination,extent,epoch,wanted)?else{return Ok(None)};let origin=self.origin.unwrap();let serial=claim.serial();self.scope.claim=Some(claim);*loan=Some(OriginalReturnScopeLoan{budget:self as*const Self as usize,source:origin.source_identity(),serial,returned:false,_origin:std::marker::PhantomData});Ok(Some((P{copied_items:2,copied_bytes:copy,..Default::default()},2)))
+  let Some(claim)=self.claim_stock(destination,extent,epoch,wanted)?else{return Ok(None)};let origin=self.origin.unwrap();let serial=claim.serial();self.scope.claim=Some(claim);*loan=Some(OriginalReturnScopeLoan{budget:self as*const Self as usize,source:origin.source_identity(),serial,returned:false,imported:false,_origin:std::marker::PhantomData});Ok(Some((P{copied_items:2,copied_bytes:copy,..Default::default()},2)))
  }
  /// 🔭️ Reads only genuine unspent row stock, never fresh Source currency.
  pub fn scope_remaining(&self,loan:&OriginalReturnScopeLoan<I>)->Result<A,ValueError>{self.qualify_scope(loan)?;if self.scope.witness.is_some(){return Err(bad())}self.stock_remaining(self.scope.claim.as_ref().unwrap())}
@@ -32,6 +32,21 @@ impl<I:OriginalReturnOrigin> OriginalReturnBudget<I>{
  pub fn scope_requires_retirement(&self,loan:&OriginalReturnScopeLoan<I>)->Result<bool,ValueError>{self.qualify_scope(loan)?;Ok(self.scope.retirement_required)}
  /// 📦️ Moves the same opaque credit into a preborn destination after Context qualifies its actual native recipient.
  pub fn transfer_scope_credit(&mut self,loan:&mut OriginalReturnScopeLoan<I>,target:&mut Option<OriginalReturnStockClaim<I>>)->Result<(),ValueError>{self.qualify_scope(loan)?;if target.is_some()||self.scope.running||self.scope.witness.is_some()||!self.scope.retirement_required{return Err(bad())}let from=std::ptr::addr_of!(self.scope)as usize;let claim=self.scope.claim.take().ok_or_else(bad)?;if let Err(error)=self.rebind_stock_destination(&claim,from,target as*const Option<OriginalReturnStockClaim<I>>as usize,std::mem::size_of::<Option<OriginalReturnStockClaim<I>>>()){self.scope.claim=Some(claim);return Err(error)}*target=Some(claim);loan.returned=true;self.scope=OriginalReturnScope::empty();Ok(())}
+ /// 🏠️ Returns the same preborn credit and its cumulative receipts to this vacant receiving scope.
+ pub(super) fn import_scope_credit(&mut self,source:&mut Option<OriginalReturnStockClaim<I>>,loan:&mut Option<OriginalReturnScopeLoan<I>>)->Result<(),ValueError>{
+  if loan.is_some()||self.scope.claim.is_some()||self.scope.witness.is_some()||self.scope.running{return Err(bad())}
+  let claim=source.as_ref().ok_or_else(bad)?;
+  let from=std::ptr::from_ref(source)as usize;
+  self.qualify_stock_destination(claim,from,std::mem::size_of_val(source))?;
+  let(_,actual,unused)=self.stock_receipts(claim)?;
+  let budget=std::ptr::from_ref(self)as usize;
+  let origin=claim.source();
+  let serial=claim.serial();
+  self.rebind_stock_destination(claim,from,std::ptr::addr_of!(self.scope)as usize,std::mem::size_of_val(&self.scope))?;
+  self.scope=OriginalReturnScope{claim:source.take(),actual,unused,retirement_required:true,..OriginalReturnScope::empty()};
+  *loan=Some(OriginalReturnScopeLoan{budget,source:origin,serial,returned:false,imported:true,_origin:std::marker::PhantomData});
+  Ok(())
+ }
  /// 🏁️ Retires the decoder's own scope once every output it served has retired: settles the whole unspent hold and its only Source observation, `true` once the stock is gone and the loan is returned.
  pub fn retire_scope(&mut self,loan:&mut OriginalReturnScopeLoan<I>)->Result<bool,ValueError>{
   self.qualify_scope(loan)?;if self.scope.running||self.scope.witness.is_some(){return Err(bad())}

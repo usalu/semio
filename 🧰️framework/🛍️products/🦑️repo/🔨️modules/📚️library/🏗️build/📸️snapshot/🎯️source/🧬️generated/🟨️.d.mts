@@ -11,3 +11,5 @@ export declare const generatedCargoComponentTargetV1: Readonly<{name: string; ki
 export declare function hasGeneratedCargoComponentV1(manifest: unknown): boolean;
 /** 📦️ Whether Cargo declares the required component library form. */
 export declare function hasGeneratedCargoComponentLibraryV1(manifest: unknown): boolean;
+
+export declare const generatedCargoComponentModelTargetV1: Readonly<{name: string; output: string}>;

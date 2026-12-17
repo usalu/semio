@@ -5,16 +5,16 @@ Feature: Schema-owned native insert payload bindings
   Native insert rules bind the members their payload schema declares (camelCase wire names), and an empty collection starts from the row derived from the item schema alone.
 
   @id-every-cohort-binds-schema-declared-payload-members
-  @level-long
+  @level-quick
   @mode-conformance
   Scenario: Every cohort binds insertion payload members declared by its native leaf schema
-    Given the committed census of 236 insert rules across fifteen norm cohorts
+    Given the committed census of 239 insert rules across fifteen norm cohorts
     When each literal index, item and selector binding is compared with its native payload schema
     Then every emitted member exists and every required payload member is supplied
     And an independent strict Ajv membership oracle agrees
 
   @id-rust-field-names-do-not-substitute-camel-case-wire-names
-  @level-long
+  @level-quick
   @mode-conformance
   Scenario: Rust field names do not substitute for camelCase wire names
     Given the EN1998 tie beam and seismic slope insertion payloads
@@ -22,7 +22,7 @@ Feature: Schema-owned native insert payload bindings
     And unknown snake_case payload members are refused by the schema oracle
 
   @id-empty-collection-starts-from-the-schema-derived-default-row
-  @level-long
+  @level-quick
   @mode-conformance
   Scenario: An insert into an empty collection starts from the schema-derived default row
     Given a norm document whose collection has no row to copy

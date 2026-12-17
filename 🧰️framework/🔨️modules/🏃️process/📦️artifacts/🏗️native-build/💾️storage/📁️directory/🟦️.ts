@@ -163,9 +163,9 @@ export function allocateNativeDirectoryV1(input:Readonly<{directory:string;files
   if((protocol.foldSafeRefusals as readonly string[]).some(key=>(protocol.refusals as Readonly<Record<string,string>>)[key]===(caseFailure.error as Error)?.message))caseFold="insensitive";
   else{rmSync(layout.volume,{recursive:true,force:true});throw caseFailure.error;}
  }
- const bytes=nativeDirectoryAnchorBytesV1({filesystemBytes:input.filesystemBytes,maximumPhysicalBytes:input.maximumPhysicalBytes,underlying,...(caseFold?{caseFold}:{})}),descriptor=openSync(layout.anchor,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|(constants.O_NOFOLLOW??0),0o600);let failed=false,failure:unknown;
- try{if(writeSync(descriptor,bytes)!==bytes.length)throw Error("Complete anchor write required");fsyncSync(descriptor);}catch(error){failed=true;failure=error;}
- try{closeSync(descriptor);}catch(error){if(!failed)throw error;}if(failed)throw failure;
+ const bytes=nativeDirectoryAnchorBytesV1({filesystemBytes:input.filesystemBytes,maximumPhysicalBytes:input.maximumPhysicalBytes,underlying,...(caseFold?{caseFold}:{})}),descriptor=openSync(layout.anchor,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|(constants.O_NOFOLLOW??0),0o600);let failed=false,writeFailure:unknown;
+ try{if(writeSync(descriptor,bytes)!==bytes.length)throw Error("Complete anchor write required");fsyncSync(descriptor);}catch(error){failed=true;writeFailure=error;}
+ try{closeSync(descriptor);}catch(error){if(!failed)throw error;}if(failed)throw writeFailure;
  port.flush(input.directory);
 }
 /** 🔗️ Attaches the volume as the root with one swap. */

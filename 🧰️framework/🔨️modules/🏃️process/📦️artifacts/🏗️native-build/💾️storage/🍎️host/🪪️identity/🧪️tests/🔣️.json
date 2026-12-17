@@ -1,0 +1,10 @@
+[
+  {"id":"exact","containers":1,"members":1,"uuid":"A1B2C3D4-1111-2222-3333-444455556666","image":false,"change":false,"accepted":true},
+  {"id":"duplicate-container","containers":2,"members":1,"uuid":"A1B2C3D4-1111-2222-3333-444455556666","image":false,"change":false,"accepted":false},
+  {"id":"duplicate-member","containers":1,"members":2,"uuid":"A1B2C3D4-1111-2222-3333-444455556666","image":false,"change":false,"accepted":false},
+  {"id":"missing-member","containers":1,"members":0,"uuid":"A1B2C3D4-1111-2222-3333-444455556666","image":false,"change":false,"accepted":false},
+  {"id":"missing-uuid","containers":1,"members":1,"uuid":"","image":false,"change":false,"accepted":false},
+  {"id":"zero-uuid","containers":1,"members":1,"uuid":"00000000-0000-0000-0000-000000000000","image":false,"change":false,"accepted":false},
+  {"id":"mounted-image","containers":1,"members":1,"uuid":"A1B2C3D4-1111-2222-3333-444455556666","image":true,"change":false,"accepted":false},
+  {"id":"changed-volume","containers":1,"members":1,"uuid":"A1B2C3D4-1111-2222-3333-444455556666","image":false,"change":true,"accepted":false}
+]

@@ -98,7 +98,7 @@ fn terminal_close_state(complete: bool, faulted: bool, blocked: bool,cx:&mut sem
     std::sync::Arc::new(RuntimeCloseWorkerState {
         instance_id: 7, generation: semio_framework_job::Generation(1), mounted_policy: semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(),
         cell: std::sync::Mutex::new(std::mem::ManuallyDrop::new(None)), pump: std::sync::Mutex::new(pump),
-        status: AtomicU8::new(RuntimeCloseStatus::Queued.repr()), prior_outcome: AtomicU8::new(0), deadline_resume: AtomicU8::new(u8::MAX), deadline_elapsed_us: AtomicU64::new(0), stalled_steps: AtomicU8::new(0),
+        status: AtomicU8::new(RuntimeCloseStatus::Queued.repr()), prior_outcome: AtomicU8::new(0), worker_reason: AtomicU8::new(0), deadline_resume: AtomicU8::new(u8::MAX), deadline_elapsed_us: AtomicU64::new(0), stalled_steps: AtomicU8::new(0),
         stall_since_us: AtomicU64::new(0), stall_credit_spent_us: AtomicU64::new(0),
         last_callback_elapsed_us: AtomicU64::new(0), last_reading: std::sync::Mutex::new(String::new()),
         last_fault: std::sync::Mutex::new([0; 256]), last_fault_origin: AtomicU8::new(0), physical_close_calls: AtomicU64::new(0),
@@ -107,10 +107,23 @@ fn terminal_close_state(complete: bool, faulted: bool, blocked: bool,cx:&mut sem
 }
 
 #[test]
+fn close_worker_reason_matches_fixture() {
+    use semio_plugin_reactor_lifecycle::life_cleanup_vocabulary::{close_worker_reason, close_worker_reason_label};
+    let rows: Value = serde_json::from_str(include_str!("close-worker.fixture.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let code = close_worker_reason(row["detail"].as_str().unwrap().as_bytes());
+        assert_eq!(u64::from(code), row["code"].as_u64().unwrap());
+        assert_eq!(close_worker_reason_label(code), row["label"].as_str().unwrap());
+    }
+    assert_eq!(close_worker_reason_label(u8::MAX), "worker detail withheld");
+}
+
+#[test]
 fn close_stall_diagnostic_identifies_an_absent_original_owner() {
     let mut caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().unwrap();
     let mut context=caller.context();
     let state=terminal_close_state(true,false,false,&mut context);
+    assert_eq!(state.worker_reason.load(Ordering::SeqCst), 0);
     assert_eq!(state.close_owner_diagnostic(), "original owner absent");
     drop(state);
     let fuel=context.fuel_remaining();

@@ -184,6 +184,33 @@
             },
             "payload": {
               "$ref": "#/definitions/payload"
+            },
+            "commitWitness": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "version"
+              ],
+              "properties": {
+                "version": {
+                  "const": 1
+                }
+              }
+            }
+          },
+          "dependencies": {
+            "commitWitness": {
+              "type": "object",
+              "properties": {
+                "payload": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "app-command"
+                    }
+                  }
+                }
+              }
             }
           }
         }
@@ -385,6 +412,22 @@
                 }
               ]
             },
+            "started": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "operationId",
+                "generation"
+              ],
+              "properties": {
+                "operationId": {
+                  "$ref": "#/definitions/u64Decimal"
+                },
+                "generation": {
+                  "$ref": "#/definitions/u64Decimal"
+                }
+              }
+            },
             "reason": {
               "type": "string",
               "minLength": 1,
@@ -421,6 +464,14 @@
                 ]
               },
               "then": {
+                "not": {
+                  "properties": {
+                    "started": {}
+                  },
+                  "required": [
+                    "started"
+                  ]
+                },
                 "properties": {
                   "reason": {
                     "type": "string",
@@ -461,6 +512,14 @@
                 ]
               },
               "then": {
+                "not": {
+                  "properties": {
+                    "started": {}
+                  },
+                  "required": [
+                    "started"
+                  ]
+                },
                 "properties": {
                   "outcome": {
                     "const": "guest-applied"

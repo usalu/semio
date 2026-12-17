@@ -26,6 +26,26 @@ pub fn cancellation_issuer_original_creation_physical_birth_and_close(){
  assert_eq!(issuer.live_cleanup_awaits_custody(),cleanup[0]["awaitsCustody"].as_bool().unwrap());
  assert!(issuer.ready());let before=cx.retained_progress();let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{let borrowed=issuer.handle().unwrap();assert!(Arc::ptr_eq(&borrowed.state,&issuer.issued.as_ref().unwrap().state))});assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(cx.retained_progress(),before);assert_eq!(issuer.admission.source.as_ref().unwrap().cancellation().unwrap()as*const _,cx.original_source_parent().unwrap().cancellation().unwrap()as*const _);
 
+
+ {
+  let row:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/pending-keyed.json")).unwrap();
+  let key=ToolOperationKey{app_instance_id:row["instance"].as_u64().unwrap() as u32,document:ArtifactDocumentAuthority(row["document"].as_u64().unwrap() as u32),operation_id:OperationId(row["originalOperation"].as_u64().unwrap()),base_revision:semio_framework_job::RevisionId(row["revision"].as_u64().unwrap()),generation:Generation(row["generation"].as_u64().unwrap())};
+  let mut sibling=key.clone();sibling.operation_id=OperationId(row["siblingOperation"].as_u64().unwrap());
+  for _ in 0..3 {let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(phase,|same|issuer.begin_keyed(&key,same)));assert!(result.unwrap().is_none());born+=heap.requested_bytes;released+=heap.released_bytes;}
+  assert_eq!(issuer.pending_keyed_retirement_demands(&sibling,phase.maximum_copy_bytes).unwrap().is_some(),row["siblingDemand"].as_bool().unwrap());
+  let denied=RetainedCloneGrant{maximum_items:0,..phase};let before=cx.retained_progress();
+  cx.with_retained_loan(denied,|same|issuer.close_pending_keyed(&key,same)).unwrap();assert_eq!(cx.retained_progress(),before);
+  let mut foreign=OriginalJobFixtureCaller::admit(cx.operation(),cx.generation(),stock,now,1500,32768);let mut foreign_cx=foreign.lend_context();
+  assert!(foreign_cx.with_retained_loan(phase,|same|issuer.close_pending_keyed(&key,same)).is_err());
+  let remaining=foreign_cx.fuel_remaining();drop(foreign_cx);foreign.settle_lent_fuel(remaining);foreign.retire_exact();
+  let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(phase,|same|issuer.close_pending_keyed(&key,same)));assert!(!result.unwrap());born+=heap.requested_bytes;released+=heap.released_bytes;
+  assert!(issuer.pending_keyed_retirement_demands(&sibling,phase.maximum_copy_bytes).unwrap().is_none());
+  let mut other=OriginalJobFixtureCaller::admit(cx.operation(),cx.generation(),stock,now,1500,32768);let mut other_cx=other.lend_context();
+  assert!(other_cx.with_retained_loan(phase,|same|issuer.close_pending_keyed(&key,same)).is_err());
+  let remaining=other_cx.fuel_remaining();drop(other_cx);other.settle_lent_fuel(remaining);other.retire_exact();
+  for turn in 0..128 {if issuer.pending_keyed_retirement_demands(&key,phase.maximum_copy_bytes).unwrap().is_none(){break}let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(phase,|same|issuer.close_pending_keyed(&key,same)));result.unwrap();born+=heap.requested_bytes;released+=heap.released_bytes;assert!(turn<127,"keyed pending close stalled");}
+  assert!(issuer.pending.is_none());assert_eq!(issuer.active_operation_count(),row["remainingOperations"].as_u64().unwrap() as usize);assert!(issuer.ready());
+ }
  for keyed in [false,true]{
   let key=ToolOperationKey{app_instance_id:71,document:ArtifactDocumentAuthority(71),operation_id:OperationId(if keyed{72}else{71}),base_revision:semio_framework_job::RevisionId(1),generation:Generation(3)};let mut lease=None;
   for turn in 0..32{

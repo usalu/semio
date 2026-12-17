@@ -218,6 +218,106 @@
           }
         }
       ]
+    },
+    {
+      "id": "export",
+      "description": {
+        "en": "Exporting the edited Demo downloads the committed rectangle as SVG",
+        "de": "Der Export der bearbeiteten Demo lädt das gespeicherte Rechteck als SVG herunter"
+      },
+      "budgetMs": 5400,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "ui:ui.common.noExample"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "option",
+            "name": "g2d-examples:examples[demo].label"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          },
+          "state": {
+            "text": "g2d-examples:examples[demo].label"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "pattern": "^Width$"
+          },
+          "state": {
+            "value": "30"
+          }
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "slider",
+            "pattern": "^Width$"
+          },
+          "key": "ArrowRight"
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "slider",
+            "pattern": "^Width$"
+          },
+          "state": {
+            "value": "31"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "tab",
+            "id": "framework.category.command"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "tab",
+            "id": "command.category.transfer"
+          }
+        },
+        {
+          "do": "download",
+          "target": {
+            "role": "treeitem",
+            "pattern": "^(?:Export Drawing as SVG|Zeichnung als SVG exportieren)$"
+          },
+          "key": "Enter",
+          "extension": ".svg",
+          "minBytes": 100
+        }
+      ]
     }
   ]
 }

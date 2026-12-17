@@ -1,7 +1,8 @@
 import {join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {nativeDirectoryProtocolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
-import {requireNativePlatformImageBindingV1,type NativeImageStorageV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
+import {nativePlatformImageBackendV1,requireNativePlatformImageBindingV1,type NativeImageStorageV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
+import {nativeImageRootV1,nativeImageBackingFilenameV1 as nativeStorageBackingFilenameV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import type {RepositoryStrictStorageV1} from "../../🟦️.ts";
 import {repositoryPartitionBaseDirectoryV1} from "../../📦️budget/🟦️.ts";
@@ -17,14 +18,21 @@ type RustReservationV1=Pick<RepositoryStrictStorageV1,"directory"|"leaseDirector
 /** 🧷️ Requires live Native custody matching the original compiler reservation and observed directory case mode.
  * @see ./🧬️schema/🔣️.json */
 export function requireDarwinRustCompilerSubstrateV1(workspace:string,image:NativeImageStorageV1,control:ResourceLeaseControl,caseMode:string,reservation:RustReservationV1):void{
- const {directory,leaseDirectory,filesystemBytes,capacityBytes:maximumPhysicalBytes}=reservation,layout=nativeDirectoryProtocolV1();
- const bound={version:protocol.version,purpose:protocol.purpose,partition:protocol.partition,caseMode,workspace,directory,leaseDirectory,
+ const {directory,leaseDirectory,filesystemBytes,capacityBytes:maximumPhysicalBytes}=reservation,backend=nativePlatformImageBackendV1(image);
+ const bound={version:protocol.version,purpose:protocol.purpose,partition:protocol.partition,backend,caseMode,workspace,directory,leaseDirectory,
   root:image.root,anchor:image.image,leaseResource:protocol.resourcePrefix+directory,filesystemBytes,maximumPhysicalBytes};
  if(validateJsonSchemaSubset(schema.definitions.Binding,bound,schema).length
   ||directory!==repositoryPartitionBaseDirectoryV1(workspace,protocol.partition)||leaseDirectory!==repositoryLeaseDirectoryV1(workspace)
-  ||bound.root!==join(directory,layout.root)||bound.anchor!==join(directory,layout.anchor)
+  ||bound.root!==nativeImageRootV1(directory)||bound.anchor!==join(directory,nativeStorageBackingFilenameV1(backend))
   ||image.filesystemBytes!==filesystemBytes||image.maximumPhysicalBytes!==maximumPhysicalBytes
   ||filesystemBytes%protocol.allocationUnitBytes!==0||maximumPhysicalBytes-filesystemBytes!==protocol.allocationUnitBytes)
   throw Error("Exact Darwin Rust compiler substrate binding required");
  requireNativePlatformImageBindingV1(image,control,{directory,leaseDirectory,filesystemBytes,maximumPhysicalBytes});
+}
+
+/** 🪞️ Admits an observed partition case mode only when it is the substrate's declared case mode: a fold-safe directory is refused before any compile starts, because no fold guard covers compiler output names.
+ * @see ./🧬️schema/🔣️.json */
+export function admitDarwinRustCompilerCaseModeV1(caseMode:string):"sensitive"{
+ if(caseMode!==protocol.caseMode)throw Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);
+ return caseMode as "sensitive";
 }

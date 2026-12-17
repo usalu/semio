@@ -62,5 +62,34 @@
     "name": "unrelated object",
     "row": {},
     "retired": false
+  },
+  {
+    "name": "old row with unknown field",
+    "row": {
+      "v": 1,
+      "key": "p@c|host|release|lib",
+      "peakRssBytes": 10,
+      "outputBytes": 0,
+      "wallMs": 1,
+      "cpuMs": 1,
+      "remainingMs": 1,
+      "atMs": 1,
+      "unexpected": 1
+    },
+    "retired": false
+  },
+  {
+    "name": "old row with short key",
+    "row": {
+      "v": 1,
+      "key": "x",
+      "peakRssBytes": 10,
+      "outputBytes": 0,
+      "wallMs": 1,
+      "cpuMs": 1,
+      "remainingMs": 1,
+      "atMs": 1
+    },
+    "retired": false
   }
 ]

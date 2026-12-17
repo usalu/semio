@@ -1,0 +1,7 @@
+# Retained Hub Child Handshake
+
+For the actual live wrapper parent, the inspected source hands the issued Original invocation to the owned child environment and sets the overlay as cwd and workspace root. The child receives the actual process envelope, derives the original workspace from caller authority, checks its cwd and parent, then emits a hello with its PID and nonce. The parent requires the hello PID to match its owned channel, rechecks held overlay custody, and sends a schema-checked frame containing parent, nonce, workspace, overlay, digest and requested arguments. The child validates these values against its own process and authority before dispatch. No algebraic contradiction was established by this static check.
+
+The resident channel's default handshake deadline is 120 seconds, and the parent performs the retained-overlay recheck after hello and before sending the frame. That recheck verifies snapshot identity and overlay inode; its duration is not established by the earlier full-copy/proof duration. It is a bounded risk, not an observed timeout.
+
+Both live and ddb parent source compute the child entry from their own `import.meta.url`. The ddb snapshot lacks that entry, while the actual fifth owner's observed wrapper module came from live source and the live entry exists. Consequently the missing ddb entry is not itself proof that this actual live-wrapper route fails, but the child bootstrap's code provenance is the live wrapper rather than a complete ddb source closure. No credentials were read and no child or Hub was launched.

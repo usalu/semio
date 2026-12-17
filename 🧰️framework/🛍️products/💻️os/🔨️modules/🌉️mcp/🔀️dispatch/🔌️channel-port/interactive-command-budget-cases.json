@@ -1,0 +1,7 @@
+[
+  {"name":"work advances past sixty seconds","wall":300000,"idle":60000,"samples":[[0,0],[59000,1],[110000,2],[160000,3]],"allowed":true},
+  {"name":"no committed work expires","wall":300000,"idle":60000,"samples":[[0,0],[60000,0]],"allowed":false},
+  {"name":"hard ceiling wins over work","wall":300000,"idle":60000,"samples":[[0,0],[59000,1],[118000,2],[177000,3],[236000,4],[295000,5],[300000,6]],"allowed":false},
+  {"name":"late work cannot revive stall","wall":300000,"idle":60000,"samples":[[0,0],[61000,1]],"allowed":false},
+  {"name":"repeated or regressing receipt does not reset","wall":300000,"idle":60000,"samples":[[0,10],[30000,10],[59000,9],[60000,10]],"allowed":false}
+]

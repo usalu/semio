@@ -6,6 +6,18 @@
     "de"
   ],
   "messages": {
+    "nativeBuild.storagekit-wedged": {
+      "en": "StorageKit did not respond within {seconds} s. Cannot attach {image}. Recover the daemon with {remedy}.",
+      "de": "StorageKit hat innerhalb von {seconds} s nicht geantwortet. {image} kann nicht eingebunden werden. Starten Sie den Dienst mit {remedy} neu."
+    },
+    "nativeBuild.image-attach-failed": {
+      "en": "Could not attach {image} after {attempts} attempts ({code}). {message}",
+      "de": "{image} konnte nach {attempts} Versuchen nicht eingebunden werden ({code}). {message}"
+    },
+    "nativeBuild.image-attach-unlisted": {
+      "en": "The kernel image inventory listed {image} at {root} {listed} times after {attempts} attempts. Exactly one entry is required.",
+      "de": "Das Kernel-Image-Inventar führte {image} unter {root} nach {attempts} Versuchen {listed}-mal auf. Genau ein Eintrag ist erforderlich."
+    },
     "leases.yielding-requires-exclusive": {
       "en": "Yielding lease tickets require exclusive access",
       "de": "Nachgebende Lease-Tickets erfordern exklusiven Zugriff"
@@ -743,8 +755,8 @@
       "de": "Tatsächliche WASM-Paket-Bytes haben sich geändert: {detail}"
     },
     "leases.materialized-absolute-path-exceeds-256-characters": {
-      "en": "Materialized absolute path exceeds 256 characters",
-      "de": "Materialisierter absoluter Pfad überschreitet 256 Zeichen"
+      "en": "Materialized absolute path exceeds 256 characters or contains NUL: {path}",
+      "de": "Materialisierter absoluter Pfad überschreitet 256 Zeichen oder enthält NUL: {path}"
     },
     "cargo-workspace.closed-manifest-value-required": {
       "en": "Closed manifest value required",
@@ -993,6 +1005,30 @@
     "warden.dispatcher-missing": {
       "en": "[warden] no verified installed `repo` dispatcher (SEMIO_REPO_BINARY unset, no native entry): disk reclaims are refused until one is installed; finding dispatcher-missing recorded in disk-watermark.dispatcher.json",
       "de": "[warden] kein geprüfter installierter `repo`-Dispatcher (SEMIO_REPO_BINARY nicht gesetzt, kein nativer Einstieg): Platten-Rückgewinnungen werden abgelehnt, bis einer installiert ist; Befund dispatcher-missing in disk-watermark.dispatcher.json festgehalten"
+    },
+    "nativeBuild.image-size-invalid": {
+      "en": "The image size {bytes} B is invalid: at least {minimum} B in whole units of {unit} B is required.",
+      "de": "Die Image-Größe {bytes} B ist ungültig: mindestens {minimum} B in ganzen Einheiten von {unit} B ist erforderlich."
+    },
+    "nativeBuild.image-host-free-insufficient": {
+      "en": "Creating the image below {directory} needs {requiredGiB} GiB free, but only {availableGiB} GiB free. Free at least {missingGiB} GiB.",
+      "de": "Das Anlegen des Images unter {directory} braucht {requiredGiB} GiB frei, aber nur {availableGiB} GiB frei. Geben Sie mindestens {missingGiB} GiB frei."
+    },
+    "nativeBuild.image-unmounted": {
+      "en": "The image {image} is attached as {device} without a kernel mount, so {canonical} cannot be used.",
+      "de": "Das Image {image} ist als {device} ohne Kernel-Einhängepunkt eingebunden, daher ist {canonical} nicht nutzbar."
+    },
+    "nativeBuild.image-stranded": {
+      "en": "The image {image} is attached as {device} at {mountPoints} instead of {canonical}.",
+      "de": "Das Image {image} ist als {device} unter {mountPoints} statt unter {canonical} eingebunden."
+    },
+    "wait.stage-stalled": {
+      "en": "The stage {stage} made no progress for {seconds} s.",
+      "de": "Die Stufe {stage} hat {seconds} s lang keinen Fortschritt gemacht."
+    },
+    "wait.operation-queue-stalled": {
+      "en": "The stage {stage} waited {seconds} s in the operation queue behind {holders} (limit {limit}).",
+      "de": "Die Stufe {stage} hat {seconds} s in der Operationswarteschlange hinter {holders} gewartet (Grenze {limit})."
     }
   }
 }

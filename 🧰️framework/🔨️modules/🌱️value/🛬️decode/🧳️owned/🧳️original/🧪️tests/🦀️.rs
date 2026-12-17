@@ -18,20 +18,20 @@ trait RetainedProgressOf{fn progress_of(&self)->RetainedCloneProgress;}
 impl RetainedProgressOf for OriginalReceivingPrimary{fn progress_of(&self)->RetainedCloneProgress{self.retained_progress()}}
 impl RetainedProgressOf for crate::native_decoding::NativeReceivingFailure{fn progress_of(&self)->RetainedCloneProgress{self.retained_progress()}}
 impl RetainedProgressOf for crate::OriginalRetirementFailure{fn progress_of(&self)->RetainedCloneProgress{self.retained_progress()}}
-struct ConstructionTurn{original:std::sync::Arc<std::sync::Mutex<RetainedCloneGrant>>,accepted:std::sync::Arc<std::sync::atomic::AtomicBool>,submitted:RetainedCloneProgress,turn:crate::OriginalSourceTurnIdentity}
+struct ConstructionTurn{original:std::sync::Arc<std::sync::Mutex<RetainedCloneGrant>>,accepted:std::sync::Arc<std::sync::atomic::AtomicBool>,interrupt_grant:std::sync::Arc<std::sync::atomic::AtomicBool>,submitted:RetainedCloneProgress,turn:crate::OriginalSourceTurnIdentity}
 impl crate::native_decoding::OriginalConstructionRecipient for ConstructionTurn{
  type Context<'turn,'source>=() where 'source:'turn;
  fn validate_context<'turn,'source>(&self,_:&())->Result<(),ValueError>where 'source:'turn{Ok(())}
  fn source_turn<'turn,'source>(&self,_:&())->Option<crate::OriginalSourceTurnIdentity>where 'source:'turn{Some(self.turn)}
- fn grant<'a,'turn,'source>(&mut self,_:&mut (),quote:crate::OriginalConstructionGrant<'a>)->crate::OriginalConstructionGrantComplete<'a>where 'source:'turn{quote.complete(Ok(*self.original.lock().unwrap()))}
+ fn grant<'a,'turn,'source>(&mut self,_:&mut (),quote:crate::OriginalConstructionGrant<'a>)->crate::OriginalConstructionGrantComplete<'a>where 'source:'turn{let value=*self.original.lock().unwrap();let reply=quote.complete(Ok(value));if self.interrupt_grant.swap(false,std::sync::atomic::Ordering::SeqCst){panic!("fixture interrupts after recording the original grant")};reply}
  fn accept<'a,'turn,'source>(&mut self,_:&mut (),receipt:crate::OriginalConstructionAccept<'a>)->crate::OriginalConstructionAcceptComplete<'a>where 'source:'turn{let p=receipt.progress();self.accepted.store(true,std::sync::atomic::Ordering::SeqCst);let result=self.submitted.checked_add(p).map(|sum|self.submitted=sum);receipt.complete(result)}
  fn submitted<'turn,'source>(&self,_:&())->RetainedCloneProgress where 'source:'turn{self.submitted}
 }
 struct ConstructionWork{turn:crate::OriginalSourceTurnIdentity}
 impl crate::native_decoding::OriginalWorkRecipient for ConstructionWork{type Context<'turn,'source>=() where 'source:'turn;fn validate_context<'turn,'source>(&self,_:&())->Result<(),ValueError>where 'source:'turn{Ok(())}fn source_turn<'turn,'source>(&self,_:&())->Option<crate::OriginalSourceTurnIdentity>where 'source:'turn{Some(self.turn)}fn settle_partial<'a,'turn,'source>(&mut self,_:&mut (),check:crate::native_decoding::OriginalWorkPartialCheck<'a>)->crate::native_decoding::OriginalWorkPartialCheckComplete<'a>where 'source:'turn{check.complete(Ok(()))}fn recover_partial<'a,'turn,'source>(&mut self,_:&mut (),check:crate::native_decoding::OriginalWorkPartialCheck<'a>)->crate::native_decoding::OriginalWorkPartialCheckComplete<'a>where 'source:'turn{check.complete(Ok(()))}fn admits<'a,'turn,'source>(&mut self,_:&mut (),quote:crate::native_decoding::OriginalWorkQuote<'a>,_:u64,_:u64)->crate::native_decoding::OriginalWorkQuoteComplete<'a>where 'source:'turn{quote.complete(Ok(true))}}
-struct Authorities{turn:crate::OriginalSourceTurn,construction:crate::native_decoding::OriginalConstructionAuthority<ConstructionTurn>,work:crate::native_decoding::OriginalWorkAuthority<ConstructionWork>,grant:std::sync::Arc<std::sync::Mutex<RetainedCloneGrant>>,accepted:std::sync::Arc<std::sync::atomic::AtomicBool>}
+struct Authorities{turn:crate::OriginalSourceTurn,construction:crate::native_decoding::OriginalConstructionAuthority<ConstructionTurn>,work:crate::native_decoding::OriginalWorkAuthority<ConstructionWork>,grant:std::sync::Arc<std::sync::Mutex<RetainedCloneGrant>>,accepted:std::sync::Arc<std::sync::atomic::AtomicBool>,interrupt_grant:std::sync::Arc<std::sync::atomic::AtomicBool>}
 impl Authorities{
- fn new()->Self{let issuer=crate::OriginalSourceTurnIssuer::new();let turn=issuer.issue().expect("fixture Source dispatch");let identity=turn.identity();let grant=std::sync::Arc::new(std::sync::Mutex::new(RetainedCloneGrant::default()));let accepted=std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));drop(grant.lock().unwrap());Self{turn,construction:crate::native_decoding::OriginalConstructionAuthority::new(ConstructionTurn{original:grant.clone(),accepted:accepted.clone(),submitted:Default::default(),turn:identity}),work:crate::native_decoding::OriginalWorkAuthority::new(ConstructionWork{turn:identity}),grant,accepted}}
+ fn new()->Self{let issuer=crate::OriginalSourceTurnIssuer::new();let turn=issuer.issue().expect("fixture Source dispatch");let identity=turn.identity();let grant=std::sync::Arc::new(std::sync::Mutex::new(RetainedCloneGrant::default()));let accepted=std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));let interrupt_grant=std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));drop(grant.lock().unwrap());Self{turn,construction:crate::native_decoding::OriginalConstructionAuthority::new(ConstructionTurn{original:grant.clone(),accepted:accepted.clone(),interrupt_grant:interrupt_grant.clone(),submitted:Default::default(),turn:identity}),work:crate::native_decoding::OriginalWorkAuthority::new(ConstructionWork{turn:identity}),grant,accepted,interrupt_grant}}
  fn effect<R>(&mut self,control:&mut NativeDecodeControl<'_>,grant:RetainedCloneGrant,work:u64,f:impl FnOnce(&mut crate::RetainedAllocationEffect<'_>)->R)->Option<R>{
   *self.grant.lock().unwrap()=grant;self.accepted.store(false,std::sync::atomic::Ordering::SeqCst);
   self.construction.with_loan(&mut (),|loan|self.work.with_loan(&mut (),|work_loan|control.with_work_recipient(work_loan,|control|control.with_construction_recipient(loan,|control|control.with_effect(grant,work,|_,effect|f(effect)))))).unwrap().unwrap().unwrap()
@@ -100,6 +100,21 @@ fn close_all<I:Sync+'static,T:NativeReceive<I>>(owner:NativeReceivingOriginal<I,
   let(result,spent,heap)=close_turn(authority.as_mut().unwrap(),payer,control,g,work);let p=result.unwrap().progress();wallet.post(p,spent,g,heap);released.push(p.released_bytes);
  }
  panic!("original receiving owner did not close in its turn bound")
+}
+#[test]
+fn shared_frame_reports_the_resident_frozen_request(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("own-recovery.json")).unwrap();
+ use semio_framework_value_native_receiver_protocol::{NativeReceivingChild,SharedFrame,SlotFrame};
+ struct Frame{action:NativeReceivingChild<OriginalReceivingPrimary>,shared:SharedFrame}
+ let mut frame=Frame{action:Default::default(),shared:Default::default()};
+ assert_eq!(frame.shared.frame_pending(),law["unanchoredPending"].as_bool().unwrap());
+ frame.shared.anchor(&mut frame.action);
+ assert_eq!(frame.shared.frame_pending(),law["emptyPending"].as_bool().unwrap());
+ frame.action.request=Some((BODY,7));
+ assert_eq!(frame.shared.frame_pending(),law["requestPending"].as_bool().unwrap());
+ assert_eq!(frame.shared.request,Some((BODY,7)));
+ frame.action.request=None;
+ assert_eq!(frame.shared.frame_pending(),law["clearedPending"].as_bool().unwrap());
 }
 #[test]fn native_receiving_original_keeps_cancellation_and_denied_transfers_owned(){
  let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();assert_eq!(law["closeOrder"],serde_json::json!(["receiver","output","original-source","frame"]));let mut finished=0;

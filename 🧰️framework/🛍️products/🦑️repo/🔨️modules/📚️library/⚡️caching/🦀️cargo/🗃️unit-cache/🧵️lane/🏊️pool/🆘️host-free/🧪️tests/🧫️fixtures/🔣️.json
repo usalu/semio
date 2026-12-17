@@ -1,4 +1,36 @@
 {
+  "reclaimDiagnostic": {
+    "parameters": {
+      "lane": "p1",
+      "seconds": 600,
+      "deficit": "2.8",
+      "reason": "host-free"
+    },
+    "expectedFacts": ["p1", "600", "2.8", "host-free"]
+  },
+  "reclaimRequest": {
+    "deficitBytes": 5905580032,
+    "environment": { "SEMIO_CACHE_BACKGROUND": "1" },
+    "args": ["cache", "gc", "--reclaim=5905580032", "--area=scratch,nx-tmp,rust-tmp,test-sandbox", "--json", "--language=en"]
+  },
+  "reserveCases": [
+    {
+      "volumeBytes": 245107195904,
+      "machineKeepBytes": 14495514624,
+      "shardKeepBytes": 24510719590,
+      "needBytes": 8589934592,
+      "hostFreeBytes": 23169937408,
+      "expected": { "keepBytes": 24510719590, "deficitBytes": 9930716774 }
+    },
+    {
+      "volumeBytes": 68719476736,
+      "machineKeepBytes": 19327352832,
+      "shardKeepBytes": 17179869184,
+      "needBytes": 8589934592,
+      "hostFreeBytes": 24696061952,
+      "expected": { "keepBytes": 19327352832, "deficitBytes": 3221225472 }
+    }
+  ],
   "cases": [
     {
       "name": "nothing to reclaim",

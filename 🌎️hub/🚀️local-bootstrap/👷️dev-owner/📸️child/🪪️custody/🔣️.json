@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Retained Hub child custody facts",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "workspace",
+    "overlay",
+    "sourceRoot",
+    "digest"
+  ],
+  "properties": {
+    "workspace": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "overlay": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "sourceRoot": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

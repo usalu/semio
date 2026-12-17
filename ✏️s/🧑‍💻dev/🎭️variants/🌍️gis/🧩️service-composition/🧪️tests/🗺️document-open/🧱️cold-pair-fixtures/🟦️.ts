@@ -64,7 +64,7 @@ export async function prepareColdPairFixtures({ fakes, dependencies, source }: {
   const { UiDocumentStore } = await import("@semio-tech/framework-os/modules/renderer/engine/elements/UiDocumentStore");
   const { decodeDocumentBackboneControlV1, encodeDocumentBackboneControlV1 } = await import("@semio-tech/framework/backbone/binding");
   const { decodeAppCommand, encodeAppFrame } = await import("@semio-tech/framework-os");
-  const { readActorBytePage } = await import("@semio-tech/framework-actor/page");
+  const { readActorBytePage } = await import("@semio-tech/framework/actor/page");
   const { createBrowserActorAppCommandRequestV1 } = await import("@semio-tech/framework/browser-bundle/action-handoff/command");
   const { createBrowserActorUiIntentRequestV1 } = await import("@semio-tech/framework/browser-bundle/action-handoff/intent");
   const { decodeBrowserActorHostEffectsV1 } = await import("@semio-tech/framework/browser-bundle/action-handoff/publication");

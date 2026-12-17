@@ -3,20 +3,26 @@ import {createInterface} from "node:readline";
 import {join} from "node:path";
 
 /** 🔌️ Runs one `repo` command in a working directory and answers its exit code and standard output; tests replace it. */
-export type NativeCargoRunV1=(request:Readonly<{directory:string;args:readonly string[];signal?:AbortSignal}>)=>Promise<Readonly<{code:number;stdout:string}>>;
+export type NativeCargoRunV1=(request:Readonly<{directory:string;args:readonly string[];signal?:AbortSignal;workspace?:string}>)=>Promise<Readonly<{code:number;stdout:string;stderr?:string}>>;
 
-const run:NativeCargoRunV1=request=>new Promise((resolve,reject)=>execFile(process.env.SEMIO_REPO_BINARY||"repo",[...request.args],{cwd:request.directory,windowsHide:true,maxBuffer:16*1048576,signal:request.signal,env:process.env},(error,stdout)=>{
+/** 🌐️ The environment of a nested `repo` command: the caller's, with a language when none is set (a worker service has no locale, and the command refuses without a language; its machine-read output is language-independent). */
+export const nativeChildEnvironmentV1=(environment:NodeJS.ProcessEnv=process.env,workspace?:string):NodeJS.ProcessEnv=>{
+ const language=environment.SEMIO_LANGUAGE===undefined||environment.SEMIO_LANGUAGE==="";
+ return language||workspace!==undefined?{...environment,...language?{SEMIO_LANGUAGE:"en"}:{},...workspace===undefined?{}:{SEMIO_WORKSPACE_ROOT:workspace}}:environment;
+};
+
+const run:NativeCargoRunV1=request=>new Promise((resolve,reject)=>execFile(process.env.SEMIO_REPO_BINARY||"repo",[...request.args],{cwd:request.directory,windowsHide:true,maxBuffer:16*1048576,signal:request.signal,env:nativeChildEnvironmentV1(process.env,request.workspace)},(error,stdout,stderr)=>{
  if(error&&typeof (error as NodeJS.ErrnoException).code!=="number")reject(error);
- else resolve({code:error?(error as unknown as {code:number}).code:0,stdout});
+ else resolve({code:error?(error as unknown as {code:number}).code:0,stdout,stderr});
 }));
 
 /** 🦀️ Collects the compiler temporaries, the stale unit hashes, the idle incremental sessions and, for a needed volume, the least recently used units of the Cargo store through the native area `cargo-unit-hashes` (`repo cache gc --area=cargo-unit-hashes`): the one owner of these stages. Answers the bytes the native collection freed (in a dry run, would free); a failing collection throws. `store` is the cache store whose `u` root is collected; the command runs in the current repository.
  * @see ../../../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json */
-export async function collectNativeCargoV1(store:string,options:Readonly<{dryRun:boolean;needBytes:number;signal?:AbortSignal;write?:(line:string)=>void;run?:NativeCargoRunV1}>):Promise<number>{
+export async function collectNativeCargoV1(store:string,options:Readonly<{dryRun:boolean;needBytes:number;signal?:AbortSignal;workspace?:string;write?:(line:string)=>void;run?:NativeCargoRunV1}>):Promise<number>{
  options.signal?.throwIfAborted();
- const args=["cache","gc","--area=cargo-unit-hashes","--store="+join(store,"u"),"--bytes",...options.dryRun?["--dry-run"]:[],...options.needBytes>0?[`--reclaim=${Math.floor(options.needBytes)}`]:[]],result=await(options.run??run)({directory:process.cwd(),args,signal:options.signal});
+ const args=["cache","gc","--area=cargo-unit-hashes","--store="+join(store,"u"),"--bytes",...options.dryRun?["--dry-run"]:[],...options.needBytes>0?[`--reclaim=${Math.floor(options.needBytes)}`]:[]],result=await(options.run??run)({directory:options.workspace??process.cwd(),args,signal:options.signal,...options.workspace===undefined?{}:{workspace:options.workspace}});
  options.signal?.throwIfAborted();
- const lines=result.stdout.split("\n").filter(line=>line.length>0),bytes=lines.find(line=>/^bytes=\d+$/u.test(line));
+ const lines=[...result.stdout.split("\n"),...(result.stderr??"").split("\n")].filter(line=>line.length>0&&!/^\s*at /u.test(line)),bytes=lines.find(line=>/^bytes=\d+$/u.test(line));
  for(const line of lines)if(line!==bytes)options.write?.(line);
  if(result.code!==0||bytes===undefined)throw Error("Native Cargo collection failed with exit code "+result.code+(lines.length>0?": "+lines.slice(-6).join(" | ").slice(0,800):""));
  return Number(bytes.slice("bytes=".length));
@@ -30,10 +36,10 @@ export async function collectNativeCargoOrZeroV1(store:string,options:Parameters
 }
 
 /** 🔌️ Runs one `repo` reclaim request that talks over its pipes: every standard output line goes to `onOutput` (which may answer the child on its standard input), every standard error line to `onReport`; tests replace it. */
-export type NativeReclaimRunV1=(request:Readonly<{directory:string;args:readonly string[];signal?:AbortSignal;onOutput:(line:string,reply:(text:string)=>void)=>void;onReport:(line:string)=>void}>)=>Promise<Readonly<{code:number}>>;
+export type NativeReclaimRunV1=(request:Readonly<{directory:string;args:readonly string[];signal?:AbortSignal;workspace?:string;onOutput:(line:string,reply:(text:string)=>void)=>void;onReport:(line:string)=>void}>)=>Promise<Readonly<{code:number}>>;
 
 const converse:NativeReclaimRunV1=request=>new Promise((resolve,reject)=>{
- const child=spawn(process.env.SEMIO_REPO_BINARY||"repo",[...request.args],{cwd:request.directory,windowsHide:true,env:process.env,signal:request.signal,stdio:["pipe","pipe","pipe"]});
+ const child=spawn(process.env.SEMIO_REPO_BINARY||"repo",[...request.args],{cwd:request.directory,windowsHide:true,env:nativeChildEnvironmentV1(process.env,request.workspace),signal:request.signal,stdio:["pipe","pipe","pipe"]});
  const reply=(text:string)=>{if(!child.stdin.destroyed)child.stdin.write(text+"\n");};
  createInterface({input:child.stdout}).on("line",line=>request.onOutput(line,reply));
  createInterface({input:child.stderr}).on("line",request.onReport);
@@ -43,7 +49,7 @@ const converse:NativeReclaimRunV1=request=>new Promise((resolve,reject)=>{
 });
 
 /** 🏁️ How a native reclaim request ended (see the outcomes of the area `cargo-unit-hashes`). */
-export type NativeReclaimResultV1=Readonly<{outcome:"not-due"|"reclaimed"|"nothing"|"joined"|"cooling"|"proceeded";availableBytes:number;freedBytes:number}>;
+export type NativeReclaimResultV1=Readonly<{outcome:"not-due"|"reclaimed"|"nothing"|"joined"|"cooling"|"proceeded"|"unavailable";availableBytes:number;freedBytes:number}>;
 
 /** ♻️ Reclaims the Rust image once through the native area `cargo-unit-hashes` (`repo cache gc --area=cargo-unit-hashes --request`): the one owner of the claim, the join and its bounds, the cooldown, the phase, the collection, the in-place kick and the fill report. This side only measures, because the honest available space of the image and the share rule of the ledger live here: the command asks (`?measure`) and gets the facts and the rule for the volume as one JSON line. Report lines are forwarded as they come; a cancelled request throws the reason of the signal.
  * @see ../../../../../🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/🔣️.json */
@@ -66,12 +72,12 @@ export type NativeCollectedV1=Readonly<{lanes:number;incremental:number;sessions
 
 /** 🚰️ Collects the Rust cache root once through the native single flight (`repo cache gc --area=cargo-unit-hashes --store=<root> --bytes`): the native claim lets one collector at a time work, every other caller is told `running`; this is the one spawn bridge the launch retry, the lane growth, the recovery, the sidecar and the operator command share. Progress lines of the child reach `progress`, its other report lines `write`, an aborted `signal` stops the child (its exit status 130 rethrows as an abort), and a child that fails throws.
  * @see ../../../../../🏃️process/🦀️cargo/🛤️native/🚰️gc-once/🦀️.rs */
-export async function collectNativeOnceV1(root:string,capacityBytes:number,options:Readonly<{demandBytes?:number;signal?:AbortSignal;progress?:(done:number,total:number)=>void;write?:(line:string)=>void;run?:NativeReclaimRunV1}>={}):Promise<Readonly<{running:true}|{running:false;applied:NativeCollectedV1}>>{
+export async function collectNativeOnceV1(root:string,capacityBytes:number,options:Readonly<{demandBytes?:number;workspace?:string;signal?:AbortSignal;progress?:(done:number,total:number)=>void;write?:(line:string)=>void;run?:NativeReclaimRunV1}>={}):Promise<Readonly<{running:true}|{running:false;applied:NativeCollectedV1}>>{
  options.signal?.throwIfAborted();
  const demand=Math.max(0,Math.floor(options.demandBytes??0)),args=["cache","gc","--area=cargo-unit-hashes","--store="+root,"--capacity="+Math.max(0,Math.floor(capacityBytes)),"--bytes",...demand>0?["--reclaim="+demand]:[]];
  let running=false,bytes:number|undefined,applied:Partial<Record<"lanes"|"incremental"|"retired",number>>={};
- const lastLines:string[]=[],remember=(line:string)=>{lastLines.push(line);if(lastLines.length>6)lastLines.shift();};
- const finished=await(options.run??converse)({directory:process.cwd(),args,signal:options.signal,onOutput:line=>{
+ const lastLines:string[]=[],remember=(line:string)=>{if(/^\s*at /u.test(line))return;lastLines.push(line);if(lastLines.length>6)lastLines.shift();};
+ const finished=await(options.run??converse)({directory:options.workspace??process.cwd(),args,signal:options.signal,...options.workspace===undefined?{}:{workspace:options.workspace},onOutput:line=>{
   if(line==="running=1")running=true;
   else if(/^bytes=\d+$/u.test(line))bytes=Number(line.slice("bytes=".length));
   else if(line.startsWith("applied="))try{applied=JSON.parse(line.slice("applied=".length));}catch{}

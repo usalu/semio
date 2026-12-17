@@ -121,7 +121,7 @@ test("dependency publication checks the endpoint lineage and the full comparison
       case"replace-same-target":renameSync(first,first+".prior");symlinkSync(targets[0]!,first,"dir");expect(readlinkSync(first)).toBe(readlinkSync(first+".prior"));expect(lstatSync(first,{bigint:true}).ino).not.toBe(lstatSync(first+".prior",{bigint:true}).ino);break;
       case"none":break;}};
     const checkpoint=()=>{check();if(!fired&&row.mutation!=="none"&&++calls>=row.at){fired=true;mutate();}};
-    let published=true;try{const binding={sourceDirectory:first,targetDirectory:targets[0]!};if(observationOnly)await requireJavascriptDependencyCanonicalPreservingBindingV1(binding,previous,source,checkpoint);else await publishJavascriptDependencyPreservingSourceDescriptorV1(binding,previous,source,facts,checkpoint);}catch{published=false;}
+    let published=true;try{const binding={sourceDirectory:first,targetDirectory:targets[0]!};if(observationOnly)await requireJavascriptDependencyCanonicalPreservingBindingV1(binding,previous,source,checkpoint);else await publishJavascriptDependencyPreservingSourceDescriptorV1(binding,previous,source,facts,checkpoint,()=>{});}catch{published=false;}
     if(row.mutation!=="none"&&!fired&&row.publish)failures.push(row.id+": mutation never fired");
     if(row.mutation!=="none"&&!fired&&!row.publish)failures.push(row.id+": mutation never fired");
     if(published!==row.publish)failures.push(row.id+(observationOnly?": observation":": publication")+" expected "+(row.publish?"accepted":"refused"));

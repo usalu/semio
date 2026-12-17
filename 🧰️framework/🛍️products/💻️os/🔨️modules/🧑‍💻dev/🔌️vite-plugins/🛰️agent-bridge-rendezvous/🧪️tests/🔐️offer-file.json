@@ -1,0 +1,8 @@
+[
+  { "name": "owner-only regular file", "kind": "regular", "accept": true },
+  { "name": "filename and publisher differ", "kind": "wrong-name", "accept": false },
+  { "name": "oversized offer", "kind": "oversized", "accept": false },
+  { "name": "symlink offer", "kind": "symlink", "accept": false },
+  { "name": "multiple hard links", "kind": "hardlink", "accept": false },
+  { "name": "group-readable offer", "kind": "public", "accept": false }
+]

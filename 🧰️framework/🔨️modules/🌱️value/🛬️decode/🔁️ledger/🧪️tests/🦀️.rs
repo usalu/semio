@@ -1,3 +1,4 @@
+use semio_framework_value_native_decoding::NativeDecodePauseWithRetirement;
 use crate::native_decoding::{NativeDecodeControl,NativeForwardedDecodeControl,NativeAllocationRequest,NativeDecodeRetirementRecipient};
 use crate::{RetainedCloneGrant,retirement::controlled::ControlledRetirement};
 use crate::allocation_testing::observe_retirement_allocations as observe;

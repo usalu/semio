@@ -1,0 +1,492 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dev",
+        "ino",
+        "format"
+      ],
+      "properties": {
+        "dev": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "ino": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "format": {
+          "const": "asif"
+        }
+      }
+    },
+    "Row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "image",
+        "devices",
+        "mounts"
+      ],
+      "properties": {
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "devices": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^/dev/disk[0-9]+(?:s[0-9]+)*$",
+            "maxLength": 64
+          }
+        },
+        "mounts": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      }
+    },
+    "Observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "image",
+        "device",
+        "before",
+        "after",
+        "rows"
+      ],
+      "properties": {
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "device": {
+          "type": "string",
+          "pattern": "^/dev/disk[0-9]+$",
+          "maxLength": 64
+        },
+        "before": {
+          "$ref": "#/definitions/Identity"
+        },
+        "after": {
+          "$ref": "#/definitions/Identity"
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/definitions/Row"
+          }
+        }
+      }
+    },
+    "NoMountFacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entries",
+        "expectedBytes",
+        "info"
+      ],
+      "properties": {
+        "entries": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "device",
+              "content",
+              "size"
+            ],
+            "properties": {
+              "device": {
+                "type": "string",
+                "pattern": "^disk[0-9]+$",
+                "maxLength": 48
+              },
+              "content": {
+                "const": ""
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            }
+          }
+        },
+        "expectedBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "info": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "device",
+            "parent",
+            "bus",
+            "kind",
+            "whole",
+            "internal",
+            "mount",
+            "content",
+            "size"
+          ],
+          "properties": {
+            "device": {
+              "type": "string"
+            },
+            "parent": {
+              "type": "string"
+            },
+            "bus": {
+              "const": "Disk Image"
+            },
+            "kind": {
+              "const": "Virtual"
+            },
+            "whole": {
+              "const": true
+            },
+            "internal": {
+              "const": false
+            },
+            "mount": {
+              "const": ""
+            },
+            "content": {
+              "const": ""
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        }
+      }
+    },
+    "ReserveObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "freeBytes",
+        "floorBytes",
+        "peakBirthBytes"
+      ],
+      "properties": {
+        "freeBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "floorBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "peakBirthBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "BirthCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "scenario",
+        "events",
+        "throws"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "scenario": {
+          "enum": [
+            "success",
+            "reserve",
+            "attach-failure",
+            "second-observation",
+            "format-cancel",
+            "ambiguous-cleanup",
+            "changed-cleanup-device",
+            "already-inactive",
+            "reserve-drop"
+          ]
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "throws": {
+          "type": "boolean"
+        }
+      }
+    },
+    "MountEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "device",
+        "mount"
+      ],
+      "properties": {
+        "device": {
+          "type": "string",
+          "pattern": "^/dev/disk[0-9]+(?:s[0-9]+)*$",
+          "maxLength": 64
+        },
+        "mount": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          ]
+        }
+      }
+    },
+    "PrivateMountRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "image",
+        "entities"
+      ],
+      "properties": {
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "entities": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/definitions/MountEntity"
+          }
+        }
+      }
+    },
+    "PrivateMountObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "image",
+        "device",
+        "name",
+        "before",
+        "after",
+        "rows"
+      ],
+      "properties": {
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "device": {
+          "type": "string",
+          "pattern": "^/dev/disk[0-9]+$",
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^semio-asif-[a-f0-9]{24}$"
+        },
+        "before": {
+          "$ref": "#/definitions/Identity"
+        },
+        "after": {
+          "$ref": "#/definitions/Identity"
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/definitions/PrivateMountRow"
+          }
+        }
+      }
+    },
+    "SynthesizedObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "image",
+        "device",
+        "name",
+        "before",
+        "after",
+        "rows",
+        "container",
+        "store",
+        "volume",
+        "physicalStores",
+        "volumes"
+      ],
+      "properties": {
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "device": {
+          "type": "string",
+          "pattern": "^/dev/disk[0-9]+$",
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^semio-asif-[a-f0-9]{24}$"
+        },
+        "before": {
+          "$ref": "#/definitions/Identity"
+        },
+        "after": {
+          "$ref": "#/definitions/Identity"
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/definitions/PrivateMountRow"
+          }
+        },
+        "container": {
+          "type": "string",
+          "pattern": "^/dev/disk[0-9]+$"
+        },
+        "store": {
+          "type": "string",
+          "pattern": "^/dev/disk[0-9]+s[0-9]+$"
+        },
+        "volume": {
+          "type": "string",
+          "pattern": "^/dev/disk[0-9]+s[0-9]+$"
+        },
+        "physicalStores": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/dev/disk[0-9]+s[0-9]+$"
+          },
+          "maxItems": 64
+        },
+        "volumes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/dev/disk[0-9]+s[0-9]+$"
+          },
+          "maxItems": 64
+        }
+      }
+    },
+    "SynthesizedUnmountedObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "image",
+        "device",
+        "name",
+        "before",
+        "after",
+        "rows",
+        "container",
+        "store",
+        "volume",
+        "physicalStores",
+        "volumes"
+      ],
+      "properties": {
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "device": {
+          "type": "string",
+          "pattern": "^/dev/disk[0-9]+$",
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^semio-asif-[a-f0-9]{24}$"
+        },
+        "before": {
+          "$ref": "#/definitions/Identity"
+        },
+        "after": {
+          "$ref": "#/definitions/Identity"
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/definitions/PrivateMountRow"
+          }
+        },
+        "container": {
+          "type": "string",
+          "pattern": "^/dev/disk[0-9]+$"
+        },
+        "store": {
+          "type": "string",
+          "pattern": "^/dev/disk[0-9]+s[0-9]+$"
+        },
+        "volume": {
+          "type": "string",
+          "pattern": "^/dev/disk[0-9]+s[0-9]+$"
+        },
+        "physicalStores": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/dev/disk[0-9]+s[0-9]+$"
+          },
+          "maxItems": 64
+        },
+        "volumes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/dev/disk[0-9]+s[0-9]+$"
+          },
+          "maxItems": 64
+        }
+      }
+    }
+  }
+}

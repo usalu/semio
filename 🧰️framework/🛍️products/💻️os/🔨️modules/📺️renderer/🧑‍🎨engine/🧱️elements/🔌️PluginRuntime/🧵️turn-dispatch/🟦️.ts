@@ -148,10 +148,11 @@ export async function drainIngressBoundaryRunsV1(actorId: string): Promise<void>
   if (ingressBoundaryRuns.get(actorId) === queue) ingressBoundaryRuns.delete(actorId);
 }
 
-/** 🛑️ Admits a call beside the lane holder instead of behind it: the one way an operation's own cancellation reaches the guest while that operation keeps the lane draining. `null` when nothing holds the lane, so the caller queues normally. */
-export function runBesideCommandIngressV1<T>(actorId: string, run: () => Promise<T>): Promise<T> | null {
+/** 🛑️ Wakes the holder and enqueues the call within the same host task. It returns `null` when the lane is idle. */
+export function runBesideCommandIngressV1<T>(actorId: string, run: () => Promise<T>, wake: () => void): Promise<T> | null {
   if ((ingressHolds.get(actorId) ?? 0) === 0) return null;
   return new Promise<T>((resolve, reject) => {
+    wake();
     const queue = ingressBoundaryRuns.get(actorId) ?? [];
     ingressBoundaryRuns.set(actorId, queue);
     queue.push(async () => {

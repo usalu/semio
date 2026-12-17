@@ -1,0 +1,12 @@
+[
+  {
+    "author": "作者-α",
+    "local": "local-β",
+    "expected": "作者-α"
+  },
+  {
+    "author": null,
+    "local": "local-β",
+    "expected": "local-β"
+  }
+]

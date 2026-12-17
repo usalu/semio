@@ -1,0 +1,5 @@
+# Funded Child Call Audit
+
+The current Store wrapper forwards the fifth lifecycle argument to the partition, platform and mounted adapter. The funded factory wraps the original reservation, issuance control, sibling writer proof and creator check into the stage authority; it enriches the returned digest with the reservation charge and owner before the mounted verification callback. The mounted verifier retains and compares the staged digest, backing identity, image and device before reader handoff.
+
+A mounted parent root `<parent>/m` intentionally resolves back to the physical parent directory before validating its `<parent>-<hash>` child sibling, so the child is not required inside the mounted parent. The creator makes the exact child and empty mount directory before stage; the staged backing and receipt remain on the host sibling. No further deterministic call signature or path mismatch was established by this source-only audit. The separately documented host ledger hold-and-wait refusal remains conditional under contention. No process or setup was launched.

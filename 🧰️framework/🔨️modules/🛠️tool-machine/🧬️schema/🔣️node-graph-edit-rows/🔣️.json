@@ -9,6 +9,8 @@
     "operations"
   ],
   "properties": {
+    "surfaceId": { "$ref": "#/$defs/Id" },
+    "windowId": { "$ref": "#/$defs/Id" },
     "operations": {
       "type": "array",
       "maxItems": 256,

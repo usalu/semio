@@ -1,0 +1,3067 @@
+{
+ "schema": "semio.repo.blockers.expected/1",
+ "$comment": "🔬️ Expected answers computed by the independent Python model 🔮️oracles/🐍️.py. Regenerate with --write; never edit by hand.",
+ "oracle": {
+  "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/🔮️oracles/🐍️.py",
+  "tool": "python3",
+  "libraries": [
+   "jsonschema",
+   "hashlib",
+   "re"
+  ]
+ },
+ "fingerprints": [
+  {
+   "normalizedArea": "cargo store target",
+   "normalizedSummary": "because cargo check fails held lock store target",
+   "tokens": [
+    "because",
+    "cargo",
+    "check",
+    "fails",
+    "held",
+    "lock",
+    "store",
+    "target"
+   ],
+   "fingerprint": "26efc11cd7ca24dc71505624163baa0c37e7f5bad81c38932a5fc6ae37647aec"
+  },
+  {
+   "normalizedArea": "cargo store target",
+   "normalizedSummary": "cargo check fails held lock store target",
+   "tokens": [
+    "cargo",
+    "check",
+    "fails",
+    "held",
+    "lock",
+    "store",
+    "target"
+   ],
+   "fingerprint": "163cb2a5369b9a72b5ac0003ef4620b54ec47c1c2b254302fb401645ffb5332e"
+  },
+  {
+   "normalizedArea": "",
+   "normalizedSummary": "cases events fails flaky store test äpfel",
+   "tokens": [
+    "cases",
+    "events",
+    "fails",
+    "flaky",
+    "store",
+    "test",
+    "äpfel"
+   ],
+   "fingerprint": "fb5c7f337b26575cbcf78fe418c263d431bd2d70d6827af091321cec179b57e9"
+  },
+  {
+   "normalizedArea": "",
+   "normalizedSummary": "",
+   "tokens": [],
+   "fingerprint": "54273f97de32705388436ae2f95e9e7eb4cbc67931ad4e2b151a6e035c5c17fb"
+  }
+ ],
+ "similarity": [
+  {
+   "jaccard": 0.875
+  },
+  {
+   "jaccard": 0.0
+  },
+  {
+   "jaccard": 0.3333333333333333
+  },
+  {
+   "jaccard": 0.5
+  },
+  {
+   "jaccard": 0.0
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "dedupe",
+   "steps": [
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m01-1",
+      "status": "open",
+      "summary": "Cargo check fails because the target store lock is held",
+      "category": "build",
+      "severity": "blocking",
+      "area": "cargo target store",
+      "suggestion": {
+       "summary": "Queue builds per lane",
+       "kind": "refactor",
+       "scope": "fleet"
+      },
+      "evidence": [
+       "lock.log"
+      ],
+      "ticket": "26/12/17/X",
+      "fingerprint": "26efc11cd7ca24dc71505624163baa0c37e7f5bad81c38932a5fc6ae37647aec",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-m01"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800000000000,
+      "lastAt": 1800000000000,
+      "score": 13.5
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m02-1",
+      "status": "open",
+      "summary": "The target store lock is held, so cargo check fails",
+      "category": "build",
+      "severity": "blocking",
+      "area": "cargo target store",
+      "suggestion": {
+       "summary": "Queue builds per lane",
+       "kind": "refactor",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "163cb2a5369b9a72b5ac0003ef4620b54ec47c1c2b254302fb401645ffb5332e",
+      "reporters": [
+       "w2"
+      ],
+      "origins": [
+       "g1-m02"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800003600000,
+      "lastAt": 1800003600000,
+      "score": 13.5
+     },
+     "similar": [
+      "g1-m01-1"
+     ]
+    },
+    {
+     "ok": true,
+     "confirmedExisting": true,
+     "blocker": {
+      "id": "g1-m01-1",
+      "status": "open",
+      "summary": "Cargo check fails because the target store lock is held",
+      "category": "build",
+      "severity": "blocking",
+      "area": "cargo target store",
+      "suggestion": {
+       "summary": "Queue builds per lane",
+       "kind": "refactor",
+       "scope": "fleet"
+      },
+      "evidence": [
+       "lock.log"
+      ],
+      "ticket": "26/12/17/X",
+      "fingerprint": "26efc11cd7ca24dc71505624163baa0c37e7f5bad81c38932a5fc6ae37647aec",
+      "reporters": [
+       "w1",
+       "w3"
+      ],
+      "origins": [
+       "g1-m01",
+       "g1-m03"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800000000000,
+      "lastAt": 1800007200000,
+      "score": 54.0
+     },
+     "similar": [
+      "g1-m02-1"
+     ]
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m01-1",
+      "status": "open",
+      "summary": "Cargo check fails because the target store lock is held",
+      "category": "build",
+      "severity": "blocking",
+      "area": "cargo target store",
+      "suggestion": {
+       "summary": "Queue builds per lane",
+       "kind": "refactor",
+       "scope": "fleet"
+      },
+      "evidence": [
+       "lock.log"
+      ],
+      "ticket": "26/12/17/X",
+      "fingerprint": "26efc11cd7ca24dc71505624163baa0c37e7f5bad81c38932a5fc6ae37647aec",
+      "reporters": [
+       "w1",
+       "w4",
+       "w3"
+      ],
+      "origins": [
+       "g1-m01",
+       "g1-m04",
+       "g1-m03"
+      ],
+      "confirmations": 2,
+      "firstAt": 1800000000000,
+      "lastAt": 1800007200000,
+      "score": 121.5
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m02-1",
+      "status": "open",
+      "summary": "The target store lock is held, so cargo check fails",
+      "category": "build",
+      "severity": "blocking",
+      "area": "cargo target store",
+      "suggestion": {
+       "summary": "Queue builds per lane",
+       "kind": "refactor",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "163cb2a5369b9a72b5ac0003ef4620b54ec47c1c2b254302fb401645ffb5332e",
+      "reporters": [
+       "w2",
+       "w1"
+      ],
+      "origins": [
+       "g1-m02",
+       "g1-m01"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800003600000,
+      "lastAt": 1800010800000,
+      "score": 54.0
+     }
+    },
+    {
+     "ok": false,
+     "error": "not-found"
+    },
+    {
+     "ok": false,
+     "error": "required"
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m01-3",
+      "status": "open",
+      "summary": "Cargo check fails because the target store lock is held",
+      "category": "test",
+      "severity": "friction",
+      "area": "cargo target store",
+      "suggestion": {
+       "summary": "Split the lock",
+       "kind": "feature",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "fdb70baa5e0d08e0222e381403ad82a97bc358e263ffcb749ea0f86e678a9fb2",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-m01"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800014400000,
+      "lastAt": 1800014400000,
+      "score": 1.0
+     },
+     "similar": [
+      "g1-m01-1",
+      "g1-m02-1"
+     ]
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m02-1",
+      "status": "resolved",
+      "summary": "The target store lock is held, so cargo check fails",
+      "category": "build",
+      "severity": "blocking",
+      "area": "cargo target store",
+      "suggestion": {
+       "summary": "Queue builds per lane",
+       "kind": "refactor",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "163cb2a5369b9a72b5ac0003ef4620b54ec47c1c2b254302fb401645ffb5332e",
+      "reporters": [
+       "w2",
+       "w1"
+      ],
+      "origins": [
+       "g1-m02",
+       "g1-m01"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800003600000,
+      "lastAt": 1800010800000,
+      "resolution": "Queue landed",
+      "score": 53.482634
+     }
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m02-3",
+      "status": "open",
+      "summary": "The target store lock is held, so cargo check fails",
+      "category": "build",
+      "severity": "blocking",
+      "area": "cargo target store",
+      "suggestion": {
+       "summary": "Queue builds per lane",
+       "kind": "refactor",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "163cb2a5369b9a72b5ac0003ef4620b54ec47c1c2b254302fb401645ffb5332e",
+      "reporters": [
+       "w2"
+      ],
+      "origins": [
+       "g1-m02"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800018000000,
+      "lastAt": 1800018000000,
+      "score": 13.5
+     },
+     "similar": [
+      "g1-m01-1",
+      "g1-m01-3"
+     ]
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m01-4",
+      "status": "open",
+      "summary": "Lockfile refresh hangs when the registry mirror is slow",
+      "category": "network",
+      "severity": "degrading",
+      "area": "registry mirror",
+      "suggestion": {
+       "summary": "Add timeouts",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "654152d9cc176426250836469bab3f8b1f481d501b708fe8f7777def60618131",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-m01"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800018060000,
+      "lastAt": 1800018060000,
+      "score": 3.0
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m02-4",
+      "status": "open",
+      "summary": "Slow registry mirror makes the lockfile refresh hang",
+      "category": "network",
+      "severity": "degrading",
+      "area": "registry mirror",
+      "suggestion": {
+       "summary": "Add timeouts",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "df9df062a23e50a0094e48b3382707e803f3736520e3d53d94b73a30e7a56e4a",
+      "reporters": [
+       "w2"
+      ],
+      "origins": [
+       "g1-m02"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800018120000,
+      "lastAt": 1800018120000,
+      "score": 3.0
+     },
+     "similar": [
+      "g1-m01-4"
+     ]
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m02-4",
+      "status": "duplicate",
+      "summary": "Slow registry mirror makes the lockfile refresh hang",
+      "category": "network",
+      "severity": "degrading",
+      "area": "registry mirror",
+      "suggestion": {
+       "summary": "Add timeouts",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "df9df062a23e50a0094e48b3382707e803f3736520e3d53d94b73a30e7a56e4a",
+      "reporters": [
+       "w2"
+      ],
+      "origins": [
+       "g1-m02"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800018120000,
+      "lastAt": 1800018120000,
+      "decision": "duplicate",
+      "duplicateOf": "g1-m01-4",
+      "score": 2.999519
+     }
+    },
+    {
+     "ok": true,
+     "confirmedExisting": true,
+     "blocker": {
+      "id": "g1-m01-4",
+      "status": "open",
+      "summary": "Lockfile refresh hangs when the registry mirror is slow",
+      "category": "network",
+      "severity": "degrading",
+      "area": "registry mirror",
+      "suggestion": {
+       "summary": "Add timeouts",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "654152d9cc176426250836469bab3f8b1f481d501b708fe8f7777def60618131",
+      "reporters": [
+       "w1",
+       "w3"
+      ],
+      "origins": [
+       "g1-m01",
+       "g1-m03"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800018060000,
+      "lastAt": 1800018240000,
+      "score": 12.0
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m01-4",
+      "status": "open",
+      "summary": "Lockfile refresh hangs when the registry mirror is slow",
+      "category": "network",
+      "severity": "degrading",
+      "area": "registry mirror",
+      "suggestion": {
+       "summary": "Add timeouts",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "654152d9cc176426250836469bab3f8b1f481d501b708fe8f7777def60618131",
+      "reporters": [
+       "w1",
+       "w3",
+       "w4"
+      ],
+      "origins": [
+       "g1-m01",
+       "g1-m03",
+       "g1-m04"
+      ],
+      "confirmations": 2,
+      "firstAt": 1800018060000,
+      "lastAt": 1800018300000,
+      "score": 27.0
+     }
+    },
+    {
+     "ok": false,
+     "error": "invalid-duplicate"
+    },
+    {
+     "ok": false,
+     "error": "required"
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m01-4",
+      "status": "resolved",
+      "summary": "Lockfile refresh hangs when the registry mirror is slow",
+      "category": "network",
+      "severity": "degrading",
+      "area": "registry mirror",
+      "suggestion": {
+       "summary": "Add timeouts",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "654152d9cc176426250836469bab3f8b1f481d501b708fe8f7777def60618131",
+      "reporters": [
+       "w1",
+       "w3",
+       "w4"
+      ],
+      "origins": [
+       "g1-m01",
+       "g1-m03",
+       "g1-m04"
+      ],
+      "confirmations": 2,
+      "firstAt": 1800018060000,
+      "lastAt": 1800018300000,
+      "resolution": "Timeouts landed",
+      "score": 26.987007
+     }
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m03-3",
+      "status": "open",
+      "summary": "Slow registry mirror makes the lockfile refresh hang",
+      "category": "network",
+      "severity": "degrading",
+      "area": "registry mirror",
+      "suggestion": {
+       "summary": "Add timeouts",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "df9df062a23e50a0094e48b3382707e803f3736520e3d53d94b73a30e7a56e4a",
+      "reporters": [
+       "w3"
+      ],
+      "origins": [
+       "g1-m03"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800018540000,
+      "lastAt": 1800018540000,
+      "score": 3.0
+     },
+     "similar": []
+    },
+    {
+     "ok": false,
+     "error": "already-resolved"
+    }
+   ],
+   "queries": [
+    {
+     "ids": [
+      "g1-m01-1",
+      "g1-m02-3",
+      "g1-m03-3",
+      "g1-m01-3",
+      "g1-m02-4",
+      "g1-m02-1",
+      "g1-m01-4"
+     ],
+     "scores": [
+      116.910196,
+      13.370658,
+      2.975551,
+      0.98093,
+      2.972211,
+      52.462725,
+      26.762779
+     ]
+    },
+    {
+     "ids": [
+      "g1-m01-1",
+      "g1-m02-3",
+      "g1-m03-3",
+      "g1-m01-3"
+     ],
+     "scores": [
+      116.910196,
+      13.370658,
+      2.975551,
+      0.98093
+     ]
+    },
+    {
+     "ids": [
+      "g1-m01-3"
+     ],
+     "scores": [
+      0.98093
+     ]
+    },
+    {
+     "ids": [
+      "g1-m01-1",
+      "g1-m03-3",
+      "g1-m01-4"
+     ],
+     "scores": [
+      116.910196,
+      2.975551,
+      26.762779
+     ]
+    },
+    {
+     "ids": [
+      "g1-m01-1",
+      "g1-m02-3"
+     ],
+     "scores": [
+      116.910196,
+      13.370658
+     ]
+    },
+    {
+     "ids": [
+      "g1-m02-4",
+      "g1-m02-1",
+      "g1-m01-4"
+     ],
+     "scores": [
+      2.972211,
+      52.462725,
+      26.762779
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id": "g1-m01-1",
+     "status": "open",
+     "summary": "Cargo check fails because the target store lock is held",
+     "category": "build",
+     "severity": "blocking",
+     "area": "cargo target store",
+     "suggestion": {
+      "summary": "Queue builds per lane",
+      "kind": "refactor",
+      "scope": "fleet"
+     },
+     "evidence": [
+      "lock.log"
+     ],
+     "ticket": "26/12/17/X",
+     "fingerprint": "26efc11cd7ca24dc71505624163baa0c37e7f5bad81c38932a5fc6ae37647aec",
+     "reporters": [
+      "w1",
+      "w4",
+      "w3"
+     ],
+     "origins": [
+      "g1-m01",
+      "g1-m04",
+      "g1-m03"
+     ],
+     "confirmations": 2,
+     "firstAt": 1800000000000,
+     "lastAt": 1800007200000,
+     "score": 116.910196
+    },
+    {
+     "id": "g1-m02-3",
+     "status": "open",
+     "summary": "The target store lock is held, so cargo check fails",
+     "category": "build",
+     "severity": "blocking",
+     "area": "cargo target store",
+     "suggestion": {
+      "summary": "Queue builds per lane",
+      "kind": "refactor",
+      "scope": "fleet"
+     },
+     "evidence": [],
+     "fingerprint": "163cb2a5369b9a72b5ac0003ef4620b54ec47c1c2b254302fb401645ffb5332e",
+     "reporters": [
+      "w2"
+     ],
+     "origins": [
+      "g1-m02"
+     ],
+     "confirmations": 0,
+     "firstAt": 1800018000000,
+     "lastAt": 1800018000000,
+     "score": 13.370658
+    },
+    {
+     "id": "g1-m03-3",
+     "status": "open",
+     "summary": "Slow registry mirror makes the lockfile refresh hang",
+     "category": "network",
+     "severity": "degrading",
+     "area": "registry mirror",
+     "suggestion": {
+      "summary": "Add timeouts",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "df9df062a23e50a0094e48b3382707e803f3736520e3d53d94b73a30e7a56e4a",
+     "reporters": [
+      "w3"
+     ],
+     "origins": [
+      "g1-m03"
+     ],
+     "confirmations": 0,
+     "firstAt": 1800018540000,
+     "lastAt": 1800018540000,
+     "score": 2.975551
+    },
+    {
+     "id": "g1-m01-3",
+     "status": "open",
+     "summary": "Cargo check fails because the target store lock is held",
+     "category": "test",
+     "severity": "friction",
+     "area": "cargo target store",
+     "suggestion": {
+      "summary": "Split the lock",
+      "kind": "feature",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "fdb70baa5e0d08e0222e381403ad82a97bc358e263ffcb749ea0f86e678a9fb2",
+     "reporters": [
+      "w1"
+     ],
+     "origins": [
+      "g1-m01"
+     ],
+     "confirmations": 0,
+     "firstAt": 1800014400000,
+     "lastAt": 1800014400000,
+     "score": 0.98093
+    },
+    {
+     "id": "g1-m02-4",
+     "status": "duplicate",
+     "summary": "Slow registry mirror makes the lockfile refresh hang",
+     "category": "network",
+     "severity": "degrading",
+     "area": "registry mirror",
+     "suggestion": {
+      "summary": "Add timeouts",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "df9df062a23e50a0094e48b3382707e803f3736520e3d53d94b73a30e7a56e4a",
+     "reporters": [
+      "w2"
+     ],
+     "origins": [
+      "g1-m02"
+     ],
+     "confirmations": 0,
+     "firstAt": 1800018120000,
+     "lastAt": 1800018120000,
+     "decision": "duplicate",
+     "duplicateOf": "g1-m01-4",
+     "score": 2.972211
+    },
+    {
+     "id": "g1-m02-1",
+     "status": "resolved",
+     "summary": "The target store lock is held, so cargo check fails",
+     "category": "build",
+     "severity": "blocking",
+     "area": "cargo target store",
+     "suggestion": {
+      "summary": "Queue builds per lane",
+      "kind": "refactor",
+      "scope": "fleet"
+     },
+     "evidence": [],
+     "fingerprint": "163cb2a5369b9a72b5ac0003ef4620b54ec47c1c2b254302fb401645ffb5332e",
+     "reporters": [
+      "w2",
+      "w1"
+     ],
+     "origins": [
+      "g1-m02",
+      "g1-m01"
+     ],
+     "confirmations": 1,
+     "firstAt": 1800003600000,
+     "lastAt": 1800010800000,
+     "resolution": "Queue landed",
+     "score": 52.462725
+    },
+    {
+     "id": "g1-m01-4",
+     "status": "resolved",
+     "summary": "Lockfile refresh hangs when the registry mirror is slow",
+     "category": "network",
+     "severity": "degrading",
+     "area": "registry mirror",
+     "suggestion": {
+      "summary": "Add timeouts",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "654152d9cc176426250836469bab3f8b1f481d501b708fe8f7777def60618131",
+     "reporters": [
+      "w1",
+      "w3",
+      "w4"
+     ],
+     "origins": [
+      "g1-m01",
+      "g1-m03",
+      "g1-m04"
+     ],
+     "confirmations": 2,
+     "firstAt": 1800018060000,
+     "lastAt": 1800018300000,
+     "resolution": "Timeouts landed",
+     "score": 26.762779
+    }
+   ],
+   "warnings": [],
+   "events": {
+    "g1-co": [
+     {
+      "sequence": 1,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800018180000,
+       "origin": "g1-co",
+       "agent": "coordinator",
+       "blocker": "g1-m02-4",
+       "decision": "duplicate",
+       "duplicateOf": "g1-m01-4"
+      }
+     }
+    ],
+    "g1-m01": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800000000000,
+       "origin": "g1-m01",
+       "agent": "w1",
+       "client": "claude-code",
+       "llm": "sonnet",
+       "blocker": "g1-m01-1",
+       "summary": "Cargo check fails because the target store lock is held",
+       "category": "build",
+       "severity": "blocking",
+       "area": "cargo target store",
+       "suggestion": {
+        "summary": "Queue builds per lane",
+        "kind": "refactor",
+        "scope": "fleet"
+       },
+       "evidence": [
+        "lock.log"
+       ],
+       "ticket": "26/12/17/X",
+       "fingerprint": "26efc11cd7ca24dc71505624163baa0c37e7f5bad81c38932a5fc6ae37647aec"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800010800000,
+       "origin": "g1-m01",
+       "agent": "w1",
+       "blocker": "g1-m02-1",
+       "note": "seen again"
+      }
+     },
+     {
+      "sequence": 3,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800014400000,
+       "origin": "g1-m01",
+       "agent": "w1",
+       "blocker": "g1-m01-3",
+       "summary": "Cargo check fails because the target store lock is held",
+       "category": "test",
+       "severity": "friction",
+       "area": "cargo target store",
+       "suggestion": {
+        "summary": "Split the lock",
+        "kind": "feature",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "fdb70baa5e0d08e0222e381403ad82a97bc358e263ffcb749ea0f86e678a9fb2"
+      }
+     },
+     {
+      "sequence": 4,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800018060000,
+       "origin": "g1-m01",
+       "agent": "w1",
+       "blocker": "g1-m01-4",
+       "summary": "Lockfile refresh hangs when the registry mirror is slow",
+       "category": "network",
+       "severity": "degrading",
+       "area": "registry mirror",
+       "suggestion": {
+        "summary": "Add timeouts",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "654152d9cc176426250836469bab3f8b1f481d501b708fe8f7777def60618131"
+      }
+     },
+     {
+      "sequence": 5,
+      "kind": "blocker.resolve",
+      "data": {
+       "at": 1800018480000,
+       "origin": "g1-m01",
+       "agent": "w1",
+       "blocker": "g1-m01-4",
+       "resolution": "Timeouts landed"
+      }
+     }
+    ],
+    "g1-m02": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800003600000,
+       "origin": "g1-m02",
+       "agent": "w2",
+       "blocker": "g1-m02-1",
+       "summary": "The target store lock is held, so cargo check fails",
+       "category": "build",
+       "severity": "blocking",
+       "area": "cargo target store",
+       "suggestion": {
+        "summary": "Queue builds per lane",
+        "kind": "refactor",
+        "scope": "fleet"
+       },
+       "evidence": [],
+       "fingerprint": "163cb2a5369b9a72b5ac0003ef4620b54ec47c1c2b254302fb401645ffb5332e"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.resolve",
+      "data": {
+       "at": 1800014400000,
+       "origin": "g1-m02",
+       "agent": "w1",
+       "blocker": "g1-m02-1",
+       "resolution": "Queue landed"
+      }
+     },
+     {
+      "sequence": 3,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800018000000,
+       "origin": "g1-m02",
+       "agent": "w2",
+       "blocker": "g1-m02-3",
+       "summary": "The target store lock is held, so cargo check fails",
+       "category": "build",
+       "severity": "blocking",
+       "area": "cargo target store",
+       "suggestion": {
+        "summary": "Queue builds per lane",
+        "kind": "refactor",
+        "scope": "fleet"
+       },
+       "evidence": [],
+       "fingerprint": "163cb2a5369b9a72b5ac0003ef4620b54ec47c1c2b254302fb401645ffb5332e"
+      }
+     },
+     {
+      "sequence": 4,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800018120000,
+       "origin": "g1-m02",
+       "agent": "w2",
+       "blocker": "g1-m02-4",
+       "summary": "Slow registry mirror makes the lockfile refresh hang",
+       "category": "network",
+       "severity": "degrading",
+       "area": "registry mirror",
+       "suggestion": {
+        "summary": "Add timeouts",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "df9df062a23e50a0094e48b3382707e803f3736520e3d53d94b73a30e7a56e4a"
+      }
+     }
+    ],
+    "g1-m03": [
+     {
+      "sequence": 1,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800007200000,
+       "origin": "g1-m03",
+       "agent": "w3",
+       "blocker": "g1-m01-1",
+       "note": "second sighting"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800018240000,
+       "origin": "g1-m03",
+       "agent": "w3",
+       "blocker": "g1-m01-4"
+      }
+     },
+     {
+      "sequence": 3,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800018540000,
+       "origin": "g1-m03",
+       "agent": "w3",
+       "blocker": "g1-m03-3",
+       "summary": "Slow registry mirror makes the lockfile refresh hang",
+       "category": "network",
+       "severity": "degrading",
+       "area": "registry mirror",
+       "suggestion": {
+        "summary": "Add timeouts",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "df9df062a23e50a0094e48b3382707e803f3736520e3d53d94b73a30e7a56e4a"
+      }
+     }
+    ],
+    "g1-m04": [
+     {
+      "sequence": 1,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1799992800000,
+       "origin": "g1-m04",
+       "agent": "w4",
+       "blocker": "g1-m01-1",
+       "note": "clock behind the reporter"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800018300000,
+       "origin": "g1-m04",
+       "agent": "w4",
+       "blocker": "g1-m01-4",
+       "note": "through the duplicate"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "ranking",
+   "steps": [
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-a-1",
+      "status": "open",
+      "summary": "Disk full on build host",
+      "category": "capacity",
+      "severity": "blocking",
+      "suggestion": {
+       "summary": "Garbage collect caches nightly",
+       "kind": "configuration",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "93789926e2fddec82a840981265703c8ca0e6e3d9c16695694e39f2b7031dbbb",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-a"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800000000000,
+      "lastAt": 1800000000000,
+      "score": 9.0
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-a-2",
+      "status": "open",
+      "summary": "Replica lag after large checkout",
+      "category": "replica",
+      "severity": "degrading",
+      "area": "replica daemon",
+      "suggestion": {
+       "summary": "Throttle the replica daemon",
+       "kind": "refactor",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "c97503d222eddf38d9c93b1c2b523486ecdfe1cf7115bd864ec6bd8850031620",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-a"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800003600000,
+      "lastAt": 1800003600000,
+      "score": 4.5
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-b-1",
+      "status": "open",
+      "summary": "Confusing error message in repo cli",
+      "category": "tooling",
+      "severity": "friction",
+      "suggestion": {
+       "summary": "Reword the message",
+       "kind": "documentation",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "6618744d4ef3d76b0cf03eec4962cd1601ecf4240374867fc6fcf96edae273b8",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-b"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800007200000,
+      "lastAt": 1800007200000,
+      "score": 1.0
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-b-2",
+      "status": "open",
+      "summary": "Flaky integration test of events store",
+      "category": "flaky",
+      "severity": "blocking",
+      "area": "events store",
+      "suggestion": {
+       "summary": "Pin the clock",
+       "kind": "fix",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "2f78539713413f556ed236f1aa29ecbce362a787130fdd3a0e7e7ef55474ff7e",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-b"
+      ],
+      "confirmations": 0,
+      "firstAt": 1799640000000,
+      "lastAt": 1799640000000,
+      "score": 13.5
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-a-2",
+      "status": "open",
+      "summary": "Replica lag after large checkout",
+      "category": "replica",
+      "severity": "degrading",
+      "area": "replica daemon",
+      "suggestion": {
+       "summary": "Throttle the replica daemon",
+       "kind": "refactor",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "c97503d222eddf38d9c93b1c2b523486ecdfe1cf7115bd864ec6bd8850031620",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-a",
+       "g1-c"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800003600000,
+      "lastAt": 1800010800000,
+      "score": 18.0
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-a-2",
+      "status": "open",
+      "summary": "Replica lag after large checkout",
+      "category": "replica",
+      "severity": "degrading",
+      "area": "replica daemon",
+      "suggestion": {
+       "summary": "Throttle the replica daemon",
+       "kind": "refactor",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "c97503d222eddf38d9c93b1c2b523486ecdfe1cf7115bd864ec6bd8850031620",
+      "reporters": [
+       "w1",
+       "w9"
+      ],
+      "origins": [
+       "g1-a",
+       "g1-c"
+      ],
+      "confirmations": 2,
+      "firstAt": 1800003600000,
+      "lastAt": 1800014400000,
+      "score": 27.0
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-b-1",
+      "status": "open",
+      "summary": "Confusing error message in repo cli",
+      "category": "tooling",
+      "severity": "friction",
+      "suggestion": {
+       "summary": "Reword the message",
+       "kind": "documentation",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "6618744d4ef3d76b0cf03eec4962cd1601ecf4240374867fc6fcf96edae273b8",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-b",
+       "g1-c"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800007200000,
+      "lastAt": 1800018000000,
+      "score": 4.0
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-b-1",
+      "status": "accepted",
+      "summary": "Confusing error message in repo cli",
+      "category": "tooling",
+      "severity": "friction",
+      "suggestion": {
+       "summary": "Reword the message",
+       "kind": "documentation",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "6618744d4ef3d76b0cf03eec4962cd1601ecf4240374867fc6fcf96edae273b8",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-b",
+       "g1-c"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800007200000,
+      "lastAt": 1800018000000,
+      "decision": "accepted",
+      "priority": "p1",
+      "triageTicket": "26/12/17/REWORD",
+      "score": 3.961677
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-a-2",
+      "status": "accepted",
+      "summary": "Replica lag after large checkout",
+      "category": "replica",
+      "severity": "degrading",
+      "area": "replica daemon",
+      "suggestion": {
+       "summary": "Throttle the replica daemon",
+       "kind": "refactor",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "c97503d222eddf38d9c93b1c2b523486ecdfe1cf7115bd864ec6bd8850031620",
+      "reporters": [
+       "w1",
+       "w9"
+      ],
+      "origins": [
+       "g1-a",
+       "g1-c"
+      ],
+      "confirmations": 2,
+      "firstAt": 1800003600000,
+      "lastAt": 1800014400000,
+      "decision": "accepted",
+      "priority": "p0",
+      "score": 26.231362
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-b-2",
+      "status": "deferred",
+      "summary": "Flaky integration test of events store",
+      "category": "flaky",
+      "severity": "blocking",
+      "area": "events store",
+      "suggestion": {
+       "summary": "Pin the clock",
+       "kind": "fix",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "2f78539713413f556ed236f1aa29ecbce362a787130fdd3a0e7e7ef55474ff7e",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-b"
+      ],
+      "confirmations": 0,
+      "firstAt": 1799640000000,
+      "lastAt": 1799640000000,
+      "decision": "deferred",
+      "score": 4.772971
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-a-1",
+      "status": "duplicate",
+      "summary": "Disk full on build host",
+      "category": "capacity",
+      "severity": "blocking",
+      "suggestion": {
+       "summary": "Garbage collect caches nightly",
+       "kind": "configuration",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "93789926e2fddec82a840981265703c8ca0e6e3d9c16695694e39f2b7031dbbb",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-a"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800000000000,
+      "lastAt": 1800000000000,
+      "decision": "duplicate",
+      "duplicateOf": "g1-b-2",
+      "score": 8.253036
+     }
+    },
+    {
+     "ok": false,
+     "error": "required"
+    },
+    {
+     "ok": false,
+     "error": "invalid-duplicate"
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-a-7",
+      "status": "open",
+      "summary": "Untriaged secret leak in logs",
+      "category": "permission",
+      "severity": "blocking",
+      "suggestion": {
+       "summary": "Redact tokens",
+       "kind": "fix",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "db6da96cb65bd032bfbc991e1dc8ef08272615a99569e511992e5db051036e12",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-a"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800039600000,
+      "lastAt": 1800039600000,
+      "score": 13.5
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-d-1",
+      "status": "open",
+      "summary": "Stale lockfile warning on checkout",
+      "category": "dependency",
+      "severity": "friction",
+      "suggestion": {
+       "summary": "Silence the warning",
+       "kind": "documentation",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "cc17ce217836cba9a09a17c490f0878091d1a3f5c3a6af421727613f97e73d28",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-d"
+      ],
+      "confirmations": 0,
+      "firstAt": 1798228800000,
+      "lastAt": 1798228800000,
+      "score": 1.0
+     },
+     "similar": []
+    }
+   ],
+   "queries": [
+    {
+     "ids": [
+      "g1-a-7",
+      "g1-d-1",
+      "g1-a-2",
+      "g1-b-1",
+      "g1-b-2",
+      "g1-a-1"
+     ],
+     "scores": [
+      13.370658,
+      0.007813,
+      24.998617,
+      3.739325,
+      4.592666,
+      8.018088
+     ]
+    },
+    {
+     "ids": [
+      "g1-a-2",
+      "g1-b-1",
+      "g1-b-2"
+     ],
+     "scores": [
+      24.998617,
+      3.739325,
+      4.592666
+     ]
+    },
+    {
+     "ids": [
+      "g1-a-7",
+      "g1-d-1",
+      "g1-a-2"
+     ],
+     "scores": [
+      13.370658,
+      0.007813,
+      24.998617
+     ]
+    },
+    {
+     "ids": [
+      "g1-a-2"
+     ],
+     "scores": [
+      24.998617
+     ]
+    },
+    {
+     "ids": [
+      "g1-d-1"
+     ],
+     "scores": [
+      0.007813
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id": "g1-a-7",
+     "status": "open",
+     "summary": "Untriaged secret leak in logs",
+     "category": "permission",
+     "severity": "blocking",
+     "suggestion": {
+      "summary": "Redact tokens",
+      "kind": "fix",
+      "scope": "fleet"
+     },
+     "evidence": [],
+     "fingerprint": "db6da96cb65bd032bfbc991e1dc8ef08272615a99569e511992e5db051036e12",
+     "reporters": [
+      "w1"
+     ],
+     "origins": [
+      "g1-a"
+     ],
+     "confirmations": 0,
+     "firstAt": 1800039600000,
+     "lastAt": 1800039600000,
+     "score": 13.370658
+    },
+    {
+     "id": "g1-d-1",
+     "status": "open",
+     "summary": "Stale lockfile warning on checkout",
+     "category": "dependency",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "Silence the warning",
+      "kind": "documentation",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "cc17ce217836cba9a09a17c490f0878091d1a3f5c3a6af421727613f97e73d28",
+     "reporters": [
+      "w1"
+     ],
+     "origins": [
+      "g1-d"
+     ],
+     "confirmations": 0,
+     "firstAt": 1798228800000,
+     "lastAt": 1798228800000,
+     "score": 0.007813
+    },
+    {
+     "id": "g1-a-2",
+     "status": "accepted",
+     "summary": "Replica lag after large checkout",
+     "category": "replica",
+     "severity": "degrading",
+     "area": "replica daemon",
+     "suggestion": {
+      "summary": "Throttle the replica daemon",
+      "kind": "refactor",
+      "scope": "fleet"
+     },
+     "evidence": [],
+     "fingerprint": "c97503d222eddf38d9c93b1c2b523486ecdfe1cf7115bd864ec6bd8850031620",
+     "reporters": [
+      "w1",
+      "w9"
+     ],
+     "origins": [
+      "g1-a",
+      "g1-c"
+     ],
+     "confirmations": 2,
+     "firstAt": 1800003600000,
+     "lastAt": 1800014400000,
+     "decision": "accepted",
+     "priority": "p0",
+     "score": 24.998617
+    },
+    {
+     "id": "g1-b-1",
+     "status": "accepted",
+     "summary": "Confusing error message in repo cli",
+     "category": "tooling",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "Reword the message",
+      "kind": "documentation",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "6618744d4ef3d76b0cf03eec4962cd1601ecf4240374867fc6fcf96edae273b8",
+     "reporters": [
+      "w1"
+     ],
+     "origins": [
+      "g1-b",
+      "g1-c"
+     ],
+     "confirmations": 1,
+     "firstAt": 1800007200000,
+     "lastAt": 1800018000000,
+     "decision": "accepted",
+     "priority": "p1",
+     "triageTicket": "26/12/17/REWORD",
+     "score": 3.739325
+    },
+    {
+     "id": "g1-b-2",
+     "status": "deferred",
+     "summary": "Flaky integration test of events store",
+     "category": "flaky",
+     "severity": "blocking",
+     "area": "events store",
+     "suggestion": {
+      "summary": "Pin the clock",
+      "kind": "fix",
+      "scope": "fleet"
+     },
+     "evidence": [],
+     "fingerprint": "2f78539713413f556ed236f1aa29ecbce362a787130fdd3a0e7e7ef55474ff7e",
+     "reporters": [
+      "w1"
+     ],
+     "origins": [
+      "g1-b"
+     ],
+     "confirmations": 0,
+     "firstAt": 1799640000000,
+     "lastAt": 1799640000000,
+     "decision": "deferred",
+     "score": 4.592666
+    },
+    {
+     "id": "g1-a-1",
+     "status": "duplicate",
+     "summary": "Disk full on build host",
+     "category": "capacity",
+     "severity": "blocking",
+     "suggestion": {
+      "summary": "Garbage collect caches nightly",
+      "kind": "configuration",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "93789926e2fddec82a840981265703c8ca0e6e3d9c16695694e39f2b7031dbbb",
+     "reporters": [
+      "w1"
+     ],
+     "origins": [
+      "g1-a"
+     ],
+     "confirmations": 0,
+     "firstAt": 1800000000000,
+     "lastAt": 1800000000000,
+     "decision": "duplicate",
+     "duplicateOf": "g1-b-2",
+     "score": 8.018088
+    }
+   ],
+   "warnings": [],
+   "events": {
+    "g1-a": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800000000000,
+       "origin": "g1-a",
+       "agent": "w1",
+       "blocker": "g1-a-1",
+       "summary": "Disk full on build host",
+       "category": "capacity",
+       "severity": "blocking",
+       "suggestion": {
+        "summary": "Garbage collect caches nightly",
+        "kind": "configuration",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "93789926e2fddec82a840981265703c8ca0e6e3d9c16695694e39f2b7031dbbb"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800003600000,
+       "origin": "g1-a",
+       "agent": "w1",
+       "blocker": "g1-a-2",
+       "summary": "Replica lag after large checkout",
+       "category": "replica",
+       "severity": "degrading",
+       "area": "replica daemon",
+       "suggestion": {
+        "summary": "Throttle the replica daemon",
+        "kind": "refactor",
+        "scope": "fleet"
+       },
+       "evidence": [],
+       "fingerprint": "c97503d222eddf38d9c93b1c2b523486ecdfe1cf7115bd864ec6bd8850031620"
+      }
+     },
+     {
+      "sequence": 3,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800021600000,
+       "origin": "g1-a",
+       "agent": "coordinator",
+       "blocker": "g1-b-1",
+       "decision": "accepted",
+       "priority": "p1",
+       "ticket": "26/12/17/REWORD"
+      }
+     },
+     {
+      "sequence": 4,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800025200000,
+       "origin": "g1-a",
+       "agent": "coordinator",
+       "blocker": "g1-a-2",
+       "decision": "accepted",
+       "priority": "p0"
+      }
+     },
+     {
+      "sequence": 5,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800028800000,
+       "origin": "g1-a",
+       "agent": "coordinator",
+       "blocker": "g1-b-2",
+       "decision": "deferred",
+       "note": "later"
+      }
+     },
+     {
+      "sequence": 6,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800032400000,
+       "origin": "g1-a",
+       "agent": "coordinator",
+       "blocker": "g1-a-1",
+       "decision": "duplicate",
+       "duplicateOf": "g1-b-2"
+      }
+     },
+     {
+      "sequence": 7,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800039600000,
+       "origin": "g1-a",
+       "agent": "w1",
+       "blocker": "g1-a-7",
+       "summary": "Untriaged secret leak in logs",
+       "category": "permission",
+       "severity": "blocking",
+       "suggestion": {
+        "summary": "Redact tokens",
+        "kind": "fix",
+        "scope": "fleet"
+       },
+       "evidence": [],
+       "fingerprint": "db6da96cb65bd032bfbc991e1dc8ef08272615a99569e511992e5db051036e12"
+      }
+     }
+    ],
+    "g1-b": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800007200000,
+       "origin": "g1-b",
+       "agent": "w1",
+       "blocker": "g1-b-1",
+       "summary": "Confusing error message in repo cli",
+       "category": "tooling",
+       "severity": "friction",
+       "suggestion": {
+        "summary": "Reword the message",
+        "kind": "documentation",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "6618744d4ef3d76b0cf03eec4962cd1601ecf4240374867fc6fcf96edae273b8"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1799640000000,
+       "origin": "g1-b",
+       "agent": "w1",
+       "blocker": "g1-b-2",
+       "summary": "Flaky integration test of events store",
+       "category": "flaky",
+       "severity": "blocking",
+       "area": "events store",
+       "suggestion": {
+        "summary": "Pin the clock",
+        "kind": "fix",
+        "scope": "fleet"
+       },
+       "evidence": [],
+       "fingerprint": "2f78539713413f556ed236f1aa29ecbce362a787130fdd3a0e7e7ef55474ff7e"
+      }
+     }
+    ],
+    "g1-c": [
+     {
+      "sequence": 1,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800010800000,
+       "origin": "g1-c",
+       "agent": "w1",
+       "blocker": "g1-a-2"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800014400000,
+       "origin": "g1-c",
+       "agent": "w9",
+       "blocker": "g1-a-2"
+      }
+     },
+     {
+      "sequence": 3,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800018000000,
+       "origin": "g1-c",
+       "agent": "w1",
+       "blocker": "g1-b-1"
+      }
+     }
+    ],
+    "g1-d": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1798228800000,
+       "origin": "g1-d",
+       "agent": "w1",
+       "blocker": "g1-d-1",
+       "summary": "Stale lockfile warning on checkout",
+       "category": "dependency",
+       "severity": "friction",
+       "suggestion": {
+        "summary": "Silence the warning",
+        "kind": "documentation",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "cc17ce217836cba9a09a17c490f0878091d1a3f5c3a6af421727613f97e73d28"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "lifecycle",
+   "steps": [
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m01-1",
+      "status": "open",
+      "summary": "Dashboard freezes when the replica is offline",
+      "category": "network",
+      "severity": "degrading",
+      "suggestion": {
+       "summary": "Show a stale banner",
+       "kind": "feature",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "72205d49d1e68ecc998dab1db4dd15aa9314f71f83d22ccd34a834586f6f7326",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-m01"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800000000000,
+      "lastAt": 1800000000000,
+      "score": 4.5
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m01-1",
+      "status": "rejected",
+      "summary": "Dashboard freezes when the replica is offline",
+      "category": "network",
+      "severity": "degrading",
+      "suggestion": {
+       "summary": "Show a stale banner",
+       "kind": "feature",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "72205d49d1e68ecc998dab1db4dd15aa9314f71f83d22ccd34a834586f6f7326",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-m01"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800000000000,
+      "lastAt": 1800000000000,
+      "decision": "rejected",
+      "score": 4.456886
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m01-1",
+      "status": "accepted",
+      "summary": "Dashboard freezes when the replica is offline",
+      "category": "network",
+      "severity": "degrading",
+      "suggestion": {
+       "summary": "Show a stale banner",
+       "kind": "feature",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "72205d49d1e68ecc998dab1db4dd15aa9314f71f83d22ccd34a834586f6f7326",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-m01"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800000000000,
+      "lastAt": 1800000000000,
+      "decision": "accepted",
+      "priority": "p2",
+      "triageTicket": "26/12/17/BANNER",
+      "score": 4.414185
+     }
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m01-1",
+      "status": "deferred",
+      "summary": "Dashboard freezes when the replica is offline",
+      "category": "network",
+      "severity": "degrading",
+      "suggestion": {
+       "summary": "Show a stale banner",
+       "kind": "feature",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "72205d49d1e68ecc998dab1db4dd15aa9314f71f83d22ccd34a834586f6f7326",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-m01"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800000000000,
+      "lastAt": 1800000000000,
+      "decision": "deferred",
+      "score": 4.371894
+     }
+    },
+    {
+     "ok": false,
+     "error": "not-found"
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m01-1",
+      "status": "deferred",
+      "summary": "Dashboard freezes when the replica is offline",
+      "category": "network",
+      "severity": "degrading",
+      "suggestion": {
+       "summary": "Show a stale banner",
+       "kind": "feature",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "72205d49d1e68ecc998dab1db4dd15aa9314f71f83d22ccd34a834586f6f7326",
+      "reporters": [
+       "w1",
+       "w2"
+      ],
+      "origins": [
+       "g1-m01",
+       "g1-m02"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800000000000,
+      "lastAt": 1800014400000,
+      "decision": "deferred",
+      "score": 18.0
+     }
+    },
+    {
+     "ok": false,
+     "error": "required"
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m01-2",
+      "status": "open",
+      "summary": "Dashboard freezes during replica offline periods and hangs",
+      "category": "network",
+      "severity": "friction",
+      "suggestion": {
+       "summary": "Show a stale banner",
+       "kind": "feature",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "db8044bc1c51ccc90143430b5c5c479c8dfdd88686b486c63f1580bb8c8fd75e",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-m01"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800018000000,
+      "lastAt": 1800018000000,
+      "score": 1.0
+     },
+     "similar": [
+      "g1-m01-1"
+     ]
+    },
+    {
+     "ok": false,
+     "error": "required"
+    },
+    {
+     "ok": false,
+     "error": "invalid-duplicate"
+    },
+    {
+     "ok": false,
+     "error": "required"
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m01-1",
+      "status": "resolved",
+      "summary": "Dashboard freezes when the replica is offline",
+      "category": "network",
+      "severity": "degrading",
+      "suggestion": {
+       "summary": "Show a stale banner",
+       "kind": "feature",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "72205d49d1e68ecc998dab1db4dd15aa9314f71f83d22ccd34a834586f6f7326",
+      "reporters": [
+       "w1",
+       "w2"
+      ],
+      "origins": [
+       "g1-m01",
+       "g1-m02"
+      ],
+      "confirmations": 1,
+      "firstAt": 1800000000000,
+      "lastAt": 1800014400000,
+      "decision": "deferred",
+      "resolution": "Banner shipped",
+      "score": 17.656742
+     }
+    },
+    {
+     "ok": false,
+     "error": "already-resolved"
+    },
+    {
+     "ok": false,
+     "error": "already-resolved"
+    },
+    {
+     "ok": false,
+     "error": "already-resolved"
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m01-2",
+      "status": "duplicate",
+      "summary": "Dashboard freezes during replica offline periods and hangs",
+      "category": "network",
+      "severity": "friction",
+      "suggestion": {
+       "summary": "Show a stale banner",
+       "kind": "feature",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "db8044bc1c51ccc90143430b5c5c479c8dfdd88686b486c63f1580bb8c8fd75e",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-m01"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800018000000,
+      "lastAt": 1800018000000,
+      "decision": "duplicate",
+      "duplicateOf": "g1-m01-1",
+      "score": 0.971532
+     }
+    }
+   ],
+   "queries": [
+    {
+     "ids": [
+      "g1-m01-2",
+      "g1-m01-1"
+     ],
+     "scores": [
+      0.953005,
+      16.989738
+     ]
+    },
+    {
+     "ids": [
+      "g1-m01-1"
+     ],
+     "scores": [
+      16.989738
+     ]
+    },
+    {
+     "ids": [
+      "g1-m01-2"
+     ],
+     "scores": [
+      0.953005
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id": "g1-m01-2",
+     "status": "duplicate",
+     "summary": "Dashboard freezes during replica offline periods and hangs",
+     "category": "network",
+     "severity": "friction",
+     "suggestion": {
+      "summary": "Show a stale banner",
+      "kind": "feature",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "db8044bc1c51ccc90143430b5c5c479c8dfdd88686b486c63f1580bb8c8fd75e",
+     "reporters": [
+      "w1"
+     ],
+     "origins": [
+      "g1-m01"
+     ],
+     "confirmations": 0,
+     "firstAt": 1800018000000,
+     "lastAt": 1800018000000,
+     "decision": "duplicate",
+     "duplicateOf": "g1-m01-1",
+     "score": 0.953005
+    },
+    {
+     "id": "g1-m01-1",
+     "status": "resolved",
+     "summary": "Dashboard freezes when the replica is offline",
+     "category": "network",
+     "severity": "degrading",
+     "suggestion": {
+      "summary": "Show a stale banner",
+      "kind": "feature",
+      "scope": "fleet"
+     },
+     "evidence": [],
+     "fingerprint": "72205d49d1e68ecc998dab1db4dd15aa9314f71f83d22ccd34a834586f6f7326",
+     "reporters": [
+      "w1",
+      "w2"
+     ],
+     "origins": [
+      "g1-m01",
+      "g1-m02"
+     ],
+     "confirmations": 1,
+     "firstAt": 1800000000000,
+     "lastAt": 1800014400000,
+     "decision": "deferred",
+     "resolution": "Banner shipped",
+     "score": 16.989738
+    }
+   ],
+   "warnings": [],
+   "events": {
+    "g1-co": [
+     {
+      "sequence": 1,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800003600000,
+       "origin": "g1-co",
+       "agent": "coordinator",
+       "blocker": "g1-m01-1",
+       "decision": "rejected",
+       "note": "not now"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800007200000,
+       "origin": "g1-co",
+       "agent": "coordinator",
+       "blocker": "g1-m01-1",
+       "decision": "accepted",
+       "priority": "p2",
+       "ticket": "26/12/17/BANNER"
+      }
+     },
+     {
+      "sequence": 3,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800010800000,
+       "origin": "g1-co",
+       "agent": "coordinator",
+       "blocker": "g1-m01-1",
+       "decision": "deferred"
+      }
+     },
+     {
+      "sequence": 4,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800028800000,
+       "origin": "g1-co",
+       "agent": "coordinator",
+       "blocker": "g1-m01-2",
+       "decision": "duplicate",
+       "duplicateOf": "g1-m01-1"
+      }
+     }
+    ],
+    "g1-m01": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800000000000,
+       "origin": "g1-m01",
+       "agent": "w1",
+       "blocker": "g1-m01-1",
+       "summary": "Dashboard freezes when the replica is offline",
+       "category": "network",
+       "severity": "degrading",
+       "suggestion": {
+        "summary": "Show a stale banner",
+        "kind": "feature",
+        "scope": "fleet"
+       },
+       "evidence": [],
+       "fingerprint": "72205d49d1e68ecc998dab1db4dd15aa9314f71f83d22ccd34a834586f6f7326"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800018000000,
+       "origin": "g1-m01",
+       "agent": "w1",
+       "blocker": "g1-m01-2",
+       "summary": "Dashboard freezes during replica offline periods and hangs",
+       "category": "network",
+       "severity": "friction",
+       "suggestion": {
+        "summary": "Show a stale banner",
+        "kind": "feature",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "db8044bc1c51ccc90143430b5c5c479c8dfdd88686b486c63f1580bb8c8fd75e"
+      }
+     },
+     {
+      "sequence": 3,
+      "kind": "blocker.resolve",
+      "data": {
+       "at": 1800021600000,
+       "origin": "g1-m01",
+       "agent": "w1",
+       "blocker": "g1-m01-1",
+       "resolution": "Banner shipped",
+       "ticket": "26/12/17/BANNER"
+      }
+     }
+    ],
+    "g1-m02": [
+     {
+      "sequence": 1,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800014400000,
+       "origin": "g1-m02",
+       "agent": "w2",
+       "blocker": "g1-m01-1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "replay",
+   "steps": [
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m01-1",
+      "status": "open",
+      "summary": "Registry mirror times out during fetch",
+      "category": "network",
+      "severity": "blocking",
+      "suggestion": {
+       "summary": "Add a fallback mirror",
+       "kind": "feature",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "60db7a96ccb770c0df569274c583d02f255a858dbc17afffbc81473e74a862ac",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-m01"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800000000000,
+      "lastAt": 1800000000000,
+      "score": 13.5
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "sequence": 2
+    },
+    {
+     "ok": true,
+     "sequence": 3
+    },
+    {
+     "ok": true,
+     "sequence": 4
+    },
+    {
+     "ok": true,
+     "sequence": 1
+    },
+    {
+     "ok": true,
+     "sequence": 2
+    },
+    {
+     "ok": true,
+     "sequence": 3
+    },
+    {
+     "ok": true,
+     "sequence": 4
+    },
+    {
+     "ok": true,
+     "sequence": 5
+    },
+    {
+     "ok": true,
+     "sequence": 6
+    },
+    {
+     "ok": true,
+     "confirmedExisting": false,
+     "blocker": {
+      "id": "g1-m01-5",
+      "status": "open",
+      "summary": "Slow DNS lookup in the cluster",
+      "category": "network",
+      "severity": "degrading",
+      "suggestion": {
+       "summary": "Cache lookups",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "b4390e075ca225c4a368de42b9aa94e967ced06bcb657f761fa12aeeaba21460",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-m01"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800007200000,
+      "lastAt": 1800007200000,
+      "score": 3.0
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "sequence": 1
+    },
+    {
+     "ok": true,
+     "sequence": 2
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m01-5",
+      "status": "duplicate",
+      "summary": "Slow DNS lookup in the cluster",
+      "category": "network",
+      "severity": "degrading",
+      "suggestion": {
+       "summary": "Cache lookups",
+       "kind": "fix",
+       "scope": "local"
+      },
+      "evidence": [],
+      "fingerprint": "b4390e075ca225c4a368de42b9aa94e967ced06bcb657f761fa12aeeaba21460",
+      "reporters": [
+       "w1"
+      ],
+      "origins": [
+       "g1-m01"
+      ],
+      "confirmations": 0,
+      "firstAt": 1800007200000,
+      "lastAt": 1800007200000,
+      "decision": "duplicate",
+      "duplicateOf": "g1-m01-1",
+      "score": 2.970304
+     }
+    },
+    {
+     "ok": true,
+     "sequence": 4
+    },
+    {
+     "ok": true,
+     "sequence": 5
+    },
+    {
+     "ok": true,
+     "sequence": 6
+    },
+    {
+     "ok": true,
+     "sequence": 6
+    },
+    {
+     "ok": true,
+     "confirmedExisting": true,
+     "blocker": {
+      "id": "g1-m01-1",
+      "status": "open",
+      "summary": "Registry mirror times out during fetch",
+      "category": "network",
+      "severity": "blocking",
+      "suggestion": {
+       "summary": "Add a fallback mirror",
+       "kind": "feature",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "60db7a96ccb770c0df569274c583d02f255a858dbc17afffbc81473e74a862ac",
+      "reporters": [
+       "w1",
+       "w2"
+      ],
+      "origins": [
+       "g1-m01",
+       "g1-m02"
+      ],
+      "confirmations": 2,
+      "firstAt": 1800000000000,
+      "lastAt": 1800021600000,
+      "score": 81.0
+     },
+     "similar": []
+    },
+    {
+     "ok": true,
+     "blocker": {
+      "id": "g1-m01-1",
+      "status": "open",
+      "summary": "Registry mirror times out during fetch",
+      "category": "network",
+      "severity": "blocking",
+      "suggestion": {
+       "summary": "Add a fallback mirror",
+       "kind": "feature",
+       "scope": "fleet"
+      },
+      "evidence": [],
+      "fingerprint": "60db7a96ccb770c0df569274c583d02f255a858dbc17afffbc81473e74a862ac",
+      "reporters": [
+       "w1",
+       "w2",
+       "w3"
+      ],
+      "origins": [
+       "g1-m01",
+       "g1-m02",
+       "g1-m03"
+      ],
+      "confirmations": 3,
+      "firstAt": 1800000000000,
+      "lastAt": 1800025200000,
+      "score": 162.0
+     }
+    }
+   ],
+   "queries": [
+    {
+     "ids": [
+      "g1-m01-1",
+      "g1-m01-6",
+      "g1-m01-5"
+     ],
+     "scores": [
+      157.388174,
+      2.859015,
+      2.777624
+     ]
+    },
+    {
+     "ids": [
+      "g1-m01-5"
+     ],
+     "scores": [
+      2.777624
+     ]
+    },
+    {
+     "ids": [
+      "g1-m01-1"
+     ],
+     "scores": [
+      157.388174
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "id": "g1-m01-1",
+     "status": "open",
+     "summary": "Registry mirror times out during fetch",
+     "category": "network",
+     "severity": "blocking",
+     "suggestion": {
+      "summary": "Add a fallback mirror",
+      "kind": "feature",
+      "scope": "fleet"
+     },
+     "evidence": [],
+     "fingerprint": "60db7a96ccb770c0df569274c583d02f255a858dbc17afffbc81473e74a862ac",
+     "reporters": [
+      "w1",
+      "w2",
+      "w3"
+     ],
+     "origins": [
+      "g1-m01",
+      "g1-m02",
+      "g1-m03"
+     ],
+     "confirmations": 3,
+     "firstAt": 1800000000000,
+     "lastAt": 1800025200000,
+     "score": 157.388174
+    },
+    {
+     "id": "g1-m01-6",
+     "status": "open",
+     "summary": "Hand appended report",
+     "category": "network",
+     "severity": "degrading",
+     "suggestion": {
+      "summary": "Fix it",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "reporters": [
+      "hand"
+     ],
+     "origins": [
+      "g1-m01"
+     ],
+     "confirmations": 0,
+     "firstAt": 1800018000000,
+     "lastAt": 1800018000000,
+     "score": 2.859015
+    },
+    {
+     "id": "g1-m01-5",
+     "status": "duplicate",
+     "summary": "Slow DNS lookup in the cluster",
+     "category": "network",
+     "severity": "degrading",
+     "suggestion": {
+      "summary": "Cache lookups",
+      "kind": "fix",
+      "scope": "local"
+     },
+     "evidence": [],
+     "fingerprint": "b4390e075ca225c4a368de42b9aa94e967ced06bcb657f761fa12aeeaba21460",
+     "reporters": [
+      "w1"
+     ],
+     "origins": [
+      "g1-m01"
+     ],
+     "confirmations": 0,
+     "firstAt": 1800007200000,
+     "lastAt": 1800007200000,
+     "decision": "duplicate",
+     "duplicateOf": "g1-m01-1",
+     "score": 2.777624
+    }
+   ],
+   "warnings": [
+    {
+     "origin": "g1-co",
+     "sequence": 1
+    },
+    {
+     "origin": "g1-co",
+     "sequence": 2
+    },
+    {
+     "origin": "g1-co",
+     "sequence": 4
+    },
+    {
+     "origin": "g1-co",
+     "sequence": 5
+    },
+    {
+     "origin": "g1-co",
+     "sequence": 6
+    },
+    {
+     "origin": "g1-m01",
+     "sequence": 2
+    },
+    {
+     "origin": "g1-m01",
+     "sequence": 3
+    },
+    {
+     "origin": "g1-m01",
+     "sequence": 4
+    },
+    {
+     "origin": "g1-m02",
+     "sequence": 1
+    },
+    {
+     "origin": "g1-m02",
+     "sequence": 2
+    },
+    {
+     "origin": "g1-m02",
+     "sequence": 3
+    },
+    {
+     "origin": "g1-m02",
+     "sequence": 4
+    },
+    {
+     "origin": "g1-m02",
+     "sequence": 5
+    }
+   ],
+   "events": {
+    "g1-co": [
+     {
+      "sequence": 1,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800010800000,
+       "origin": "g1-co",
+       "agent": "hand",
+       "blocker": "g1-m01-5",
+       "decision": "duplicate",
+       "duplicateOf": "g1-m01-5"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800010860000,
+       "origin": "g1-co",
+       "agent": "hand",
+       "blocker": "g1-m01-5",
+       "decision": "duplicate",
+       "duplicateOf": "g1-nope-9"
+      }
+     },
+     {
+      "sequence": 3,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800010920000,
+       "origin": "g1-co",
+       "agent": "coordinator",
+       "blocker": "g1-m01-5",
+       "decision": "duplicate",
+       "duplicateOf": "g1-m01-1"
+      }
+     },
+     {
+      "sequence": 4,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800014400000,
+       "origin": "g1-co",
+       "agent": "hand",
+       "blocker": "g1-m01-1",
+       "decision": "duplicate",
+       "duplicateOf": "g1-m01-5"
+      }
+     },
+     {
+      "sequence": 5,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800014400000,
+       "origin": "g1-co",
+       "agent": "hand",
+       "blocker": "g1-co-99",
+       "summary": "Raw report",
+       "category": "network",
+       "severity": "degrading",
+       "suggestion": {
+        "summary": "Fix it",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     },
+     {
+      "sequence": 6,
+      "kind": "blocker.resolve",
+      "data": {
+       "at": 1800014400000,
+       "origin": "g1-co",
+       "agent": "hand",
+       "blocker": "g1-m01-77",
+       "resolution": "gone"
+      }
+     }
+    ],
+    "g1-m01": [
+     {
+      "sequence": 1,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800000000000,
+       "origin": "g1-m01",
+       "agent": "w1",
+       "blocker": "g1-m01-1",
+       "summary": "Registry mirror times out during fetch",
+       "category": "network",
+       "severity": "blocking",
+       "suggestion": {
+        "summary": "Add a fallback mirror",
+        "kind": "feature",
+        "scope": "fleet"
+       },
+       "evidence": [],
+       "fingerprint": "60db7a96ccb770c0df569274c583d02f255a858dbc17afffbc81473e74a862ac"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800003600000,
+       "origin": "g1-m01",
+       "agent": "hand",
+       "blocker": "g1-m01-2",
+       "summary": "Raw report",
+       "category": "network",
+       "severity": "degrading",
+       "suggestion": {
+        "summary": "Fix it",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "bogus": 1
+      }
+     },
+     {
+      "sequence": 3,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800003600000,
+       "origin": "g1-m01",
+       "agent": "hand",
+       "blocker": "G1 bad"
+      }
+     },
+     {
+      "sequence": 4,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800003600000,
+       "origin": "g1-m01",
+       "blocker": "g1-m01-1"
+      }
+     },
+     {
+      "sequence": 5,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800007200000,
+       "origin": "g1-m01",
+       "agent": "w1",
+       "blocker": "g1-m01-5",
+       "summary": "Slow DNS lookup in the cluster",
+       "category": "network",
+       "severity": "degrading",
+       "suggestion": {
+        "summary": "Cache lookups",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "b4390e075ca225c4a368de42b9aa94e967ced06bcb657f761fa12aeeaba21460"
+      }
+     },
+     {
+      "sequence": 6,
+      "kind": "blocker.report",
+      "data": {
+       "at": 1800018000000,
+       "origin": "g1-m01",
+       "agent": "hand",
+       "blocker": "g1-m01-6",
+       "summary": "Hand appended report",
+       "category": "network",
+       "severity": "degrading",
+       "suggestion": {
+        "summary": "Fix it",
+        "kind": "fix",
+        "scope": "local"
+       },
+       "evidence": [],
+       "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     }
+    ],
+    "g1-m02": [
+     {
+      "sequence": 1,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800003600000,
+       "origin": "g1-m02",
+       "agent": "hand",
+       "blocker": "g1-m01-1",
+       "decision": "accepted"
+      }
+     },
+     {
+      "sequence": 2,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800003600000,
+       "origin": "g1-m02",
+       "agent": "hand",
+       "blocker": "g1-m01-1",
+       "decision": "duplicate"
+      }
+     },
+     {
+      "sequence": 3,
+      "kind": "blocker.triage",
+      "data": {
+       "at": 1800003600000,
+       "origin": "g1-m02",
+       "agent": "hand",
+       "blocker": "g1-m01-1",
+       "decision": "rejected",
+       "duplicateOf": "g1-m01-1"
+      }
+     },
+     {
+      "sequence": 4,
+      "kind": "blocker.bogus",
+      "data": {}
+     },
+     {
+      "sequence": 5,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800003600000,
+       "origin": "g1-zz",
+       "agent": "hand",
+       "blocker": "g1-m01-1"
+      }
+     },
+     {
+      "sequence": 6,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800003600000,
+       "origin": "g1-m02",
+       "agent": "w2",
+       "blocker": "g1-m01-1",
+       "note": "seen here too"
+      }
+     },
+     {
+      "sequence": 7,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800021600000,
+       "origin": "g1-m02",
+       "agent": "w2",
+       "blocker": "g1-m01-1"
+      }
+     }
+    ],
+    "g1-m03": [
+     {
+      "sequence": 1,
+      "kind": "blocker.confirm",
+      "data": {
+       "at": 1800025200000,
+       "origin": "g1-m03",
+       "agent": "w3",
+       "blocker": "g1-m01-1"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

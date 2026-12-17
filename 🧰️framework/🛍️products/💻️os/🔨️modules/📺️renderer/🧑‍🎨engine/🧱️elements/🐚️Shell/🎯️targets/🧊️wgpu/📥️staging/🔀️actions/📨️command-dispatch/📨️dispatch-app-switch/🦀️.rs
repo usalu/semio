@@ -22,7 +22,7 @@ impl<'ctx> ActionsCtx<'ctx> {
             if !windows.contains(id) || rendered.surfaces.contains_key(id) { return Err("transaction surface is not an exact live window".into()); }
             let document = surface.document.try_alias().map_err(|error| format!("transaction surface alias refused: {error:?}"))?;
             expected.push((id.to_string(), surface.document.slot_epoch(), surface.document.generation()));
-            rendered.surfaces.insert(id.to_string(), (Ok(document), Vec::new()));
+            rendered.surfaces.insert(id.to_string(), (Ok(document), Vec::new(), None));
         }
         self.as_window_actions().refresh_ui_rendered(UiDirtyScope::Full, Some(rendered)).await?;
         if self.docs.session.as_ref().is_none_or(|session| !same_session(session, owner)) || self.plugins.surface_faults.iter().any(|fault| windows.contains(&fault.surface_id)) {

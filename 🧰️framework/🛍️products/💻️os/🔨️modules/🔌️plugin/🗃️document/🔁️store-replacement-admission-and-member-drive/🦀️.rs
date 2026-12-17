@@ -202,9 +202,6 @@ where
         }
         let Some(session) = self.session.as_ref() else { return Ok(item) };
         if self.outcome_pending { return session_demand(session); }
-        if !self.resume_pending && self.terminal_target.is_none() && session.poll() == semio_framework_job_worker::WorkerJobPoll::CheckedOut {
-            return Ok(self.initializer_close_handoff_demand());
-        }
         if self.terminal_target.is_none()
             && (closing || self.cancelled() || session.poll() == semio_framework_job_worker::WorkerJobPoll::Closing)
         {

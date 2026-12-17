@@ -24,15 +24,6 @@ import { renderUiContractTypegenV1 } from "../../🧬️schema/🟦️projection
 
 import { BundleScript, ScriptRouter,scriptInvocationBudget } from "../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { testBuiltTreeRetirementFixture } from "../../🏗️builder/♻️retirement/🧪️tests/🔬️built-tree-retirement/🟦️.ts";
-import { fixedListStorageSelfTests } from "../../🧪️tests/🔬️fixed-list-storage/🟦️.ts";
-import { conformanceCorpusSelfTests } from "../../🧪️tests/🔬️conformance-corpus/🟦️.ts";
-import { accessibilityProjectionSelfTests } from "../../🧪️tests/🔬️accessibility-projection/🟦️.ts";
-import { catalogueCarrierMapSelfTests } from "../../🧪️tests/🛍️catalogue-carrier-map/🟦️.ts";
-import { numberControlsSelfTests } from "../../🧪️tests/🧪️number-controls/🟦️.ts";
-import { colorInputSelfTests } from "../../🧪️tests/🧪️color-input/🟦️.ts";
-import { textControlsSelfTests } from "../../🧪️tests/🧪️text-controls/🟦️.ts";
-import { textFieldEditingSelfTests } from "../../🧪️tests/🧪️text-field-editing/🟦️.ts";
 import { isMainModuleV1 } from "../../../../⚙️runtime/🏁️main/🟦️.ts";
 
 const packageRoot = import.meta.dirname ?? dirname(fileURLToPath(import.meta.url));
@@ -41,6 +32,7 @@ const packageRoot = import.meta.dirname ?? dirname(fileURLToPath(import.meta.url
 //#region 🔖️test
 class BuiltTreeRetirementScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
+    const { testBuiltTreeRetirementFixture } = await import("../../🏗️builder/♻️retirement/🧪️tests/🔬️built-tree-retirement/🟦️.ts");
     testBuiltTreeRetirementFixture();
     if (segments.length === 1 && segments[0] === "--oracle-only") return;
     const receipts = await runExactCargoLaws({control:exactCargoCallerControlV1(this.invocation,"exact-cargo:caller",0),invocation: this.invocation,policy: { ...configuredExactCargoLawPolicyV1(), buildMilliseconds: 3_600_000 },manifestPaths: { "semio-ui-contract": resolve(this.root, "Cargo.toml") },cwd: this.repoRoot,cargoArgs: segments,groups: [{ package: "semio-ui-contract", target: { kind: "lib" }, laws: [
@@ -56,6 +48,15 @@ class BuiltTreeRetirementScript extends BundleScript {
 class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
     const { rest } = resolveTestLevel(segments);
+    const [{ fixedListStorageSelfTests }, { accessibilityProjectionSelfTests }, { catalogueCarrierMapSelfTests }, { numberControlsSelfTests }, { colorInputSelfTests }, { textControlsSelfTests }, { textFieldEditingSelfTests }] = await Promise.all([
+      import("../../🧪️tests/🔬️fixed-list-storage/🟦️.ts"),
+      import("../../🧪️tests/🔬️accessibility-projection/🟦️.ts"),
+      import("../../🧪️tests/🛍️catalogue-carrier-map/🟦️.ts"),
+      import("../../🧪️tests/🧪️number-controls/🟦️.ts"),
+      import("../../🧪️tests/🧪️color-input/🟦️.ts"),
+      import("../../🧪️tests/🧪️text-controls/🟦️.ts"),
+      import("../../🧪️tests/🧪️text-field-editing/🟦️.ts"),
+    ]);
     console.log(`fixed-list-page-oracle checks=${fixedListStorageSelfTests()}`);
     console.log(`accessibility-projection-twin checks=${accessibilityProjectionSelfTests()}`);
     console.log(`catalogue-carrier-map-twin checks=${catalogueCarrierMapSelfTests()}`);
@@ -79,6 +80,7 @@ class TestScript extends BundleScript {
 class ConformanceScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
     const { rest } = resolveTestLevel(segments);
+    const { conformanceCorpusSelfTests } = await import("../../🧪️tests/🔬️conformance-corpus/🟦️.ts");
     console.log(`conformance-corpus-catalog cases=${conformanceCorpusSelfTests()}`);
     await runNativeCargoTestsV1({ manifestPath: resolve(this.root, "Cargo.toml"), packages: ["semio-ui-contract-validation"], cwd: this.root, extraArgs: ["--all-features", ...rest, "--", "conformance::"] });
   }

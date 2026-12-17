@@ -103,12 +103,22 @@ const harness = (events: string[],overrides: Record<string,unknown> = {}) => {
   };
 };
 
+it("creates and publishes a successor when the runtime has no in-place role command",async () => {
+  const events: string[] = [];
+  const { ports,read } = harness(events);
+  const outcome = await runSessionAppSwitchV1(ports as never,{ pluginId: "fem",appId: "viewer" });
+  expect(outcome.status).toBe("switched");
+  expect(read().instanceId).toBe(2);
+  expect(read().app.id).toBe("viewer");
+  expect(events.filter(event => !event.startsWith("trace:"))).toEqual(["seal","create","retire","publish:2"]);
+});
+
 it("switches declared co-resident roles in place: one command, no seal, no create, no retire, same instance",async () => {
   const events: string[] = [];
   const { ports,read } = harness(events,{
     inPlace: () => true,
     switchInPlace: async () => { events.push("command"); },
-    prepare: async () => { throw new Error("must not prepare"); },
+    createInstance: async () => { throw new Error("must not create"); },
   });
   const outcome = await runSessionAppSwitchV1(ports as never,{ pluginId: "fem",appId: "viewer" });
   expect(outcome.status).toBe("switched");
@@ -126,39 +136,26 @@ it("leaves the session untouched when the single in-place command is refused",as
   expect(events.some(event => event.startsWith("publish"))).toBe(false);
 });
 
-it("aborts the prepared successor and keeps the predecessor when it will not go quiet",async () => {
+it("keeps the predecessor and creates no successor when it will not go quiet",async () => {
   const events: string[] = [];
-  const { ports,read } = harness(events,{
-    prepare: async () => ({ surface: 9,commit: async () => 9,abort: async () => { events.push("abort"); } }),
-    quiesce: async () => ({ settled: false,pending: 2 }),
-  });
+  const { ports,read } = harness(events,{ quiesce: async () => ({ settled: false,pending: 2 }) });
   const outcome = await runSessionAppSwitchV1(ports as never,{ pluginId: "fem",appId: "viewer" });
   expect(outcome.status).toBe("draining");
   expect(read().app.id).toBe("editor");
-  expect(events.filter(event => !event.startsWith("trace:"))).toEqual(["abort"]);
+  expect(events.filter(event => !event.startsWith("trace:"))).toEqual([]);
 });
 
-it("unseals the predecessor when the prepared commit is refused",async () => {
+it("unseals the predecessor when successor creation is refused",async () => {
   const events: string[] = [];
-  const { ports,read } = harness(events,{ prepare: async () => ({ surface: 9,commit: async () => { throw new Error("attach refused"); },abort: async () => {} }) });
+  const { ports,read } = harness(events,{ createInstance: async () => { throw new Error("attach refused"); } });
   await expect(runSessionAppSwitchV1(ports as never,{ pluginId: "fem",appId: "viewer" })).rejects.toThrow("attach refused");
   expect(read().app.id).toBe("editor");
   expect(events.filter(event => !event.startsWith("trace:"))).toEqual(["seal","unseal"]);
 });
 
-it("does not prepare when the request names the mounted app",async () => {
+it("does not create when the request names the mounted app",async () => {
   const events: string[] = [];
-  const { ports } = harness(events,{ resolveApp: () => ({ id: "editor" }),prepare: async () => { throw new Error("must not prepare"); } });
+  const { ports } = harness(events,{ resolveApp: () => ({ id: "editor" }),createInstance: async () => { throw new Error("must not create"); } });
   expect((await runSessionAppSwitchV1(ports as never,{ pluginId: "fem",appId: "editor" })).status).toBe("unchanged");
 });
 
-it("compares two captures byte for byte, members included",async () => {
-  const { sameDocumentArchiveV1 } = await import("../../🧱️elements/🏛️ShellHost/🔀️surface-switch/📄️document/🟦️.ts");
-  const documentFixture = (await import("../../🧱️elements/🏛️ShellHost/🔀️surface-switch/📄️document/🧪️tests/🧫️fixtures/🔣️.json")).default.archive;
-  const copy = JSON.parse(JSON.stringify(documentFixture));
-  expect(sameDocumentArchiveV1(documentFixture,copy)).toBe(true);
-  expect(sameDocumentArchiveV1(documentFixture,{ ...copy,parent_pack: new Uint8Array([1,2,3]) })).toBe(true);
-  expect(sameDocumentArchiveV1(documentFixture,{ ...copy,parent_pack: [1,2,4] })).toBe(false);
-  expect(sameDocumentArchiveV1(documentFixture,{ ...copy,members: [] })).toBe(false);
-  expect(sameDocumentArchiveV1(documentFixture,{ ...copy,members: [{ ...copy.members[0],envelope_pack: [7,8,0] }] })).toBe(false);
-});

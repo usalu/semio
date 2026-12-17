@@ -634,6 +634,7 @@
         "key": "87a544395a0049e9"
       }
     ],
+    "cancelledVerification": "cancel retained snapshot verification",
     "unknownDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
   }
 }

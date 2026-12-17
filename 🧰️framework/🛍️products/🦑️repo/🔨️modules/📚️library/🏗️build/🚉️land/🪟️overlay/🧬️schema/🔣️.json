@@ -1,1 +1,1 @@
-{"$schema":"http://json-schema.org/draft-07/schema#","definitions":{"GeneratedDependencyCache":{"const":".vite"}}}
+{"$schema":"http://json-schema.org/draft-07/schema#","definitions":{"GeneratedDependencyCache":{"enum":[".vite",".vite-temp"]}}}

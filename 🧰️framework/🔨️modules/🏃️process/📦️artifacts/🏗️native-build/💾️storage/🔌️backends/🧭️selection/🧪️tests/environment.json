@@ -1,0 +1,15 @@
+[
+  {"name":"Darwin default","os":"macos","environment":{},"expect":"directory-partition"},
+  {"name":"Linux default","os":"linux","environment":{},"expect":"directory-partition"},
+  {"name":"Windows default","os":"windows","environment":{},"expect":"directory-partition"},
+  {"name":"foreign platform","os":"freebsd","environment":{},"expect":null},
+  {"name":"empty override","os":"macos","environment":{"backend":""},"expect":"directory-partition"},
+  {"name":"explicit directory","os":"windows","environment":{"backend":"directory-partition"},"expect":"directory-partition"},
+  {"name":"retired explicit image","os":"macos","environment":{"backend":"mounted-image"},"expect":null},
+  {"name":"satisfied requirements","os":"linux","environment":{"require":" unprivileged, atomic-exchange "},"expect":"directory-partition"},
+  {"name":"unsatisfied quota","os":"macos","environment":{"require":"kernel-quota"},"expect":null},
+  {"name":"explicit backend still requires quota","os":"macos","environment":{"backend":"directory-partition","require":"kernel-quota"},"expect":null},
+  {"name":"known preference can be absent","os":"windows","environment":{"prefer":"mounted-volume"},"expect":"directory-partition"},
+  {"name":"empty preferred list","os":"macos","environment":{"prefer":","},"expect":"directory-partition"},
+  {"name":"unknown preference","os":"macos","environment":{"prefer":"undeclared"},"expect":null}
+]

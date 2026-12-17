@@ -13,6 +13,7 @@ role = "library"
 workspace = true
 
 [lib]
+name = "semio_stdio_gltf_inferences_repetition_ratio"
 path = "🦀️.rs"
 
 [dependencies]

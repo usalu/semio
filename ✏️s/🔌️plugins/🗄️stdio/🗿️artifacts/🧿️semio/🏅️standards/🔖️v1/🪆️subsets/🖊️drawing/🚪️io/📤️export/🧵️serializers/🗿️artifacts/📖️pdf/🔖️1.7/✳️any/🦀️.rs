@@ -132,7 +132,7 @@ impl Painter<'_> {
                 });
                 self.ops.push(PdfOp::Restore);
             }
-            DrawNode::Text { value, at, style } => {
+            DrawNode::Text { value, at, style, .. } => {
                 let (fill, opacity) = find(style).map_or((black, 1.0), |s| (s.fill.unwrap_or(black), f64::from(s.opacity.unwrap_or(1.0))));
                 self.uses_text = true;
                 self.ops.extend([PdfOp::Save, PdfOp::Transform { matrix: [1.0, 0.0, 0.0, -1.0, at.x, at.y] }]);

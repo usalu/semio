@@ -125,6 +125,10 @@
       "nextGeneration": 1
     }
   ],
+  "documentEditEphemeralCases": [
+    { "lane": "presence", "committed": false, "faultCode": "interactive-job.stale" },
+    { "lane": "transient", "committed": false, "faultCode": "interactive-job.stale" }
+  ],
   "resultAck": {
     "preAckPolls": 512,
     "deliveries": 1,

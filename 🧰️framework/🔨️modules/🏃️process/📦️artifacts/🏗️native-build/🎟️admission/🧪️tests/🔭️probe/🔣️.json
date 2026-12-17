@@ -9,5 +9,11 @@
     {"name": "headroom in the budget admits", "state": {"budgetBytes": 10737418240, "frozen": false, "nowMs": 0, "running": [{"predictedBytes": 1073741824, "expectedEndMs": null}]}, "waiting": [], "candidate": {"predictedBytes": 2147483648, "expectedWallMs": null, "remainingMs": 0, "arrival": 0}, "wait": false},
     {"name": "a short unit backfills before the reservation of a larger waiter", "state": {"budgetBytes": 4294967296, "frozen": false, "nowMs": 0, "running": [{"predictedBytes": 2147483648, "expectedEndMs": 1000}]}, "waiting": [{"predictedBytes": 3221225472, "expectedWallMs": null, "remainingMs": 0, "arrival": 0}], "candidate": {"predictedBytes": 1073741824, "expectedWallMs": 500, "remainingMs": 0, "arrival": 1}, "wait": false},
     {"name": "an unbounded unit that would delay the reservation waits", "state": {"budgetBytes": 4294967296, "frozen": false, "nowMs": 0, "running": [{"predictedBytes": 2147483648, "expectedEndMs": 1000}]}, "waiting": [{"predictedBytes": 3221225472, "expectedWallMs": null, "remainingMs": 0, "arrival": 0}], "candidate": {"predictedBytes": 1610612736, "expectedWallMs": null, "remainingMs": 0, "arrival": 1}, "wait": true}
+  ],
+  "growthReplies": [
+    {"reply": {"v": 1, "op": "headroom", "wait": true, "growthRequired": true}, "valid": true},
+    {"reply": {"v": 1, "op": "headroom", "wait": false, "growthRequired": true}, "valid": false},
+    {"reply": {"v": 1, "op": "headroom", "wait": true, "fleetOnly": true, "growthRequired": true}, "valid": false},
+    {"reply": {"v": 1, "op": "headroom", "wait": true, "growthRequired": false}, "valid": false}
   ]
 }

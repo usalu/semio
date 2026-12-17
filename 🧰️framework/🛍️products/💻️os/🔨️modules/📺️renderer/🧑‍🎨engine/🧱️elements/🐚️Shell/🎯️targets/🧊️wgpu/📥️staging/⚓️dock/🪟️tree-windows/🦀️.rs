@@ -7,15 +7,19 @@ use super::UiDirtyScope;
 use std::collections::{BTreeMap, BTreeSet};
 use semio_ui_wgpu_light::tree_window::{served_requests, TreeWindowRequest, TreeWindowServedMemory};
 
+#[cfg(not(target_arch = "wasm32"))]
+fn native_scene_kind_allowed(kind: semio_ui_declaration::ui::SurfaceKind, allow_authored_canvas2d: bool) -> bool {
+    kind == semio_ui_declaration::ui::SurfaceKind::World3d || (kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d && allow_authored_canvas2d)
+}
+
 /// 🚚️ Advertises the native scene page receiver only for its projected mounted window body.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn advertise_native_scene_resources(view: &mut semio_framework::ViewModel, window: &str, body: &str, kind: semio_ui_declaration::ui::SurfaceKind) -> bool {
-    if kind != semio_ui_declaration::ui::SurfaceKind::World3d {
-        return false;
-    }
+pub fn advertise_native_scene_resources(view: &mut semio_framework::ViewModel, window: &str, body: &str, kind: semio_ui_declaration::ui::SurfaceKind, allow_authored_canvas2d: bool) -> bool {
     use ui_contract::window_resource::{WindowResource, WINDOW_RESOURCE_SCENE_SUPPORT_KEY};
-    if view.window_id.as_deref() != Some(window) || window.is_empty() || body.is_empty() || view.tree_windows.len() > semio_framework::VIEW_CONTEXT_TREE_WINDOWS { return false; }
+    if view.tree_windows.len() > semio_framework::VIEW_CONTEXT_TREE_WINDOWS { return false; }
     view.tree_windows.retain(|row| row.node_key != WINDOW_RESOURCE_SCENE_SUPPORT_KEY);
+    if !native_scene_kind_allowed(kind, allow_authored_canvas2d) { return false; }
+    if view.window_id.as_deref() != Some(window) || window.is_empty() || body.is_empty() { return false; }
     if view.tree_windows.len() == semio_framework::VIEW_CONTEXT_TREE_WINDOWS {
         let removable = view.tree_windows.iter().rposition(|row| row.body_key != body && WindowResource::parse_request_key(&row.node_key).is_none())
             .or_else(|| view.tree_windows.iter().rposition(|row| WindowResource::parse_request_key(&row.node_key).is_none()));
@@ -249,3 +253,20 @@ pub const TREE_WINDOW_DEFAULT_ROWS: u32 = 48;
 
 /// 🪟️ Trailing-edge coalescing of window reports (`TREE_WINDOW_REPORT_DEBOUNCE_MS`, `🛠️ShellHelpers/🟦️.tsx`).
 pub const TREE_WINDOW_REPORT_DEBOUNCE_MS: u64 = 40;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod native_scene_negotiation_tests {
+    use super::*;
+    #[test]
+    fn canvas_requires_authority_and_world_remains_available() {
+        use semio_ui_declaration::ui::SurfaceKind;
+        assert!(!native_scene_kind_allowed(SurfaceKind::Canvas2d, false));
+        assert!(native_scene_kind_allowed(SurfaceKind::Canvas2d, true));
+        assert!(native_scene_kind_allowed(SurfaceKind::World3d, false));
+        let fixture:serde_json::Value=serde_json::from_str(include_str!("../../🧲️plugins/🧬️component/🔣️roster.json")).unwrap();
+        for case in fixture["negotiationCases"].as_array().unwrap() {
+            let kind=if case["kind"]=="canvas" {SurfaceKind::Canvas2d}else{SurfaceKind::World3d};
+            assert_eq!(native_scene_kind_allowed(kind,case["allowed"].as_bool().unwrap()),case["result"].as_bool().unwrap());
+        }
+    }
+}

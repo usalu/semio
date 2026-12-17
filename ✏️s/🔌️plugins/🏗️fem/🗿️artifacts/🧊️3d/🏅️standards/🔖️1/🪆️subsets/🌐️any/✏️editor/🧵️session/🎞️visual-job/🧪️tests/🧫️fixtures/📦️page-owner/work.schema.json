@@ -1,0 +1,1 @@
+{"type":"array","minItems":2,"maxItems":2,"items":{"type":"object","additionalProperties":false,"required":["ordinal"],"properties":{"ordinal":{"type":"integer","minimum":0,"maximum":1}}},"uniqueItems":true}

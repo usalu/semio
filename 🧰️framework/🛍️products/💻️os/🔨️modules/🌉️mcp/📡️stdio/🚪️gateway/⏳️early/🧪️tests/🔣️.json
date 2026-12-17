@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "maximumBytes": 8,
+  "prelude": "A",
+  "early": "bc",
+  "late": "de",
+  "expected": "Abcde"
+}

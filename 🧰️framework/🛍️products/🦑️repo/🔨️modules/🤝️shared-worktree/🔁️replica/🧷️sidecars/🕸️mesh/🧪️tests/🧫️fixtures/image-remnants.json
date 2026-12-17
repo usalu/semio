@@ -1,0 +1,13 @@
+{
+  "rows": [
+    { "id": "retired-image-with-usage-and-v", "name": "o", "files": ["usage/usage.json", "v/.keep"], "removed": true },
+    { "id": "retired-image-with-empty-mount", "name": "d", "files": ["m/", "usage/usage.json"], "removed": true },
+    { "id": "retired-image-bare-folder", "name": "r", "files": [], "removed": true },
+    { "id": "image-with-backing", "name": "g", "files": ["fixed.dmg", "image.json", "m/"], "removed": false },
+    { "id": "directory-image-with-backing", "name": "n", "files": ["fixed.dir", "image.json", "m/x"], "removed": false },
+    { "id": "mount-with-content", "name": "t", "files": ["m/x", "usage/usage.json"], "removed": false },
+    { "id": "unknown-entry", "name": "u", "files": ["usage/usage.json", "other"], "removed": false },
+    { "id": "repository-owned-image", "name": "p", "files": ["usage/usage.json"], "removed": false },
+    { "id": "retained-birth", "name": "birth-ab", "files": ["usage/usage.json"], "removed": false }
+  ]
+}

@@ -21,11 +21,21 @@ type PathSegment {
 }
 
 enum DrawNodeKind { PATH TEXT GROUP IMAGE }
+"""📏️ A nonnegative number or the source size expression."""
+scalar DrawingSourceTextSize
+type DrawingSourceTextMetadata {
+  family: String
+  size: DrawingSourceTextSize
+  """📐️ Six affine coefficients in a, b, c, d, e, f order."""
+  transform: [Float!]
+}
+
 type DrawNode {
   kind: DrawNodeKind!
   segments: [PathSegment!]
   style: String
   value: String
+  metadata: DrawingSourceTextMetadata
   at: SemioPoint2
   transform: Transform
   children: [DrawNode!]

@@ -71,9 +71,9 @@ func renderSDLField(field Field) string {
 	return "  " + field.Name + arguments + ": " + field.Type.Render()
 }
 
-/** 📜️ Whether a scalar is one of the four GraphQL built-ins the SDL never declares. */
+/** 📜️ Whether a scalar is one of the five GraphQL built-ins the SDL never declares. */
 func builtinScalar(name string) bool {
-	return name == "String" || name == "Int" || name == "Boolean" || name == "ID"
+	return name == "String" || name == "Int" || name == "Float" || name == "Boolean" || name == "ID"
 }
 
 /** 📜️ Renders the schema as the SDL both implementations must serve. */

@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/analysis/mutation/change-mesh-size/schema.json",
+  "title": "ChangeMeshSize",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "patch"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeMeshSize"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "type": "number",
+          "format": "double",
+          "exclusiveMinimum": 0
+        },
+        "radius": {
+          "type": "number",
+          "format": "double",
+          "exclusiveMinimum": 0
+        },
+        "clearRadius": {
+          "type": "boolean"
+        },
+        "target": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/fem/fem2d/snapshot.json#/$defs/FemMeshTarget"
+        },
+        "pointX": {
+          "type": "number",
+          "format": "double"
+        },
+        "pointY": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "allOf": [
+        {
+          "not": {
+            "required": [
+              "radius",
+              "clearRadius"
+            ],
+            "properties": {
+              "clearRadius": {
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "target"
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "pointX"
+                ]
+              },
+              {
+                "required": [
+                  "pointY"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+# Hub Pressure Lane Dry Run
+
+The normal `repo tools exec --light bun` route completed the ticket's guarded script without `--apply`, using the stored generation after the live build tool could not load its missing lease fence schema. Run `20261217T024953036Z-98306-ljgbhq` reported `expected: true`, `eligible: false`, `apply: false`: 3,242,541,056 free bytes against the 2,952,790,016-byte soft mark. This observation is time-specific; the script must recheck its guards if run again. No lane was removed.
+
+The local repo MCP catalog exposes cache status, but not an arbitrary local ticket script or a local cache-collection plan as a purpose-built operation. The fleet collection planner targets enrolled workers and is not a substitute for this local exact-lane guard.
+
+The run record reports **1,524 ms**, exit 0. The installed door reported that a reinstall was already in progress; the live tool import failed at the missing `🔒️leases/📦️namespace/🚧️fence/🧬️schema/🔣️.json`, and the ordinary automatic fallback selected stored generation `8e5e811c1584`. It then executed the ticket script and returned its guard result; no promotion wait or native build was observed in this run. The timing is for the whole command, not separate measured stages.
+
+A later read-only `statfs` sample observed 2,949,152,768 bytes free, below the 2,952,790,016-byte soft mark, with zero entries in the exact `q369692/v` holder directory. The observation was sent to the owner; it is not the full apply guard and can become stale. No collection was applied by this lane.
+
+The one subsequently authorized guarded apply attempt, `20261217T030434984Z-6598-hm37r3`, exited 1 before printing the guard result. The ordinary stored generation loaded, but the ticket script's live import failed because `💾️storage/📁️directory/🪞️fold/🟦️.ts` was missing. No eligibility or before/after result was emitted, and `removeIdleLaneV1` was not reached. No retry was made.
+
+The missing fold module is substantive: the directory package exposes its collision census and the directory-partition publication path calls its fold-free tree guard for fold-safe volumes. Its tests specify the required collision, tree, name and refusal behavior. A bounded search found neither its implementation under the live process subtree nor the same file under currently retained `.lv/o/3f08/c` cuts. A replacement or removal cannot be justified as an exact implementation recovery; publication must continue to fail closed. No product file was changed for this import failure.
+
+The separately authored authenticated retained-c121 route was run read-only as `20261217T030620791Z-7507-diyc00`. It exited 0 with `expected: true`, `eligible: true`, `apply: false`, `retained: true`; free bytes were 2,931,978,240 against the 2,952,790,016 soft mark. This was a dry run and did not remove the lane. Any later operation must recheck the complete guard and current pressure.
+
+The one authorized retained apply, `20261217T030641457Z-7713-6yqog9`, rechecked `expected: true` and `eligible: true`, then exited 0 with `removed: true`. It reported 2,930,671,616 free bytes before and 7,476,555,776 afterward. No separate receipt was emitted in the command output. An independent read-only check found the idle lane absent and the active `qc2bbd7` lane still on device 16777259, inode 2540922, with its exact expected product key and one holder; free space was then 7,476,273,152 bytes.

@@ -28,7 +28,7 @@ import {
   type ContextMenuItem, SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react";
 import { syncSessionCanvasTheme } from "@semio-tech/ui-styling";
 import { createDemandFrameScheduler, frameDemandingSessionV1 } from "@semio-tech/framework/canvas/react-renderer";
-import { GestureRecognizer, type ComponentSceneHostProps, type Paint2dScene, type ActionDescriptor, type MergeMode, type UiComponentSceneNode, type PluginContextMenuRequest, type ContextMenuItemSpec } from "@semio-tech/framework";
+import { GestureRecognizer, type ComponentSceneHostProps, type Paint2dScene, type ActionDispatchLifecycleV1, type MergeMode, type UiComponentSceneNode, type PluginContextMenuRequest, type ContextMenuItemSpec } from "@semio-tech/framework";
 import { type RasterWasmSession, createRasterSession } from "../🪪️WasmSessionLoader/🟦️.tsx";
 import { PixelEditingOverlay } from "./✍️editing/🟦️.tsx";
 import { keyboardCameraStep } from "./✍️editing/⌨️keyboard/🟦️.ts";
@@ -216,7 +216,7 @@ function Paint2dCanvasSurface({
 }: {
   readonly node: UiComponentSceneNode;
   readonly scene: Paint2dScene;
-  readonly onAction: (action: ActionDescriptor) => void;
+  readonly onAction: ComponentSceneHostProps["onAction"];
   readonly requestContextMenu?: (request: PluginContextMenuRequest) => Promise<readonly ContextMenuItemSpec[]>;
 }) {
   const windowInstanceId = useContext(WindowInstanceIdContext);
@@ -227,8 +227,17 @@ function Paint2dCanvasSurface({
   const isViewer = scene.viewMode === "viewer";
   const utilityVersion = () => { const current = readUtility?.(), tool = scene.viewMode !== "navigator" && !isViewer && current?.value == null ? readTool?.() : undefined; return current || tool ? `${current?.generation ?? ""}:${current?.revision ?? 0}:${tool?.generation ?? ""}:${tool?.revision ?? 0}` : null; };
   const isNavigator = scene.viewMode === "navigator";
+  const readInput = () => {
+    const utility = readUtility?.();
+    const tool = !isNavigator && !isViewer && utility?.value == null ? readTool?.() : undefined;
+    const blocked = !!utility && (utility.pending || (utility.value === "panCanvas") !== (scene.activeUtility === "panCanvas"))
+      || !!tool && (tool.pending || (tool.value ?? "selectLayers") !== scene.activeUtility);
+    return { utility, tool, blocked };
+  };
+  const inputPending = readInput().blocked;
   const { i18n } = useTranslation();
   const navigatorLanguage = i18n.resolvedLanguage?.split("-")[0];
+  const switchingTool = navigatorLanguage === "de" ? "Werkzeug wird gewechselt …" : navigatorLanguage === "en" ? "Switching tools…" : undefined;
   const navigatorLabel = navigatorLanguage === "de" ? "Rasternavigator" : navigatorLanguage === "en" ? "Raster navigator" : undefined;
   const viewerLabel = navigatorLanguage === "de" ? "Rasterbild" : navigatorLanguage === "en" ? "Raster image" : undefined;
   const viewerInstructions = navigatorLanguage === "de" ? "Pfeiltasten verschieben die Ansicht; Plus und Minus ändern den Zoom." : navigatorLanguage === "en" ? "Arrow keys move the view; plus and minus change zoom." : undefined;
@@ -256,8 +265,8 @@ function Paint2dCanvasSurface({
   const paintWitness = useMemo(() => paint2dPaintWitnessDom(scene.documentSyncJson, scene.assetsJson), [scene.documentSyncJson, scene.assetsJson]);
 
   const dispatch = useCallback(
-    (action: string, args?: Record<string, unknown>) => {
-      return onAction({ controllerId: node.controllerId, action, args: { surfaceId: node.surfaceId, ...args } });
+    (action: string, args?: Record<string, unknown>, lifecycle?: ActionDispatchLifecycleV1) => {
+      return onAction({ controllerId: node.controllerId, action, args: { surfaceId: node.surfaceId, ...args } }, lifecycle);
     },
     [node.controllerId, node.surfaceId, onAction],
   );
@@ -772,8 +781,16 @@ function Paint2dCanvasSurface({
   //#endregion Pointer
 
   return (
-    <Surface ref={containerRef} data-utility-context-surface={utilityRegister?.surfaceId} data-utility-reader={readUtility ? "available" : "unavailable"} data-scene-utility={scene.activeUtility} onPointerDownCapture={event => { const current = readUtility?.(), tool = readTool?.(); const blocked = !!current && (current.pending || (current.value === "panCanvas") !== (scene.activeUtility === "panCanvas")) || !isNavigator && !isViewer && current?.value == null && !!tool && (tool.pending || (tool.value ?? "selectLayers") !== scene.activeUtility); event.currentTarget.dataset.utilityInput = JSON.stringify({ value: current?.value, generation: current?.generation, pending: current?.pending, tool: tool?.value, toolGeneration: tool?.generation, toolPending: tool?.pending, blocked: !!blocked }); if (blocked) { event.preventDefault(); event.stopPropagation(); } }} className={PAINT_2D_HOST_CLASS} data-controller-id={node.controllerId} data-surface-id={node.surfaceId} data-view-mode={scene.viewMode} data-layers-json={paintWitness.layersJson} data-assets-json={paintWitness.assetsJson}>
+    <Surface ref={containerRef} data-utility-context-surface={utilityRegister?.surfaceId} data-utility-reader={readUtility ? "available" : "unavailable"} data-scene-utility={scene.activeUtility} data-tool-transition={inputPending ? "pending" : undefined} onPointerDownCapture={event => {
+      const { utility, tool, blocked } = readInput();
+      event.currentTarget.dataset.utilityInput = JSON.stringify({ value: utility?.value, generation: utility?.generation, pending: utility?.pending, tool: tool?.value, toolGeneration: tool?.generation, toolPending: tool?.pending, blocked });
+      if (blocked) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }} className={PAINT_2D_HOST_CLASS} data-controller-id={node.controllerId} data-surface-id={node.surfaceId} data-view-mode={scene.viewMode} data-layers-json={paintWitness.layersJson} data-assets-json={paintWitness.assetsJson}>
       <Paint2dWasmCanvas sessionFactory={sessionFactory} onSessionReady={onSessionReady} />
+      {inputPending && switchingTool && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{switchingTool}</p>}
       {attachError ? (
         <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
           {canvasUnavailableLabel}: {attachError}

@@ -2,7 +2,7 @@ import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {withFreshRetainedHubChildV1} from "../🟦️.ts";
 import requestSchema from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json" with {type:"json"};
-import {rootDevHubRequestV1} from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts";
+import {rootDevHubRequestV1} from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🌐️hub-request/🟦️.ts";
 import law from "./🔣️fresh.json" with {type:"json"};
 
 for(const row of law.cases)test("fresh handoff "+row.args.join(" "),async()=>{

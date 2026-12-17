@@ -15,3 +15,8 @@ test("Vite refuses an unrooted or noncanonical retained source",async()=>{
  const channel={name:"playground-cut-v1",endpoint:"http://127.0.0.1:12345/cut",secret:"b".repeat(64)};
  const execution=resolve("authority-fixture/execution"),live=resolve("authority-fixture/live");for(const sourceRoot of ["relative/cut",resolve("authority-fixture/cut")+"/../other"]){const bytes=JSON.stringify({version:1,sourceRoot,executionRoot:execution,workspaceRoot:live,sourceDigest:fixture.digest,engineFacet:"renderer"});const transport:typeof fetch=async()=>new Response(bytes,{headers:{"content-length":String(Buffer.byteLength(bytes))}});await expect(readSourceCutViteChannelV1(channel,execution,transport)).rejects.toThrow();}
 });
+
+test("authenticated XLSX scope requires renderer facet and reaches Vite",async()=>{
+ const channel={name:"playground-cut-v1",endpoint:"http://127.0.0.1:12345/cut",secret:"b".repeat(64)},execution=resolve("authority-fixture/execution"),sourceRoot=resolve("authority-fixture/cut"),workspaceRoot=resolve("authority-fixture/live");
+ for(const engineFacet of ["renderer","default"]){const data={version:1,sourceRoot,executionRoot:execution,workspaceRoot,sourceDigest:fixture.digest,engineFacet,sourceCutComponent:"xlsx"},bytes=JSON.stringify(data),transport:typeof fetch=async()=>new Response(bytes,{headers:{"content-length":String(Buffer.byteLength(bytes))}}),pending=readSourceCutViteChannelV1(channel,execution,transport);if(engineFacet==="renderer")expect((await pending).sourceCutComponent).toBe("xlsx");else await expect(pending).rejects.toThrow();}
+});

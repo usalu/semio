@@ -239,6 +239,28 @@ fn an_unreachable_store_keeps_the_last_retirement_view() {
 }
 
 #[test]
+fn continuous_events_cannot_postpone_a_pending_flush() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("flush-deadlines.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let number = |name| row[name].as_u64().unwrap();
+        assert_eq!(super::flush_deadline(number("queued") as usize, number("added") as usize, number("now"), number("deadline"), number("delay")), number("expected"));
+    }
+}
+
+#[test]
+fn pending_paths_coalesce_while_repeated_events_refresh_hot_paths() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("pending-paths.json")).unwrap();
+    let (mut pending, mut hot) = (std::collections::BTreeSet::new(), std::collections::BTreeMap::new());
+    for row in rows.as_array().unwrap() {
+        let paths = row["events"].as_array().unwrap();
+        let events = super::record_pending_paths(paths.iter().map(|path| path.as_str().unwrap().to_owned()), &mut pending, &mut hot, row["now"].as_u64().unwrap());
+        assert_eq!(events, paths.len());
+        assert_eq!(serde_json::json!(pending), row["pending"]);
+        assert_eq!(serde_json::json!(hot), row["hot"]);
+    }
+}
+
+#[test]
 fn a_retired_daemon_flushes_nothing_when_it_restarts() {
     assert!(super::flushes_on_restart(true, true, Some(false)));
     assert!(!super::flushes_on_restart(true, true, Some(true)), "a retired origin must not republish its stale tree on restart");

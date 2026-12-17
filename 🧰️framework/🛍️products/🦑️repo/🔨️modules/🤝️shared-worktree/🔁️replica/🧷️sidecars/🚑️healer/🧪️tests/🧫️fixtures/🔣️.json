@@ -60,7 +60,7 @@
    "expected": []
   },
   {
-   "name": "a claude stopped for two minutes is resumed, a stopped vim and a fresh stop are left",
+   "name": "a claude stopped for two minutes is resumed, a process held by the warden and a fresh stop are left",
    "nowMs": 1796900000000,
    "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
    "hourCount": 0,
@@ -94,7 +94,8 @@
         "pid": 12,
         "ppid": 1,
         "comm": "vim",
-        "stoppedForMs": 900000
+        "stoppedForMs": 900000,
+        "heldByWarden": true
        },
        {
         "pid": 13,
@@ -576,7 +577,7 @@
    ]
   },
   {
-   "name": "an unreachable silent peer with a MAC is woken, a fresh one or one without MAC is not",
+   "name": "an unreachable silent peer with a MAC is woken, a fresh one is not, one that never attested and has no MAC is escalated",
    "nowMs": 1796900000000,
    "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
    "hourCount": 0,
@@ -629,6 +630,19 @@
       "params": {
        "peer": "g1-m02",
        "minutes": "60"
+      }
+     }
+    },
+    {
+     "peer": "g1-m04",
+     "action": "escalate",
+     "args": [],
+     "reason": {
+      "key": "heal.escalate",
+      "params": {
+       "peer": "g1-m04",
+       "minutes": "unknown",
+       "actions": "none"
       }
      }
     }
@@ -1574,6 +1588,842 @@
      }
     }
    ]
+  },
+  {
+   "name": "any stopped process of the user is resumed after sixty seconds, whatever its name, unless the warden holds it",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [
+       {
+        "pid": 21,
+        "ppid": 1,
+        "comm": "Codex",
+        "stoppedForMs": 90000,
+        "heldByWarden": false
+       },
+       {
+        "pid": 22,
+        "ppid": 1,
+        "comm": "Terminal",
+        "stoppedForMs": 30000,
+        "heldByWarden": false
+       },
+       {
+        "pid": 23,
+        "ppid": 1,
+        "comm": "Codex Helper",
+        "stoppedForMs": 900000,
+        "heldByWarden": true
+       }
+      ],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "resume-agents",
+     "args": [
+      "21"
+     ],
+     "reason": {
+      "key": "heal.resume-agents",
+      "params": {
+       "peer": "g1-m02",
+       "count": "1",
+       "seconds": "60",
+       "names": "Codex"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "two orphans of the allow-listed child scripts are ended",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [],
+      "orphans": 2
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "end-orphans",
+     "args": [],
+     "reason": {
+      "key": "heal.end-orphans",
+      "params": {
+       "peer": "g1-m02",
+       "count": "2"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a peer unproductive for 50 minutes whose restart is cooling down is escalated to the operators",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {
+    "g1-m02|restart-replica": 1796899940000
+   },
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 3000000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "escalate",
+     "args": [],
+     "reason": {
+      "key": "heal.escalate",
+      "params": {
+       "peer": "g1-m02",
+       "minutes": "50",
+       "actions": "restart-replica"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "an unreachable peer without MAC unproductive for 50 minutes is escalated with no action tried",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 3000000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": false,
+     "status": null,
+     "macs": []
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "escalate",
+     "args": [],
+     "reason": {
+      "key": "heal.escalate",
+      "params": {
+       "peer": "g1-m02",
+       "minutes": "50",
+       "actions": "none"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "an escalation that was just recorded is not repeated while the restart cools down",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {
+    "g1-m02|restart-replica": 1796899940000,
+    "g1-m02|escalate": 1796899940000
+   },
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 3000000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": []
+  },
+  {
+   "name": "a peer silent for 30 minutes restarts first and is not escalated yet",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 1800000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": []
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "restart-replica",
+     "args": [],
+     "reason": {
+      "key": "heal.restart-replica",
+      "params": {
+       "peer": "g1-m02",
+       "minutes": "30"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "wedged replica: pid alive, health 3 h old, no beat -> restart-wedged",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [],
+      "boot": {
+       "state": {
+        "phase": "running"
+       },
+       "facts": {
+        "health": {
+         "pid": 9,
+         "code": "abc",
+         "failures": 0,
+         "bytes": 10,
+         "ageMs": 11000000
+        }
+       }
+      }
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "restart-wedged",
+     "args": [],
+     "reason": {
+      "key": "heal.restart-wedged",
+      "params": {
+       "peer": "g1-m02",
+       "minutes": "183"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "wedged replica: restart 6 min ago did not help -> rebaseline",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {
+    "g1-m02|restart-wedged": 1796899640000
+   },
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [],
+      "boot": {
+       "state": {
+        "phase": "running"
+       },
+       "facts": {
+        "health": {
+         "pid": 9,
+         "code": "abc",
+         "failures": 0,
+         "bytes": 10,
+         "ageMs": 11000000
+        }
+       }
+      }
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "rebaseline",
+     "args": [],
+     "reason": {
+      "key": "heal.rebaseline",
+      "params": {
+       "peer": "g1-m02",
+       "minutes": "183"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "wedged replica: restart 2 min ago, settle not over, cool-down -> nothing",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {
+    "g1-m02|restart-wedged": 1796899880000
+   },
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [],
+      "boot": {
+       "state": {
+        "phase": "running"
+       },
+       "facts": {
+        "health": {
+         "pid": 9,
+         "code": "abc",
+         "failures": 0,
+         "bytes": 10,
+         "ageMs": 11000000
+        }
+       }
+      }
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": []
+  },
+  {
+   "name": "wedged replica: restart and rebaseline both cooling -> nothing",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {
+    "g1-m02|restart-wedged": 1796899600000,
+    "g1-m02|rebaseline": 1796899400000
+   },
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [],
+      "boot": {
+       "state": {
+        "phase": "running"
+       },
+       "facts": {
+        "health": {
+         "pid": 9,
+         "code": "abc",
+         "failures": 0,
+         "bytes": 10,
+         "ageMs": 11000000
+        }
+       }
+      }
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": []
+  },
+  {
+   "name": "health 9 min old is below the limit",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [],
+      "boot": {
+       "state": {
+        "phase": "running"
+       },
+       "facts": {
+        "health": {
+         "pid": 9,
+         "code": "abc",
+         "failures": 0,
+         "bytes": 10,
+         "ageMs": 540000
+        }
+       }
+      }
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": []
+  },
+  {
+   "name": "health stale but the daemon beats: loading, not wedged",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [],
+      "boot": {
+       "state": {
+        "phase": "running"
+       },
+       "facts": {
+        "health": {
+         "pid": 9,
+         "code": "abc",
+         "failures": 0,
+         "bytes": 10,
+         "ageMs": 11000000
+        },
+        "beat": {
+         "phase": "run",
+         "activity": "idle",
+         "step": "turn",
+         "lagMs": 10,
+         "turns": 1,
+         "pid": 9,
+         "ageMs": 5000,
+         "startedAgeMs": 9999
+        }
+       }
+      }
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": []
+  },
+  {
+   "name": "health stale and the beat is stale too -> wedged",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [],
+      "boot": {
+       "state": {
+        "phase": "running"
+       },
+       "facts": {
+        "health": {
+         "pid": 9,
+         "code": "abc",
+         "failures": 0,
+         "bytes": 10,
+         "ageMs": 11000000
+        },
+        "beat": {
+         "phase": "run",
+         "activity": "idle",
+         "step": "turn",
+         "lagMs": 10,
+         "turns": 1,
+         "pid": 9,
+         "ageMs": 700000,
+         "startedAgeMs": 9999
+        }
+       }
+      }
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "restart-wedged",
+     "args": [],
+     "reason": {
+      "key": "heal.restart-wedged",
+      "params": {
+       "peer": "g1-m02",
+       "minutes": "183"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "no replica pid: not wedged by this rule",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": null,
+      "stopped": [],
+      "zombies": [],
+      "boot": {
+       "state": {
+        "phase": "running"
+       },
+       "facts": {
+        "health": {
+         "pid": 9,
+         "code": "abc",
+         "failures": 0,
+         "bytes": 10,
+         "ageMs": 11000000
+        }
+       }
+      }
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": []
+  },
+  {
+   "name": "no health record at all: not wedged by this rule",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [],
+      "boot": {
+       "state": {
+        "phase": "running"
+       },
+       "facts": {}
+      }
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": []
+  },
+  {
+   "name": "wedged replica: the worktree blocks the daemon facts (boot null, blocked at step boot) -> restart-wedged",
+   "nowMs": 1796900000000,
+   "pinned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "hourCount": 0,
+   "history": {},
+   "targets": [
+    {
+     "origin": "g1-m02",
+     "attest": {
+      "ageMs": 30000,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     },
+     "newerCode": null,
+     "reachable": true,
+     "status": {
+      "version": 1,
+      "platform": "macos",
+      "wallMs": 1796900000000,
+      "uptimeSeconds": 1000,
+      "load": 1.5,
+      "diskFreeBytes": 107374182400,
+      "bootVersion": 14,
+      "replicaPid": 42,
+      "stopped": [],
+      "zombies": [],
+      "boot": null,
+      "blocked": {
+       "path": "/w/.cache/f/health.json",
+       "kind": "file",
+       "flags": "none",
+       "open": "blocked",
+       "step": "boot",
+       "reason": "no answer within 25 s"
+      }
+     },
+     "macs": [
+      "aa:bb:cc:dd:ee:01"
+     ]
+    }
+   ],
+   "expected": [
+    {
+     "peer": "g1-m02",
+     "action": "restart-wedged",
+     "args": [],
+     "reason": {
+      "key": "heal.restart-wedged",
+      "params": {
+       "peer": "g1-m02",
+       "minutes": "10"
+      }
+     }
+    }
+   ]
   }
  ],
  "lease": [
@@ -1733,23 +2583,165 @@
   }
  ],
  "shapeRefused": [
-  {"name": "matching refusal", "order": {"version": 1, "sequence": 7, "mode": "adopt-store"}, "outcome": {"state": "refused", "reason": "shape", "sequence": 7}, "expected": true},
-  {"name": "different sequence", "order": {"version": 1, "sequence": 7, "mode": "adopt-store"}, "outcome": {"state": "refused", "reason": "shape", "sequence": 6}, "expected": false},
-  {"name": "order without mode", "order": {"version": 1, "sequence": 7}, "outcome": {"state": "refused", "reason": "shape", "sequence": 7}, "expected": false},
-  {"name": "state restarted", "order": {"version": 1, "sequence": 7, "mode": "adopt-store"}, "outcome": {"state": "restarted", "sequence": 7}, "expected": false},
-  {"name": "other reason", "order": {"version": 1, "sequence": 7, "mode": "adopt-store"}, "outcome": {"state": "refused", "reason": "stale", "sequence": 7}, "expected": false},
-  {"name": "missing outcome", "order": {"version": 1, "sequence": 7, "mode": "adopt-store"}, "outcome": null, "expected": false},
-  {"name": "missing order", "order": null, "outcome": {"state": "refused", "reason": "shape", "sequence": 7}, "expected": false},
-  {"name": "missing both", "order": null, "outcome": null, "expected": false}
+  {
+   "name": "matching refusal",
+   "order": {
+    "version": 1,
+    "sequence": 7,
+    "mode": "adopt-store"
+   },
+   "outcome": {
+    "state": "refused",
+    "reason": "shape",
+    "sequence": 7
+   },
+   "expected": true
+  },
+  {
+   "name": "different sequence",
+   "order": {
+    "version": 1,
+    "sequence": 7,
+    "mode": "adopt-store"
+   },
+   "outcome": {
+    "state": "refused",
+    "reason": "shape",
+    "sequence": 6
+   },
+   "expected": false
+  },
+  {
+   "name": "order without mode",
+   "order": {
+    "version": 1,
+    "sequence": 7
+   },
+   "outcome": {
+    "state": "refused",
+    "reason": "shape",
+    "sequence": 7
+   },
+   "expected": false
+  },
+  {
+   "name": "state restarted",
+   "order": {
+    "version": 1,
+    "sequence": 7,
+    "mode": "adopt-store"
+   },
+   "outcome": {
+    "state": "restarted",
+    "sequence": 7
+   },
+   "expected": false
+  },
+  {
+   "name": "other reason",
+   "order": {
+    "version": 1,
+    "sequence": 7,
+    "mode": "adopt-store"
+   },
+   "outcome": {
+    "state": "refused",
+    "reason": "stale",
+    "sequence": 7
+   },
+   "expected": false
+  },
+  {
+   "name": "missing outcome",
+   "order": {
+    "version": 1,
+    "sequence": 7,
+    "mode": "adopt-store"
+   },
+   "outcome": null,
+   "expected": false
+  },
+  {
+   "name": "missing order",
+   "order": null,
+   "outcome": {
+    "state": "refused",
+    "reason": "shape",
+    "sequence": 7
+   },
+   "expected": false
+  },
+  {
+   "name": "missing both",
+   "order": null,
+   "outcome": null,
+   "expected": false
+  }
  ],
  "directMode": [
-  {"name": "behind peer adopts the store", "ageMs": 3600000, "digest": "old", "pinned": "pin", "shapeRefused": false, "expected": "adopt-store"},
-  {"name": "behind peer refused the shape restarts plainly", "ageMs": 3600000, "digest": "old", "pinned": "pin", "shapeRefused": true, "expected": "restart"},
-  {"name": "refused behind peer below the rebaseline horizon", "ageMs": 86399999, "digest": "old", "pinned": "pin", "shapeRefused": true, "expected": "restart"},
-  {"name": "refused behind peer at the rebaseline horizon", "ageMs": 86400000, "digest": "old", "pinned": "pin", "shapeRefused": true, "expected": "rebaseline"},
-  {"name": "behind peer at the rebaseline horizon adopts the store without refusal", "ageMs": 86400000, "digest": "old", "pinned": "pin", "shapeRefused": false, "expected": "adopt-store"},
-  {"name": "peer on the pinned code restarts", "ageMs": 3600000, "digest": "pin", "pinned": "pin", "shapeRefused": false, "expected": "restart"},
-  {"name": "no pin restarts", "ageMs": 3600000, "digest": "old", "pinned": null, "shapeRefused": false, "expected": "restart"},
-  {"name": "never attested rebaselines", "ageMs": null, "digest": null, "pinned": "pin", "shapeRefused": true, "expected": "rebaseline"}
+  {
+   "name": "behind peer adopts the store",
+   "ageMs": 3600000,
+   "digest": "old",
+   "pinned": "pin",
+   "shapeRefused": false,
+   "expected": "adopt-store"
+  },
+  {
+   "name": "behind peer refused the shape restarts plainly",
+   "ageMs": 3600000,
+   "digest": "old",
+   "pinned": "pin",
+   "shapeRefused": true,
+   "expected": "restart"
+  },
+  {
+   "name": "refused behind peer below the rebaseline horizon",
+   "ageMs": 86399999,
+   "digest": "old",
+   "pinned": "pin",
+   "shapeRefused": true,
+   "expected": "restart"
+  },
+  {
+   "name": "refused behind peer at the rebaseline horizon",
+   "ageMs": 86400000,
+   "digest": "old",
+   "pinned": "pin",
+   "shapeRefused": true,
+   "expected": "rebaseline"
+  },
+  {
+   "name": "behind peer at the rebaseline horizon adopts the store without refusal",
+   "ageMs": 86400000,
+   "digest": "old",
+   "pinned": "pin",
+   "shapeRefused": false,
+   "expected": "adopt-store"
+  },
+  {
+   "name": "peer on the pinned code restarts",
+   "ageMs": 3600000,
+   "digest": "pin",
+   "pinned": "pin",
+   "shapeRefused": false,
+   "expected": "restart"
+  },
+  {
+   "name": "no pin restarts",
+   "ageMs": 3600000,
+   "digest": "old",
+   "pinned": null,
+   "shapeRefused": false,
+   "expected": "restart"
+  },
+  {
+   "name": "never attested rebaselines",
+   "ageMs": null,
+   "digest": null,
+   "pinned": "pin",
+   "shapeRefused": true,
+   "expected": "rebaseline"
+  }
  ]
 }

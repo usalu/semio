@@ -1,0 +1,5 @@
+# Existing state backend selection
+
+Retained e9d4 preferred declared-envelope and declared only the directory backend. Current schema adds Darwin mounted-image and prefers kernel-quota; selection therefore defaults to mounted-image on Darwin. The isolated state has `fixed.dir` and no `fixed.dmg` in each existing top-level `b/{r,t,o,d,l,p}` partition. The original owner refuses a backing whose backend differs from the selected backend.
+
+The schema declares `SEMIO_NATIVE_STORAGE_BACKEND=directory-partition` as an explicit process-local selection, and the directory adapter supports the existing-read mounted mode through its fixed-platform reader. Script process environment projection preserves the selection. Existing identity, shared-read and journal checks remain in force. Directory partition has declared-envelope, unprivileged and atomic-exchange capabilities, not kernel-quota; an explicit kernel-quota requirement correctly refuses. No default, backing or source was changed, and no build was started.

@@ -24,6 +24,7 @@ use semio_ui_surface_identity::{UiSurfaceToken, UI_LAYOUT_SURFACE_SLOTS};
 
 #[path = "🚚️resource/🦀️.rs"]
 mod resource;
+pub use semio_ui_wgpu_raster_index::{JsonError as RasterJsonError, JsonReadLimits as RasterJsonReadLimits, RasterSourcesParser, RasterSourceTurn, SharedRasterUri};
 pub use resource::{is_world3d_lane_key, is_scene_resource_lane_key, scene_lane_matches_surface, SceneResourceAuthority, SceneResourceDriver, SceneResourceTurn, VerifiedWorldLane, VerifiedWorldLanes, WindowLaneQuote, WindowLaneResource, WindowSceneResourceParts};
 
 #[path = "📍️window-and-tooltips/🦀️.rs"]

@@ -10,7 +10,7 @@ mod tests {
             styles: vec![DrawStyle { name: "ok".into(), fill: None, stroke: None, stroke_width: None, opacity: None }],
             layers: vec![
                 DrawLayer { id: "dup".into(), name: "a".into(), visible: true, root: DrawNode::Path { segments: vec![], style: Some("missing".into()) } },
-                DrawLayer { id: "dup".into(), name: "b".into(), visible: true, root: DrawNode::Text { value: "t".into(), at: SemioPoint2::default(), style: Some("ok".into()) } },
+                DrawLayer { id: "dup".into(), name: "b".into(), visible: true, root: DrawNode::Text { metadata: None, value: "t".into(), at: SemioPoint2::default(), style: Some("ok".into()) } },
             ],
             ..SemioDrawingSnapshot::default()
         };

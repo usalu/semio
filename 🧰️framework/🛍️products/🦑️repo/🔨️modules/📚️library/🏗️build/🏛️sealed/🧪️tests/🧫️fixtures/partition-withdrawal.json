@@ -1,0 +1,14 @@
+{
+  "withdrawn": "a",
+  "publications": [
+    { "kernels": ["ledger"], "door": "a" },
+    { "kernels": ["ledger"], "door": "b" },
+    { "kernels": ["ledger", "cargo"], "door": "a" }
+  ],
+  "readersStillReachWithdrawn": true,
+  "fallbacks": [
+    { "kernels": ["ledger"], "door": "b" },
+    { "kernels": ["ledger", "cargo"], "door": "b" },
+    { "kernels": ["cargo"], "door": null }
+  ]
+}

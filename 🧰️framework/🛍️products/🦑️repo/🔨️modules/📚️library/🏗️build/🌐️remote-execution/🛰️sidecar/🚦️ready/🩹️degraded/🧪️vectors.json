@@ -1,0 +1,879 @@
+{
+ "description": "Language-agnostic vectors of degraded readiness: stage states of a worker to what it publishes (ready, degraded record, stage that runs next), and published withheld capabilities to admission of a request.",
+ "stages": [
+  "native",
+  "repo-mcp",
+  "dependencies",
+  "tools",
+  "workspace"
+ ],
+ "publication": [
+  {
+   "name": "nothing failed and everything current is plainly ready",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": true
+     },
+     {
+      "name": "repo-mcp",
+      "current": true
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": true
+     },
+     {
+      "name": "workspace",
+      "current": true
+     }
+    ],
+    "failure": null,
+    "attempts": 0,
+    "repoVerified": true,
+    "now": 1000
+   },
+   "expected": {
+    "ready": true,
+    "degraded": null,
+    "next": null
+   }
+  },
+  {
+   "name": "a first run on a fresh machine runs the first stage and is not ready",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": false
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": null,
+    "attempts": 0,
+    "repoVerified": false,
+    "now": 1000
+   },
+   "expected": {
+    "ready": false,
+    "degraded": null,
+    "next": "native"
+   }
+  },
+  {
+   "name": "two failures of native are still plain back-off",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "stage-failed",
+     "nextAttemptMs": 2000,
+     "fault": "error: could not compile"
+    },
+    "attempts": 2,
+    "repoVerified": true,
+    "now": 1000
+   },
+   "expected": {
+    "ready": false,
+    "degraded": null,
+    "next": "native"
+   }
+  },
+  {
+   "name": "three failures of native without a verified repo stay not ready",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "stage-failed",
+     "nextAttemptMs": 2000,
+     "fault": "error: could not compile"
+    },
+    "attempts": 3,
+    "repoVerified": false,
+    "now": 1000
+   },
+   "expected": {
+    "ready": false,
+    "degraded": null,
+    "next": "native"
+   }
+  },
+  {
+   "name": "native failed three times with the other stages current: ready, cargo and tools withheld",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "stage-failed",
+     "nextAttemptMs": 2000,
+     "fault": "error: could not compile"
+    },
+    "attempts": 3,
+    "repoVerified": true,
+    "now": 1000
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": "error: could not compile",
+     "attempts": 3,
+     "capabilitiesWithheld": [
+      "tools",
+      "cargo"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": 2000
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "native failed and dependencies stale: dependencies runs first and the worker is not yet ready",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": false
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "stage-failed",
+     "nextAttemptMs": 2000,
+     "fault": "error: could not compile"
+    },
+    "attempts": 4,
+    "repoVerified": true,
+    "now": 1000
+   },
+   "expected": {
+    "ready": false,
+    "degraded": {
+     "stage": "native",
+     "fault": "error: could not compile",
+     "attempts": 4,
+     "capabilitiesWithheld": [
+      "tools",
+      "cargo"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": 2000
+    },
+    "next": "dependencies"
+   }
+  },
+  {
+   "name": "native retry is due: the failed stage runs again while the worker stays ready",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "stage-failed",
+     "nextAttemptMs": 900,
+     "fault": "error: could not compile"
+    },
+    "attempts": 5,
+    "repoVerified": true,
+    "now": 1000
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": "error: could not compile",
+     "attempts": 5,
+     "capabilitiesWithheld": [
+      "tools",
+      "cargo"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": 900
+    },
+    "next": "native"
+   }
+  },
+  {
+   "name": "repo-mcp failed: native is current and tools and workspace wait",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": true
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "repo-mcp",
+     "code": "source-transient",
+     "nextAttemptMs": 2000,
+     "fault": "error: could not compile"
+    },
+    "attempts": 3,
+    "repoVerified": true,
+    "now": 1000
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "repo-mcp",
+     "fault": "error: could not compile",
+     "attempts": 3,
+     "capabilitiesWithheld": [
+      "tools",
+      "cargo"
+     ],
+     "skippedStages": [
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": 2000
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "dependencies failed: test, typecheck and graph are withheld, cargo and tools stay",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": true
+     },
+     {
+      "name": "repo-mcp",
+      "current": true
+     },
+     {
+      "name": "dependencies",
+      "current": false
+     },
+     {
+      "name": "tools",
+      "current": true
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "dependencies",
+     "code": "stage-timeout",
+     "nextAttemptMs": 2000,
+     "fault": "error: could not compile"
+    },
+    "attempts": 3,
+    "repoVerified": true,
+    "now": 1000
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "dependencies",
+     "fault": "error: could not compile",
+     "attempts": 3,
+     "capabilitiesWithheld": [
+      "graph",
+      "typecheck",
+      "test"
+     ],
+     "skippedStages": [
+      "workspace"
+     ],
+     "nextAttemptMs": 2000
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "tools failed: only tools is withheld",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": true
+     },
+     {
+      "name": "repo-mcp",
+      "current": true
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "tools",
+     "code": "stage-failed",
+     "nextAttemptMs": 2000,
+     "fault": "error: could not compile"
+    },
+    "attempts": 3,
+    "repoVerified": true,
+    "now": 1000
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "tools",
+     "fault": "error: could not compile",
+     "attempts": 3,
+     "capabilitiesWithheld": [
+      "tools"
+     ],
+     "skippedStages": [
+      "workspace"
+     ],
+     "nextAttemptMs": 2000
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "workspace failed: only cargo is withheld",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": true
+     },
+     {
+      "name": "repo-mcp",
+      "current": true
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": true
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "workspace",
+     "code": "stage-stall-exhausted",
+     "nextAttemptMs": 2000,
+     "fault": "error: could not compile"
+    },
+    "attempts": 6,
+    "repoVerified": true,
+    "now": 1000
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "workspace",
+     "fault": "error: could not compile",
+     "attempts": 6,
+     "capabilitiesWithheld": [
+      "cargo"
+     ],
+     "skippedStages": [],
+     "nextAttemptMs": 2000
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "a stale launcher is never degraded",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "stale-launcher",
+     "nextAttemptMs": 2000,
+     "fault": "error: could not compile"
+    },
+    "attempts": 3,
+    "repoVerified": true,
+    "now": 1000
+   },
+   "expected": {
+    "ready": false,
+    "degraded": null,
+    "next": "native"
+   }
+  },
+  {
+   "name": "a failure of memory or disk is never degraded",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": false
+     },
+     {
+      "name": "repo-mcp",
+      "current": false
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": false
+     },
+     {
+      "name": "workspace",
+      "current": false
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "store-full",
+     "nextAttemptMs": 2000,
+     "fault": "error: could not compile"
+    },
+    "attempts": 3,
+    "repoVerified": true,
+    "now": 1000
+   },
+   "expected": {
+    "ready": false,
+    "degraded": null,
+    "next": "native"
+   }
+  },
+  {
+   "name": "a failure of a stage that is already current is no degradation",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": true
+     },
+     {
+      "name": "repo-mcp",
+      "current": true
+     },
+     {
+      "name": "dependencies",
+      "current": true
+     },
+     {
+      "name": "tools",
+      "current": true
+     },
+     {
+      "name": "workspace",
+      "current": true
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "stage-failed",
+     "nextAttemptMs": 2000,
+     "fault": "error: could not compile"
+    },
+    "attempts": 3,
+    "repoVerified": true,
+    "now": 1000
+   },
+   "expected": {
+    "ready": true,
+    "degraded": null,
+    "next": null
+   }
+  },
+  {
+   "name": "a case-capability fault degrades at the first failure and waits for the long retry",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": 0
+     },
+     {
+      "name": "repo-mcp",
+      "current": 0
+     },
+     {
+      "name": "dependencies",
+      "current": 1
+     },
+     {
+      "name": "tools",
+      "current": 0
+     },
+     {
+      "name": "workspace",
+      "current": 0
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "case-capability",
+     "nextAttemptMs": 1801000,
+     "fault": "Internal error: Case-sensitive host filesystem required for a directory partition (reference 21d6df69)"
+    },
+    "attempts": 1,
+    "repoVerified": true,
+    "now": 1000
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": "Internal error: Case-sensitive host filesystem required for a directory partition (reference 21d6df69)",
+     "attempts": 1,
+     "capabilitiesWithheld": [
+      "tools",
+      "cargo"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": 1801000
+    },
+    "next": null
+   }
+  },
+  {
+   "name": "a case-capability fault retries its stage when the long retry is due",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": 0
+     },
+     {
+      "name": "repo-mcp",
+      "current": 0
+     },
+     {
+      "name": "dependencies",
+      "current": 1
+     },
+     {
+      "name": "tools",
+      "current": 0
+     },
+     {
+      "name": "workspace",
+      "current": 0
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "case-capability",
+     "nextAttemptMs": 1801000,
+     "fault": "Internal error: Case-sensitive host filesystem required for a directory partition (reference 21d6df69)"
+    },
+    "attempts": 1,
+    "repoVerified": true,
+    "now": 1801000
+   },
+   "expected": {
+    "ready": true,
+    "degraded": {
+     "stage": "native",
+     "fault": "Internal error: Case-sensitive host filesystem required for a directory partition (reference 21d6df69)",
+     "attempts": 1,
+     "capabilitiesWithheld": [
+      "tools",
+      "cargo"
+     ],
+     "skippedStages": [
+      "repo-mcp",
+      "tools",
+      "workspace"
+     ],
+     "nextAttemptMs": 1801000
+    },
+    "next": "native"
+   }
+  },
+  {
+   "name": "a case-capability fault without a verified repo stays not ready",
+   "input": {
+    "stages": [
+     {
+      "name": "native",
+      "current": 0
+     },
+     {
+      "name": "repo-mcp",
+      "current": 0
+     },
+     {
+      "name": "dependencies",
+      "current": 1
+     },
+     {
+      "name": "tools",
+      "current": 0
+     },
+     {
+      "name": "workspace",
+      "current": 0
+     }
+    ],
+    "failure": {
+     "stage": "native",
+     "code": "case-capability",
+     "nextAttemptMs": 1801000,
+     "fault": "Internal error: Case-sensitive host filesystem required for a directory partition (reference 21d6df69)"
+    },
+    "attempts": 1,
+    "repoVerified": false,
+    "now": 1000
+   },
+   "expected": {
+    "ready": false,
+    "degraded": null,
+    "next": "native"
+   }
+  }
+ ],
+ "admission": [
+  {
+   "name": "a worker without a degraded record admits everything",
+   "withheld": [],
+   "capability": "cargo",
+   "admitted": true
+  },
+  {
+   "name": "a worker that withholds cargo and tools refuses cargo",
+   "withheld": [
+    "cargo",
+    "tools"
+   ],
+   "capability": "cargo",
+   "admitted": false
+  },
+  {
+   "name": "a worker that withholds cargo and tools refuses tools",
+   "withheld": [
+    "cargo",
+    "tools"
+   ],
+   "capability": "tools",
+   "admitted": false
+  },
+  {
+   "name": "a worker that withholds cargo and tools admits test",
+   "withheld": [
+    "cargo",
+    "tools"
+   ],
+   "capability": "test",
+   "admitted": true
+  },
+  {
+   "name": "a worker that withholds cargo and tools admits typecheck",
+   "withheld": [
+    "cargo",
+    "tools"
+   ],
+   "capability": "typecheck",
+   "admitted": true
+  },
+  {
+   "name": "doctor leases and cache are never withheld",
+   "withheld": [
+    "graph",
+    "typecheck",
+    "test"
+   ],
+   "capability": "doctor",
+   "admitted": true
+  },
+  {
+   "name": "dependencies failure refuses graph",
+   "withheld": [
+    "graph",
+    "typecheck",
+    "test"
+   ],
+   "capability": "graph",
+   "admitted": false
+  }
+ ]
+}

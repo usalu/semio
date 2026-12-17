@@ -1,0 +1,11 @@
+{
+  "descriptor": {"manifest":{"apps":[{"id":"p.editor","role":"editor","dialect":{"artifactKind":"p.document"}},{"id":"p.viewer","role":"viewer","dialect":{"artifactKind":"p.document"}}]}},
+  "plugin": "p",
+  "artifact": "fixture",
+  "replies": [
+    {"call":{"name":"artifact_create"},"outcome":"ok","isError":false,"reply":{"artifactId":"fixture","pluginId":"p","appId":"p.editor","kind":"p.document","status":"SUCCEEDED"}},
+    {"call":{"name":"artifact_open"},"outcome":"ok","isError":false,"reply":{"artifactId":"fixture","artifactKind":"p.document","sessionDocument":{"pluginId":"p","appId":"p.editor"}}},
+    {"call":{"name":"artifact_validate"},"outcome":"ok","isError":false,"reply":{"valid":true}},
+    {"call":{"name":"artifact_snapshot"},"outcome":"ok","isError":false,"reply":{"artifactId":"fixture","packBytes":1,"sprBytes":1,"untrusted":{"content":{"packBase64":"YQ==","sprBase64":"Yg=="}}}}
+  ]
+}

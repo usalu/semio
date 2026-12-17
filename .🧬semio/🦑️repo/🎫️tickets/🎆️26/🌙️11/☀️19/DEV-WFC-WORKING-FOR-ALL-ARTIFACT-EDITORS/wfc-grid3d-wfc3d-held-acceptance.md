@@ -1,0 +1,11 @@
+# Grid3D and WFC3D held acceptance
+
+Grid3D launch used exact cut `5b131f38a02bf2a5ce6c8b6bedf5095024954dc5655d380643447879a22ee14f` and `/Volumes/SemioWFC-State`, after singleton WFC completion selected model `8b05f7555a4906e828dcd897`. Session 86135 progressed through retained overlay copy and proof, source admission and browser support, then exited 1 before variant activation or listener. Its generated log is `🗑️generated/grid3d-held-launch.log`.
+
+The observed failure was `Closed cache ledger required: area budgets exceed the budget of the repository root` at cache ledger `🟦️.ts:131`, reached from `rustImageReclaimRuleV1` in the Cargo unit-cache lane. This is separate from the Bitmap prepared Python environment failure. No browser check or served-byte verification ran; WFC3D has not been started pending resolution of the shared infrastructure failure.
+
+The root cache ledger was subsequently repaired and the exact checkout Python environment provisioned. Grid3D retry 9822 was cancelled while waiting on nested capacity, and root-script retry 67385 was cancelled at parent direction while its generated stage was still queued and before overlay or Cargo work, to release its reservation for Bitmap. Logs are retained as `🗑️generated/grid3d-held-retry.log` and `🗑️generated/grid3d-held-managed-retry.log`. Retry remains pending.
+
+Directory-partition retry session 20180 reached the exact held 5b13 snapshot, staged model `8b05f7555a4906e828dcd897`, and published Grid3D activation. Independent verifier passed with module digest `5ebd85e6e5f24904217eecab1c40643b5c99a5746691e03880cb0e37ea5881e5`, support digest `cd288ebbf5657d1940b612643de8668147a4969345135e5ba70c4a82410639dc`, activation digest `f0cb95723ee9ab31ee87246a23dc6fa2043f0e14201e508bf7c2919c06ded9a5`, and browser receipt `4c2116e661b2c7626ef356f30f8d2616b7587e0f592b7393469b6a958aa4f049`. Input helper output is `🗑️generated/grid3d-verifier-input.json`.
+
+The held launcher exited 1 before listener with `ENOENT lstat /Volumes/SemioWFC-State/b/s/m/persistent` in held native-build fixed storage at `🟦️.ts:192`. Log: `🗑️generated/grid3d-directory-retry.log`. No served-byte or browser check ran, and WFC3D remains unstarted pending storage repair.

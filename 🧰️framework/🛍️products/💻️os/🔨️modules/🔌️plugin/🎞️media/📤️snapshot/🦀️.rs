@@ -5,7 +5,7 @@ use crate::app::{ArtifactMediaExportCompletion,ArtifactMediaExportCredit,Artifac
 use semio_framework::{Fault,MediaClass,MediaForm,MediaType,ToolExecutionContract,ToolFactoryKey,ToolJobFactory,InteractiveJobClassification};
 use semio_framework_job::{InteractiveJobStep,OriginalJobReturnClaim,InteractiveJob,InteractiveJobCloseStep,JobOutcomeBorrow,JobOutcomeDescriptor,JobOutcomeView,JobOutcomeKind,StepContext,OriginalTurnFailure,OriginalSourceBinding,OriginalConstructionDemand,admit_original_construction,close_original_retained_effect_step};
 use semio_framework_job_publication::RetainedJobPublication;
-use semio_plugin_decl_app::media_contract::MediaConstruction;
+use semio_plugin_original_job_ownership::media_construction::MediaConstruction;
 use semio_framework_dsl_record::{BorrowedDslRecord,native_encoding::FieldProjectionSource};
 use semio_framework_value::{ValueError,ValueRefusalKind,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedAllocationEffect,RetainedWorkOutcome};
 use semio_framework_value::retirement::controlled::ControlledRetirement;

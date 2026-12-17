@@ -43,8 +43,8 @@
       "de": "Vorbereiteter Workspace ist verschwunden"
     },
     "cargo.prepared-output-membership-conflict": {
-      "en": "Prepared output membership conflict: {manifest}",
-      "de": "Konflikt bei Mitgliedschaft der vorbereiteten Ausgabe: {manifest}"
+      "en": "Prepared output membership conflict: {manifest}; drift: {detail}",
+      "de": "Konflikt bei Mitgliedschaft der vorbereiteten Ausgabe: {manifest}; Abweichung: {detail}"
     },
     "cargo.original-paired-cargo-preparation-signal-required": {
       "en": "Original paired Cargo preparation signal required",

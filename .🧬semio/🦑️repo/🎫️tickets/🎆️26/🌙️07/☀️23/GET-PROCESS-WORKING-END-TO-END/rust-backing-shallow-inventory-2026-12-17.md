@@ -1,0 +1,5 @@
+# Rust Backing Shallow Inventory 2026-12-17
+
+A bounded read-only check after the reported 04:21 UTC disappearance found no positively identified mounted Rust compiler backing for this workspace. Both workspace .cache/b/r and Library Caches/semio/state/3f08bbea/b/r returned ENOENT. The Library state root contained only 3f08bbea. The registered Repo cache roots 440cffa5563d and 7a5a74f9e3a5 contained journals and, for the former, generated-owner metadata, with no compiler backing at that level.
+
+Both workspace and Library b/r.carry directories exist on the ordinary host device 16777229 and contain cargo and u; the workspace u contains a and e, not the former l lane. They have no image.json or mounted image at their roots. Their contents were not scanned, and their presence does not establish a viable substitute for the missing mounted compiler lane. Other lettered image roots have mounted devices but no evidence here identifies them as the Rust provider or authorizes reuse. This is a shallow snapshot and does not establish the absence of an undocumented provider elsewhere. No tools were launched and no cache data was changed.

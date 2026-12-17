@@ -142,7 +142,7 @@ export function createFileSchedulerStoreV1(directory:string,policy:SchedulerPoli
     for(const dropped of plan.drop)leaveLockQueueV1(directory,dropped);
     let locked=false;
     if(plan.position<=2&&(budget===undefined||clock()-sampled>=policy.pollMs)){budget=await host();sampled=clock();warm(budget);signal?.throwIfAborted();}
-    if(plan.position===1)locked=backend.tryLock();
+    if(plan.position===1)locked=backend.tryLock("exclusive");
     const at=clock(),holder=readLockHolderV1(directory);
     const pause=process.platform!=="win32"&&!locked&&holder?.alive===true&&at-holder.heartbeat>silenceMs&&lockHolderProcessMatchesV1(holder)
      ?wardenPauseFor({pid:holder.pid},at):undefined;

@@ -1,0 +1,28 @@
+{
+  "action": "setSupportNodePair",
+  "request": {
+    "supportId": "s2"
+  },
+  "seed": {
+    "supportId": "s2"
+  },
+  "expected": {
+    "supportId": "s2",
+    "startNodeId": "p0_l1",
+    "endNodeId": "p0_l2"
+  },
+  "labels": {
+    "en": {
+      "title": "Attach Support to Two Nodes",
+      "submit": "Attach",
+      "start": "Start node ID",
+      "end": "End node ID"
+    },
+    "de": {
+      "title": "Lager an zwei Knoten befestigen",
+      "submit": "Befestigen",
+      "start": "Startknoten-ID",
+      "end": "Endknoten-ID"
+    }
+  }
+}

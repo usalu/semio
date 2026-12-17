@@ -1,0 +1,9 @@
+[
+  {"detail":"plugin close cell authority is poisoned","code":1,"label":"close cell authority poisoned"},
+  {"detail":"plugin close result-page authority is poisoned","code":2,"label":"close result-page authority poisoned"},
+  {"detail":"plugin maintenance session authority is poisoned","code":3,"label":"maintenance session authority poisoned"},
+  {"detail":"plugin app close authority is poisoned","code":4,"label":"app close authority poisoned"},
+  {"detail":"plugin close reported Complete without a terminal-empty app witness","code":5,"label":"close terminal witness disagreement"},
+  {"detail":"job-session.terminal-fault","code":6,"label":"worker terminal fault"},
+  {"detail":"untrusted detail","code":0,"label":"worker detail withheld"}
+]

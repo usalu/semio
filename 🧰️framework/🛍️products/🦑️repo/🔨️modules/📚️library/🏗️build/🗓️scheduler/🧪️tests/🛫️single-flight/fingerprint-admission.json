@@ -1,0 +1,6 @@
+[
+  {"name":"top-level","nested":false,"cancel":null,"reads":1,"runs":1,"exit":0},
+  {"name":"nested","nested":true,"cancel":null,"reads":0,"runs":1,"exit":0},
+  {"name":"cancelled before admission","nested":false,"cancel":"before","reads":0,"runs":0,"exit":130},
+  {"name":"cancelled during inspection","nested":false,"cancel":"during","reads":1,"runs":0,"exit":130}
+]

@@ -23,7 +23,7 @@ export function useFocusAndInput(core: ShellCoreAfterPluginLifecycle) {
     focusedHistoryV1, historyCanUndo, historyCheckpointId, focusedTimeTravel, focusedReprojection, focusedHistoryEntries,
     timeTravelIndicator, focusedWindowInstancesRef, activeIntroduction, activeTutorials, tutorialRecorderAvailable,
     activeToolIdRef, inputLedgerRef, refusalNoticeThrottleRef, hubIdentityGateRef, hubIdentitySettleRef,
-    registerRevision, utilityRegisterCell, toolRegisterRef, utilityGenerationFor, writeUtilityRegister, writeToolRegister,
+    registerRevision, bumpRegisterRevision, utilityRegisterCell, toolRegisterRef, utilityGenerationFor, writeUtilityRegister, writeToolRegister,
     toolGeneration, toolMeasuresByToolIdRef, activeWindowIdRef, effectiveModeLayoutRef, actionPaneExpandedByWindowIdRef,
     actionPaneStagedArgsByKeyRef, startTutorialRef, stopTutorialRef, toggleTutorialRecordingRef, tutorialDrivenRef,
     tutorialPlayingRef, tutorialRecordingRef, tutorialRecorderRef, tutorialRecorderStartingRef, publishLocalInteraction,

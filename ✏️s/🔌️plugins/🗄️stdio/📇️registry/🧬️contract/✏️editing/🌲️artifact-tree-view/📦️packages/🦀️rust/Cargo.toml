@@ -13,6 +13,7 @@ role = "library"
 workspace = true
 
 [lib]
+name = "semio_stdio_contract_editing_artifact_tree_view"
 path = "../../🦀️.rs"
 
 [dependencies]

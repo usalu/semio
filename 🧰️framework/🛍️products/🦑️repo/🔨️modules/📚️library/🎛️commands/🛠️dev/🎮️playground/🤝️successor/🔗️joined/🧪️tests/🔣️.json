@@ -1,0 +1,7 @@
+[
+  {"hub":"http://127.0.0.1:8123","variant":"s","profile":"prototype","matchingSecret":true,"accepted":true},
+  {"hub":"http://127.0.0.1:8124","variant":"s","profile":"prototype","matchingSecret":true,"accepted":false},
+  {"hub":"http://127.0.0.1:8123","variant":"gis","profile":"prototype","matchingSecret":true,"accepted":false},
+  {"hub":"http://127.0.0.1:8123","variant":"s","profile":"release","matchingSecret":true,"accepted":false},
+  {"hub":"http://127.0.0.1:8123","variant":"s","profile":"prototype","matchingSecret":false,"accepted":false}
+]

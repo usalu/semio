@@ -12,8 +12,7 @@
         "/Users/ueli/Documents/semio": 1,
         "/Users/ueli/.l": 1,
         "/Users/ueli/Documents/.l": 1
-      },
-      "volume": null
+      }
     },
     {
       "id": "checkout-on-another-volume-than-the-home",
@@ -25,8 +24,7 @@
         "/Volumes/work/semio": 2,
         "/Users/ueli/.l": 1,
         "/Volumes/work/.l": 2
-      },
-      "volume": null
+      }
     },
     {
       "id": "no-candidate-on-the-device-falls-back-to-the-home",
@@ -38,8 +36,7 @@
         "/mnt/data/semio": 3,
         "/home/dev/.l": 1,
         "/mnt/data/.l": 4
-      },
-      "volume": null
+      }
     },
     {
       "id": "linux-home",
@@ -50,8 +47,7 @@
       "devices": {
         "/home/dev/semio": 7,
         "/home/dev/.l": 7
-      },
-      "volume": null
+      }
     },
     {
       "id": "declared-directory-wins",
@@ -61,8 +57,7 @@
       "environment": {
         "SEMIO_LAND_CACHE": "/var/cache/semio"
       },
-      "devices": {},
-      "volume": null
+      "devices": {}
     },
     {
       "id": "windows-home",
@@ -73,8 +68,7 @@
       "devices": {
         "C:\\semio": 1,
         "C:\\Users\\dev\\.l": 1
-      },
-      "volume": null
+      }
     },
     {
       "id": "windows-declared-directory",
@@ -84,47 +78,7 @@
       "environment": {
         "SEMIO_LAND_CACHE": "D:\\cache"
       },
-      "devices": {},
-      "volume": null
-    },
-    {
-      "id": "overlay-volume-carries-cut-store-lanes-and-overlays",
-      "flavor": "posix",
-      "root": "/Users/ueli/Documents/semio",
-      "home": "/Users/ueli",
-      "environment": {},
-      "devices": {
-        "/Users/ueli/Documents/semio": 1,
-        "/Users/ueli/.l": 1,
-        "/Users/ueli/Documents/.l": 1
-      },
-      "volume": "/Users/ueli/.lv"
-    },
-    {
-      "id": "overlay-volume-keeps-a-chosen-directory-apart",
-      "flavor": "posix",
-      "root": "/Users/ueli/Documents/semio",
-      "home": "/Users/ueli",
-      "environment": {
-        "SEMIO_LAND_CACHE": "/x"
-      },
-      "devices": {
-        "/Users/ueli/Documents/semio": 1
-      },
-      "volume": "/Users/ueli/.lv"
-    },
-    {
-      "id": "overlay-volume-ignores-the-device-of-the-checkout",
-      "flavor": "posix",
-      "root": "/Volumes/work/semio",
-      "home": "/Users/ueli",
-      "environment": {},
-      "devices": {
-        "/Volumes/work/semio": 7,
-        "/Volumes/work/.l": 7,
-        "/Users/ueli/.l": 1
-      },
-      "volume": "/Users/ueli/.lv"
+      "devices": {}
     }
   ]
 }

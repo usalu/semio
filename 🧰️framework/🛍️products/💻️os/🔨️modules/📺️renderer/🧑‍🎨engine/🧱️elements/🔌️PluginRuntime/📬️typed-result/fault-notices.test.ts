@@ -146,6 +146,75 @@ describe("typed-operation fault pages become SemioFaultErrors the shell tells in
     }
   });
 
+  test("an owned stale fault does not prevent a later foreign operation from settling", () => {
+    const stale = { origin: "framework", code: "interactive-job.stale", severity: "error", message: "superseded", scope: {}, retryable: false };
+    const settled: bigint[] = [];
+    const router = new TypedOperationRouter(() => {}, () => {}, () => true, (_receiver, operation) => { settled.push(operation); return true; });
+    const call = router.open("owner");
+    call.observe(token(0));
+    const foreign = page(fixture.faultLane, JSON.stringify(stale), 3);
+    const bytes = Buffer.from(foreign.val.payload);
+    bytes.writeBigUInt64LE(BigInt(fixture.operation) + 1n, Buffer.byteLength("semio.typed-operation-page.v1\0") + 4);
+    foreign.val.payload = Array.from(bytes);
+    expect(() => consumeTypedOperationEffects([page(fixture.faultLane, JSON.stringify(stale), 3), foreign] as never, call)).toThrow("superseded");
+    expect(settled).toEqual([BigInt(fixture.operation) + 1n]);
+    call.close();
+  });
+  test("accepted stale faults settle their exact operations before a nested call can fail", async () => {
+    const stale = JSON.stringify({ origin: "framework", code: "interactive-job.stale", severity: "error", message: "superseded", scope: {}, retryable: false });
+    const settled: bigint[] = [];
+    const router = new TypedOperationRouter(() => {}, () => {}, () => true, (_receiver, operation) => { settled.push(operation); return true; });
+    const call = router.open("command", false);
+    const first = page(fixture.faultLane, stale, 3);
+    const second = page(fixture.faultLane, stale, 3);
+    const bytes = Buffer.from(second.val.payload);
+    bytes.writeBigUInt64LE(BigInt(fixture.operation) + 1n, Buffer.byteLength("semio.typed-operation-page.v1\0") + 4);
+    second.val.payload = Array.from(bytes);
+    await call.accept([first] as never);
+    await call.accept([second] as never);
+    expect(settled).toEqual([BigInt(fixture.operation), BigInt(fixture.operation) + 1n]);
+    expect(consumeTypedOperationEffects([first, second] as never, call)).toEqual([]);
+    expect(settled).toHaveLength(2);
+    call.close();
+  });
+  test("closing a call with a parked fault settles that operation exactly once", async () => {
+    const settled: [number, bigint][] = [];
+    const published: string[] = [];
+    const router = new TypedOperationRouter(
+      () => {},
+      () => {},
+      (_receiver, error) => { published.push(error.fault.code); return true; },
+      (receiver, operation) => { settled.push([receiver, operation]); return true; },
+    );
+    const call = router.open("owner");
+    const observer = router.open("observer", false);
+    call.observe(token(0));
+    const fault = page(fixture.faultLane, JSON.stringify(fixture.cases[0]!.page), 3);
+    await observer.accept([fault] as never);
+    expect(settled).toEqual([]);
+    call.close();
+    call.close();
+    observer.close();
+    expect(settled).toEqual([[fixture.receiver, BigInt(fixture.operation)]]);
+    expect(published).toEqual([fixture.cases[0]!.page.code]);
+  });
+  test("an accepted owned stale fault settles its exact waiter once and remains the call fault", async () => {
+    const stale = JSON.stringify({ origin: "framework", code: "interactive-job.stale", severity: "error", message: "superseded", scope: {}, retryable: false });
+    const settled: bigint[] = [];
+    const notices: string[] = [];
+    const router = new TypedOperationRouter(() => {}, () => {}, (_receiver, error) => { notices.push(error.fault.code); return true; }, (_receiver, operation) => { settled.push(operation); return true; });
+    const call = router.open("command");
+    call.observe(token(0));
+    const fault = page(fixture.faultLane, stale, 3);
+    await call.accept([fault] as never);
+    await call.accept([fault] as never);
+    expect(settled).toEqual([BigInt(fixture.operation)]);
+    expect(notices).toEqual([]);
+    expect(consumeTypedOperationEffects([fault] as never, call)).toEqual([]);
+    expect(call.takeFault()).toBe(stale);
+    expect(call.takeFault()).toBeNull();
+    call.close();
+  });
   test("a successful operation raises and publishes nothing", () => {
     const published: SemioFaultError[] = [];
     const call = new TypedOperationRouter(() => {}, () => {}, (_receiver, error) => { published.push(error); return true; }).open("fixture");

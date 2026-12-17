@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import Ajv from 'ajv';
-import { isEqual } from 'lodash-es';
+import Ajv2020 from 'ajv/dist/2020.js';
+import { isEqual, sum } from 'lodash-es';
 import { describe, expect, it } from 'vitest';
 
 describe('native matcher byte oracle', () => {
@@ -32,11 +33,22 @@ describe('native flatten resolution oracle', () => {
   it('addresses a flattened field by name through its parts and by ordinal as itself', () => {
     const fixture = JSON.parse(readFileSync(new URL('../📐️.json', import.meta.url), 'utf8'));
     const schema = JSON.parse(readFileSync(new URL('../🔣️.json', import.meta.url), 'utf8'));
-    expect(new Ajv().validate(schema, fixture)).toBe(true);
+    expect(new Ajv2020().validate(schema, fixture)).toBe(true);
     for (const row of fixture.cases) {
       if (row.kind === 'refused' || row.kind === 'cut') continue;
       const expected = row.key === undefined ? byOrdinal(row.ordinal) : byName(row.key);
       expect({ kind: row.kind, field: row.field }).toEqual(expected);
     }
   });
+});
+
+it('resumes the three admitted acknowledgement actions after an interrupted Work quote', () => {
+  const { metadata } = JSON.parse(readFileSync(new URL('../📐️.json', import.meta.url), 'utf8'));
+  const actions = [1, 1, 1];
+  expect(actions).toHaveLength(metadata.items);
+  expect(sum(actions)).toBe(metadata.work);
+  expect(metadata.interruptQuotes.map((quote: number) => ({
+    completed: sum(actions.slice(0, quote - 2)),
+    remaining: sum(actions.slice(quote - 2)),
+  }))).toEqual([{ completed: 1, remaining: 2 }, { completed: 2, remaining: 1 }]);
 });

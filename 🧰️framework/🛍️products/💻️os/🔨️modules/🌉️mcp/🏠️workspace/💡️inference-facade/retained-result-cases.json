@@ -1,0 +1,8 @@
+[
+  {"scope": "same", "plugin": "gis", "authority": "gis-v1", "stamp": "sha-a", "generation": 4, "present": true},
+  {"scope": "other", "plugin": "gis", "authority": "gis-v1", "stamp": "sha-a", "generation": 4, "present": false},
+  {"scope": "same", "plugin": "gis", "authority": "gis-v2", "stamp": "sha-a", "generation": 4, "present": false},
+  {"scope": "same", "plugin": "gis", "authority": "gis-v1", "stamp": "sha-b", "generation": 4, "present": false},
+  {"scope": "same", "plugin": "wfc", "authority": "gis-v1", "stamp": "sha-a", "generation": 4, "present": false},
+  {"scope": "same", "plugin": "gis", "authority": "gis-v1", "stamp": "sha-a", "generation": 5, "present": false}
+]

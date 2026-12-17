@@ -18,6 +18,14 @@
   "requests": { "list": {}, "cancel": {}, "requests": { "tools": { "call": {} } } },
   "outcomes": { "complete": "completed", "fail": "failed", "cancel": "cancelled" },
   "errors": { "invalid": -32602, "busy": -32005, "cancelled": -32800 },
+  "workerAdmission": {
+    "limits": { "maxHandlers": 1, "maxTasks": 8 },
+    "firstAccepted": true,
+    "overflowAccepted": false,
+    "cancelledWorkerOccupiesSlot": true,
+    "afterExitAccepted": true,
+    "busyMessage": "task worker pool full"
+  },
   "ownerOnlyMethods": ["tasks/get", "tasks/result", "tasks/cancel"],
   "relatedTaskMeta": "io.modelcontextprotocol/related-task"
 }

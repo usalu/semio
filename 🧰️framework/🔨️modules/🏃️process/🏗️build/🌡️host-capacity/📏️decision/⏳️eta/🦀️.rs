@@ -3,7 +3,7 @@
 use super::{blockers, charge, floor, queue, Field, Number};
 use serde_json::{json, Value};
 
-const HOST_REASONS: [&str; 6] = ["pressure-warn", "pressure-critical", "swap", "swap-activity", "files", "warden-held"];
+const HOST_REASONS: [&str; 7] = ["pressure-warn", "pressure-critical", "swap", "swap-activity", "files", "attaches", "warden-held"];
 
 struct Release<'a> { grant: &'a Value, end: Number, megabytes: Number }
 

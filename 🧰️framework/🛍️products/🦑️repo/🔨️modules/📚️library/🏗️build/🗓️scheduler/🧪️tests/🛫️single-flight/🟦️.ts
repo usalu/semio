@@ -157,21 +157,21 @@ test("a build run through repo that fails while its inputs change is planned and
 
 const pythonFingerprint=(directory:string)=>{const result=spawnSync(requireTestToolV1("python"),["-I",oracle,"command",directory],{encoding:"utf8"});expect(result.status,result.stderr).toBe(0);return result.stdout.trim();};
 
-test("the fingerprint of the working directory of a script-started command equals the Python oracle, changes with a file, ignores build output and is never shared when it cannot be proven",()=>{
+test("the fingerprint of the working directory of a script-started command equals the Python oracle, changes with a file, ignores build output and is never shared when it cannot be proven",async()=>{
  const directory=realpathSync(mkdtempSync(join(tmpdir(),"fingerprint-")));
  try{
   mkdirSync(join(directory,"src"));mkdirSync(join(directory,"target-x"));mkdirSync(join(directory,"node_modules"));
   writeFileSync(join(directory,"src","a.rs"),"fn a(){}");writeFileSync(join(directory,"target-x","o"),"1");
   utimesSync(join(directory,"src","a.rs"),new Date(1_700_000_000_000),new Date(1_700_000_000_000));
-  const first=commandFingerprintV1(directory);
+  const first=await commandFingerprintV1(directory);
   expect(first).toBe(pythonFingerprint(directory));
   writeFileSync(join(directory,"target-x","o"),"22");writeFileSync(join(directory,"node_modules","m"),"1");
-  expect(commandFingerprintV1(directory)).toBe(first);
+  expect(await commandFingerprintV1(directory)).toBe(first);
   utimesSync(join(directory,"src","a.rs"),new Date(1_700_000_001_000),new Date(1_700_000_001_000));
-  const edited=commandFingerprintV1(directory);expect(edited).not.toBe(first);expect(edited).toBe(pythonFingerprint(directory));
+  const edited=await commandFingerprintV1(directory);expect(edited).not.toBe(first);expect(edited).toBe(pythonFingerprint(directory));
   const small={...SCHEDULER_POLICY_V1,fingerprintEntries:1};writeFileSync(join(directory,"src","b.rs"),"fn b(){}");
-  expect(commandFingerprintV1(directory,small)).not.toBe(commandFingerprintV1(directory,small));
-  expect(commandFingerprintV1(join(directory,"missing"))).not.toBe(commandFingerprintV1(join(directory,"missing")));
+  expect(await commandFingerprintV1(directory,small)).not.toBe(await commandFingerprintV1(directory,small));
+  expect(await commandFingerprintV1(join(directory,"missing"))).not.toBe(await commandFingerprintV1(join(directory,"missing")));
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
@@ -246,14 +246,14 @@ const materialize=(directory:string,world:CargoWorld)=>{
 };
 const cargoPython=()=>{const result=spawnSync(requireTestToolV1("python"),["-I",oracle,"cargo",fixturePath],{encoding:"utf8"});expect(result.status,result.stderr).toBe(0);return JSON.parse(result.stdout) as Record<string,Record<string,string>>;};
 
-test("the key of a repo cargo command is its package selection, command line, cargo environment and the content digest of the workspace members it depends on, equal to the Python oracle for every request and world",()=>{
+test("the key of a repo cargo command is its package selection, command line, cargo environment and the content digest of the workspace members it depends on, equal to the Python oracle for every request and world",async()=>{
  const expected=cargoPython(),actual:Record<string,Record<string,string>>={};
  for(const[world,change]of Object.entries(cargoSpec.worlds)){
   const directory=realpathSync(mkdtempSync(join(tmpdir(),"cargo-key-")));
   try{
    const graph=materialize(directory,change as CargoWorld);actual[world]={};
    for(const request of cargoSpec.requests){
-    const print=cargoFingerprintV1(directory,request.cwd,request.args,{...request.environment,...(change as CargoWorld).environment},{graph});
+    const print=await cargoFingerprintV1(directory,request.cwd,request.args,{...request.environment,...(change as CargoWorld).environment},{graph});
     actual[world]![request.id]=print.startsWith("unresolved:")?"unresolved":print;
     expect(actual[world]![request.id],world+" "+request.id).toBe(expected[world]![request.id]!);
    }
@@ -284,11 +284,11 @@ test("the Cargo fingerprint worker measures current source and respects cancella
   writeFileSync(source,"pub fn example() {}");
   const original=await cargoFingerprintInWorkerV1(directory,directory,args,{});
   expect(original).toMatch(/^[a-f0-9]{64}$/u);
-  expect(original).toBe(cargoFingerprintV1(directory,directory,args,{}));
+  expect(original).toBe(await cargoFingerprintV1(directory,directory,args,{}));
   writeFileSync(source,"pub fn example() -> bool { true }");
   const changed=await cargoFingerprintInWorkerV1(directory,directory,args,{});
   expect(changed).not.toBe(original);
-  expect(changed).toBe(cargoFingerprintV1(directory,directory,args,{}));
+  expect(changed).toBe(await cargoFingerprintV1(directory,directory,args,{}));
   const stop=new AbortController(),pending=cargoFingerprintInWorkerV1(directory,directory,args,{},stop.signal);
   stop.abort(Error("fingerprint cancelled"));
   await expect(pending).rejects.toThrow("fingerprint cancelled");

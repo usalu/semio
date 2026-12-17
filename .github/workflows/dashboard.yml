@@ -9,7 +9,7 @@ concurrency:
   group: dashboard-${{ github.ref }}
   cancel-in-progress: false
 env:
-  NODE_VERSION: 24.22.3
+  NODE_VERSION: 24.15.0
   SEMIO_LANGUAGE: en
   SEMIO_BUILD_MODE: prototype
   SEMIO_BUILD_BUDGET_MS: '21600000'

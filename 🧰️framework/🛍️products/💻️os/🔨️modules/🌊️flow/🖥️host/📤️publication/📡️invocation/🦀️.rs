@@ -1,5 +1,6 @@
 //! 📡️ The original invocation source remains leased until every nested response has been admitted.
-use super::*;
+use neural_engine as neural;
+use semio_os_flow_host_read::FlowPreviewSource;
 pub use semio_os_flow_host_source::invocation_identity as identity;
 pub use identity::FlowInvocationIdentity;
 pub use semio_os_flow_host_source::invocation_request as request_work;
@@ -26,7 +27,7 @@ pub struct FlowInvocationOrigin{
 pub type FlowInvocationOriginLease=semio_framework_value_ordered::ordered::SharedOwner<FlowInvocationOrigin>;
 #[derive(semio_framework_value::RetireOwned)]
 #[value(send_only)]
-pub(super) struct FlowInvocationEntry{pub origin:FlowInvocationOriginLease,pub reply:Option<String>}
+pub struct FlowInvocationEntry{pub origin:FlowInvocationOriginLease,pub reply:Option<String>}
 impl FlowInvocationOrigin{
  /// 🧊️ The diagnostic wire borrows the original source on initial dispatch and every retry.
  pub fn request_json_cold(&self,resume:bool)->String{use semio_framework_value::DslValue as V;semio_framework_pack_json::to_json_string(&V::object([

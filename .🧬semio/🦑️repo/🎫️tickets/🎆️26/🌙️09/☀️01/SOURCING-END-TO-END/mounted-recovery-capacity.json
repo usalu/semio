@@ -1,0 +1,22 @@
+[
+  {
+    "kind": "restore-mounted-rust",
+    "command": true
+  },
+  {
+    "kind": "settle-missing-mounted-rust",
+    "command": true
+  },
+  {
+    "kind": "native-dependencies",
+    "command": false
+  },
+  {
+    "kind": "frontend",
+    "command": false
+  },
+  {
+    "kind": "unknown",
+    "command": false
+  }
+]

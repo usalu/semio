@@ -1,7 +1,7 @@
 {
  "$schema":"http://json-schema.org/draft-07/schema#",
  "definitions":{
-  "Protocol":{"const":{"version":1,"directory":".rust-substrate","backing":"fixed.dmg","seed":"seed","format":"UDRW"}},
+  "Protocol":{"const":{"version":1,"directory":".rust-substrate","backing":"fixed.dmg","seed":"seed","format":"UDRW","receiptTransitions":[{"from":"absent","to":"armed"},{"from":"armed","to":"seeded"},{"from":"seeded","to":"staged"}]}},
   "Receipt":{
    "type":"object","additionalProperties":false,"required":["version","intent","state"],
    "properties":{"version":{"const":1},"intent":{"type":"string","pattern":"^[a-f0-9]{64}$"},"state":{"enum":["armed","seeded","staged"]},"backing":{"$ref":"#/definitions/Backing"}},

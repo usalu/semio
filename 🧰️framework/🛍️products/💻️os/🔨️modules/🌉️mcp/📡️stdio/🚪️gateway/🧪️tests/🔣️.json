@@ -1729,7 +1729,8 @@
         }
       ],
       "logs": [
-        "[semio-os-mcp] refresh failed: the new server refused the handshake: {\"code\":-32603,\"message\":\"no\"}"
+        "[semio-os-mcp] refresh failed: the new server refused the handshake: {\"code\":-32603,\"message\":\"no\"}",
+        "[semio-os-mcp] configured staging did not begin serving"
       ]
     },
     {
@@ -3129,7 +3130,8 @@
         }
       ],
       "logs": [
-        "[semio-os-mcp] refresh failed: the new server did not answer the handshake within 60000 ms"
+        "[semio-os-mcp] refresh failed: the new server did not answer the handshake within 60000 ms",
+        "[semio-os-mcp] configured staging did not begin serving"
       ]
     },
     {
@@ -3319,7 +3321,8 @@
         }
       ],
       "logs": [
-        "[semio-os-mcp] refresh failed: write EPIPE"
+        "[semio-os-mcp] refresh failed: write EPIPE",
+        "[semio-os-mcp] configured staging did not begin serving"
       ]
     },
     {

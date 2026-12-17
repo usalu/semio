@@ -26,6 +26,7 @@ doctest = false
 testkit = ["dep:serde_json","dep:semio-framework-job"]
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-os-vcs = { path = "../../../../../../🌿️vcs/📦️packages/🦀️rust" }
 semio-plugin-guest-contract = { workspace = true }

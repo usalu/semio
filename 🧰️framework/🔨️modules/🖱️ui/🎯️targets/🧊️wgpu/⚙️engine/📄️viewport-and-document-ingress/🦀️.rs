@@ -190,6 +190,19 @@ impl Ui {
         Ok(())
     }
 
+    /// 🪪️ Admits a new ingress with lineage from the actual lease that supplied its header.
+    #[expect(clippy::result_large_err, reason = "Document admission returns the original header on refusal.")]
+    pub fn begin_document_from_lease(&mut self, window_id: &str, header: UiDocumentLeaseHeader, lease: &ui_contract::UiDocumentLease, cx: &mut StepContext<'_>) -> Result<(), (UiDocumentIngressFault, UiDocumentLeaseHeader)> {
+        let existed = self.windows.get(window_id).is_some_and(|window| window.document_ingress.is_some());
+        self.begin_document(window_id, header, cx)?;
+        if !existed {
+            if let Some(ingress) = self.windows.get_mut(window_id).and_then(|window| window.document_ingress.as_mut()) {
+                ingress.document.bind_source(lease);
+            }
+        }
+        Ok(())
+    }
+
     #[expect(clippy::result_large_err, reason = "Surface and document admission return the exact refused identity or page without allocating a rejection wrapper.")]
     pub fn apply_document_page(&mut self, window_id: &str, page: UiDocumentNodePage, cx: &mut StepContext<'_>) -> Result<usize, UiDocumentPageRejection> {
         let Some(window) = self.window_mut(window_id) else {
@@ -202,7 +215,7 @@ impl Ui {
             return Err(UiDocumentPageRejection { fault: UiDocumentTreeFault::Generation, generation: page.generation(), revision: page.revision(), index: page.index(), record: page.into_record() });
         }
         let has_resource_marker = page.record().key.as_str().starts_with("framework.resource.");
-        let has_scene_resource_lane = semio_ui_wgpu_engine_surface::is_scene_resource_lane_key(page.record().key.as_str());
+        let has_scene_resource_lane = matches!(&page.record().component, ui_contract::Component::Surface(props) if matches!(props.kind, ui_contract::SurfaceKind::World3d | ui_contract::SurfaceKind::Canvas2d));
         ingress.document.try_push_page(page, ingress.next_page)?;
         ingress.has_resource_marker |= has_resource_marker;
         ingress.has_scene_resource_lane |= has_scene_resource_lane;
@@ -327,7 +340,7 @@ impl Ui {
         }
         window.candidate_preserves_prior_mounts = window.presented_ready && window.revision > window.presented_revision;
         window.candidate_resource_marker = document.nodes.values().any(|record| record.key.as_str().starts_with("framework.resource."));
-        window.candidate_scene_resource_lane = document.nodes.values().any(|record| semio_ui_wgpu_engine_surface::is_scene_resource_lane_key(record.key.as_str()));
+        window.candidate_scene_resource_lane = document.nodes.values().any(|record| matches!(&record.component, ui_contract::Component::Surface(props) if matches!(props.kind, ui_contract::SurfaceKind::World3d | ui_contract::SurfaceKind::Canvas2d)));
         window.retiring_document = window.tree.publish_document(document);
         window.intrinsic_content_height = f32::NAN;
         window.candidate_ready = false;

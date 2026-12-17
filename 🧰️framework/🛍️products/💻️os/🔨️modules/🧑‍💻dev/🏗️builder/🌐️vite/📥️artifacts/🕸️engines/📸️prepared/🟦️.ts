@@ -22,6 +22,13 @@ import {runOwnedCommand} from "../../../../../../../../../🔨️modules/🏃️
 import {cmdBudgetMs} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import {runtimeExecutableV1} from "../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import {runtimeTestArgumentsV1} from "../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
+import {retryArtifactCompilerTempfailV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🟦️.ts";
+import {runContainedComponentPassV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧯️warden-retry/🟦️.ts";
+
+/** 🔁️ Retries a fully retired renderer attempt only for typed temporary compiler admission failures. */
+export function retryPreparedRendererAdmissionV1<T>(control:ResourceLeaseControl,run:(control:ResourceLeaseControl)=>Promise<T>,ports:Readonly<{wait?:(milliseconds:number)=>Promise<void>;progress?:()=>number;report?:(text:string)=>void}>={}):Promise<T>{
+ return retryArtifactCompilerTempfailV1(()=>runContainedComponentPassV1(control,run),{check:()=>control.signal.throwIfAborted(),signal:control.signal,...ports});
+}
 
 /** 🧪️ Selects the authored browser test explicitly from the captured working directory. */
 export function preparedSurfaceBrowserTestV1(sourceRoot:string,rsDir:string):Readonly<{cwd:string;arguments:string[]}>{
@@ -50,7 +57,8 @@ export async function buildPreparedRendererEnginesV1(workspace:string,invocation
     });
     if(reused)continue;
    }
-   await withRepositoryCompilerStoreProductV1(store,phase,preparedCutRendererProductRequestV1(row,cut),async(lane,actual)=>{
+   await retryPreparedRendererAdmissionV1(phase,attempt=>withRepositoryCompilerStoreProductV1(store,attempt,preparedCutRendererProductRequestV1(row,cut),async(lane,actual)=>{
+    requirePreparedRendererCutV1(proof,invocation,actual);
     const rsDir=join(cut.sourceRoot,row.sourceOwner),componentDir=dirname(join(cut.sourceRoot,row.manifest)),base=package_.wasmBaseName,selected=repositoryWasmBuildPolicyV1(rsDir,lane.environment,cut.sourceRoot),policy={...selected,artifactDirectory:lane.captureDirectory,buildDirectory:lane.buildDirectory,sourceBoundary:lane.sourceBoundary};
     await lane.storage.recheck();
     const postLink=await prepareRepositoryWasmAdmissionV1(invocation,actual,workspace,lane,cut.sourceRoot,policy);
@@ -68,7 +76,7 @@ export async function buildPreparedRendererEnginesV1(workspace:string,invocation
      await view.recheck();requirePreparedRendererCutV1(proof,invocation,view.control);
     })},policy);
     await lane.storage.recheck();
-   });
+   }));
   }
  });
 }

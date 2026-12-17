@@ -13,6 +13,7 @@ export function publishPersistentNativeReceiptV1(input:PersistentNativeReceiptPu
  if(resolve(directory)!==directory||requireMaterializedPathV1(path)!==path||typeof checkParent!=="function"||!bytes.length||bytes.length>receiverSchema.definitions.Protocol.const.maximumReceiptBytes)throw Error("Exact bounded Native receipt publication required");
  let value:unknown;try{value=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}catch{throw Error("Valid Native receipt DATA required");}
  if(validateJsonSchemaSubset(imageSchema.definitions.ImageReceipt,value,imageSchema,[mountSchema]).length)throw Error("Schema-valid Native receipt required");
+ if(Object.hasOwn(value as object,"fundedStageReceipt"))throw Error("Actual authenticated funded creator must publish its stage receipt");
  const check=()=>{requireResourceLeaseWriterProofV1(proof,{directory:leaseDirectory,resource,path:resourceLeasePathV1(leaseDirectory,resource)},control);checkParent();};
  check();const original=lstatSync(directory,{bigint:true});if(!original.isDirectory()||original.isSymbolicLink())throw Error("Exact Native receipt parent directory required");
  const verifyParent=()=>{check();const now=lstatSync(directory,{bigint:true});if(!now.isDirectory()||now.isSymbolicLink()||now.dev!==original.dev||now.ino!==original.ino)throw Error("Native receipt parent changed");};

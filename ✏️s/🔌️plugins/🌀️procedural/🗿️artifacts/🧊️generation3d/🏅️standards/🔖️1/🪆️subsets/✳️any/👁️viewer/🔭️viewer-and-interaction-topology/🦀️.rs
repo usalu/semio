@@ -79,6 +79,7 @@ impl semio_plugin::ArtifactViewer for Generation3dViewer {
         registry.register(Generation3dViewContributionsJobFactory::new(&controller))?;
         registry.register(Generation3dViewExampleJobFactory::new(&controller))?;
         registry.register(Generation3dViewFlowEvalJobFactory::new(&controller))?;
+        registry.register(Generation3dViewFlowResponseJobFactory::new(&controller))?;
         registry.register(Generation3dViewDocumentIoJobFactory::new(&controller))
     }
 
@@ -161,6 +162,8 @@ impl semio_plugin::ArtifactViewer for Generation3dViewer {
         let flow_eval = GENERATION3D_VIEW_FLOW_EVAL_TOOL_IDS.contains(&tool_id);
         semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Generation3dViewCommand::command_id, if contributions {
                 GENERATION3D_VIEW_CONTRIBUTIONS_RAW_BYTES
+            } else if GENERATION3D_VIEW_FLOW_RESPONSE_TOOL_IDS.contains(&tool_id) {
+                preview_eval::response_wire::MAXIMUM_WIRE_BYTES
             } else if flow_eval {
                 GENERATION3D_VIEW_FLOW_EVAL_RAW_BYTES
             } else if example {
@@ -268,13 +271,17 @@ impl semio_plugin::ArtifactViewer for Generation3dViewer {
 
     /// 🏭️ The declared action producer prices a contributions push at its declared whole-pack ceiling and every other command at the ordinary runtime wire ceiling.
     fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Generation3dViewCommand>> {
-        Some(&semio_plugin::OriginalActionCommandBridge(
-            <Self as semio_plugin::ArtifactViewer>::command_from_action,
-            |command| match command {
-                Generation3dViewCommand::SetContributions(_) => GENERATION3D_VIEW_CONTRIBUTIONS_RAW_BYTES,
-                _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
-            },
-        ))
+        Some(&semio_s_artifact_procedural_3d_preview_eval::response_wire::ResponseCommandBridge {
+            birth: <Self as semio_plugin::ArtifactViewer>::command_from_action,
+            fallback: &semio_plugin::OriginalActionCommandBridge(
+                <Self as semio_plugin::ArtifactViewer>::command_from_action,
+                |command| match command {
+                    Generation3dViewCommand::SetContributions(_) => GENERATION3D_VIEW_CONTRIBUTIONS_RAW_BYTES,
+                    _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
+                },
+            ),
+            maximum: semio_s_artifact_procedural_3d_preview_eval::response_wire::MAXIMUM_WIRE_BYTES,
+        })
     }
 
     /// 🏷️ The declared tool id of the command, NOT the trait's generic `"typed-command"` default:

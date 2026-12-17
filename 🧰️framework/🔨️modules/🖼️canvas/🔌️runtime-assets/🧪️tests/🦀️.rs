@@ -69,6 +69,18 @@ fn try_from_loader_asks_every_asset_in_order_and_stops_at_the_first_failure() {
 }
 
 #[test]
+fn owned_loader_obeys_shared_catalog_and_stops_on_refusal() {
+    let mut asked=Vec::new();
+    let assets=OwnedRuntimeAssets::try_from_loader(|asset|{asked.push(asset);Ok::<Vec<u8>,RuntimeAsset>(vec![asked.len() as u8])}).unwrap();
+    assert_eq!(asked,RuntimeAsset::ALL);
+    for (index,asset) in RuntimeAsset::ALL.iter().enumerate(){assert_eq!(assets.get(*asset),&[(index+1) as u8]);}
+    let mut asked=Vec::new();
+    let failure=OwnedRuntimeAssets::try_from_loader(|asset|{asked.push(asset);if asset==RuntimeAsset::LabelFont{Err(asset)}else{Ok(vec![0])}}).unwrap_err();
+    assert_eq!(failure,RuntimeAsset::LabelFont);
+    assert_eq!(asked.len(),6);
+}
+
+#[test]
 fn a_staged_folder_holds_the_same_bytes_as_the_repository_under_channel_directories() {
     let staged = std::env::temp_dir().join(format!("semio-staged-runtime-assets-{}", std::process::id()));
     for asset in RuntimeAsset::ALL {
@@ -76,13 +88,13 @@ fn a_staged_folder_holds_the_same_bytes_as_the_repository_under_channel_director
         fs::create_dir_all(&directory).expect("channel directory");
         fs::copy(repository_root().join(asset.repository_directory()).join(asset.file_name()), directory.join(asset.file_name())).expect("staged copy");
     }
-    let (from_staged, from_repository) = (RuntimeAssets::from_staged_root(&staged).expect("staged assets"), RuntimeAssets::from_root(&repository_root()).expect("repository assets"));
+    let (from_staged, from_repository) = (OwnedRuntimeAssets::from_staged_root(&staged).expect("staged assets"), OwnedRuntimeAssets::from_root(&repository_root()).expect("repository assets"));
     for asset in RuntimeAsset::ALL {
         assert_eq!(from_staged.get(asset), from_repository.get(asset), "{asset:?}");
     }
     from_staged.validate().expect("staged assets validate");
     fs::remove_file(staged.join(RuntimeAsset::IconPack.channel()).join(RuntimeAsset::IconPack.file_name())).expect("remove pack");
-    let failure = RuntimeAssets::from_staged_root(&staged).unwrap_err();
+    let failure = OwnedRuntimeAssets::from_staged_root(&staged).unwrap_err();
     assert_eq!(failure.kind(), io::ErrorKind::NotFound);
     assert!(failure.to_string().contains(RuntimeAsset::IconPack.file_name()), "{failure}");
     fs::remove_dir_all(&staged).expect("cleanup");
@@ -91,7 +103,7 @@ fn a_staged_folder_holds_the_same_bytes_as_the_repository_under_channel_director
 #[test]
 fn from_root_names_the_first_missing_asset_file() {
     let missing = std::env::temp_dir().join(format!("semio-no-runtime-assets-{}", std::process::id()));
-    let failure = RuntimeAssets::from_root(&missing).unwrap_err();
+    let failure = OwnedRuntimeAssets::from_root(&missing).unwrap_err();
     assert_eq!(failure.kind(), io::ErrorKind::NotFound);
     assert!(failure.to_string().contains(RuntimeAsset::CompilerFont(FontRole::Math).file_name()), "{failure}");
 }
@@ -117,8 +129,9 @@ fn the_catalog_ids_come_in_byte_order_whatever_the_document_order_was() {
 #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
 #[test]
 fn unparseable_assets_are_refused_by_validation_before_anything_is_installed() {
-    let real = RuntimeAssets::from_root(&repository_root()).expect("runtime assets must be readable from the repository");
+    let real = OwnedRuntimeAssets::from_root(&repository_root()).expect("runtime assets must be readable from the repository");
     real.validate().expect("the repository assets validate");
+    let real = real.as_borrowed();
     let garbage: &'static [u8] = b"not a font";
     assert_eq!(RuntimeAssets { fonts: FontSet { serif: garbage, ..real.fonts }, ..real }.validate(), Err(RuntimeAssetsInstallError::UnparseableFont { role: FontRole::Serif }));
     let refused = RuntimeAssets { icon_pack: b"{", ..real }.validate().unwrap_err();
@@ -149,6 +162,6 @@ fn installed_assets_serve_every_consumer_and_a_second_install_is_refused() {
             other => panic!("unknown sample kind {other}"),
         }
     }
-    let again = RuntimeAssets::from_root(&root).expect("runtime assets must be readable from the repository");
-    assert_eq!(install_runtime_assets(again), Err(RuntimeAssetsInstallError::AlreadyInstalled));
+    let again = OwnedRuntimeAssets::from_root(&root).expect("runtime assets must be readable from the repository");
+    assert_eq!(again.install(), Err(RuntimeAssetsInstallError::AlreadyInstalled));
 }

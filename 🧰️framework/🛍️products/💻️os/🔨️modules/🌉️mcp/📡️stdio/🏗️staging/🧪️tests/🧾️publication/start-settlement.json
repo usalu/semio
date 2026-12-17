@@ -1,0 +1,5 @@
+{
+  "cancelQueued": ["serve", "rebuild", "serve"],
+  "cancelSpawned": ["serve", "rebuild"],
+  "settleSpawned": ["serve", "rebuild", "serve"]
+}

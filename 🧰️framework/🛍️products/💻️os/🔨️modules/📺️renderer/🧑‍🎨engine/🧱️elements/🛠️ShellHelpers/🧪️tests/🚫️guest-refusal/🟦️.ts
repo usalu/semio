@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { syncShellLabelLocale } from "../../🏷️labels/🟦️.tsx";
 import { guestRefusalFaultV1, settledFaultNoticeV1, undeclaredInteractionFaultV1 } from "../../🛣️route-and-chrome/🟦️.tsx";
 import fixture from "../🧫️fixtures/🚫️guest-refusal.json";
+import { dispatchDirectBrowserActorAction } from "../../../🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts";
+
 
 describe("a guest refusal the actor reports as a rejected-result reason", () => {
   for (const row of fixture.cases) {
@@ -30,4 +32,20 @@ describe("a guest refusal the actor reports as a rejected-result reason", () => 
   it("refuses an interaction verb naming a value the app never declared, and passes every declared one", () => {
     for (const row of fixture.undeclared) expect(undeclaredInteractionFaultV1(fixture.app as never, row.action, row.args)).toEqual(row.fault);
   });
+  it("keeps the localized notice in the direct dispatch refusal", async () => {
+    const row = fixture.undeclared[0]!;
+    for (const locale of ["en", "de"] as const) {
+      syncShellLabelLocale(locale);
+      const notices: string[] = [];
+      const outcome = await dispatchDirectBrowserActorAction({
+        targetSession: { app: fixture.app }, action: { action: row.action, args: row.args },
+        uiTerminologyRef: { current: "native" }, directBrowserActor: null,
+        core: { showTransientNotice: (text: string) => notices.push(text) },
+        refuse: (reason: string, detail: string, notified: boolean) => ({ reason, detail, notified }),
+      } as never);
+      expect(outcome).toEqual({ reason: "dispatch-failed", detail: row.fault!.code + ": " + notices[0], notified: true });
+      expect(notices[0]).toBe(settledFaultNoticeV1(row.fault!, fixture.app as never, "native").text);
+    }
+  });
+
 });

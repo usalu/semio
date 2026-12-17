@@ -497,6 +497,12 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️
 [workspace.dependencies.semio-s-artifact-norm-en1998-schema-formulas-catalogue]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluators]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-norm-en1998-schema-formulas-catalogue-inputs]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📚️inputs/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-norm-en1998-schema-formulas-worked-examples]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/🧪️tests/🔬️worked-examples/📦️packages/🦀️rust"
 

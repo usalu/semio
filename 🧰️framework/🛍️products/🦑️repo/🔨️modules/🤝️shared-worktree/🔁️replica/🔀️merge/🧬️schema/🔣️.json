@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "semio:shared-worktree-replica-merge:v1",
   "title": "Shared Worktree Apply Merge",
-  "description": "🔀️ The three-way line merge the replica applies when an inbound event meets an unpublished local edit of the same path: `base` is the content the replica last applied at the path, `ours` the local bytes, `theirs` the inbound content. `merged` is the clean merge, or null when the sides conflict (they change overlapping or touching lines differently) or cannot be merged (binary content). Every vector agrees with `git merge-file -p ours base theirs`.",
+  "description": "🔀️ The three-way line merge the replica applies when an inbound event meets an unpublished local edit of the same path: `base` is the content the replica last applied at the path, `ours` the local bytes, `theirs` the inbound content. `merged` is the clean merge, or null when the sides conflict (they change overlapping or touching lines differently) or cannot be merged (binary content). Every vector agrees with `git merge-file -p ours base theirs`. `🧭️membership/🔣️.json` holds the workspace membership reconciliation applied to a clean merge of a `Cargo.toml`.",
   "$ref": "#/definitions/Fixture",
   "definitions": {
     "Vector": {
@@ -66,6 +66,97 @@
       "const": {
         "bytes": 8388608,
         "edits": 4096
+      }
+    },
+    "Membership": {
+      "description": "EN: In the `[workspace]` table of a merged Cargo.toml an entry of the `members` array that the `exclude` array names too is dropped (exclusion wins), line and comment layout of every other entry stays byte identical; other tables and other keys are untouched. DE: Im `[workspace]`-Abschnitt einer zusammengeführten Cargo.toml wird ein Eintrag von `members`, den auch `exclude` nennt, entfernt (der Ausschluss gewinnt); alles andere bleibt byteidentisch.",
+      "const": {
+        "file": "Cargo.toml",
+        "table": "workspace",
+        "kept": "members",
+        "excluded": "exclude"
+      }
+    },
+    "Reconciliation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "input",
+        "output"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        }
+      }
+    },
+    "Replay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "base",
+        "ours",
+        "theirs",
+        "merged",
+        "reconciled"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "base": {
+          "type": "string"
+        },
+        "ours": {
+          "type": "string"
+        },
+        "theirs": {
+          "type": "string"
+        },
+        "merged": {
+          "type": "string"
+        },
+        "reconciled": {
+          "type": "string"
+        }
+      }
+    },
+    "MembershipFixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "reconciliations",
+        "replays"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "reconciliations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Reconciliation"
+          }
+        },
+        "replays": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Replay"
+          }
+        }
       }
     }
   }

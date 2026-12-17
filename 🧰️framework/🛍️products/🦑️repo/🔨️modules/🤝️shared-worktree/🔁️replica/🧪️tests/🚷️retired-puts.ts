@@ -83,58 +83,42 @@ test("a retired sender publishes only the first put of paths without head or tom
  }finally{await close();}
 },120_000);
 
-test("a put a retired origin published on the head is held and the holder publishes its head over it, so the journal head and the receiver head are one",async()=>{
+test("a put a retired origin published on the head is held and stays held: the holder publishes nothing over it and the head stays the content it had",async()=>{
  const {apply,roots,write,settle,retire,close}=await world();
  try{
   write(file,"before\n");await settle();
   await retire(true);
+  const before=apply.manifest.get(file)!.hlc;
   write(file,"held after the retirement\n");await settle();
   const held=readFileSync(join(roots.apply,".cache","f","held-stale.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line) as {reason:string;hlc:string}).find(row=>row.reason==="retired-origin")!;
-  expect((await publishOnceV1(apply)).published).toBe(1);
+  expect(held.hlc>before).toBe(true);
+  expect((await publishOnceV1(apply)).published).toBe(0);
   const head=apply.manifest.get(file)!;
-  expect(head.hlc>held.hlc).toBe(true);
+  expect(head.hlc).toBe(before);
   expect(head.sha256).toBe(sha("before\n"));
   expect(readFileSync(join(roots.apply,file),"utf8")).toBe("before\n");
  }finally{await close();}
 },120_000);
 
-test("a delete held during the probation is never the head: the holder publishes its head over it, and a ledger row of a held delete resolves once",async()=>{
+test("a delete held during the probation is never the head and the holder publishes nothing over it, a ledger row of a held put or delete is no work",async()=>{
  const {apply,roots,store,clock,write,settle,retire,close}=await world();
  try{
   write(file,"one\n");write(other,"two\n");await settle();
   await retire(false);
   clock.now+=1;await appendEventsV1(store,"old",[{version:1,hlc:formatHlcV1({ms:clock.now,counter:0},"old"),operation:"delete",path:file,base:sha("never seen")}]);await settle();
   expect(readFileSync(join(roots.apply,file),"utf8")).toBe("one\n");
-  const held=readFileSync(join(roots.apply,".cache","f","held-stale.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line) as {reason:string;hlc:string;operation:string}).find(row=>row.reason==="probation"&&row.operation==="delete")!;
-  expect((await publishOnceV1(apply)).published).toBe(1);
+  const before=apply.manifest.get(file)!.hlc;
+  expect((await publishOnceV1(apply)).published).toBe(0);
   const head=apply.manifest.get(file)!;
-  expect(head.hlc>held.hlc).toBe(true);
+  expect(head.hlc).toBe(before);
   expect(head.operation).toBe("put");
   expect(head.sha256).toBe(sha("one\n"));
-  const ms=Number(head.hlc.slice(0,13)),row=(hlc:string,path:string)=>JSON.stringify({version:1,wallMs:ms,origin:"m13",hlc,path,operation:"delete",sha256:null,base:sha("two\n"),head:sha("two\n"),reason:"publish-held"});
-  appendFileSync(join(roots.apply,".cache","f","held-stale.jsonl"),`${row(`${String(ms+60_000).padStart(13,"0")}-000000-m13`,other)}\n`);
-  const before=apply.manifest.get(other)!.hlc;
-  expect((await publishOnceV1(apply)).published).toBe(1);
-  expect(apply.manifest.get(other)!.hlc>before).toBe(true);
-  expect(apply.manifest.get(other)!.operation).toBe("put");
-  expect((await publishOnceV1(apply)).published,"a row is judged once").toBe(0);
- }finally{await close();}
-},120_000);
-
-test("the rows of the ledger that exist already resolve with the rule once, only where the held put is newer than the head",async()=>{
- const {apply,roots,write,settle,close}=await world();
- try{
-  write(file,"one\n");write(other,"two\n");await settle();
-  const now=apply.manifest.get(file)!.hlc,ms=Number(now.slice(0,13)),row=(hlc:string,path:string,text:string)=>JSON.stringify({version:1,wallMs:ms,origin:"m13",hlc,path,operation:"put",sha256:sha(text),base:sha("one\n"),head:sha("one\n"),reason:"publish-held"});
-  const older=`${String(ms-60_000).padStart(13,"0")}-000000-m13`,newer=`${String(ms+60_000).padStart(13,"0")}-000000-m13`;
-  mkdirSync(join(roots.apply,".cache","f"),{recursive:true});
-  writeFileSync(join(roots.apply,".cache","f","held-stale.jsonl"),[row(newer,file,"held\n"),row(older,other,"older\n")].join("\n")+"\n");
-  const before=apply.manifest.get(file)!.hlc;
-  expect((await publishOnceV1(apply)).published).toBe(1);
-  expect(apply.manifest.get(file)!.hlc>before).toBe(true);
-  expect(apply.manifest.get(file)!.sha256).toBe(sha("one\n"));
-  expect(apply.manifest.get(other)!.hlc>older).toBe(true);
-  expect((await publishOnceV1(apply)).published,"a row is judged once").toBe(0);
-  expect(JSON.parse(readFileSync(join(roots.apply,".cache","f","held-swept.json"),"utf8")).offset).toBeGreaterThan(0);
+  const ms=Number(head.hlc.slice(0,13)),row=(hlc:string,path:string,operation:"put"|"delete",text:string|null)=>JSON.stringify({version:1,wallMs:ms,origin:"m13",hlc,path,operation,sha256:text===null?null:sha(text),base:sha("two\n"),head:sha("two\n"),reason:"publish-held"});
+  const newer=`${String(ms+60_000).padStart(13,"0")}-000000-m13`;
+  appendFileSync(join(roots.apply,".cache","f","held-stale.jsonl"),`${row(newer,other,"delete",null)}\n${row(newer,other,"put","held\n")}\n`);
+  const otherBefore=apply.manifest.get(other)!.hlc;
+  expect((await publishOnceV1(apply)).published).toBe(0);
+  expect(apply.manifest.get(other)!.hlc).toBe(otherBefore);
+  expect(apply.manifest.get(other)!.sha256).toBe(sha("two\n"));
  }finally{await close();}
 },120_000);

@@ -17,7 +17,7 @@ export type RemoteExecutionTokensV1=Readonly<{read?:string|undefined;write?:stri
 
 /** ⚙️ One service: both listeners, the store, the scheduler bounds and the secrets. */
 export type RemoteExecutionServerOptionsV1=Readonly<{
- host:string;grpcPort:number;workerPort:number;content:RemoteExecutionContentV1;cacheUrl:string|null;scheduler:Omit<RemoteExecutionSchedulerOptionsV1,"content"|"cache"|"language">&{cache?:RemoteExecutionSchedulerOptionsV1["cache"];language?:RemoteExecutionSchedulerOptionsV1["language"]};
+ host:string;grpcPort:number;workerPort:number;reusePort?:boolean;content:RemoteExecutionContentV1;cacheUrl:string|null;scheduler:Omit<RemoteExecutionSchedulerOptionsV1,"content"|"cache"|"language">&{cache?:RemoteExecutionSchedulerOptionsV1["cache"];language?:RemoteExecutionSchedulerOptionsV1["language"]};
  tokens:RemoteExecutionTokensV1;gate?:FleetGateV1;maximumWorkers?:number;maximumRequestBytes?:number;tls?:Readonly<{certificate:string;key:string}>|undefined;maximumMessageBytes:number;maximumBatchBytes:number;advertise?:string|undefined;onEvent?:(event:RemoteExecutionSchedulerEventV1)=>void;onCall?:(event:GrpcCallEventV1)=>void;
 }>;
 
@@ -217,7 +217,7 @@ export async function startRemoteExecutionServerV1(options:RemoteExecutionServer
   if(verdict.access.content==="-")throw new GrpcErrorV1(GRPC_CODES_V1.UNAUTHENTICATED,"Unauthorized");
   return {principal:verdict.access.origin,content:verdict.access.content};
  };
- const grpc:GrpcServerV1=await startGrpcServerV1({host:options.host,port:options.grpcPort,handlers:remoteExecutionHandlersV1(options.content,scheduler,{maximumBatchBytes:options.maximumBatchBytes}),authorize,tls:options.tls,maximumMessageBytes:options.maximumMessageBytes,...(options.onCall?{onCall:options.onCall}:{})});
+ const grpc:GrpcServerV1=await startGrpcServerV1({host:options.host,port:options.grpcPort,handlers:remoteExecutionHandlersV1(options.content,scheduler,{maximumBatchBytes:options.maximumBatchBytes}),authorize,tls:options.tls,maximumMessageBytes:options.maximumMessageBytes,...options.reusePort===true?{reusePort:true}:{},...(options.onCall?{onCall:options.onCall}:{})});
  const text=(status:number,message:string)=>new Response(message+"\n",{status,headers:{"content-type":"text/plain"}});
  const owners=new Map<string,string>(),maximumWorkers=options.maximumWorkers??256;
  const allowed=async(request:Request,peer:string|undefined,kind:"worker"|"status"|"operator"):Promise<Readonly<{denied:Response}>|Readonly<{access:FleetAccessV1|undefined}>>=>{
@@ -237,7 +237,7 @@ export async function startRemoteExecutionServerV1(options:RemoteExecutionServer
   requireRemoteExecutionShapeV1("ServerStatus",document,"Closed remote execution status required");return document;
  };
  const http=await runtimeServeV1({
-  hostname:options.host,port:options.workerPort,idleTimeoutSeconds:120,maximumRequestBodyBytes:options.maximumRequestBytes??16*1048576,
+  hostname:options.host,port:options.workerPort,idleTimeoutSeconds:120,...options.reusePort===true?{reusePort:true}:{},maximumRequestBodyBytes:options.maximumRequestBytes??16*1048576,
   ...(options.tls?{tls:{certificate:options.tls.certificate,key:options.tls.key}}:{}),
   fetch:async(request,peer)=>{
    const url=new URL(request.url),path=url.pathname,method=request.method;

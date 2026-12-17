@@ -38,6 +38,7 @@
           "en": "Fixed image {name} is busy or did not answer (attempt {attempt} of {attempts}), trying again in {seconds} s: {message}",
           "de": "Festes Abbild {name} ist belegt oder antwortete nicht (Versuch {attempt} von {attempts}), neuer Versuch in {seconds} s: {message}"
         },
+        "noOwners": {"en": "Fixed image mount {name} has ownership disabled; verify the image before enabling ownership.", "de": "Am Einhängepunkt des festen Abbilds {name} sind Eigentümer deaktiviert; vor dem Aktivieren das Abbild prüfen."},
         "readOnly": {"en": "Fixed image {name} is attached read-only: detaching it and attaching it read-write.", "de": "Festes Abbild {name} ist schreibgeschützt angehängt: es wird abgehängt und beschreibbar neu angehängt."},
       "dirty": {"en": "Fixed image {name} came back read-only (dirty volume): repairing it with fsck_apfs -y, then attaching it read-write.", "de": "Festes Abbild {name} kam schreibgeschützt zurück (verschmutztes Volume): Reparatur mit fsck_apfs -y, danach beschreibbar anhängen."},
       "forced": {

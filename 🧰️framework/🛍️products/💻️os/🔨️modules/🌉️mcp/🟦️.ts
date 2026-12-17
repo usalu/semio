@@ -14,7 +14,8 @@ import{mcpJsonPathV1,mcpJsonArrayV1}from"./📡️stdio/🎫️session/📋️da
 import{withMcpClientSessionV1,type McpClientSessionV1}from"./📡️stdio/🎫️session/🟦️.ts";
 export{withMcpClientSessionV1}from"./📡️stdio/🎫️session/🟦️.ts";
 export type{McpClientSessionV1}from"./📡️stdio/🎫️session/🟦️.ts";
-import{createRequestedIssuedResourceControlV1,type ScriptInvocation}from"../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import{createRequestedIssuedResourceControlV1,withHandledScriptInvocationSignalV1,withScriptInvocationCapacityReadyV1,type ScriptInvocation}from"../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import type {PublishedCargoExecutableV1,PublishedCargoExecutableReceiptV1} from "@semio-tech/process/cargo-test";
 import{type ResourceLeaseControl}from"../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import{mcpComponentModelClosureV1,type McpRegistryRowV1}from"./📡️stdio/📦️component-models/🧩️closure/🟦️.ts";
 import{readFile}from"node:fs/promises";
@@ -42,9 +43,9 @@ import type { Readable, Writable } from "node:stream";
 const MCP_COMPONENT_MODELS_ENV = componentModelsPolicy.definitions.Protocol.const.environment;
 
 /** 🧩️ The companion models a requested plugin's guest needs to evaluate headless (its consumed contributions, for example every flow extension), read from the generated registry beside the catalog; an unreadable registry is no companions. */
-async function mcpModelCompanionsV1(catalogRoot:string|undefined,pluginId:string):Promise<readonly McpRegistryRowV1[]>{
- if(!catalogRoot)return[];
- try{return mcpComponentModelClosureV1(JSON.parse(await readFile(join(catalogRoot,"🔌️plugins.json"),"utf8")) as McpRegistryRowV1[],pluginId);}catch{return[];}
+async function mcpModelCompanionsV1(catalogRoot:string|undefined,pluginId:string,strict=false):Promise<readonly McpRegistryRowV1[]>{
+ if(!catalogRoot){if(strict)throw Error("Selected catalog registry required");return[];}
+ try{const rows=JSON.parse(await readFile(join(catalogRoot,"🔌️plugins.json"),"utf8")) as McpRegistryRowV1[],closure=mcpComponentModelClosureV1(rows,pluginId);if(strict&&!closure.length)throw Error("Selected catalog registry owner required");return closure;}catch(error){if(strict)throw error;return[];}
 }
 
 export const MCP_HOST_DRIVER_POLICY_PATH = join(import.meta.dirname, "🎚️config", "🏛️host-driver-policy.json");
@@ -97,7 +98,7 @@ export type McpPublicationProbeV1 = Readonly<{
   complete?: (binary: string) => boolean;
   watch?: (binary: string, changed: () => void, signal: AbortSignal) => void;
   publication?: typeof warmGatewayPolicy.definitions.Publication.const;
-  usable: () => boolean; fingerprint: (binary: string) => string; snapshot: (binary: string) => string; discard: () => void; select?: (binary:string)=>void; begin?: (binary:string)=>object|undefined; spawned?: (token:object|undefined,pid:number|undefined)=>void; settled?: (token:object|undefined)=>void }>;
+  usable: () => boolean; fingerprint: (binary: string) => string; snapshot: (binary: string) => string; snapshotVerified?: (binary:string,receipt:PublishedCargoExecutableReceiptV1,signal:AbortSignal)=>Promise<string>; discard: () => void; select?: (binary:string)=>void; begin?: (binary:string)=>object|undefined; claimReceipt?: (token:object|undefined)=>PublishedCargoExecutableReceiptV1|undefined; spawned?: (token:object|undefined,pid:number|undefined)=>void; settled?: (token:object|undefined)=>void }>;
 
 /** 🔭️ Probes the executable and the `SEMIO_PLUGIN_CATALOG` publication named by `env`: the executable is compared by size, modification time and inode, the small catalog files by content hash. */
 export function createMcpPublicationProbeV1(env: NodeJS.ProcessEnv = process.env, observation = warmGatewayPolicy.definitions.Publication.const as Readonly<{ marker: string; debounceMilliseconds: number; fallbackMilliseconds: number }>): McpPublicationProbeV1 {
@@ -138,12 +139,27 @@ export function createMcpPublicationProbeV1(env: NodeJS.ProcessEnv = process.env
       try { return [stamp(binary), ...files().map(path => `${path}:${createHash("sha256").update(readFileSync(path)).digest("hex")}`)].join("\n"); } catch { return `unreadable:${randomUUID()}`; }
     },
     snapshot: binary => owner.snapshot(binary),
+    snapshotVerified: (binary,receipt,signal) => owner.snapshotVerified(binary,receipt,signal),
     select: binary => owner.select(binary),
     begin: binary => owner.begin(binary),
+    claimReceipt: token => owner.claimReceipt(token),
     spawned: (token,pid) => owner.spawned(token,pid),
     settled: token => {try{owner.settled(token);}catch{}},
     discard: () => {try{owner.discard();}catch{}},
   };
+}
+
+/** 🧾️ Formats only the bounded receipt of a live verified child claim. */
+export function mcpServingPublicationLineV1(probe:Pick<McpPublicationProbeV1,"claimReceipt">|undefined,token:object|undefined):string|undefined{
+ const receipt=probe?.claimReceipt?.(token);if(!receipt||receipt.version!==1||!/^[a-f0-9]{64}$/u.test(receipt.digest)||!Number.isSafeInteger(receipt.bytes)||receipt.bytes<1)return;
+ return warmGatewayPolicy.definitions.ServingPublication.const.prefix+JSON.stringify({version:1,digest:receipt.digest,bytes:receipt.bytes});
+}
+
+/** 🎟️ Waits for the issued service grant while allowing a disconnected stdio client to cancel staging. */
+async function awaitMcpServiceCapacityV1(invocation:ScriptInvocation,signal:AbortSignal):Promise<void>{
+ const result=await withHandledScriptInvocationSignalV1(invocation,signal,child=>withScriptInvocationCapacityReadyV1(child,async()=>{}));
+ if(result.status==="cancelled"){signal.throwIfAborted();throw Error("MCP capacity wait cancelled without staging cancellation");}
+ signal.throwIfAborted();
 }
 
 /** 🗄️ Keeps the published executable and catalog components admitted throughout the stdio server lifetime. With a `probe` that finds a usable previous publication, that server answers at once from a private copy of its executable (the publication writer takes an exclusive lease, so no reader can stay admitted during the refresh) while its component readers stay held until the refreshed publication is admitted, or to the end when the refresh fails; the refreshed publication is then admitted for the rest of the lifetime and the gateway swaps to it only when it differs. Every staging target runs even when an earlier one failed (the catalog names the installed plugins and does not depend on the executable), the first failure is the launch status, and a catalog that staged after a failed executable is still served. */
@@ -172,37 +188,39 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   void settled.then(()=>{if(componentAdmissions===settled)componentAdmissions=undefined;});
   return result;
  };
- const admit=async(until:Promise<void>,componentsUntil:Promise<void>=until,attempt=false):Promise<{path:string;prepared:NodeJS.ProcessEnv}>=>{
-  const binary=env.SEMIO_OS_MCP_BIN?requireMcpBinary(repoRoot,env):hold<string>(consume=>withAdmittedPublishedCargoExecutableV1(
-   MCP_MANIFEST_REL,MCP_BINARY_NAME+(process.platform==="win32"?".exe":""),repoRoot,mode,invocation,phase(),artifact=>consume(artifact.path)),until,attempt);
+ const admit=async(until:Promise<void>,componentsUntil:Promise<void>=until,attempt=false):Promise<{path:string;receipt?:PublishedCargoExecutableReceiptV1;prepared:NodeJS.ProcessEnv}>=>{
+  const binary=env.SEMIO_OS_MCP_BIN?{path:requireMcpBinary(repoRoot,env)}:hold<PublishedCargoExecutableV1>(consume=>withAdmittedPublishedCargoExecutableV1(
+   MCP_MANIFEST_REL,MCP_BINARY_NAME+(process.platform==="win32"?".exe":""),repoRoot,mode,invocation,phase(),artifact=>consume(artifact)),until,attempt);
   const components=hold<NodeJS.ProcessEnv>(async consume=>{
    const {withMcpComponentEnvironmentV1}=await import("./📡️stdio/📦️component-models/🟦️.ts");
    return withMcpComponentEnvironmentV1(repoRoot,invocation,phase(),env,consume);
   },componentsUntil,attempt);
-  const [path,prepared]=await Promise.all([binary,components]);
-  return {path,prepared};
+  const [artifact,prepared]=await Promise.all([binary,components]);
+  return {path:artifact.path,...("receipt" in artifact?{receipt:artifact.receipt}:{}),prepared};
  };
  let settleExpected:(expected:boolean)=>void=()=>{};
  const expected=probe?.usable()?new Promise<boolean>(resolve=>{settleExpected=resolve;}):undefined;
  const prepare=async(progress:(line:string)=>void,signal:AbortSignal,serving:()=>void):Promise<number>=>{
+  await awaitMcpServiceCapacityV1(invocation,signal);
   let before:string|undefined;
-  const serveUsable=():Promise<void>=>admitComponents(async()=>{
-   if(!probe?.usable())return;
+  const serveUsable=():Promise<boolean>=>admitComponents(async()=>{
+   if(observation.signal.aborted||!probe?.usable())return false;
    const retirePrevious=retireComponents;
    let retireBinary=()=>{},retireNext=()=>{};
    const binaryHeld=new Promise<void>(resolve=>{retireBinary=resolve;}),componentsHeld=new Promise<void>(resolve=>{retireNext=resolve;});
    try{
-    const next=await admit(binaryHeld,componentsHeld,true),stamp=probe.fingerprint(next.path);
-    if(stamp===before&&next.prepared[MCP_COMPONENT_MODELS_ENV]===modelsBefore)return retireNext();
-    selected=env.SEMIO_OS_MCP_BIN?next.path:probe.snapshot(next.path);probe.select?.(selected);
-    Object.assign(launchEnv,next.prepared);
+    const next=await admit(binaryHeld,componentsHeld,true);observation.signal.throwIfAborted();if(probe.snapshotVerified&&!probe.complete?.(next.path)){retireNext();if(probe.publication)progress(probe.publication.incompleteLine);return false;}const stamp=probe.fingerprint(next.path);
+    if(stamp===before&&next.prepared[MCP_COMPONENT_MODELS_ENV]===modelsBefore){retireNext();return false;}
+    if(!env.SEMIO_OS_MCP_BIN&&probe.snapshotVerified&&!next.receipt)throw Error("Published executable receipt required");
+    selected=env.SEMIO_OS_MCP_BIN?next.path:next.receipt&&probe.snapshotVerified?await probe.snapshotVerified(next.path,next.receipt,signal):probe.snapshot(next.path);probe.select?.(selected);
+    observation.signal.throwIfAborted();Object.assign(launchEnv,next.prepared);
     before=stamp;
     modelsBefore=launchEnv[MCP_COMPONENT_MODELS_ENV];
     retireComponents=retireNext;
     retirePrevious();
     usableServed=true;
-    serving();
-   }catch(error){retireNext();progress(`[semio-os-mcp] the published server could not be admitted: ${String(error)}`);}
+    serving();return true;
+   }catch(error){retireNext();progress(`[semio-os-mcp] the published server could not be admitted: ${String(error)}`);return false;}
    finally{retireBinary();}
   });
   await serveUsable();
@@ -231,11 +249,14 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   if (!env.SEMIO_OS_MCP_BIN && probe?.watch && probe.publication && probe.complete?.(held.path)) {
    const policy = probe.publication, binary = held.path;
    let stamp = probe.fingerprint(binary);
-   selected = previous && before === stamp ? previous : probe.snapshot(binary);
+   if(probe.snapshotVerified&&!held.receipt)throw Error("Published executable receipt required");
+   selected = previous && before === stamp ? previous : held.receipt&&probe.snapshotVerified?await probe.snapshotVerified(binary,held.receipt,signal):probe.snapshot(binary);
+   before=stamp;modelsBefore=launchEnv[MCP_COMPONENT_MODELS_ENV];
    probe.select?.(selected);
    releaseBinary();
    restage = restart => {
     if (observation.signal.aborted) return;
+    if(probe.snapshotVerified){void serveUsable().then(changed=>{if(changed)progress(restart?policy.restagedLine:policy.swappedLine);});return;}
     if (!probe.complete?.(binary)) {
      if (!restart) progress(policy.incompleteLine);
      return;
@@ -263,15 +284,18 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   if(!acquired&&!usableServed)await Promise.allSettled([preparing]);
   signal.throwIfAborted();
   if(!acquired&&!usableServed)throw Error("the published MCP server is not admitted yet");
+  let inspect:typeof import("./📡️stdio/📦️component-models/🛡️publisher/🟦️.ts").inspectMcpPublisherV1|undefined,publisher:Awaited<ReturnType<NonNullable<typeof inspect>>>|undefined;
+  if(!buildModel){const {readNativeCallerAuthorityV1,sameCallerCheckoutV1}=await import("../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");if(!sameCallerCheckoutV1(readNativeCallerAuthorityV1(invocation.capabilities).original,repoRoot))throw Error("Original MCP publisher checkout required");({inspectMcpPublisherV1:inspect}=await import("./📡️stdio/📦️component-models/🛡️publisher/🟦️.ts"));publisher=await inspect(repoRoot,env.SEMIO_PLUGIN_CATALOG,missing,signal);}
   const build=buildModel??(async(row,log,abort)=>{const {buildMcpComponentModelV1}=await import("./📡️stdio/📦️component-models/🚀️child/🟦️.ts");await buildMcpComponentModelV1(repoRoot,row,mode,log,abort,process.env);});
   await build(missing,progress,signal);
   signal.throwIfAborted();
   const published=new Set<string>((()=>{try{return(JSON.parse(launchEnv[MCP_COMPONENT_MODELS_ENV]??"{}").models??[]).map((model:{pluginId:string})=>model.pluginId);}catch{return[];}})());
-  for(const companion of await mcpModelCompanionsV1(env.SEMIO_PLUGIN_CATALOG,missing.pluginId)){
+  for(const companion of await mcpModelCompanionsV1(env.SEMIO_PLUGIN_CATALOG,missing.pluginId,!buildModel)){
    if(companion.pluginId===missing.pluginId||published.has(companion.pluginId))continue;
    signal.throwIfAborted();
+   const row={pluginId:companion.pluginId,cratePath:companion.cratePath};if(inspect)await inspect(repoRoot,env.SEMIO_PLUGIN_CATALOG,row,signal,publisher);
    try{
-    await build({pluginId:companion.pluginId,cratePath:companion.cratePath},progress,signal);
+    await build(row,progress,signal);
    }catch(error){
     signal.throwIfAborted();
     progress(`[semio-os-mcp] component model failed for companion ${companion.pluginId}: ${error instanceof Error ? error.message : String(error)}`);
@@ -284,17 +308,19 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
    let retireNext=()=>{};
    const held=new Promise<void>(resolve=>{retireNext=resolve;});
    try{
-    Object.assign(launchEnv,await hold<NodeJS.ProcessEnv>(async consume=>{
+    const prepared=await hold<NodeJS.ProcessEnv>(async consume=>{
      const {withMcpComponentEnvironmentV1}=await import("./📡️stdio/📦️component-models/🟦️.ts");
      return withMcpComponentEnvironmentV1(repoRoot,invocation,phase(),env,consume);
-    },held,true));
+    },held,true);
+    if(inspect){await inspect(repoRoot,env.SEMIO_PLUGIN_CATALOG,missing,signal,publisher);const published=JSON.parse(prepared[MCP_COMPONENT_MODELS_ENV]??"{}") as {models?:{pluginId?:unknown;cratePath?:unknown}[]};if(!Array.isArray(published.models)||published.models.filter(row=>row.pluginId===missing.pluginId&&row.cratePath===missing.cratePath).length!==1)throw Error("Exact published component model was not re-admitted");}
+    Object.assign(launchEnv,prepared);
    }catch(error){retireNext();throw error;}
    retireComponents=retireNext;
    retirePrevious();
    return launchEnv[MCP_COMPONENT_MODELS_ENV]!==before;
   });
  };
- try{return await serveWarmMcpGateway({expected,models,onChildBegin:path=>probe?.begin?.(path),onChildSpawn:(token,pid)=>probe?.spawned?.(token as object|undefined,pid),onChildSettled:token=>probe?.settled?.(token as object|undefined),stage:(progress,signal,serving)=>{stageSignal=signal;preparing=prepare(progress,signal,serving);return preparing;},changed:()=>refreshed,command:()=>{restage(true);return selected;},args:withMcpHostDriverPolicy(["stdio",...extra]),cwd:repoRoot,env:launchEnv,input:process.stdin,nativeReply,output:process.stdout,onStop:()=>{observation.abort();if(!acquired)stopped.abort(stageSignal?.reason);onStop?.(stageSignal?.reason);}});}
+ try{return await serveWarmMcpGateway({expected,models,onChildBegin:path=>probe?.begin?.(path),onChildSpawn:(token,pid)=>probe?.spawned?.(token as object|undefined,pid),onChildSettled:token=>probe?.settled?.(token as object|undefined),onChildProtocolReady:token=>{if(env.SEMIO_OS_MCP_BIN)return;try{const line=mcpServingPublicationLineV1(probe,token as object|undefined);if(line)process.stderr.write(line+"\n");}catch{}},stage:(progress,signal,serving)=>{stageSignal=signal;preparing=prepare(progress,signal,serving);return preparing;},changed:()=>refreshed,command:()=>{restage(true);return selected;},args:withMcpHostDriverPolicy(["stdio",...extra]),cwd:repoRoot,env:launchEnv,input:process.stdin,nativeReply,output:process.stdout,onStop:()=>{observation.abort();if(!acquired)stopped.abort(stageSignal?.reason);onStop?.(stageSignal?.reason);}});}
  finally{
   observation.abort();
   releaseBinary();
@@ -904,7 +930,7 @@ export async function driveOsMcpClientSessionV1(
     const artifactId = `mcp-client-e2e-${Date.now().toString(36)}`;
     const created = await session.call("artifact_create", { artifactId, kind: "os.agent.probe/v1", initial: { note: "created by the MCP client e2e" } });
     const probeCommitted = artifactCreationSucceededV1(created,artifactId,"os.agent.probe/v1");
-    announce(steps, { step: "os: artifact_create", ok: probeCommitted, detail: created.isError === true ? JSON.stringify(created.structuredContent) : `artifactId=${created.structuredContent?.artifactId} revision=${mcpJsonPathV1(created.structuredContent,["revision","cursor"]) ?? "<none>"}`, wire: created.structuredContent });
+    announce(steps, { step: "os: artifact_create", ok: probeCommitted, detail: created.isError === true ? JSON.stringify(created.structuredContent) : `artifactId=${created.structuredContent?.artifactId} contentStamp=${mcpJsonPathV1(created.structuredContent,["contentStamp","contentSha256"]) ?? "<none>"}`, wire: created.structuredContent });
     if (!probeCommitted) return finish();
 
     const opened = await session.call("artifact_open", { artifactId });
@@ -1078,11 +1104,12 @@ export async function driveOsMcpClientSessionV1(
     const semanticFaults=verdict.ok?validateJsonSchemaSubset(semanticSchema,inference.structuredContent?.payload):[];
     announce(steps, { step: "os: inference_run produces the declared solution", ok: verdict.ok&&semanticFaults.length===0, detail: `${verdict.detail}${semanticFaults.length?`; ${semanticFaults.join("; ")}`:""}`, wire: inference.structuredContent });
 
-    if (jobId) {
-      const progress = await session.call("job_get", { jobId });
+    const jobHandle = inference.structuredContent?.jobHandle as string | undefined;
+    if (jobId && jobHandle) {
+      const progress = await session.call("job_get", { jobHandle });
       announce(steps, { step: "os: inference job terminal success", ok: inferenceJobSnapshotMatchesV1(progress, inference.structuredContent), detail: `requested job=${jobId} returned job=${progress.structuredContent?.jobId} status=${progress.structuredContent?.status}`, wire: progress.structuredContent });
     } else {
-      announce(steps, mcpStepFailure("os: inference job progress", "inference_run minted no jobId", inference.structuredContent));
+      announce(steps, mcpStepFailure("os: inference job progress", "inference_run minted no job handle", inference.structuredContent));
     }
 
     await verifyActiveInferenceCancellationV1(session, pins, artifactId, step => announce(steps, step));

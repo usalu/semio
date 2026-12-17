@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {execFileSync} from "node:child_process";
+import {readFileSync} from "node:fs";
+import {fileURLToPath,pathToFileURL} from "node:url";
+import {resolve,dirname} from "node:path";
+const ticket=dirname(fileURLToPath(import.meta.url)),root=resolve(ticket,"../../../../../../.."),fixture=JSON.parse(readFileSync(resolve(ticket,"heavy-headroom.json"),"utf8"));
+const dir="🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+const {evaluateHostCapacityV1,readHostCapacityPolicyV1,withUnmanagedHostV1,hostHeavyWaiterV1}=await import(pathToFileURL(resolve(root,dir)));
+const shipped=JSON.parse(readFileSync(resolve(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json"),"utf8")),{lightLane,...raw}=shipped.hostCapacity,policy=readHostCapacityPolicyV1(raw),now=1000000000;
+const host=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760},[]);
+const queue=fixture.requests.map((request,index)=>({request,arrivedAtMs:now-10000+index,pid:index+1,startMs:1})),evaluation=evaluateHostCapacityV1(policy,host,[],queue,now),cap=host.totalMegabytes-evaluation.floorMegabytes;
+const expected=JSON.parse(execFileSync(process.env.PYTHON??"python3",[resolve(ticket,"heavy-headroom-oracle.py")],{encoding:"utf8"}));
+assert.equal(hostHeavyWaiterV1(policy,cap,queue[0]),true,"the installer must qualify as heavy");
+const actual=Object.fromEntries(evaluation.decisions.map(({id,verdict,jobs,reservedMegabytes})=>[id,{verdict,jobs,reservedMegabytes}]));
+assert.deepEqual(actual,expected,"a refused whole-heavy request must not consume headroom from the next eligible request");
+console.log("heavy headroom fixture passed");

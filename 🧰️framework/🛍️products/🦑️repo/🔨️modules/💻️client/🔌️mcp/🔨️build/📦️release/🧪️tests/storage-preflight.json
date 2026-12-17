@@ -1,10 +1,14 @@
 [
   {
-    "name": "cold release reaches source capture",
-    "conflict": false
+    "name": "eligible release reaches source capture",
+    "failure": "none"
   },
   {
     "name": "published backing conflict refuses before release preparation",
-    "conflict": true
+    "failure": "lease"
+  },
+  {
+    "name": "ineligible compiler backs out before generated inputs and capture",
+    "failure": "compiler"
   }
 ]

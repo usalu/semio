@@ -126,6 +126,30 @@ fn p2_6_escape_then_prefix_is_two_presses_and_the_armed_prefix_gives_up() {
 }
 
 #[test]
+fn expired_prefix_dispatches_the_ordinary_terminal_key() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("⌨️prefix-deadline.json")).unwrap();
+    assert_eq!(fixture["version"], 1);
+    for case in fixture["cases"].as_array().unwrap() {
+        let (mut dashboard, mut tui) = view();
+        dashboard.update_session(&mut tui, session("a", label("test", "quiz", ""), SessionStatus::Running, None));
+        dashboard.focus_window(&mut tui, 1);
+        dashboard.frame(&mut tui);
+        press(&mut dashboard, &mut tui, &[ctrl('b')]);
+        assert!(dashboard.armed);
+        dashboard.armed_at = Some(std::time::Instant::now() - std::time::Duration::from_millis(case["elapsed_ms"].as_u64().unwrap()));
+        press(&mut dashboard, &mut tui, &[key('h')]);
+        assert!(!dashboard.armed);
+        let overview = matches!(dashboard.windows[dashboard.focused_index(&tui)].body, Body::Overview);
+        let forwarded = dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::Input { data, .. } if data.as_slice() == b"h"));
+        match case["expected"].as_str().unwrap() {
+            "overview" => assert!(overview && !forwarded, "{case}"),
+            "terminal" => assert!(!overview && forwarded, "{case}"),
+            other => panic!("unknown expected route {other}"),
+        }
+    }
+}
+
+#[test]
 fn p2_7_the_limit_is_checked_before_a_window_exists_and_a_failed_send_is_kept_for_the_reconnect() {
     let (mut dashboard, mut tui) = view();
     for _ in 0..128 { dashboard.link.pending.push_back(ClientMsg::Ping {}); }

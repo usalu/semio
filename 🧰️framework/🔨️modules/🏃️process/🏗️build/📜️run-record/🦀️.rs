@@ -2,7 +2,10 @@
 
 pub use semio_framework_process_owned_child::tool_streams as tee;
 
-use semio_framework_agent_sessions::{atomic, now, number, rows, text, Environment};
+use semio_framework_agent_sessions::{now, number, rows, text, Environment};
+#[cfg(not(windows))]
+use semio_framework_agent_sessions::atomic;
+use semio_framework_physical_lock::PhysicalLock;
 use semio_framework_runtime_language as language_text;
 use serde_json::{json, Value};
 use std::collections::hash_map::RandomState;
@@ -10,6 +13,7 @@ use std::fs::{self, File, OpenOptions};
 use std::hash::BuildHasher;
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+use std::process::{ChildStderr, ChildStdout};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::LazyLock;
 
@@ -27,6 +31,14 @@ pub use machine_state::path as machine_path;
 
 #[path = "🪦️warden-note/🦀️.rs"]
 mod warden_note;
+
+#[path = "🎚️capture/🦀️.rs"]
+mod capture;
+
+#[cfg(windows)]
+#[allow(dead_code)]
+#[path = "../../../📁️filesystem/🔐️private-directory/🪟️windows/🦀️.rs"]
+mod private_windows;
 
 fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
 
@@ -73,16 +85,54 @@ fn directory(root: &Path, env: Environment<'_>) -> Option<PathBuf> {
     (!enters_source(&fallback)).then_some(fallback)
 }
 
+#[cfg(not(windows))]
+fn private_file_mode() -> u32 {
+    number(&policy()["privateStorage"]["fileMode"]) as u32
+}
+
+#[cfg(not(windows))]
+fn create_run_directory(directory: &Path) -> io::Result<()> {
+    let mut builder = fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, number(&policy()["privateStorage"]["directoryMode"]) as u32);
+    builder.create(directory)
+}
+
+#[cfg(not(windows))]
+fn open_output(path: &Path, new: bool) -> io::Result<File> {
+    let mut options = OpenOptions::new();
+    options.append(true).create(!new).create_new(new);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, private_file_mode());
+    options.open(path)
+}
+
+#[cfg(not(windows))]
 fn write_record(directory: &Path, record: &Value) -> io::Result<()> {
-    atomic(&directory.join(text(&policy()["recordFile"])), format!("{record}\n").as_bytes(), 0o644)
+    atomic(&directory.join(text(&policy()["recordFile"])), format!("{record}\n").as_bytes(), private_file_mode())
+}
+
+#[cfg(windows)]
+fn write_record(directory: &Path, record: &Value) -> io::Result<()> {
+    let owned = private_windows::Directory::open(directory)?;
+    let name = text(&policy()["recordFile"]);
+    let temporary = format!("{name}.{}.tmp", std::process::id());
+    let mut file = owned.file(&temporary)?;
+    let written = writeln!(file, "{record}");
+    drop(file);
+    let result = written.and_then(|_| owned.publish(&temporary, name, true));
+    if result.is_err() { let _ = owned.remove(&temporary); }
+    result
 }
 
 pub struct Run {
     directory: PathBuf,
+    #[cfg(windows)]
+    _directory_custody: private_windows::Directory,
     file: File,
     record: Value,
     bytes: u64,
-    full: bool,
+    capture_loss: Option<capture::Loss>,
     settled: bool,
     signal: Option<i32>,
 }
@@ -113,8 +163,14 @@ impl Run {
         fs::create_dir_all(&parent).ok()?;
         reap_abandoned(&parent, false);
         let directory = parent.join(&id);
-        fs::create_dir(&directory).ok()?;
-        let file = OpenOptions::new().append(true).create_new(true).open(directory.join(text(&policy["outputFile"]))).ok()?;
+        #[cfg(not(windows))]
+        create_run_directory(&directory).ok()?;
+        #[cfg(windows)]
+        let _directory_custody = private_windows::Directory::create_at(&directory).ok()?;
+        #[cfg(windows)]
+        let file = _directory_custody.create_append(text(&policy["outputFile"])).ok()?;
+        #[cfg(not(windows))]
+        let file = open_output(&directory.join(text(&policy["outputFile"])), true).ok()?;
         let mut command = format!("repo {}", args.join(" "));
         let mut limit = command.len().min(number(&policy["maximumCommandCharacters"]) as usize);
         while !command.is_char_boundary(limit) { limit -= 1; }
@@ -132,7 +188,11 @@ impl Run {
         let path = directory.to_string_lossy();
         let line = ["en","de"].map(|language| text(&messages[language]).replace("{id}", &id).replace("{path}", &path)).join(" / ");
         let _ = writeln!(io::stderr().lock(), "{line}");
-        Some(Self { directory, file, record, bytes: 0, full: false, settled: false, signal: None })
+        Some(Self {
+            directory, file, record, bytes: 0, capture_loss: None, settled: false, signal: None,
+            #[cfg(windows)]
+            _directory_custody,
+        })
     }
 
     /// 🛤️ Gives the implementation the current record identity and output directory.
@@ -141,15 +201,18 @@ impl Run {
             .env(text(&policy()["environmentDirectory"]), &self.directory);
     }
 
-    pub fn copy(&mut self, bytes: &[u8]) {
-        if self.full { return; }
+    pub fn copy(&mut self, bytes: &[u8]) { self.copy_chunk(bytes); }
+
+    fn copy_chunk(&mut self, bytes: &[u8]) -> Option<capture::Loss> {
+        if self.capture_loss.is_some() { return self.capture_loss; }
         self.bytes = self.bytes.saturating_add(bytes.len() as u64);
         if self.bytes > number(&policy()["maximumOutputBytes"]) {
-            self.full = true;
+            self.capture_loss = Some(capture::Loss::Limit);
             let _ = self.file.write_all(text(&policy()["truncatedLine"]).as_bytes());
         } else if self.file.write_all(bytes).is_err() {
-            self.full = true;
+            self.capture_loss = Some(capture::Loss::Write);
         }
+        self.capture_loss
     }
 
     /// 🛡️ Runs a child to its end under this record: a stream that is a terminal stays inherited (progress UIs and interactive verbs keep it), every other stream is copied into the run log while it is forwarded, and the record closes with the child's exit code. See [`Attached`] and [`Run::supervise_attached`].
@@ -177,19 +240,14 @@ impl Run {
         };
         let stdout = child.stdout.take();
         let stderr = child.stderr.take();
-        let record = std::sync::Mutex::new(self);
-        let exited = AtomicBool::new(false);
-        let copy = |bytes: &[u8]| record.lock().unwrap_or_else(std::sync::PoisonError::into_inner).copy(bytes);
-        let (status, signalled, cancelled) = std::thread::scope(|scope| {
-            if let Some(stdout) = stdout { scope.spawn(|| tee::relay(stdout, io::stdout(), &exited, copy)); }
-            if let Some(stderr) = stderr { scope.spawn(|| tee::relay(stderr, io::stderr(), &exited, copy)); }
+        let (mut record, (status, signalled, cancelled)) = self.capture_pipes(stdout, stderr, (attached.stdout, attached.stderr), || {
             let pid = child.id() as i32;
             let mut cancelled = false;
-            let (status, signalled) = loop {
+            let (status, signalled, waited) = loop {
                 match child.try_wait() {
-                    Ok(Some(status)) => break (status.code().unwrap_or_else(|| 128 + status.signal().unwrap_or(0)), status.signal()),
+                    Ok(Some(status)) => break (status.code().unwrap_or_else(|| 128 + status.signal().unwrap_or(0)), status.signal(), true),
                     Ok(None) => {}
-                    Err(_) => break (2, None),
+                    Err(_) => break (2, None, false),
                 }
                 if let Some(number) = signal().filter(|_| !cancelled) {
                     cancelled = true;
@@ -197,13 +255,55 @@ impl Run {
                 }
                 std::thread::sleep(std::time::Duration::from_millis(20));
             };
-            exited.store(true, Ordering::Release);
-            (status, signalled, cancelled)
+            ((status, signalled, cancelled), waited)
         });
-        let mut record = record.into_inner().unwrap_or_else(std::sync::PoisonError::into_inner);
         record.signal = signalled;
         if cancelled { record.settle(status, "cancelled"); } else { record.finish(status); }
         Ok(status)
+    }
+
+    /// 🎚️ Forwards two installed child pipes and settles their observed capture with the caller's wait result.
+    pub fn finish_piped(
+        self, stdout: ChildStdout, stderr: ChildStderr, wait: impl FnOnce() -> (i32, bool),
+    ) -> i32 {
+        let (record, status) = self.capture_pipes(Some(stdout), Some(stderr), (false, false), wait);
+        record.finish(status);
+        status
+    }
+
+    fn capture_pipes<T>(
+        mut self, stdout: Option<ChildStdout>, stderr: Option<ChildStderr>, inherited: (bool, bool),
+        wait: impl FnOnce() -> (T, bool),
+    ) -> (Self, T) {
+        let route = |pipe: bool, attached: bool| match (pipe, attached) {
+            (true, _) => "supervisor-pipe",
+            (false, true) => "inherited",
+            (false, false) => "unknown",
+        };
+        let (out_route, err_route) = (route(stdout.is_some(), inherited.0), route(stderr.is_some(), inherited.1));
+        self.record["capture"] = json!({
+            "stdout": capture::stream(out_route, None, None),
+            "stderr": capture::stream(err_route, None, None),
+        });
+        let _ = write_record(&self.directory, &self.record);
+        let record = std::sync::Mutex::new(self);
+        let exited = AtomicBool::new(false);
+        let copy = |bytes: &[u8]| record.lock().unwrap_or_else(std::sync::PoisonError::into_inner).copy_chunk(bytes);
+        let (mut output, mut errors) = (None, None);
+        let (status, waited) = std::thread::scope(|scope| {
+            if let Some(stdout) = stdout { scope.spawn(|| output = Some(capture::relay(stdout, io::stdout(), &exited, copy))); }
+            if let Some(stderr) = stderr { scope.spawn(|| errors = Some(capture::relay(stderr, io::stderr(), &exited, copy))); }
+            let (status, waited) = wait();
+            exited.store(true, Ordering::Release);
+            (status, waited)
+        });
+        let mut record = record.into_inner().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let observed = |route, relay| match relay {
+            Some((end, loss)) => capture::stream(route, Some(if waited { end } else { "wait-error" }), loss),
+            None => capture::stream(route, None, None),
+        };
+        record.record["capture"] = json!({"stdout": observed(out_route, output), "stderr": observed(err_route, errors)});
+        (record, status)
     }
 
     /// 🏁️ Closes the record: `finished` for exit code 0, `failed` otherwise.
@@ -218,6 +318,7 @@ impl Run {
     fn settle_in(mut self, code: i32, state: &str, host: &Path) {
         let finished = now();
         self.record["state"] = json!(state);
+        capture::settle_pending(&mut self.record, "unsettled");
         self.record["finishedAtMs"] = json!(finished);
         self.record["durationMs"] = json!(finished.saturating_sub(number(&self.record["startedAtMs"])));
         self.record["exitCode"] = json!(code);
@@ -253,6 +354,7 @@ impl Drop for Run {
         if self.settled { return; }
         let finished = now();
         self.record["state"] = json!("failed");
+        capture::settle_pending(&mut self.record, "unsettled");
         self.record["finishedAtMs"] = json!(finished);
         self.record["durationMs"] = json!(finished.saturating_sub(number(&self.record["startedAtMs"])));
         self.record["exitCode"] = json!(2);
@@ -359,10 +461,17 @@ pub fn abandon_reason(record: &Value, seen: &dyn Fn(u64) -> Seen, boot_at_ms: u6
 
 /// 🪦️ Finalizes the record of a run folder whose owner is gone as `abandoned` (duration, reason, last output lines, first failure) and appends the bilingual line to its output; answers the record, `None` when nothing changed.
 pub fn abandon_directory(directory: &Path, seen: &dyn Fn(u64) -> Seen, boot_at_ms: u64, finished: u64) -> Option<Value> {
-    let mut record: Value = serde_json::from_slice(&fs::read(directory.join(text(&policy()["recordFile"]))).ok()?).ok()?;
+    let name = text(&policy()["recordFile"]);
+    #[cfg(windows)]
+    let owned = private_windows::Directory::open(directory).ok()?;
+    #[cfg(windows)]
+    let mut record: Value = serde_json::from_reader(owned.open_read(name).ok()?).ok()?;
+    #[cfg(not(windows))]
+    let mut record: Value = serde_json::from_slice(&fs::read(directory.join(name)).ok()?).ok()?;
     let reason = abandon_reason(&record, seen, boot_at_ms)?;
     let output = directory.join(text(&policy()["outputFile"]));
     record["state"] = json!("abandoned");
+    capture::settle_pending(&mut record, "abandoned");
     record["finishedAtMs"] = json!(finished);
     record["durationMs"] = json!(finished.saturating_sub(number(&record["startedAtMs"])));
     record["reason"] = json!(reason);
@@ -378,11 +487,15 @@ pub fn abandon_directory(directory: &Path, seen: &dyn Fn(u64) -> Seen, boot_at_m
         let reason_text = language_text::render(messages[reason_key.as_str()][language].as_str(), &reason_key, &[]);
         language_text::render(messages["run.abandoned"][language].as_str(), "run.abandoned", &[("id", text(&record["id"])), ("pid", pid.as_str()), ("reason", reason_text.as_str()), ("seconds", seconds.as_str()), ("path", path.as_ref())])
     }).join(" / ");
-    if let Ok(mut file) = OpenOptions::new().append(true).create(true).open(&output) { let _ = writeln!(file, "\n{line}"); }
+    #[cfg(windows)]
+    let log = owned.open_append(text(&policy()["outputFile"]));
+    #[cfg(not(windows))]
+    let log = open_output(&output, false);
+    if let Ok(mut file) = log { let _ = writeln!(file, "\n{line}"); }
     Some(record)
 }
 
-/// 🧹️ Finalizes every run of a runs folder whose owner is gone as `abandoned`, newest first, throttled by the declared interval through the mtime of a marker file unless `force`; answers the abandoned run ids. A start and a listing call it, so no record stays `running` after its process died (a kill -9, a crash, a reboot).
+/// 🧹️ Finalizes every run of a runs folder whose owner is gone as `abandoned`, newest first, throttled by the declared interval through the mtime of a marker file unless `force`; answers the abandoned run ids. A concurrent caller leaves the sweep to its current owner.
 pub fn reap_abandoned(runs: &Path, force: bool) -> Vec<String> {
     reap_with(runs, force, &seen, now(), process_identity::boot_epoch().unwrap_or(0))
 }
@@ -391,17 +504,26 @@ pub fn reap_abandoned(runs: &Path, force: bool) -> Vec<String> {
 pub fn reap_with(runs: &Path, force: bool, seen: &dyn Fn(u64) -> Seen, at: u64, boot_at_ms: u64) -> Vec<String> {
     let policy = policy();
     let marker = runs.join(text(&policy["reapMarkerFile"]));
-    if !force && fs::metadata(&marker).and_then(|meta| meta.modified()).map(milliseconds_of).is_ok_and(|touched| at.saturating_sub(touched) < number(&policy["reapIntervalMilliseconds"])) { return Vec::new(); }
+    let recent = || !force && fs::metadata(&marker).and_then(|meta| meta.modified()).map(milliseconds_of)
+        .is_ok_and(|touched| at.saturating_sub(touched) < number(&policy["reapIntervalMilliseconds"]));
+    if recent() { return Vec::new(); }
+    let Ok(path) = std::path::absolute(runs.join(text(&policy["reapLockFile"]))) else { return Vec::new(); };
+    let Ok(lock) = PhysicalLock::open(&path) else { return Vec::new(); };
+    if !lock.try_take().unwrap_or(false) || recent() { return Vec::new(); }
     let Ok(entries) = fs::read_dir(runs) else { return Vec::new(); };
     let mut names: Vec<String> = entries.filter_map(Result::ok).filter(|entry| entry.path().is_dir()).filter_map(|entry| entry.file_name().into_string().ok()).collect();
     names.sort();
     names.reverse();
     let abandoned = names.into_iter().filter(|name| abandon_directory(&runs.join(name), seen, boot_at_ms, at).is_some()).collect();
-    let _ = fs::write(&marker, b"");
+    if lock.verify().is_ok() { let _ = fs::write(&marker, b""); }
     abandoned
 }
 
 fn milliseconds_of(time: std::time::SystemTime) -> u64 { semio_framework_agent_sessions::milliseconds(time) }
+
+#[cfg(test)]
+#[path = "🧪️tests/reap-concurrency.rs"]
+mod reap_tests;
 
 #[cfg(test)]
 mod tests {
@@ -434,12 +556,44 @@ mod tests {
             let state = row["state"].as_str().map(|value| if value == "relative" { value.into() }
                 else { area.join(value).to_string_lossy().into_owned() });
             let env = |name: &str| if name == "SEMIO_MACHINE_STATE_DIRECTORY" { state.clone() } else { None };
+            let expected = match row["expectedWhenDeclarationExceedsBudget"].as_str() {
+                Some(fallback) if machine_state::declared(&env).is_none() => {
+                    let short = if cfg!(windows) { "C:\\run-record-fixture" } else { "/run-record-fixture" };
+                    let declared = |name: &str| (name == "SEMIO_MACHINE_STATE_DIRECTORY").then(|| short.to_owned());
+                    assert_eq!(directory(&root, &declared), Some(Path::new(short).join("f/runs")));
+                    fallback
+                }
+                _ => text(&row["expected"]),
+            };
             let run = Run::start_build(&root, &["tools".into(), "verify".into(), "rust".into()], &env).unwrap();
-            assert_eq!(run.directory.parent(), Some(area.join(text(&row["expected"])).as_path()), "{row}");
+            assert_eq!(run.directory.parent(), Some(area.join(expected).as_path()), "{row}");
             run.finish(0);
             if sealed { assert_eq!(fs::read_dir(root).unwrap().count(), 2, "{row}"); }
         }
         fs::remove_dir_all(base).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn new_run_and_each_record_publication_are_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let fixture: Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+        let expected = &fixture["privateStorage"];
+        let output = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let root = output.join(format!("rr-private-{}-{}", std::process::id(), now()));
+        let run = Run::start(&root, &["tools".into()], &|_| None).unwrap();
+        let directory = run.directory.clone();
+        let mode = |path: &Path| u64::from(fs::metadata(path).unwrap().permissions().mode() & 0o777);
+        let verify = || {
+            assert_eq!(mode(&directory), number(&expected["directoryMode"]));
+            for name in rows(&expected["files"]) {
+                assert_eq!(mode(&directory.join(text(name))), number(&expected["fileMode"]));
+            }
+        };
+        verify();
+        run.finish(0);
+        verify();
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -454,6 +608,14 @@ mod tests {
         let args = ["session".into(), "list".into(), "--json".into()];
         let mut run = Run::start(&root, &args, &env).unwrap();
         let directory = run.directory.clone();
+        #[cfg(windows)]
+        let verify_acl = || {
+            let owned = private_windows::Directory::open(&directory).unwrap();
+            owned.open_read(text(&policy()["recordFile"])).unwrap();
+            owned.open_read(text(&policy()["outputFile"])).unwrap();
+        };
+        #[cfg(windows)]
+        verify_acl();
         run.copy(b"{\"version\":1}\n");
         let record = directory.join("run.json");
         let started: Value = serde_json::from_slice(&fs::read(&record).unwrap()).unwrap();
@@ -463,6 +625,8 @@ mod tests {
         let finished: Value = serde_json::from_slice(&fs::read(record).unwrap()).unwrap();
         assert_eq!(finished["state"], "finished");
         assert_eq!(finished["exitCode"], 0);
+        #[cfg(windows)]
+        verify_acl();
         assert_eq!(fs::read(directory.join("output.log")).unwrap(), b"{\"version\":1}\n");
         let reference: Value = serde_json::from_slice(&fs::read(Path::new(&ticket).join("🗑️generated/run-references.jsonl")).unwrap()).unwrap();
         assert_eq!(reference["id"], finished["id"]);
@@ -553,12 +717,16 @@ mod tests {
         let run = Run::start_build(&root, &args, &env).unwrap();
         let directory = run.directory.clone();
         let mut command = std::process::Command::new("sh");
-        command.args(["-c", "echo to-terminal; echo to-log >&2; exit 4"]);
+        let forwarded = root.join("forwarded");
+        command.args(["-c", "echo to-terminal; echo to-log >&2; exit 4"]).stdout(File::create(&forwarded).unwrap());
         let terminal_output = Attached { stdin: true, stdout: true, stderr: false };
         assert_eq!(run.supervise_attached(&mut command, terminal_output, &|| None).unwrap(), 4);
         let (record, log) = read(&directory);
         assert_eq!((record["state"].as_str(), record["exitCode"].as_i64()), (Some("failed"), Some(4)));
-        assert!(log.contains("to-log") && !log.contains("to-terminal"), "{log:?}");
+        assert_eq!(log, "to-log\n");
+        assert_eq!(fs::read_to_string(forwarded).unwrap(), "to-terminal\n");
+        assert_eq!(record["capture"]["stdout"], json!({"route":"inherited","completeness":"partial","reason":"inherited"}));
+        assert_eq!(record["capture"]["stderr"]["route"], "supervisor-pipe");
 
         let run = Run::start_build(&root, &args, &env).unwrap();
         let directory = run.directory.clone();
@@ -571,6 +739,79 @@ mod tests {
         let (record, log) = read(&directory);
         assert_eq!((record["state"].as_str(), record["exitCode"].as_i64()), (Some("cancelled"), Some(143)));
         assert!(log.contains("started") || log.is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_full_run_log_marks_only_the_stream_with_lost_bytes() {
+        let output = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let root = output.join(format!("capture-{}-{}", std::process::id(), now()));
+        struct Cleanup(PathBuf);
+        impl Drop for Cleanup { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
+        let _cleanup = Cleanup(root.clone());
+        let mut run = Run::start_build(&root, &["tools".into()], &|_| None).unwrap();
+        let directory = run.directory.clone();
+        run.bytes = number(&policy()["maximumOutputBytes"]);
+        let mut command = std::process::Command::new("sh");
+        command.args(["-c", "echo ignored; echo also-ignored"]);
+        assert_eq!(run.supervise_attached(&mut command, Attached { stdin: false, stdout: false, stderr: false }, &|| None).unwrap(), 0);
+        let record: Value = serde_json::from_slice(&fs::read(directory.join("run.json")).unwrap()).unwrap();
+        assert_eq!(record["capture"]["stdout"], json!({"route":"supervisor-pipe","completeness":"partial","reason":"limit"}));
+        assert!(record["capture"]["stderr"].get("reason") != Some(&json!("limit")));
+        assert_eq!(fs::read_to_string(directory.join("output.log")).unwrap(), text(&policy()["truncatedLine"]));
+    }
+
+    #[test]
+    fn preinstalled_child_pipes_keep_their_bytes_and_record_wait_evidence() {
+        use std::process::{Command, Stdio};
+        let output = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let root = output.join(format!("piped-{}-{}", std::process::id(), now()));
+        struct Cleanup(PathBuf);
+        impl Drop for Cleanup { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
+        let _cleanup = Cleanup(root.clone());
+        for waited in [true, false] {
+            let run = Run::start_build(&root, &["tools".into()], &|_| None).unwrap();
+            let directory = run.directory.clone();
+            let read_record = || -> Value { serde_json::from_slice(&fs::read(directory.join("run.json")).unwrap()).unwrap() };
+            #[cfg(unix)]
+            let mut command = {
+                let mut command = Command::new("sh");
+                command.args(["-c", "echo owned-out; echo owned-err >&2"]);
+                command
+            };
+            #[cfg(windows)]
+            let mut command = {
+                let mut command = Command::new("cmd.exe");
+                command.args(["/d", "/c", "(echo owned-out)&(echo owned-err>&2)"]);
+                command
+            };
+            let mut child = command.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+            let stdout = child.stdout.take().unwrap();
+            let stderr = child.stderr.take().unwrap();
+            let pending = json!({"route":"supervisor-pipe","completeness":"pending"});
+            let code = run.finish_piped(stdout, stderr, || {
+                let current = read_record();
+                assert_eq!(current["state"], "running");
+                assert_eq!(current["capture"], json!({"stdout": pending, "stderr": pending}));
+                (child.wait().unwrap().code().unwrap(), waited)
+            });
+            assert_eq!(code, 0);
+            let final_record = read_record();
+            assert_eq!(final_record["state"], "finished");
+            for name in ["stdout", "stderr"] {
+                let stream = &final_record["capture"][name];
+                assert_eq!(stream["route"], "supervisor-pipe");
+                if waited {
+                    assert_ne!(stream["completeness"], "pending");
+                } else {
+                    assert_eq!(stream, &json!({"route":"supervisor-pipe","completeness":"unknown","reason":"wait-error"}));
+                }
+            }
+            let text = fs::read_to_string(directory.join("output.log")).unwrap();
+            let mut lines: Vec<_> = text.lines().collect();
+            lines.sort_unstable();
+            assert_eq!(lines, ["owned-err", "owned-out"]);
+        }
     }
 
     fn birth(value: &Value) -> Seen {

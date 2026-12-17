@@ -149,8 +149,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         if stage==26{return self.pending.close_document_window_admission(cx, false)}
         if stage==17{return semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|self.tools.latest_wins_keys.advance(effect).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)).map(progressed)}
         if stage==18{
-            if self.tools.tool_cancellations.live_cleanup_awaits_custody() {
-                return Ok(PluginLifecycleStep::AwaitingInput { reason: "cancellation cleanup awaits its original lease custody" });
+            if let Some(reason) = self.tools.tool_cancellations.live_cleanup_custody_reason() {
+                return Ok(PluginLifecycleStep::AwaitingInput { reason });
             }
             let before=cx.retained_progress();let complete=self.tools.tool_cancellations.cleanup_slot(self.maintenance.maintenance_cancellation_cursor,cx,true)?;
             let progress=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?;
@@ -546,6 +546,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         let replacement_content_retirements = ArtifactFixedRegistry::new();
         let live_generation = semio_framework_job::Generation(self.stores.store.generation_now());
         let next_content_generation = self.child_composition.child_content_generation.checked_add(1);
+        let next_document_incarnation = self.child_composition.document_incarnation.next();
         let active = self.ingest.store_replacement_jobs.get_mut(operation_id).ok_or_else(|| maintenance_fault("artifact-store.replacement-owner", "ready store candidate changed before exact commit validation"))?;
         let mounted_permit=if let Some((operation,base_revision))=active.mounted_genesis {
             if base_revision!=self.stores.store.content_revision_now() {
@@ -565,7 +566,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
             && active.candidate_content.is_some()
             && active.candidate_composition.is_some()
             && active.view_member_ordinal == active.candidate_children.as_ref().map_or(usize::MAX, ChildMemberRegistry::len);
-        if closing || active.cancelled() || active.generation != live_generation || active.base_child_content_generation != self.child_composition.child_content_generation || !complete_candidate || !replacement_content_retirements.allocation_admitted || next_content_generation.is_none() {
+        if closing || active.cancelled() || active.generation != live_generation || active.base_child_content_generation != self.child_composition.child_content_generation || !complete_candidate || !replacement_content_retirements.allocation_admitted || next_content_generation.is_none() || next_document_incarnation.is_none() {
             let guard = ArtifactStoreReplacementPublicationGuard {
                 closing,
                 cancelled: active.cancelled(),
@@ -575,7 +576,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
                 child_generation: self.child_composition.child_content_generation,
                 complete_candidate,
                 retirement_admitted: replacement_content_retirements.allocation_admitted,
-                next_generation: next_content_generation.is_some(),
+                next_generation: next_content_generation.is_some() && next_document_incarnation.is_some(),
             };
             *active.retained_disposer = Some(disposer);
             active.refuse(ArtifactStoreReplacementRefusal::PublicationGuard(guard));
@@ -602,6 +603,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
             Ok(displaced) => displaced,
             Err(_) => unreachable!("prevalidated publication cannot reject inside its non-suspending commit boundary"),
         };
+        self.child_composition.document_incarnation = next_document_incarnation.expect("incarnation exhaustion was rejected before commit");
         assert_eq!(self.stores.store.local_actor_id(), &local_actor, "document replacement retains its opened actor");
         self.stores.store.enable_convergence_early_exit();
         self.stores.store.defer_remote_replays(Some(time_travel::time_travel_replay_turn_budget()));
@@ -823,7 +825,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
     pub fn maintenance_unit_demand(&self, unit: MaintenanceUnit, body: usize,maximum_work_units:u64) -> Result<Option<RetirementDemand>, ValueError> {
         let present = |demand: RetirementDemand| (demand != RetirementDemand::default()).then_some(demand);
         Ok(match unit {
-            MaintenanceUnit::AgentPreview=>self.tools.agent_lane_preview.as_ref().map(|state|state.retirement_demands(body,self.tools.tool_cancellations.handle())).transpose()?,
+            MaintenanceUnit::AgentPreview=>self.tools.agent_lane_preview.as_ref().map(|_|self.tools.agent_preview_retirement_demands(body)).transpose()?,
             MaintenanceUnit::MediaRefusal => Some(self.media.media_submission_refusal_demands(&*self.stores,&*self.tools, body)?),
             MaintenanceUnit::ActionIngress=>Some(self.ingress.action_ingress_sources_demands(body, false)?),
             MaintenanceUnit::CommandPrune => Some(self.history.command_prune_demands(false, body)?),
@@ -1033,6 +1035,18 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
             }
         }
         format!("grant={grant:?} archive_target={:?} replacement_target={:?} waits_for_host={} [{}]", self.document_archive_target(false), self.store_replacement_target(false), self.document_archive_waits_for_host(), lines.join("; "))
+    }
+
+    /// 🔎️ Emits only bounded numeric archive ownership state for an explicitly instrumented guest.
+    pub fn has_document_archive_trace_owner(&self) -> bool { !self.ingest.document_archive_loads.is_empty() }
+
+    /// 📊️ Names each active archive's retained owners without serializing their contents.
+    pub fn trace_document_load_owners(&self) {
+        for index in 0..ARTIFACT_LIVE_OUTPUT_SLOTS {
+            let Some((_, load)) = self.ingest.document_archive_loads.entry(index) else { continue };
+            let replacement = load.replacement.and_then(|handle| self.ingest.store_replacement_jobs.get(handle.operation.0).filter(|job| job.operation == handle.operation && job.generation == handle.generation));
+            eprintln!("SEMIO_ARCHIVE_DIAG {} {} {} {} {} {} {} {} {}", load.state as u8, load.phase as u8, load.terminal_target.map_or(255, |state| state as u8), u8::from(load.hydration.is_some()), u8::from(load.history.is_some()), u8::from(load.retained.is_some()), replacement.map_or(255, |job| job.state as u8), u8::from(replacement.is_some_and(|job| job.cancelled())), u8::from(replacement.is_some_and(|job| job.committed)));
+        }
     }
 
     /// 🛡️ Whether any archive load still has work to finish, so a turn without its progress is a stalled turn: a load that already ended or only retires what it held is not.

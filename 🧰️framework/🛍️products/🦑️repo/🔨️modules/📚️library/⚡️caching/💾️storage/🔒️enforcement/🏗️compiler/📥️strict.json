@@ -1,0 +1,10 @@
+[
+  {"id":"mounted-sensitive","backend":"mounted-image","namespace":true,"proof":true,"geometry":true,"sensitive":true,"accepted":true},
+  {"id":"directory-sensitive","backend":"directory-partition","namespace":true,"proof":true,"geometry":true,"sensitive":true,"accepted":true},
+  {"id":"no-namespace","backend":"mounted-image","namespace":false,"proof":true,"geometry":true,"sensitive":true,"accepted":false},
+  {"id":"no-backing","backend":"missing","namespace":true,"proof":true,"geometry":true,"sensitive":true,"accepted":false},
+  {"id":"foreign-backing","backend":"foreign","namespace":true,"proof":true,"geometry":true,"sensitive":true,"accepted":false},
+  {"id":"invalid-proof","backend":"mounted-image","namespace":true,"proof":false,"geometry":true,"sensitive":true,"accepted":false},
+  {"id":"wrong-geometry","backend":"mounted-image","namespace":true,"proof":true,"geometry":false,"sensitive":true,"accepted":false},
+  {"id":"case-folding","backend":"mounted-image","namespace":true,"proof":true,"geometry":true,"sensitive":false,"accepted":false}
+]

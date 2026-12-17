@@ -1,0 +1,10 @@
+{
+  "digest": "1f011169675766cdecee11599abed3782931e0a01a04ea50ce289131154c76c7",
+  "cases": [
+    { "name": "one exact source cut", "operation": ["dev", "process-matrix"], "tail": ["--source-cut=<digest>"], "accepted": true },
+    { "name": "missing cut", "operation": ["dev", "process-matrix"], "tail": [], "accepted": false },
+    { "name": "two cuts", "operation": ["dev", "process-matrix"], "tail": ["--source-cut=<digest>", "--source-cut=<digest>"], "accepted": false },
+    { "name": "uppercase cut", "operation": ["dev", "process-matrix"], "tail": ["--source-cut=<uppercase>"], "accepted": false },
+    { "name": "cut is not a test-file argument", "operation": ["test-file"], "tail": ["a.rs", "--source-cut=<digest>"], "accepted": false }
+  ]
+}

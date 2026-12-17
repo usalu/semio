@@ -136,6 +136,15 @@ impl MountedGraphAttachment {
         Ok(())
     }
 
+    /// 🔠️ Requires the original mounted APFS root to be case-sensitive under this same image authority.
+    pub fn require_case_sensitive(&self, deadline: Instant, cancelled: &dyn Fn()->bool) -> Result<(),StoreIdentityError> {
+        use StoreIdentityError::{Cancelled,Changed,Unavailable};
+        self.recheck(deadline,cancelled)?;
+        let supported=crate::directory::darwin_case::observe(&self.root,self.observed.identity.physical_root(),Some(&self.root)).map_err(|error|match error { crate::DirectoryAttachmentError::Cancelled=>Cancelled, crate::DirectoryAttachmentError::Changed=>Changed, _=>Unavailable })?;
+        if !supported { return Err(Unavailable); }
+        self.recheck(deadline,cancelled)
+    }
+
     /// 🪪️ Returns the checked backing and root identities.
     pub fn identity(&self) -> StoreIdentity { self.observed.identity }
     /// 📁️ Returns the active filesystem root.

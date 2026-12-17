@@ -1,0 +1,8 @@
+[
+  {"member":null,"entries":[],"maximumReads":1},
+  {"member":null,"entries":["stray","unread"],"maximumReads":1},
+  {"member":"m","entries":[],"maximumReads":1},
+  {"member":"m","entries":["m"],"maximumReads":2},
+  {"member":"m","entries":["m","stray","unread"],"maximumReads":2},
+  {"member":"m","entries":["stray","unread"],"maximumReads":1}
+]

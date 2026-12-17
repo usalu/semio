@@ -120,8 +120,8 @@ pub fn read(ctx: &Context) -> Result<Json, String> {
     let (lag_send, lag_receive) = mpsc::channel();
     let (activity_send, activity_receive) = mpsc::channel();
     let (lag_base, activity_base, now) = (base.clone(), base, ctx.now);
-    std::thread::spawn(move || { let _ = owner::lag::collect(lag_base, false, witness, lag_send); });
-    std::thread::spawn(move || { let _ = owner::collect(activity_base, now, cache, activity_send); });
+    ctx.spawn_observation(move || { let _ = owner::lag::collect(lag_base, false, witness, lag_send); });
+    ctx.spawn_observation(move || { let _ = owner::collect(activity_base, now, cache, activity_send); });
     let (mut behind, mut tail, mut origins): (Option<Vec<(String, f64)>>, Vec<String>, BTreeMap<String, Vec<(String, f64, Option<f64>)>>) = (None, Vec::new(), BTreeMap::new());
     let (mut lag_done, mut activity_done, mut failure) = (false, false, None::<String>);
     while !(lag_done && activity_done) {

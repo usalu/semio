@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/analysis/mutation/create-mesh-size/schema.json",
+  "title": "CreateMeshSize",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "meshSize"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "createMeshSize"
+    },
+    "meshSize": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/fem/fem2d/snapshot.json#/$defs/FemMeshSize"
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

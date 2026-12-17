@@ -15,6 +15,10 @@ use std::sync::{Arc, Condvar, LazyLock, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 static NATIVE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("native schema"));
+static WARDEN: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json")).expect("warden schema"));
+
+#[path = "🛡️warden/🦀️.rs"]
+mod warden;
 
 fn policy() -> &'static Value { &NATIVE["definitions"]["Admission"]["const"] }
 fn number(name: &str) -> f64 { policy()[name].as_f64().expect("admission policy number") }
@@ -465,15 +469,27 @@ fn memory_status() -> Option<(u64, u64)> {
     (unsafe { GlobalMemoryStatusEx(&mut status) } != 0).then_some((status.total, status.available))
 }
 
-/// 🛡️ What the host warden says now: its level, the trigger of a guard and whether it holds suspended subjects; `None` when the warden does not run or its state is stale.
-pub fn warden_state(directory: &Path, now_ms: u64) -> Option<(String, Option<String>, bool)> {
-    let row: Value = serde_json::from_slice(&std::fs::read(directory.join("state.json")).ok()?).ok()?;
-    if now_ms.saturating_sub(row["atMs"].as_u64()?) > 30000 { return None; }
-    Some((row["level"].as_str()?.to_owned(), row["trigger"].as_str().map(str::to_owned), row["suspended"].as_array().is_some_and(|list| !list.is_empty())))
+struct WardenPressure {
+    at_ms: u64,
+    level: String,
+    trigger: Option<String>,
+    shedding: bool,
+    swap_out_bytes_per_second: Option<u64>,
 }
 
-/// 🕊️ The warden verdict admission acts on: a warden that does not run or whose state is stale holds nothing, so it counts as calm; without it a unit that waited out its bound could never start.
-pub fn effective_warden(state: Option<(String, Option<String>, bool)>) -> (String, Option<String>, bool) { state.unwrap_or_else(|| ("calm".to_owned(), None, false)) }
+fn warden_policy() -> &'static Value { &WARDEN["definitions"]["Policy"]["const"] }
+
+fn warden_pressure(directory: &Path) -> Option<WardenPressure> {
+    let path = directory.join(warden_policy()["stateFile"].as_str()?);
+    let row: Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+    let level = row["level"].as_str()?;
+    if row["version"] != WARDEN["definitions"]["State"]["properties"]["version"]["const"] || !matches!(level, "calm" | "guard" | "danger") { return None; }
+    let rate = row["host"].get("swapOutMegabytesPerSecond")?;
+    let swap_out_bytes_per_second = if rate.is_null() { None } else {
+        Some((rate.as_f64().filter(|rate| *rate >= 0.0)? * (1 << 20) as f64).ceil() as u64)
+    };
+    Some(WardenPressure { at_ms: row["atMs"].as_u64()?, level: level.to_owned(), trigger: row["trigger"].as_str().map(str::to_owned), shedding: !row["suspended"].as_array()?.is_empty(), swap_out_bytes_per_second })
+}
 
 /// 📨️ The admission request of the scheduler wrapper (`AdmitRequestV1`), the fields the broker reads.
 #[derive(Deserialize)]
@@ -519,7 +535,7 @@ struct Entry {
 }
 
 #[derive(Default)]
-struct Book { entries: BTreeMap<u64, Entry>, next: u64, frozen: bool, completed: u64 }
+struct Book { entries: BTreeMap<u64, Entry>, next: u64, frozen: bool, completed: u64, warden: warden::Monitor }
 
 /// ⚙️ What a broker needs to start.
 pub struct Config {
@@ -543,6 +559,7 @@ struct Shared {
     sizes: Mutex<std::collections::HashMap<String, u64>>,
     stop: Arc<AtomicBool>,
     account: Arc<growth::Account>,
+    began_ms: u64,
 }
 
 impl Shared {
@@ -550,7 +567,7 @@ impl Shared {
         let history = read_history(&history_path(&config.store));
         let stop = Arc::new(AtomicBool::new(false));
         let account = growth::Account::new(config.parent_allowance_bytes, config.growth.clone(), stop.clone());
-        Arc::new(Self { book: Mutex::new(Book::default()), changed: Condvar::new(), config, history: Mutex::new(history), sizes: Mutex::new(Default::default()), stop, account })
+        Arc::new(Self { book: Mutex::new(Book::default()), changed: Condvar::new(), config, history: Mutex::new(history), sizes: Mutex::new(Default::default()), stop, account, began_ms: wall_ms() })
     }
 
     fn allowance(&self) -> Option<u64> { self.account.allowance() }
@@ -582,7 +599,12 @@ impl Shared {
         let ordered: Vec<Waiter> = order.iter().map(|&index| waiters[index]).collect();
         let candidates = admit_waiters(&state, &ordered);
         let available = if self.config.holds && !candidates.is_empty() { host_available_bytes() } else { None };
-        let warden = self.config.warden_directory.as_deref().filter(|_| self.config.holds).map(|directory| effective_warden(warden_state(directory, now)));
+        let warden = self.config.warden_directory.as_deref().filter(|_| self.config.holds).map(|directory| {
+            let sample = warden_pressure(directory);
+            let maximum_age = warden_policy()["staleMilliseconds"].as_u64().expect("warden freshness");
+            let signal = book.warden.observe(self.began_ms, now, maximum_age, sample.as_ref().map(|sample| sample.at_ms));
+            (signal, sample)
+        });
         let mut running_units = state.running.len();
         let mut started = false;
         let mut unrealized: u64 = book.entries.values().filter(|entry| entry.running).map(|entry| entry.predicted_bytes.saturating_sub(entry.charged_bytes)).sum();
@@ -592,13 +614,13 @@ impl Shared {
             let allowance = self.allowance();
             let granted = allowance.is_some() && !entry.require_room && running_units == 0 && (entry.waiter.serial || allowance.is_some_and(|bytes| entry.predicted_bytes <= bytes));
             let alone = allowance.is_some_and(|bytes| running_units == 0 && entry.predicted_bytes <= bytes);
-            let stalled = running_units == 0 && !entry.strict && now.saturating_sub(entry.request_ms) as f64 >= NATIVE["definitions"]["Admission"]["const"]["bounds"]["stallMilliseconds"].as_f64().expect("stall");
-            let verdict = if stalled { (true, "alone") } else if self.config.holds {
+            let verdict = if matches!(&warden, Some((warden::Signal::Lost, _))) { (false, "warden") } else if self.config.holds {
+                let sample = match &warden { Some((warden::Signal::Observed, sample)) => sample.as_ref(), _ => None };
                 available_admission(&Availability {
                     predicted_bytes: entry.predicted_bytes, available_bytes: available, total_bytes: self.config.physical_bytes, running_unrealized_bytes: unrealized, running_units,
                     waited_milliseconds: now.saturating_sub(entry.request_ms), require_physical_room: entry.require_room, strict_physical_room: entry.strict && allowance.is_some(),
-                    forced: false, granted, alone, warden_level: warden.as_ref().map(|row| row.0.clone()), warden_trigger: warden.as_ref().and_then(|row| row.1.clone()),
-                    warden_shedding: warden.as_ref().is_some_and(|row| row.2), swap_out_bytes_per_second: None, cancelled: false,
+                    forced: false, granted, alone, warden_level: warden.as_ref().map(|_| sample.map_or("calm", |sample| &sample.level).to_owned()), warden_trigger: sample.and_then(|sample| sample.trigger.clone()),
+                    warden_shedding: sample.is_some_and(|sample| sample.shedding), swap_out_bytes_per_second: sample.and_then(|sample| sample.swap_out_bytes_per_second), cancelled: false,
                 })
             } else { (true, "fits") };
             if !verdict.0 { entry.held = Some(verdict.1); continue; }

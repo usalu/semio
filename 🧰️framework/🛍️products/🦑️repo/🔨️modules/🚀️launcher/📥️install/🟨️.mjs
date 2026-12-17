@@ -239,7 +239,7 @@ async function install(destination) {
         const candidate = join(stage, policy.binary + suffix);
         await run(rustc,bootstrapSeedArgumentsV1(seed,candidate),{...env,SEMIO_SEED_ROOT:source,SEMIO_SEED_RUNTIME:runtime,SEMIO_SEED_LAUNCHER_VERSION:launcherVersion,SEMIO_SEED_BUILD:entry,SEMIO_SEED_WORKSPACE:workspaceEntry,SEMIO_SEED_REGISTRY:policy.registry,SEMIO_SEED_AUTHORITY_SHA256:authority},destination);
         chmodSync(candidate, 0o755);
-        const signed=signStableIdentityV1(candidate);
+        const signed=await signStableIdentityV1(candidate);
         if (signed.state==="failed") say(`The seed keeps its code-hash identity (${signed.reason}); macOS asks for the file access again after a rebuild`, `Der Starter behält seine Code-Hash-Identität (${signed.reason}); macOS fragt nach einem Neubau erneut nach dem Dateizugriff`);
         const expected=nativeRepoDigestV1(candidate,check,process.platform);
         if (await run(candidate,["--semio-seed-probe"],env,source,true)!==version || nativeRepoDigestV1(candidate,check,process.platform)!==expected) throw Error("Original native seed failed its probe");

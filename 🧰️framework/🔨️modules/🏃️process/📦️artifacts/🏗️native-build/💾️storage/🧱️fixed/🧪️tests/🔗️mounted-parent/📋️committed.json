@@ -1,0 +1,6 @@
+[
+  {"phase":"committed","id":"a","request":"a"},
+  {"phase":"reserved","id":"a","request":"a"},
+  {"phase":"retiring","id":"a","request":"a"},
+  {"phase":"committed","id":"other","request":"a"}
+]

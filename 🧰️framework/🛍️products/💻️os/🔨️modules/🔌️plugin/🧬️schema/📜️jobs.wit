@@ -72,4 +72,6 @@ interface jobs {
   /// 🧵 Takes one sealed operation-owned download segment. Every `some` is at most 4,096
   /// bytes; the first `none` is the terminal observation and releases the operation authority.
   take-segmented-download-chunk: async func(instance-id: u32, operation-id: u64) -> result<option<list<u8>>, plugin-error>;
+  /// 🛑 Transfers the exact operation-owned download to bounded retirement.
+  retire-segmented-download: async func(instance-id: u32, operation-id: u64) -> result<_, plugin-error>;
 }

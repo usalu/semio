@@ -2,9 +2,13 @@ import {acquireResourceLease} from "../../../../../../../../../../🔨️modules
 import {concurrentLeaseResourceV1} from "../../🟦️.ts";
 import {withConcurrentPinsV1} from "../../💾️storage/🟦️.ts";
 import {existsSync,writeFileSync} from "node:fs";
+import {isAbsolute} from "node:path";
 
 /** 📖️ Is a separate process that reads like a dependency consumer: shared bindings gate plus a shared pin, probed without waiting, reporting every transition between served and refused. */
-const [directory,workspace,generation,stop,deadline]=process.argv.slice(2) as [string,string,string,string,string],end=Date.now()+Number(deadline),signal=new AbortController().signal,timeline:[number,"served"|"refused"][]=[];
+if(import.meta.main){
+const args=process.argv.slice(2);
+if(args.length!==5||args.some(value=>!value)||!isAbsolute(args[0]!)||!isAbsolute(args[3]!)||!Number.isFinite(Number(args[4]))||Number(args[4])<=0)throw Error("Valid concurrent reader arguments required");
+const [directory,workspace,generation,stop,deadline]=args as [string,string,string,string,string],end=Date.now()+Number(deadline),signal=new AbortController().signal,timeline:[number,"served"|"refused"][]=[];
 writeFileSync(stop+".ready","ready");
 let served=0,refused=0,slowest=0,state:string|undefined;
 while(Date.now()<end&&!existsSync(stop)){
@@ -20,3 +24,4 @@ while(Date.now()<end&&!existsSync(stop)){
  await new Promise<void>(accept=>setTimeout(accept,4));
 }
 process.stdout.write(JSON.stringify({served,refused,slowestServedMs:Math.round(slowest),timeline})+"\n");
+}

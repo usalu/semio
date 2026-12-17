@@ -1,6 +1,6 @@
 import {dirname,join,basename} from "node:path";
 import {cacheLedgerV1,cacheReclaimShareBytesV1} from "../../../../💾️storage/🧾️ledger/🟦️.ts";
-import {gcNeedBytesV1,hostFreeBytesOfRootV1,hostReliefNeedBytesV1,measureVolumeV1,type VolumeFactsV1} from "../🟦️.ts";
+import {gcNeedBytesV1,measureVolumeV1,type VolumeFactsV1} from "../🟦️.ts";
 import {collectIncrementalV1,type IncrementalLockPortV1} from "../🌱️incremental/🟦️.ts";
 import {collectNativeCargoOrZeroV1,requestNativeReclaimV1,type NativeCargoRunV1,type NativeReclaimResultV1,type NativeReclaimRunV1} from "../🦀️native/🟦️.ts";
 import {collectIdleLanesV1} from "../🧵️lanes/🟦️.ts";
@@ -29,14 +29,21 @@ export function rustImageReclaimRuleV1(volumeBytes:number):RustImageReclaimRuleV
  throw refuseCachingV1("invalid","cargo.rust-image-reclaim-rule-required-in-the");
 }
 
-/** 🌱️ Collects (or, in a dry run, only reports) what the Rust image can give back, least recently used first: the compiler temporaries of the lanes (garbage nothing reads; the files untouched for the stale age always go, the younger ones only under need, a dry run always reports them all), then the Cargo incremental sessions, then the component runs a newer run supersedes, then the stale build units, then the target directories tickets left that no build has written to for a day, then the idle compiler lanes (see `collectIdleLanesV1`, which hold most of the bytes), each stage only as far as the need is not met. The lane stage also answers what the host volume lacks to its relief mark (`hostReliefNeedBytesV1`): the images are sparse files on it, so no share of an image shows that need and only a lane retired whole gives its blocks back. Lock-aware: a unit a running build holds is never removed. It frees the most of the pressure rule of the image, the machine quota and the demand, measured by `measure`. Returns the collectors’ total reported allocated bytes removed, or planned when dry-running. Shared by `repo cache gc` and the automatic reclaim. */
-export async function collectRustImageV1(store:string,options:Readonly<{dryRun:boolean;language:"en"|"de";demandBytes:number;quotaBytes:number;measure:()=>VolumeFactsV1;control:(collector:string)=>CargoGcControlV1;write:(line:string)=>void;compilers?:CompilerGuardPortsV1;host?:()=>number;native?:NativeCargoRunV1}&RustImageHeldPortsV1>):Promise<number>{
- const{dryRun,measure,quotaBytes,demandBytes}=options,guard=options.compilers??{},laneActive=(lane:string)=>compilerActiveInLaneV1(store,lane,guard),pathActive=(path:string)=>compilerActiveAboveV1(store,path,guard),volume=measure(),hostNeed=()=>hostReliefNeedBytesV1((options.host??(()=>hostFreeBytesOfRootV1(join(store,"u"))))(),volume.volumeBytes),need=Math.max(gcNeedBytesV1(volume.volumeBytes,volume.freeBytes),quotaBytes,demandBytes),report={language:options.language,write:options.write},held={lock:options.lock,leases:options.leases,live:options.live};
+/** 📏️ Resolves native admission thresholds from the measured destination and its admitted envelope. */
+export function rustImageAdmissionReclaimRuleV1(capacityBytes:number,volume:VolumeFactsV1):RustImageReclaimRuleV1|undefined{
+ if(volume.unmeasured)return undefined;
+ if(!Number.isSafeInteger(capacityBytes)||capacityBytes<0||!Number.isSafeInteger(volume.volumeBytes)||volume.volumeBytes<1)throw refuseCachingV1("invalid","cargo.rust-image-reclaim-rule-required-in-the");
+ return rustImageReclaimRuleV1(capacityBytes===0?volume.volumeBytes:Math.min(capacityBytes,volume.volumeBytes));
+}
+
+/** 🌱️ Collects (or, in a dry run, only reports) what the Rust image can give back, least recently used first: the compiler temporaries of the lanes (garbage nothing reads; the files untouched for the stale age always go, the younger ones only under need, a dry run always reports them all), then the Cargo incremental sessions, then the component runs a newer run supersedes, then the stale build units, then the target directories tickets left that no build has written to for a day, then the idle compiler lanes (see `collectIdleLanesV1`, which hold most of the bytes), each stage only as far as the need is not met. Lock-aware: a unit a running build holds is never removed. It frees the most of the pressure rule of the image, the machine quota and the demand, measured by `measure`. Returns the collectors’ total reported allocated bytes removed, or planned when dry-running. Shared by `repo cache gc` and the automatic reclaim. */
+export async function collectRustImageV1(store:string,options:Readonly<{dryRun:boolean;language:"en"|"de";demandBytes:number;quotaBytes:number;measure:()=>VolumeFactsV1;control:(collector:string)=>CargoGcControlV1;write:(line:string)=>void;compilers?:CompilerGuardPortsV1;native?:NativeCargoRunV1}&RustImageHeldPortsV1>):Promise<number>{
+ const{dryRun,measure,quotaBytes,demandBytes}=options,guard=options.compilers??{},laneActive=(lane:string)=>compilerActiveInLaneV1(store,lane,guard),pathActive=(path:string)=>compilerActiveAboveV1(store,path,guard),volume=measure(),need=Math.max(gcNeedBytesV1(volume.volumeBytes,volume.freeBytes),quotaBytes,demandBytes),report={language:options.language,write:options.write},held={lock:options.lock,leases:options.leases,live:options.live};
  const remaining=(planned:number):number=>{if(dryRun)return Math.max(0,need-planned);const now=measure(),gained=now.freeBytes-volume.freeBytes;return Math.max(gcNeedBytesV1(now.volumeBytes,now.freeBytes),quotaBytes-gained,demandBytes-gained,0);};
  const native=await collectNativeCargoOrZeroV1(store,{dryRun,needBytes:need,signal:options.control("native").signal,write:options.write,run:options.native});
  const afterNative=dryRun?volume:measure(),needSessions=remaining(native);
  const sessions=await collectIncrementalV1(store,{dryRun,volumeBytes:volume.volumeBytes,needBytes:()=>needSessions,satisfied:()=>needSessions>0&&measure().freeBytes-afterNative.freeBytes>=needSessions,report,lock:held.lock,compilerActive:pathActive,...options.control("incremental")});
- const needLanes=Math.max(hostNeed(),remaining(native+sessions.freedBytes));
+ const needLanes=remaining(native+sessions.freedBytes);
  const lanes=await collectIdleLanesV1(join(store,"u"),{dryRun,needBytes:()=>needLanes,compilerActive:laneActive,report,...options.control("lanes")});
  return native+sessions.freedBytes+(lanes?.freedBytes??0);
 }

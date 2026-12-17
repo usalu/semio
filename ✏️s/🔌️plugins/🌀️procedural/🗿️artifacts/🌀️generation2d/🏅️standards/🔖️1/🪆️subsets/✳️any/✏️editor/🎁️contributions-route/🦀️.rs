@@ -34,6 +34,7 @@ pub fn generation2d_contributions_contract() -> ToolExecutionContract {
 pub(super) struct Generation2dContributionsWork {
     pub(super) instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
     pub(super) consumed: bool,
+    pub(super) proof_invalidated: bool,
 }
 
 impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dContributionsWork {
@@ -52,6 +53,9 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dContrib
     }
 
     fn work_demands(&self, _input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if !self.proof_invalidated {
+            return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<export_input::ExportEvaluationProof>() + std::mem::size_of::<bool>(), depth: 1, ..Default::default() });
+        }
         command_work_step_demands::<EditorApp<Generation2dPlayApp>>()
     }
 
@@ -60,6 +64,21 @@ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dContrib
     }
 
     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+        if !self.proof_invalidated {
+            let copy = std::mem::size_of::<export_input::ExportEvaluationProof>() + std::mem::size_of::<bool>();
+            let grant = cx.retained_grant();
+            if cx.is_cancelled() || cx.should_yield() || grant.maximum_items == 0 || grant.maximum_copy_bytes < copy || grant.maximum_depth == 0 {
+                return Ok(ArtifactCommandWorkStep::Pending { stage: "flowEvalProof", preview: b"" });
+            }
+            cx.consume_fuel(1);
+            cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
+            match self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| { owner.export_proof.invalidate(); Ok(()) }) {
+                Ok(()) => self.proof_invalidated = true,
+                Err(fault) if fault.code.0 == "interactive-job.instance-owner-busy" => {},
+                Err(fault) => return Err(fault.into()),
+            }
+            return Ok(ArtifactCommandWorkStep::Pending { stage: "flowEvalProof", preview: b"" });
+        }
         let original: Result<_, Fault> = (|| {
         if self.consumed {
             return Err(Fault::from("generation2d-contributions-work-repeated"));
@@ -166,6 +185,8 @@ impl Generation2dBoundedCommandJobFactoryProofs {
             "selectGeneration",
             "flowEvalTick",
             "flowEvalResolve",
+            "flowDrawTextResolve",
+            "flowDrawTextScan",
             "nodeGraphEdit",
             "moveMediaNode",
             "addWidget",

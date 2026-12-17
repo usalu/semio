@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "semio:process:priority:v1",
   "title": "The operating system scheduling classes and the class of the build role",
-  "description": "Every child the owned spawner adopts is a build process and runs in the `background` class, so builds never starve interactive work (sshd, the gate, status verbs); the sidecar roles and services of the repository name the same classes.",
+  "description": "Every compiler or linker the owned spawner adopts is a build process and runs in the `batch` class: nice 10 so interactive work (sshd, the gate, status verbs) always wins, but never the macOS background band or the Linux idle class, which confine a compile to the efficiency cores with throttled input/output and stall it outright on a loaded host (a release install on a 10-core host at load 51 ran at 0.5 % CPU per rustc for two hours). The sidecar roles and services of the repository name the same classes.",
   "type": "object",
   "required": [
     "definitions"
@@ -122,6 +122,21 @@
             "taskPriority": 5
           }
         },
+        "batch": {
+          "nice": 10,
+          "darwin": {
+            "processType": "Standard",
+            "lowPriorityIo": false
+          },
+          "linux": {
+            "cpuSchedulingPolicy": "batch",
+            "ioSchedulingClass": "best-effort",
+            "ioSchedulingPriority": 7
+          },
+          "windows": {
+            "taskPriority": 8
+          }
+        },
         "background": {
           "nice": 10,
           "darwin": {
@@ -140,11 +155,11 @@
     },
     "Roles": {
       "const": {
-        "build": "background"
+        "build": "batch"
       }
     },
     "CompilePrograms": {
-      "description": "The programs a build runs that compile or link: only these run in the build class (`background`); the door, the neutral build child, the stage runner and every other child of a build keep the class of their parent, because a flight whose control chain is demoted starves under load (a runnable child at the macOS background band got 1 s of CPU in 7 min) while it holds its grants.",
+      "description": "The programs a build runs that compile or link: only these run in the build class (`batch`); the door, the neutral build child, the stage runner and every other child of a build keep the class of their parent, because a flight whose control chain is demoted starves under load (a runnable child at the macOS background band got 1 s of CPU in 7 min) while it holds its grants.",
       "const": [
         "rustc",
         "cargo",

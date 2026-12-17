@@ -1,4 +1,5 @@
 //! 🧮️ Real EN 1990 public replay preparation pays nested owners under its original caller.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_job::{original_receiving_scope_headroom, Generation, OperationId, OriginalJobDecodeOwner, OriginalJobFixtureCaller};
 use semio_framework_os_store_one_item_batch::paged_one_item::{ColdHeapQuote, RetainedColdMutationApplyFactory};
 use semio_framework_value::{

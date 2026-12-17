@@ -1,5 +1,6 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
+import {createHash} from "node:crypto";
 import {Writable} from "node:stream";
 import {createIssuedResourceControlV1,createRequestedIssuedResourceControlV1,createScriptProcessEnvelope,scriptInvocationEnvironment,withScriptProcessEnvelope} from "../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import {withOwnedCommandChannelV1,withOwnedResidentCommandChannelV1,readOwnedCommandChannelLineV1,writeOwnedCommandChannelV1,streamOwnedCommandChannelV1} from "../../🟦️.ts";
@@ -8,6 +9,17 @@ import fixture from "./resident.json" with {type:"json"};
 const envelope=()=>createScriptProcessEnvelope({version:1,owner:"test:resident-channel",maximumElapsedMilliseconds:0},{test:"resident"},Date.now());
 const output={maximumBytes:4096,maximumLines:32};
 const sinks=(seen:{stdout:string;stderr:string})=>Object.fromEntries((["stdout","stderr"] as const).map(name=>[name,new Writable({write(chunk,_encoding,done){seen[name]+=chunk.toString();done();}})])) as {stdout:Writable;stderr:Writable};
+
+test("resident channel carries a bounded auxiliary source and a live handshake together",async()=>{
+ const text="source🙂".repeat(200000),digest=createHash("sha256").update(text).digest("hex"),seen={stdout:"",stderr:""},source='const fs=require("node:fs"),crypto=require("node:crypto");process.stdout.write("READY\\n");const bytes=fs.readFileSync(3);process.stdin.once("data",()=>{process.stdout.write(JSON.stringify({bytes:bytes.length,sha256:crypto.createHash("sha256").update(bytes).digest("hex")})+"\\n");process.exit(0)})';
+ await withScriptProcessEnvelope(envelope(),async original=>{const control=createIssuedResourceControlV1(original,"resident:auxiliary",0),streams=sinks(seen),result=await withOwnedResidentCommandChannelV1(process.execPath,["-e",source],process.cwd(),{control,env:scriptInvocationEnvironment(original,process.env),output,sinks:streams,handshakeMilliseconds:5000,auxiliaryInput:{version:1,text}},async channel=>{expect(await readOwnedCommandChannelLineV1(channel)).toBe("READY");await streamOwnedCommandChannelV1(channel,streams);await writeOwnedCommandChannelV1(channel,{version:1,text:"go\n"});});expect(result.value.status).toBe(0);expect(JSON.parse(seen.stdout)).toEqual({bytes:Buffer.byteLength(text),sha256:digest});});
+},15000);
+
+test("resident auxiliary refusal terminates and joins the child",async()=>{
+ let pid:number|null=null;const seen={stdout:"",stderr:""},source='require("node:fs").closeSync(3);process.stdout.write("READY\\n");setInterval(()=>{},1000)';
+ await expect(withScriptProcessEnvelope(envelope(),async original=>{const control=createIssuedResourceControlV1(original,"resident:auxiliary-refused",0),streams=sinks(seen);await withOwnedResidentCommandChannelV1(process.execPath,["-e",source],process.cwd(),{control,env:scriptInvocationEnvironment(original,process.env),output,sinks:streams,handshakeMilliseconds:5000,auxiliaryInput:{version:1,text:"x".repeat(2*1024*1024)}},async channel=>{pid=channel.pid;await readOwnedCommandChannelLineV1(channel);await streamOwnedCommandChannelV1(channel,streams);});})).rejects.toThrow(/auxiliary/i);
+ expect(pid).not.toBeNull();expect(()=>process.kill(pid!,0)).toThrow();
+},15000);
 
 test("ordinary channel refuses an unbounded Original",async()=>{
  await withScriptProcessEnvelope(envelope(),async original=>{const control=createIssuedResourceControlV1(original,"resident:ordinary",0);await expect(withOwnedCommandChannelV1(process.execPath,["-e","process.exit(0)"],process.cwd(),{control,output},async()=>{})).rejects.toThrow(/finite/iu);});

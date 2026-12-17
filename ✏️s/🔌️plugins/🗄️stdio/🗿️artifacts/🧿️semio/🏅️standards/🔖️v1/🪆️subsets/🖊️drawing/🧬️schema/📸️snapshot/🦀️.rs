@@ -6,6 +6,7 @@
 
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
+pub use semio_framework_2d::text::{DrawingNamedFamily, DrawingSourceTextMetadata, DrawingSourceTextSize, DrawingTextAffine, DrawingTextFamily};
 
 
 use framework_schema::ArtifactSchema;
@@ -66,6 +67,8 @@ pub enum DrawNode {
         at: SemioPoint2,
         #[value(default, skip_serializing_if = "Option::is_none")]
         style: Option<String>,
+        #[value(default, skip_serializing_if = "Option::is_none")]
+        metadata: Option<DrawingSourceTextMetadata>,
     },
     Group {
         transform: SemioTransform,
@@ -329,7 +332,7 @@ pub fn demo_drawing_snapshot() -> SemioDrawingSnapshot {
                         ],
                         style: Some("s1".into()),
                     },
-                    DrawNode::Text { value: "hi".into(), at: SemioPoint2 { x: 5.0, y: 5.0 }, style: None },
+                    DrawNode::Text { metadata: None, value: "hi".into(), at: SemioPoint2 { x: 5.0, y: 5.0 }, style: None },
                     DrawNode::Image { at: SemioPoint2 { x: 0.0, y: 0.0 }, width: 8.0, height: 8.0, mime: "image/png".into(), bytes: vec![1, 2, 3] },
                     DrawNode::Group { transform: SemioTransform::identity(), children: Vec::new() },
                 ],

@@ -39,6 +39,8 @@ semio-framework-value-shared-issuance = { path = "../../../../🌱️value/♻�
 semio-framework-value = { workspace = true }
 
 [dev-dependencies]
+semio-framework-value-native-decoding-retirement = { path = "../../../../🌱️value/🛬️decode/♻️retirement/📦️packages/🦀️rust" }
+semio-framework-value-native-decoding = { path = "../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-value-testing-effect-bank = { path = "../../../../🌱️value/🧪️testing/📥️admission/🎟️effect/📦️packages/🦀️rust" }
 semio-framework-job-receiving = { workspace = true, features = ["testkit"] }
 semio-framework-job = { workspace = true, features = ["testkit"] }

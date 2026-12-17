@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-ts";
+import { validateJsonSchemaSubset } from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import type { ScriptInvocation } from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { refuseDevV1 } from "../../../📖️texts/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
@@ -15,6 +15,8 @@ const requireInvocation = (invocation: ScriptInvocation | undefined, stage: stri
 /** 🏭️ Runs the body of one stage inside the child process that owns it. The bodies are the same functions the launch used to call in process; the playground module is loaded here, in the short-lived child, and never in the long-lived server.
  * @see ../🟦️.ts the client that spawns this child */
 export async function runPlaygroundStageV1(request: StageRequest, invocation?: ScriptInvocation): Promise<Record<string, unknown>> {
+  const {isAllGeneratedStageV1,allPlaygroundGeneratedArgumentsV1}=await import("../../../📡️scan-feed/🌐️all/🟦️.ts");
+  if(isAllGeneratedStageV1(request))return {generated:await allPlaygroundGeneratedArgumentsV1(request.workspace,invocation)};
   const playground = await import("../../🟦️.ts");
   const { workspace } = request, at = request as Record<string, any>;
   switch (request.stage) {

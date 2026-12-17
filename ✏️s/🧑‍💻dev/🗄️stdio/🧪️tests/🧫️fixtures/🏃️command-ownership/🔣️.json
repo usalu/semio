@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "nativeModes": ["quick", "long", "exhaustive", "schema-parity", "standards-coverage", "codec", "mutation-law", "inference", "runtime", "fuzz", "cross-platform"],
   "cargoMetadata": {
     "owner": "✏️s/🧑‍💻dev/🗄️stdio/🏘️composition/🕸️artifact-graph/🟦️.ts",
     "function": "stdioCargoMetadata",
@@ -109,7 +110,8 @@
       "path": "✏️s/🧑‍💻dev/🗄️stdio/🏘️composition/🏃️artifact-commands/🟦️.ts",
       "exports": [
         "StdioArtifactPackageContractScript",
-        "StdioArtifactPackageGraphScript"
+        "StdioArtifactPackageGraphScript",
+        "StdioVerifyScript"
       ]
     },
     {

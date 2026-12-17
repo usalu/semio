@@ -24,17 +24,22 @@ impl semio_framework_value_native_owned::native_decoding::OriginalWorkRecipient 
 pub struct OriginalNativeReceivingOutcome<T=()>{
  pub call:Result<T,semio_framework_value_native_owned::native_decoding::NativeCallFailure<T,ValueError>>,
  pub source_refusal:Option<ValueError>,
+ pub scope_refusal:Option<ValueError>,
+ pub observation_refusal:Option<ValueError>,
+ pub settlement_refusal:Option<ValueError>,
 }
 impl<T> OriginalNativeReceivingOutcome<T>{
+ /// 🚫️ Reports any refusal without consuming the original output or its independent causes.
+ pub fn is_refused(&self)->bool{self.call.is_err()||self.source_refusal.is_some()||self.scope_refusal.is_some()||self.observation_refusal.is_some()||self.settlement_refusal.is_some()}
  /// 🗨️ Borrows one actual retained cause while preserving every independent field.
- pub fn message(&self)->&str{self.source_refusal.as_ref().or_else(||self.call.as_ref().err().and_then(|failure|failure.operation.as_ref().or(failure.context.as_ref()).or(failure.receipt_refusal.as_ref()))).map_or("original native receiving scope failed",|error|error.message.as_ref())}
+ pub fn message(&self)->&str{self.source_refusal.as_ref().or(self.scope_refusal.as_ref()).or(self.observation_refusal.as_ref()).or(self.settlement_refusal.as_ref()).or_else(||self.call.as_ref().err().and_then(|failure|failure.operation.as_ref().or(failure.context.as_ref()).or(failure.receipt_refusal.as_ref()))).map_or("original native receiving scope failed",|error|error.message.as_ref())}
  /// 📊️ Returns the original retained physical progress of the first actual refusal.
- pub fn retained_progress(&self)->semio_framework_value_retained_clone::RetainedCloneProgress{self.source_refusal.as_ref().or_else(||self.call.as_ref().err().and_then(|failure|failure.operation.as_ref().or(failure.context.as_ref()).or(failure.receipt_refusal.as_ref()))).map_or(Default::default(),|error|error.retained_progress())}
+ pub fn retained_progress(&self)->semio_framework_value_retained_clone::RetainedCloneProgress{self.source_refusal.as_ref().or(self.scope_refusal.as_ref()).or(self.observation_refusal.as_ref()).or(self.settlement_refusal.as_ref()).or_else(||self.call.as_ref().err().and_then(|failure|failure.operation.as_ref().or(failure.context.as_ref()).or(failure.receipt_refusal.as_ref()))).map_or(Default::default(),|error|error.retained_progress())}
 
- /// Returns the callback value or its recorded cause when the caller consumes this scope.
- pub fn into_result(self)->Result<T,ValueError>{
-  if let Some(refusal)=self.source_refusal{return Err(refusal)}
-  native_call_result(self.call)
+ /// 📦️ Returns the callback value or the complete original outcome on refusal.
+ pub fn into_result(self)->Result<T,Self>{
+  if self.is_refused(){return Err(self)}
+  match self.call{Ok(output)=>Ok(output),Err(_)=>unreachable!("checked original receiving result")}
  }
 
  /// 🧮️ Quotes both moves of a typed Source output and its separate refusal slot.
@@ -52,11 +57,11 @@ impl<T> OriginalNativeReceivingOutcome<T>{
 pub fn native_call_result<T,E:From<ValueError>>(result:Result<T,semio_framework_value_native_owned::native_decoding::NativeCallFailure<T,E>>)->Result<T,E>{result.map_err(|failure|failure.operation.unwrap_or_else(||E::from(failure.context.or(failure.receipt_refusal).unwrap_or_else(||ValueError::invariant("original native call failed without an error")))))}
 
 impl<T:semio_framework_value_retained_clone::retirement::RetireOwned> semio_framework_value_retained_clone::retirement::RetireOwned for OriginalNativeReceivingOutcome<T>{
- type RetirementCursor=<(Result<T,semio_framework_value_native_owned::native_decoding::NativeCallFailure<T,ValueError>>,Option<ValueError>)as semio_framework_value_retained_clone::retirement::RetireOwned>::RetirementCursor;
- fn retirement_ready(&self)->bool{use semio_framework_value_retained_clone::retirement::RetireOwned;self.call.retirement_ready()&&self.source_refusal.retirement_ready()}
- fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value_retained_clone::retirement::RetireOwned::retirement_seed((self.call,self.source_refusal))}
+ type RetirementCursor=<(Result<T,semio_framework_value_native_owned::native_decoding::NativeCallFailure<T,ValueError>>,Option<ValueError>,Option<ValueError>,Option<ValueError>,Option<ValueError>)as semio_framework_value_retained_clone::retirement::RetireOwned>::RetirementCursor;
+ fn retirement_ready(&self)->bool{use semio_framework_value_retained_clone::retirement::RetireOwned;self.call.retirement_ready()&&self.source_refusal.retirement_ready()&&self.scope_refusal.retirement_ready()&&self.observation_refusal.retirement_ready()&&self.settlement_refusal.retirement_ready()}
+ fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value_retained_clone::retirement::RetireOwned::retirement_seed((self.call,self.source_refusal,self.scope_refusal,self.observation_refusal,self.settlement_refusal))}
  fn controlled_retirement_supported()->bool{semio_framework_value_retained_clone::retirement::support::controlled_retirement_supported::<Self>()}
- fn controlled_retirement_supported_in(path:&semio_framework_value_retained_clone::retirement::RetirementSupport<'_>)->bool{path.supports::<Result<T,semio_framework_value_native_owned::native_decoding::NativeCallFailure<T,ValueError>>>()&&path.supports::<Option<ValueError>>()}
+ fn controlled_retirement_supported_in(path:&semio_framework_value_retained_clone::retirement::RetirementSupport<'_>)->bool{path.supports::<Result<T,semio_framework_value_native_owned::native_decoding::NativeCallFailure<T,ValueError>>>()&&path.supports::<Option<ValueError>>()&&path.supports::<Option<ValueError>>()&&path.supports::<Option<ValueError>>()&&path.supports::<Option<ValueError>>()}
 }
 
 /// 🚪️ The Source selects one authority purpose before lending its actual decoder.

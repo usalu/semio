@@ -1,0 +1,7 @@
+[
+  {"checks":[false,false,false,false],"reason":"authority"},
+  {"checks":[true,false,false,false],"reason":"worker-contract"},
+  {"checks":[true,true,false,false],"reason":"language"},
+  {"checks":[true,true,true,false],"reason":"storage-backend"},
+  {"checks":[true,true,true,true],"reason":null}
+]

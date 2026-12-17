@@ -10,7 +10,7 @@
       "entries": [
         "src"
       ],
-      "omitGeneratedOutputLinks": false
+      "omitGeneratedOutputs": false
     }
   },
   "minimumRowsBytes": 67108864,

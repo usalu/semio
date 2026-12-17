@@ -1,0 +1,8 @@
+name	managed	held	wrapper	start	result	wrapperCalls	startCalls	brokerReady
+inspection	0	0	fail	fail	unmanaged	0	0	0
+wrapper-unavailable	1	0	fail	ok	wrapper	1	0	0
+broker-refused	1	0	ok	fail	broker	1	1	0
+broker-admitted	1	0	ok	ok	managed	1	1	1
+broker-retained	1	1	ok	fail	managed	1	0	1
+retained-wrapper-unavailable	1	1	fail	ok	wrapper	1	0	1
+retained-with-carried-grant	0	1	ok	fail	managed	1	0	1

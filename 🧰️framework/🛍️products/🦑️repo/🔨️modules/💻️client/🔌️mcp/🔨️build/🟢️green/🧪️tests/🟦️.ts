@@ -147,6 +147,21 @@ test("a generation built against other contract files than the checkout holds is
  expect(existsSync(worker.binary)).toBe(false);
 });
 
+test("a stale Cargo tool registry keeps the green binary uninstalled",async()=>{
+ const store=directory("store"),publisher=machine(store);
+ expect((await publish(publisher,"cargo-tool-registry")).result.published).toBe(true);
+ const worker=machine(mirror(store));
+ const path=join(worker.root,"🧰️framework","🔨️modules","🏃️process","🧰️tools","🔣️.json");
+ const registry=JSON.parse(readFileSync(path,"utf8")) as {tools:{id:string;commands:string[]}[]};
+ const cargo=registry.tools.find(tool=>tool.id==="cargo")!;
+ expect(cargo.commands).toContain("rustc");
+ cargo.commands=cargo.commands.filter(command=>command!=="rustc");
+ writeFileSync(path,JSON.stringify(registry));
+ const result=await adoptGreenRepoReleaseV1({binary:worker.binary,publication:worker.publication,context:worker.context,home:worker.home,environment,host,smoke:()=>true});
+ expect([result.state,result.reason]).toEqual(["build","incompatible"]);
+ expect(existsSync(worker.binary)).toBe(false);
+});
+
 test("a stale installed generation is replaced by a newer compatible one and never adopted again; with none newer the caller compiles",async()=>{
  const store=directory("store"),one=machine(store);await publish(one,"first",closure,Date.now()-9000);
  const next=machine(store);await publish(next,"second","b".repeat(64),Date.now()-1000);

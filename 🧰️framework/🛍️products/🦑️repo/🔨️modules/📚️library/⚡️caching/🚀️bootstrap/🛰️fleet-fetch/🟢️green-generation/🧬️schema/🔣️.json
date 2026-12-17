@@ -70,10 +70,6 @@
         "signature"
       ],
       "properties": {
-        "dispatcher": {
-          "description": "EN: The dispatcher executable that travels with the binary, when the release has one. DE: Die Dispatcher-Programmdatei, die mit dem Programm reist, wenn die Veröffentlichung eine hat.",
-          "$ref": "#/definitions/Artifact"
-        },
         "version": {
           "const": 1
         },
@@ -153,6 +149,7 @@
           }
         },
         "dispatcher": {
+          "description": "EN: The dispatcher executable that travels with the binary, when the release has one. DE: Die Dispatcher-Programmdatei, die mit dem Programm reist, wenn die Veröffentlichung eine hat.",
           "type": "object",
           "additionalProperties": false,
           "required": ["name", "sha256", "bytes"],
@@ -273,6 +270,10 @@
         },
         {
           "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📥️dependencies.json",
+          "kind": "facts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🧰️tools/🔣️.json",
           "kind": "facts"
         },
         {

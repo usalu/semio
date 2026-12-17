@@ -94,10 +94,22 @@ pub fn invalid_action_choice_args(defs: &[ActionArgDef], effective: &DslValue) -
     }).map(|def| def.id.clone()).collect()
 }
 
-/// 🛑️ Gates staged submission on required presence and exact current choice membership.
+/// 🛑️ Gates staged submission on required presence, collection shape and current choice membership.
 pub fn unresolved_action_args(defs: &[ActionArgDef], effective: &DslValue) -> Vec<String> {
     let unresolved: std::collections::HashSet<String> = missing_required_args(defs, effective).into_iter().chain(invalid_action_choice_args(defs, effective)).collect();
-    defs.iter().filter(|def| unresolved.contains(&def.id)).map(|def| def.id.clone()).collect()
+    defs.iter().filter(|def| {
+        if unresolved.contains(&def.id) { return true; }
+        let Some(value) = effective.get(&def.id) else { return false; };
+        if def.nullable && matches!(value, DslValue::Null) { return false; }
+        match &def.schema {
+            ArgSchema::Object { .. } => !matches!(value, DslValue::Object(_)),
+            ArgSchema::Array { items, .. } => match value {
+                DslValue::Array(values) => matches!(items.as_ref(), ArgSchema::String { .. }) && values.iter().any(|value| !matches!(value, DslValue::String(_))),
+                _ => true,
+            },
+            _ => false,
+        }
+    }).map(|def| def.id.clone()).collect()
 }
 
 /// 🚦️ Whether an action is eligible to appear in a window's Actions panel — excludes the six

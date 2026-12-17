@@ -88,7 +88,7 @@ fn reduce(policy:&Value,facts:Facts,available_bytes:u64,previous:&Value,total:Op
     let rate=previous["host"]["atMs"].as_u64().zip(previous["swappedOutMegabytes"].as_u64()).zip(traffic)
         .and_then(|((last,counter),current)|now.checked_sub(last).filter(|time|*time>0).map(|time|round((current as f64-counter as f64)*1000./time as f64).max(0.)));
     let worst=probed.max(from_available).max(from_compressed).max(from_swap).max(from_backing);
-    let reclaimable=policy["memory"]["compressedReclaimBasisPoints"].as_u64().zip(scale(c.compressed)).filter(|_|worst==0).map_or(0,|(basis,compressed)|compressed*basis/10_000);
+    let reclaimable=policy["memory"]["compressedReclaimBasisPoints"].as_u64().zip(scale(c.compressed)).filter(|_|worst==0&&facts.platform!="darwin").map_or(0,|(basis,compressed)|compressed*basis/10_000);
     let available=total.min((available_bytes/MIB).saturating_add(reclaimable));
     let mut host=json!({"version":1,"atMs":now,"platform":facts.platform,"cores":facts.cores.min(cores.unwrap_or(facts.cores)),
         "totalMegabytes":total,"availableMegabytes":available,"pressure":PRESSURE[worst],

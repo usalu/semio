@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "case",
+      "actions",
+      "report",
+      "expected",
+      "stopped"
+    ],
+    "properties": {
+      "case": {
+        "type": "string",
+        "pattern": "^[a-z_]+$"
+      },
+      "actions": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^(join|watch|unwatch|disconnect):[1-9][0-9]*$"
+        }
+      },
+      "report": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 0
+      },
+      "expected": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        }
+      },
+      "stopped": {
+        "type": "boolean"
+      }
+    }
+  }
+}

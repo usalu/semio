@@ -1,0 +1,22 @@
+[
+  {
+    "failure": "open",
+    "temp": false
+  },
+  {
+    "failure": "write",
+    "temp": false
+  },
+  {
+    "failure": "flush",
+    "temp": false
+  },
+  {
+    "failure": "rename",
+    "temp": false
+  },
+  {
+    "failure": "",
+    "temp": false
+  }
+]

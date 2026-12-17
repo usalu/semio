@@ -1,1 +1,10 @@
-{"valid":[1,2,4],"invalid":[0,-1,1.5,5,"1",null]}
+[
+ {"id":"no grant","claimed":null,"grant":null,"requested":null,"scoped":false,"peak":1},
+ {"id":"one cpu","claimed":"valid-id","grant":{"id":"valid-id","jobs":4,"cpu":1,"reservedMegabytes":1024},"requested":null,"scoped":false,"peak":1},
+ {"id":"two jobs","claimed":"valid-id","grant":{"id":"valid-id","jobs":2,"cpu":4,"reservedMegabytes":1024},"requested":null,"scoped":true,"peak":2},
+ {"id":"requested ceiling","claimed":"valid-id","grant":{"id":"valid-id","jobs":4,"cpu":4,"reservedMegabytes":1024},"requested":2,"scoped":false,"peak":2},
+ {"id":"policy ceiling","claimed":"valid-id","grant":{"id":"valid-id","jobs":8,"cpu":8,"reservedMegabytes":1024},"requested":null,"scoped":false,"peak":4},
+ {"id":"mismatched grant","claimed":"other-id","grant":{"id":"valid-id","jobs":4,"cpu":4,"reservedMegabytes":1024},"requested":null,"scoped":false,"peak":1},
+ {"id":"malformed plan","claimed":"throws","grant":null,"requested":null,"scoped":false,"peak":1},
+ {"id":"quiet grant","claimed":"valid-id","grant":{"id":"valid-id","jobs":4,"cpu":4,"reservedMegabytes":0},"requested":null,"scoped":true,"peak":1}
+]

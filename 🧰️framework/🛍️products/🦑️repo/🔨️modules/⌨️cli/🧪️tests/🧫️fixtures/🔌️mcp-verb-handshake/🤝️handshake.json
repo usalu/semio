@@ -13,7 +13,7 @@
     "serverName": "repo",
     "serverVersion": "1.0.0",
     "capabilities": ["prompts", "resources", "tools"],
-    "tools": ["goal_close", "goal_open", "goal_reopen", "ticket_close", "ticket_open", "ticket_reopen"],
-    "resources": ["repo://", "repo://bundles", "repo://contributors", "repo://files", "repo://folders", "repo://goals", "repo://policies", "repo://tickets"]
+    "tools": ["blocker_confirm", "blocker_list", "blocker_report", "blocker_resolve", "blocker_triage", "goal_close", "goal_open", "goal_reopen", "ticket_close", "ticket_open", "ticket_page", "ticket_reopen"],
+    "resources": ["repo://", "repo://blockers", "repo://bundles", "repo://contributors", "repo://files", "repo://folders", "repo://goals", "repo://policies", "repo://tickets"]
   }
 }

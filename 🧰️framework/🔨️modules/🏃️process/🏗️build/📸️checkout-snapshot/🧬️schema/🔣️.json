@@ -137,10 +137,10 @@
     "Selection": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["entries", "omitGeneratedOutputLinks"],
+      "required": ["entries", "omitGeneratedOutputs"],
       "properties": {
         "entries": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
-        "omitGeneratedOutputLinks": { "type": "boolean" }
+        "omitGeneratedOutputs": { "type": "boolean" }
       }
     },
     "Protocol": {
@@ -163,6 +163,14 @@
         "progressEvery": 4096,
         "hashInMemoryBytes": 8388608,
         "generatedOutputLinkDirectories": ["dist", "📤️dist"],
+        "generatedOutputDirectories": [
+          [".venv"],
+          ["🔌️plugin-modules"],
+          ["🧩️extension-modules"],
+          ["📦️packages", "*", "dist"],
+          ["📦️packages", "*", "📤️dist"],
+          ["📦️packages", "*", "pkg"]
+        ],
         "environment": {
           "root": "SEMIO_WORKSPACE_ROOT",
           "state": "SEMIO_MACHINE_STATE_DIRECTORY",

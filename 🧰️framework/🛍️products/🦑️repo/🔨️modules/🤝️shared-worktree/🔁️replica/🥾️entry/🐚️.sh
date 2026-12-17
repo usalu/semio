@@ -1,5 +1,5 @@
 #!/bin/sh
-# Service entry shim (installed as boot.sh): before every start it attaches the cache disk images that a reboot detached (and re-attaches those that came back read-only) (the one opener of the fixed images), because the runtime of the launcher may live inside one; on macOS a worktree below Documents, Desktop or Downloads is run by the launcher at its install location (the one identity that holds the file access consent) as soon as the daemon has proved that the launcher holds the consent (marker with the sha-256 of the launcher), never by a runtime of another path afterwards; before that proof it keeps the former order so that no dialog stops the replica; otherwise it finds a runtime for the boot program (boot.mjs, then boot.prev.mjs) and keeps trying; the attach never runs longer than `SEMIO_BOOT_ATTACH_SECONDS` (180 s), so a hung disk arbitration cannot hold the daemon back; every start of a runtime is noted in shim.txt (the mesh `status` shows its last line); it ends only when the boot program ends with 0 or 75, after 20 s of running, or on a stop signal; on macOS it also keeps the heavy local caches out of Time Machine (`tmutil addexclusion`, the sticky form that needs no root) and out of Spotlight (`.metadata_never_index`) once per start, in the background, and `boot.sh hygiene` does only that and ends (the provisioning calls it) / auf macOS hält es zudem die schweren lokalen Caches aus Time Machine (`tmutil addexclusion`, die dauerhafte Form ohne Root) und aus Spotlight (`.metadata_never_index`) heraus, einmal pro Start im Hintergrund, und `boot.sh hygiene` tut nur das und endet (die Bereitstellung ruft es auf).
+# Service entry shim (installed as boot.sh): before every start it attaches the cache disk images that a reboot detached (and re-attaches those that came back read-only) (the one opener of the fixed images), because the runtime of the launcher may live inside one; on macOS a worktree below Documents, Desktop or Downloads is run by the launcher at its install location (the one identity that holds the file access consent) as soon as the daemon has proved that the launcher holds the consent (marker with the sha-256 of the launcher), never by a runtime of another path afterwards; before that proof it keeps the former order so that no dialog stops the replica; otherwise it finds a runtime for the boot program (boot.mjs, then boot.prev.mjs) and keeps trying; the attach never runs longer than `SEMIO_BOOT_ATTACH_SECONDS` (180 s), so a hung disk arbitration cannot hold the daemon back; every start of a runtime is noted in shim.txt (the mesh `status` shows its last line); it ends only when the boot program ends with 0 or 75, after 20 s of running, or on a stop signal; on macOS it also keeps the heavy local caches out of Time Machine (`tmutil addexclusion`, the sticky form that needs no root) and out of Spotlight (`.metadata_never_index`) once per start, in the background, and `boot.sh hygiene` does only that and ends (the provisioning calls it) / auf macOS hält es zudem die schweren lokalen Caches aus Time Machine (`tmutil addexclusion`, die dauerhafte Form ohne Root) und aus Spotlight (`.metadata_never_index`) heraus, einmal pro Start im Hintergrund, und `boot.sh hygiene` tut nur das und endet (die Bereitstellung ruft es auf).; before every start it restores the runtime a seed launcher was built for (the path the launcher prints with `--version`) from the user runtime cache when a partition rebirth removed it (a launcher never falls back to another runtime on a protected folder: that would raise a consent dialog nobody can answer) / vor jedem Start stellt es die Laufzeit wieder her, für die ein Seed-Starter gebaut wurde (der Pfad aus `--version`), aus dem Laufzeit-Cache des Benutzers, wenn ein Neuaufbau der Partition sie entfernte (ein Starter weicht in geschützten Ordnern nie auf eine andere Laufzeit aus: das löste einen Zustimmungsdialog aus, den niemand beantworten kann)
 dir=$(cd "$(dirname "$0")" && pwd)
 PATH="$HOME/.local/bin:$HOME/.bun/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
 export PATH
@@ -154,6 +154,24 @@ attach_images() {
   note "the image opener found no runtime that could attach the cache images (launcher, cached bun, bun) / der Abbilder-Öffner fand keine Laufzeit, die die Cache-Abbilder einhängen konnte (Launcher, bun im Cache, bun)"
   return 0
 }
+reseed_runtime() {
+  [ -x "$launcher" ] || return 0
+  seeded=$("$launcher" --version 2>/dev/null </dev/null | sed -n '1s/.*, seed, runtime \(.*\), root .*/\1/p')
+  [ -n "$seeded" ] && [ ! -f "$seeded" ] || return 0
+  digest=$(basename "$(dirname "$seeded")"); name=$(basename "$(dirname "$(dirname "$seeded")")"); file=$(basename "$seeded")
+  for store in "$HOME/Library/Caches/semio/runtimes" "${XDG_CACHE_HOME:-$HOME/.cache}/semio/runtimes"; do
+    cached="$store/$name/$digest"
+    [ -f "$cached/$file" ] && grep -q "$digest" "$cached/.toolchain.json" 2>/dev/null || continue
+    mkdir -p "$(dirname "$seeded")" 2>/dev/null || continue
+    part="$seeded.part.$$"
+    if { cp -c "$cached/$file" "$part" 2>/dev/null || cp "$cached/$file" "$part" 2>/dev/null; } && chmod 755 "$part" && mv -f "$part" "$seeded"; then
+      note "the runtime of the launcher was missing at $seeded and was restored from $cached / die Laufzeit des Starters fehlte unter $seeded und wurde aus $cached wiederhergestellt"
+      return 0
+    fi
+    rm -f "$part"
+  done
+  return 0
+}
 excluded_paths() { printf '%s\n' "$1/.cache" "$1/.nx" "$1/node_modules" "$1/.venv" "$1/target" "$1/.pytest_cache" "$HOME/.cache/semio" "$HOME/Library/Caches/semio"; }
 hygiene() {
   [ "$(uname -s)" = Darwin ] && [ -n "$1" ] && [ -d "$1" ] || return 0
@@ -177,6 +195,7 @@ while :; do
   if [ -n "$worktree" ] && [ -d "$worktree" ] && cd "$worktree" 2>/dev/null; then inside=1; fi
   ran=
   attach_images
+  reseed_runtime
   for program in "$dir/boot.mjs" "$dir/boot.prev.mjs"; do
     [ -f "$program" ] || continue
     if protected_worktree "$worktree" && launcher_consented "$worktree"; then ran=1; SEMIO_WORKSPACE_ROOT="$worktree"; export SEMIO_WORKSPACE_ROOT; tripped=; run_one "$launcher" "$program" "$@"; [ -n "$tripped" ] || continue; fi

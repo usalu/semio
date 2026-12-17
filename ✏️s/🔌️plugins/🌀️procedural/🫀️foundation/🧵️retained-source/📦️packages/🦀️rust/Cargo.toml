@@ -19,6 +19,7 @@ path = "../../🦀️.rs"
 testkit = ["dep:semio-framework-trace", "dep:serde_json"]
 
 [dependencies]
+semio-framework = { path = "../../../../../../../🧰️framework/📦️packages/🦀️rust" }
 semio-os-flow = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-os-playbook-contract = { workspace = true }

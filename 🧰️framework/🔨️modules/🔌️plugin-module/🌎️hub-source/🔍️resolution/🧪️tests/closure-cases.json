@@ -1,0 +1,124 @@
+[
+  {
+    "id": "declared-extension",
+    "root": "host",
+    "modules": [
+      {
+        "pluginId": "host",
+        "dependencies": [],
+        "extendsPluginId": null
+      },
+      {
+        "pluginId": "ext",
+        "dependencies": [
+          "host"
+        ],
+        "extendsPluginId": "host"
+      }
+    ],
+    "expected": [
+      "host",
+      "ext"
+    ]
+  },
+  {
+    "id": "foreign-extension",
+    "root": "host",
+    "modules": [
+      {
+        "pluginId": "host",
+        "dependencies": [],
+        "extendsPluginId": null
+      },
+      {
+        "pluginId": "other-ext",
+        "dependencies": [],
+        "extendsPluginId": "other"
+      }
+    ],
+    "expected": [
+      "host"
+    ]
+  },
+  {
+    "id": "duplicate-ambiguous-extension",
+    "root": "host",
+    "modules": [
+      {
+        "pluginId": "host",
+        "dependencies": [],
+        "extendsPluginId": null
+      },
+      {
+        "pluginId": "ext",
+        "dependencies": [
+          "host"
+        ],
+        "extendsPluginId": "host"
+      },
+      {
+        "pluginId": "ext",
+        "dependencies": [],
+        "extendsPluginId": "other"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "id": "duplicate-root",
+    "root": "host",
+    "modules": [
+      {
+        "pluginId": "host",
+        "dependencies": [],
+        "extendsPluginId": null
+      },
+      {
+        "pluginId": "host",
+        "dependencies": [],
+        "extendsPluginId": null
+      }
+    ],
+    "expected": null
+  },
+  {
+    "id": "missing-dependency",
+    "root": "host",
+    "modules": [
+      {
+        "pluginId": "host",
+        "dependencies": [],
+        "extendsPluginId": null
+      },
+      {
+        "pluginId": "ext",
+        "dependencies": [
+          "missing"
+        ],
+        "extendsPluginId": "host"
+      }
+    ],
+    "expected": null
+  },
+  {
+    "id": "cycle",
+    "root": "host",
+    "modules": [
+      {
+        "pluginId": "host",
+        "dependencies": [
+          "ext"
+        ],
+        "extendsPluginId": null
+      },
+      {
+        "pluginId": "ext",
+        "dependencies": [
+          "host"
+        ],
+        "extendsPluginId": "host"
+      }
+    ],
+    "expected": null
+  }
+]

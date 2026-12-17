@@ -11,7 +11,7 @@ const STAGED_BUDGET_OWNERS = [
   { stage: ["jobs", "stageJobBudget"], owners: ["jobs"] },
 ] as const;
 
-const UNBUDGETED_ASYNC_EXPORTS: Readonly<Record<string, readonly string[]>> = { reactor: ["stageCommandPage", "channelVersion"], jobs: ["takeSegmentedDownloadChunk"] };
+const UNBUDGETED_ASYNC_EXPORTS: Readonly<Record<string, readonly string[]>> = { reactor: ["stageCommandPage", "channelVersion"], jobs: ["takeSegmentedDownloadChunk", "retireSegmentedDownload"] };
 
 /** 🧮️ Derives from the authored actor WIT which async exports consume a staged budget: every async function of a budgeted owner except the declared unbudgeted ones, behind the owner's sync stage export (`🔌️plugin/🧬️schema/📜️reactor.wit`, `📜️jobs.wit`). */
 export const PLUGIN_STAGED_BUDGET_GROUPS: readonly StagedBudgetGroup[] = STAGED_BUDGET_OWNERS.map(({ stage: [owner, name], owners }) => {

@@ -4,6 +4,7 @@
 use super::{number, step, text, Observation, Outcome, Step, POLICY};
 use serde_json::{json, Value};
 use std::fs::{File, OpenOptions, TryLockError};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -13,13 +14,34 @@ pub(super) fn now_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map
 
 fn strings(key: &str) -> Vec<&'static str> { POLICY[key].as_array().expect("snapshot list").iter().filter_map(Value::as_str).collect() }
 
+struct Discovery { entries: u64, deadline: Instant }
+
+impl Discovery {
+    fn new() -> Self {
+        Self { entries: number("snapshotMaximumEntries"), deadline: Instant::now() + Duration::from_secs(number("quietMaximumSeconds")) }
+    }
+
+    fn next(&mut self, cancelled: &dyn Fn() -> bool) -> bool {
+        if self.entries == 0 || cancelled() || Instant::now() >= self.deadline { return false; }
+        self.entries -= 1;
+        true
+    }
+}
+
 /// 📸 The source snapshot of a checkout: SHA-256 over the sorted path, size and modification time of every file below `root` except build output (the lists of the scheduler policy), `unbounded` plus the time when the walk exceeds its bound, so such a snapshot never repeats.
-pub(super) fn snapshot(root: &Path, now: u64) -> String {
-    let (skips, prefixes, maximum) = (strings("snapshotSkips"), strings("snapshotSkipPrefixes"), number("snapshotMaximumEntries") as usize);
+pub(super) fn snapshot(root: &Path, now: u64, cancelled: &dyn Fn() -> bool) -> Option<String> {
+    snapshot_with_budget(root, now, &mut Discovery::new(), cancelled)
+}
+
+fn snapshot_with_budget(root: &Path, now: u64, budget: &mut Discovery, cancelled: &dyn Fn() -> bool) -> Option<String> {
+    let (skips, prefixes) = (strings("snapshotSkips"), strings("snapshotSkipPrefixes"));
+    let bounded = || (!cancelled()).then(|| format!("unbounded:{now}"));
     let (mut rows, mut pending) = (Vec::<String>::new(), vec![root.to_path_buf()]);
     while let Some(directory) = pending.pop() {
-        let Ok(entries) = std::fs::read_dir(&directory) else { return format!("unreadable:{now}") };
+        if !budget.next(cancelled) { return bounded(); }
+        let Ok(entries) = std::fs::read_dir(&directory) else { return Some(format!("unreadable:{now}")) };
         for entry in entries.map_while(Result::ok) {
+            if !budget.next(cancelled) { return bounded(); }
             let name = entry.file_name().to_string_lossy().into_owned();
             if skips.contains(&name.as_str()) || prefixes.iter().any(|prefix| name.starts_with(prefix)) { continue; }
             let Ok(kind) = entry.file_type() else { continue };
@@ -27,48 +49,56 @@ pub(super) fn snapshot(root: &Path, now: u64) -> String {
             let Ok(meta) = entry.metadata() else { continue };
             let at = meta.modified().ok().and_then(|time| time.duration_since(UNIX_EPOCH).ok()).map_or(0, |elapsed| elapsed.as_millis());
             rows.push(format!("{}\0{}\0{at}", entry.path().strip_prefix(root).unwrap_or(&entry.path()).display(), meta.len()));
-            if rows.len() > maximum { return format!("unbounded:{now}"); }
         }
     }
     rows.sort();
-    semio_framework_hash::sha256_hex(format!("{}\n{}", root.display(), rows.join("\n")).as_bytes())
+    (!cancelled()).then(|| semio_framework_hash::sha256_hex(format!("{}\n{}", root.display(), rows.join("\n")).as_bytes()))
 }
 
 /// 🧩 The directories whose edits can change what the install builds: the module directory (the parent of its `📦️packages` directory) of the repo-cli manifest and of every path dependency below it, plus the declared extra directories of the TypeScript loader closure; an edit anywhere else of the shared tree does not matter to the install.
-pub(super) fn closure(root: &Path) -> Vec<PathBuf> {
-    let mut scopes = closure_of(&root.join(text("closureManifest")));
+pub(super) fn closure(root: &Path, cancelled: &dyn Fn() -> bool) -> Option<Vec<PathBuf>> {
+    let mut scopes = closure_of(&root.join(text("closureManifest")), &mut Discovery::new(), cancelled)?;
     scopes.extend(strings("closureExtra").into_iter().map(|extra| root.join(extra)));
     scopes.sort();
     scopes.dedup();
-    scopes
+    Some(scopes)
 }
 
 /// 🧩 The module directories of one manifest and of every path dependency below it.
-pub(super) fn closure_of(manifest: &Path) -> Vec<PathBuf> {
+fn closure_of(manifest: &Path, budget: &mut Discovery, cancelled: &dyn Fn() -> bool) -> Option<Vec<PathBuf>> {
     let (mut seen, mut pending, mut scopes) = (std::collections::HashSet::<PathBuf>::new(), vec![manifest.to_path_buf()], Vec::<PathBuf>::new());
     while let Some(manifest) = pending.pop() {
+        if !budget.next(cancelled) { return None; }
         let Some(directory) = manifest.parent().and_then(|path| path.canonicalize().ok()) else { continue };
         if !seen.insert(directory.clone()) { continue; }
-        let Ok(body) = std::fs::read_to_string(directory.join("Cargo.toml")) else { continue };
+        let Ok(file) = File::open(directory.join("Cargo.toml")) else { continue };
+        let maximum = number("closureMaximumManifestBytes");
+        let mut body = String::new();
+        if file.take(maximum + 1).read_to_string(&mut body).is_err() { continue; }
+        if body.len() as u64 > maximum { return None; }
         let scope: PathBuf = directory.components().take_while(|part| part.as_os_str() != "📦️packages").collect();
         scopes.push(scope);
         for line in body.lines() {
             let Some(at) = line.find("path = \"") else { continue };
+            if !budget.next(cancelled) { return None; }
             let Some(relative) = line[at + 8..].split('"').next() else { continue };
             let target = directory.join(relative);
             if target.join("Cargo.toml").is_file() { pending.push(target.join("Cargo.toml")); }
         }
     }
-    scopes
+    Some(scopes)
 }
 
 /// 🤫 The first source file below one of `scopes` (build output skipped like the snapshot does) that was modified within the last `window_ms` milliseconds, `None` when the closure has been quiet that long: a peer's half-done edit is still in flight there.
-pub(super) fn recent_edit(scopes: &[PathBuf], now_ms: u64, window_ms: u64) -> Option<PathBuf> {
+pub(super) fn recent_edit(scopes: &[PathBuf], now_ms: u64, window_ms: u64, stopped: &dyn Fn() -> bool) -> Option<PathBuf> {
     let (skips, prefixes) = (strings("snapshotSkips"), strings("snapshotSkipPrefixes"));
     let mut pending: Vec<PathBuf> = scopes.to_vec();
+    let mut budget = Discovery::new();
     while let Some(directory) = pending.pop() {
+        if !budget.next(stopped) { return None; }
         let Ok(entries) = std::fs::read_dir(&directory) else { continue };
         for entry in entries.map_while(Result::ok) {
+            if !budget.next(stopped) { return None; }
             let name = entry.file_name().to_string_lossy().into_owned();
             if skips.contains(&name.as_str()) || prefixes.iter().any(|prefix| name.starts_with(prefix)) { continue; }
             let Ok(kind) = entry.file_type() else { continue };
@@ -117,13 +147,14 @@ fn write_record(directory: &Path, record: &Record) {
 }
 
 /// 🔁 What a caller that arrived after this record may do: observe a success written since it began, observe a failure only of its own snapshot (written since it began, or still inside the backoff), or run the install: a failure of another snapshot says nothing about the sources the caller wants installed, so a flight never inherits the failure of a background install that began on older sources.
-pub(super) fn observe(record: Option<&Record>, began: u64, now: u64, snapshot: &str, binary: &dyn Fn() -> PathBuf) -> Option<Outcome> {
+fn observe(record: Option<&Record>, began: u64, now: u64, snapshot: Option<&str>, binary: &dyn Fn() -> PathBuf) -> Option<Outcome> {
     let record = record?;
     let since = record.at_ms >= began;
-    let held = !record.ok && record.snapshot == snapshot && now.saturating_sub(record.at_ms) < number("failureBackoffSeconds") * 1000;
+    let same = snapshot == Some(record.snapshot.as_str());
+    let held = !record.ok && same && now.saturating_sub(record.at_ms) < number("failureBackoffSeconds") * 1000;
     match (record.ok, since, held) {
         (true, true, _) => Some(Outcome::Installed(binary())),
-        (false, true, _) if record.snapshot == snapshot => Some(Outcome::Failed(record.output.clone())),
+        (false, true, _) if same => Some(Outcome::Failed(record.output.clone())),
         (false, _, true) => Some(Outcome::Failed(record.output.clone())),
         _ => None,
     }
@@ -156,10 +187,19 @@ fn record_holder(file: &File, nonce: &str) {
     if file.set_len(0).is_ok() { let _ = std::io::Seek::seek(&mut writer, std::io::SeekFrom::Start(0)); let _ = writer.write_all(json!({"pid": std::process::id(), "nonce": nonce}).to_string().as_bytes()); }
 }
 
-/// 🔒 Whether another process holds the flight right now: the lock is tried without waiting and released again at once.
+/// 🔒 Runs a nonwaiting decision under the same advisory lock as an explicit install.
+pub(super) fn try_owned<T>(directory: &Path, decide: impl FnOnce() -> T) -> std::io::Result<Option<T>> {
+    let file = open(directory)?;
+    match file.try_lock() {
+        Ok(()) => Ok(Some(decide())),
+        Err(TryLockError::WouldBlock) => Ok(None),
+        Err(TryLockError::Error(error)) => Err(error),
+    }
+}
+
+#[cfg(test)]
 pub(super) fn held(directory: &Path) -> bool {
-    let Ok(file) = open(directory) else { return false };
-    match file.try_lock() { Ok(()) => { let _ = file.unlock(); false } Err(TryLockError::WouldBlock) => true, Err(TryLockError::Error(_)) => false }
+    try_owned(directory, || ()).is_ok_and(|result| result.is_none())
 }
 
 /// 🐌 The progress of the install the flight holder runs: the CPU time of the whole process tree of its install child, and since when it last grew by `progressCpuMilliseconds`. Output of any kind (heartbeats included) is never progress; a running compiler or linker always is.
@@ -291,25 +331,35 @@ fn read_progress_pid(directory: &Path) -> Option<u64> {
 fn open(directory: &Path) -> std::io::Result<File> { OpenOptions::new().create(true).truncate(false).read(true).write(true).open(directory.join(text("lockFile"))) }
 
 /// 🛫 Runs `install` at most once per machine and source snapshot: the caller that takes the lock installs and records, every other caller waits on the lock (watching generation, cancellation and the declared maximum through `watching`) and then observes the record.
-pub(super) fn single_flight(directory: &Path, snapshot: &dyn Fn() -> String, baseline: &Option<String>, active: &dyn Fn() -> Option<String>, cancelled: &dyn Fn() -> bool,
+pub(super) fn single_flight(directory: &Path, snapshot: &dyn Fn() -> Option<String>, baseline: &Option<String>, active: &dyn Fn() -> Option<String>, cancelled: &dyn Fn() -> bool,
     binary: &dyn Fn() -> PathBuf, timed_out: &dyn Fn(u64) -> String, say: &mut dyn FnMut(&str), install: &mut dyn FnMut(&str) -> Outcome) -> Outcome {
     let (began, clock) = (now_ms(), Instant::now());
     let file = match open(directory) { Ok(file) => file, Err(error) => return Outcome::Failed(error.to_string()) };
     let (mut announced, mut stalled_said) = (0, 0);
     loop {
+        if cancelled() { return Outcome::Cancelled; }
         match file.try_lock() {
             Ok(()) => {
-                let mine = snapshot();
-                if let Some(done) = observe(last(directory).as_ref(), began, now_ms(), &mine, binary) { let _ = file.unlock(); return done; }
+                if cancelled() { return Outcome::Cancelled; }
+                let record = last(directory);
+                if let Some(done) = observe(record.as_ref(), began, now_ms(), None, binary) { return done; }
                 let nonce = nonce();
                 record_holder(&file, &nonce);
-                let outcome = install(&nonce);
+                let outcome = match snapshot() {
+                    Some(mine) if !cancelled() => {
+                        observe(record.as_ref(), began, now_ms(), Some(&mine), binary).unwrap_or_else(|| {
+                            let outcome = install(&nonce);
+                            match &outcome {
+                                Outcome::Installed(_) => write_record(directory, &Record { snapshot: mine, ok: true, at_ms: now_ms(), output: String::new() }),
+                                Outcome::Failed(output) => write_record(directory, &Record { snapshot: mine, ok: false, at_ms: now_ms(), output: output.clone() }),
+                                _ => {}
+                            }
+                            outcome
+                        })
+                    }
+                    _ => Outcome::Cancelled,
+                };
                 let _ = file.set_len(0);
-                match &outcome {
-                    Outcome::Installed(_) => write_record(directory, &Record { snapshot: mine, ok: true, at_ms: now_ms(), output: String::new() }),
-                    Outcome::Failed(output) => write_record(directory, &Record { snapshot: mine, ok: false, at_ms: now_ms(), output: output.clone() }),
-                    _ => {}
-                }
                 let _ = file.unlock();
                 return outcome;
             }

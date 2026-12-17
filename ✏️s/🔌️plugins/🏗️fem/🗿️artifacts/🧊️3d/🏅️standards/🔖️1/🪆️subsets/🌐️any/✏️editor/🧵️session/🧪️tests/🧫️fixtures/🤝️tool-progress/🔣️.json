@@ -1,0 +1,1 @@
+[{"id":"preparing","stage":0},{"id":"meshing","stage":1},{"id":"assembling","stage":2},{"id":"stiffness","stage":3},{"id":"statics","stage":4},{"id":"modes","stage":5},{"id":"validation","stage":6},{"id":"adaptation","stage":7},{"id":"visual","stage":8},{"id":"complete","stage":9}]

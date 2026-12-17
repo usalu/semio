@@ -6,6 +6,13 @@ use super::*;
 
 //#region ShellLifecycle
 impl ShellDockState {
+    /// 🪪️ Records a just-created unique tab only for the already committed app owner.
+    pub fn bind_new_agent_window(&mut self, session: &ActiveSession, window_id: &str) {
+        let owner = (session.plugin_id.clone(), session.instance_id, session.app.id.clone());
+        if self.dock_instance_owner.as_ref() == Some(&owner) && self.dock.collect_window_ids().iter().filter(|id| id.as_str() == window_id).count() == 1 {
+            self.agent_window_owners.insert(window_id.to_string(), owner);
+        }
+    }
     pub fn document_body_key(&self, surface_id: &str, docs: &DocumentState) -> Option<String> {
         let session = docs.session.as_ref()?;
         let window_kind_id = self.live_window_kind_id(session, surface_id);

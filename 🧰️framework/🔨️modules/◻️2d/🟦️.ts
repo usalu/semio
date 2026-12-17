@@ -4,7 +4,7 @@
 /** 🖊️ `@semio-tech/framework-2d-js` — 2D drawing scene contracts, canvas raster, and export ports. */
 // #endregion 🧲️Header
 import { drawingTextLines, DRAWING_TEXT_LINE_HEIGHT } from "./📝️text/🟦️.ts";
-export { drawingTextLines, drawingTextFallbackExtent, DRAWING_TEXT_LINE_HEIGHT } from "./📝️text/🟦️.ts";
+export { drawingTextLines, drawingTextFallbackExtent, DRAWING_TEXT_LINE_HEIGHT, decodeDrawingTextLayout, encodeDrawingTextLayout, type DrawingTextFamily, type DrawingTextLayout } from "./📝️text/🟦️.ts";
 export { PathFlattenJob, type PathFlattenInput, type FlatContour, type FlatContours, type PathFlattenProgress, type PathFlattenRetirement } from "./🛤️path/📏️flatten/🟦️.ts";
 export { StrokeOutlineJob, type StrokeGeometryStyle, type StrokeOutlineInput, type StrokeOutlineProgress, type StrokeContours } from "./🛤️path/🖊️stroke/🟦️.ts";
 export { BitmapTraceJob, traceBitmap, type BitmapTraceInput, type BitmapTraceProgress, type BitmapTraceOptions, type BitmapTraceRetirement, type BitmapTraceRetirementProgress } from "./🔍️trace/🟦️.ts";

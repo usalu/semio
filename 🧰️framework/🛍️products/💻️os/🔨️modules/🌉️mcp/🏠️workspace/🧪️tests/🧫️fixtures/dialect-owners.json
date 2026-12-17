@@ -1,0 +1,23 @@
+{
+  "owners": [
+    {"schema":"stdio.json","kind":"s.stdio.json","dialect":"s.stdio.json@rfc8259/*","plugin":"text","app":"s.stdio.json@rfc8259/*#editor"},
+    {"schema":"stdio.json","kind":"s.stdio.json","dialect":"s.stdio.json@rfc8259/i-json","plugin":"text","app":"s.stdio.json@rfc8259/i-json#editor"},
+    {"schema":"other","kind":"s.other","dialect":"s.other@1/*","plugin":"one","app":"s.other@1/*#editor"},
+    {"schema":"other","kind":"s.other","dialect":"s.other@1/*","plugin":"two","app":"s.other@1/*#editor"}
+  ],
+  "requests": [
+    {"query":"s.stdio.json@rfc8259/*","owner":"s.stdio.json@rfc8259/*#editor"},
+    {"query":"s.stdio.json@rfc8259/i-json#editor","owner":"s.stdio.json@rfc8259/i-json#editor"},
+    {"query":"stdio.json","error":"ambiguous"},
+    {"query":"s.stdio.json","error":"ambiguous"},
+    {"query":"s.other@1/*","error":"ambiguous"},
+    {"query":"missing","owner":null}
+  ],
+  "histories": [
+    {"schema":"stdio.json","dialect":"s.stdio.json@rfc8259/i-json","owner":"s.stdio.json@rfc8259/i-json#editor"},
+    {"schema":"stdio.json","dialect":"s.stdio.json@rfc8259/*","owner":"s.stdio.json@rfc8259/*#editor"},
+    {"schema":"stdio.json","dialect":null,"error":"ambiguous"},
+    {"schema":"stdio.json","dialect":"s.other@1/*","error":"missing"},
+    {"schema":"other","dialect":"s.other@1/*","error":"ambiguous"}
+  ]
+}

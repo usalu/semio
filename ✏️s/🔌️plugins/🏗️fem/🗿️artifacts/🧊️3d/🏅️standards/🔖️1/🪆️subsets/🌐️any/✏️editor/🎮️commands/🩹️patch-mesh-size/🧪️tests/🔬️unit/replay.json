@@ -1,0 +1,19 @@
+{
+  "id": "a",
+  "first": {
+    "field": "size",
+    "value": "0.2"
+  },
+  "second": {
+    "field": "radius",
+    "value": "0.7"
+  },
+  "combined": {
+    "size": 0.2,
+    "radius": 0.7
+  },
+  "undone": {
+    "size": 0.1,
+    "radius": 0.7
+  }
+}

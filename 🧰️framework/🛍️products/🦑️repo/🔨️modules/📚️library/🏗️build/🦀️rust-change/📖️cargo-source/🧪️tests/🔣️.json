@@ -1,0 +1,22 @@
+{
+  "crate": "crate",
+  "nestedCrates": ["crate/nested"],
+  "overlappingMounts": {
+    "directories": ["crate/a", "crate/ab", "crate/nested", "crate/nested/child", "crate/target"],
+    "roots": ["crate", "crate/nested", "crate/target"]
+  },
+  "files": [
+    ["crate/z.txt", "zeta"],
+    ["crate/nested/Cargo.toml", "[package]\nname = \"nested\"\n"],
+    ["crate/target/ignored", "generated"],
+    ["crate/a-early", "before?"],
+    ["crate/a/leaf.rs", "mod stuff;\n"],
+    ["crate/empty.txt", ""],
+    ["crate/é.txt", "é"],
+    ["Cargo.toml", "[workspace]\n"]
+  ],
+  "order": ["a/leaf.rs", "a-early", "empty.txt", "z.txt", "é.txt"],
+  "framedSha256": "32fb7e04047eef30674e2016c5bf49888799a222af3a68bf2a4a123ec1f28d54",
+  "rootManifestSha256": "434e102c861f994d2aace9114d392dbc162190e00be8fe357d472150ca439614",
+  "limits": {"maximumEntries": 100, "maximumBytes": 1000, "maximumDepth": 8, "chunkBytes": 3}
+}

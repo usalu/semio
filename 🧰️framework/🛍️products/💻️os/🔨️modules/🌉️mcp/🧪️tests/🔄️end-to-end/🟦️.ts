@@ -141,8 +141,16 @@ describe("semio-os-mcp — end to end", () => {
     const content = (snapshot.untrusted as { content: { packBase64: string; sprBase64: string } }).content;
     expect(Buffer.from(content.packBase64, "base64").length).toBe(snapshot.packBytes);
     expect(Buffer.from(content.sprBase64, "base64").length).toBe(snapshot.sprBytes);
-    const job = await call("job_get", { jobId: created.jobId });
+    const job = await call("job_get", { jobHandle: created.jobHandle });
     expect(job.status).toBe("SUCCEEDED");
+    const jobResource = await proc.request("resources/read", { uri: `semio://job/${created.jobHandle}` });
+    expect(jobResource.error).toBeUndefined();
+    const jobBody = ReadResourceResultSchema.parse(jobResource.result).contents[0] as { text: string };
+    expect(JSON.parse(jobBody.text).jobId).toBe(created.jobId);
+    const raw = await proc.request("tools/call", { name: "job_get", arguments: { jobHandle: created.jobId } });
+    expect(CallToolResultSchema.parse(raw.result).isError).toBe(true);
+    const terminal = await proc.request("tools/call", { name: "job_cancel", arguments: { jobHandle: created.jobHandle } });
+    expect(CallToolResultSchema.parse(terminal.result).isError).toBe(true);
     const resource = await proc.request("resources/read", { uri: `semio://artifact/${workflow.artifactId}` });
     expect(resource.error).toBeUndefined();
     const document = ReadResourceResultSchema.parse(resource.result).contents[0];
@@ -244,7 +252,7 @@ describe("semio-os-mcp — end to end", () => {
     expect(shapes).toContain("semio://capability/{id}");
     expect(shapes).toContain("semio://artifact/{artifactId}");
     expect(shapes.some((shape) => shape.includes("/inference/"))).toBe(true);
-    expect(shapes.some((shape) => shape.includes("{jobId}"))).toBe(true);
+    expect(shapes.some((shape) => shape.includes("{jobHandle}"))).toBe(true);
   });
   //#endregion 🔖️Surface
 

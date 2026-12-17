@@ -1,0 +1,20 @@
+{
+  "title": "Fleet Machine Power, Resource and Cache Telemetry",
+  "emoji": "🔌",
+  "status": "open",
+  "description": "Every fleet machine shows its Shelly plug, power consumption, CPU usage, memory usage and a detailed storage breakdown of the repo (how much is cache), with controls to clear package caches (e.g. unused plugins). Extend the worker status service, contracts and clients built in ticket 2026/12/17 PREVENT-BACKGROUND-SYNC-TERMINAL-POPUPS (26/11/22).",
+  "goal": "🎯runningrepo",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-17 13:42:37",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "95907161be5b4d1e8f4c4cca88cc8cc2a9cdf03e",
+      "prompt": "Every fleet machine shows its Shelly plug, power consumption, CPU usage, memory usage and a detailed storage breakdown of the repo (how much is cache), with controls to clear package caches (e.g. unused plugins). Extend the worker status service, contracts and clients built in ticket 2026/12/17 PREVENT-BACKGROUND-SYNC-TERMINAL-POPUPS (26/11/22).",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

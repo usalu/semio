@@ -1,0 +1,5 @@
+# Cargo Healing Scope
+
+An explicit manifest and exact named package now select their actual workspace and the workspaces reached by local path dependencies, inherited workspace dependencies and local patches. If the names, ownership or complete local closure cannot be established, the previous conservative owner selection remains in force. Non-explicit selections and workspace-wide invocations retain their prior breadth. Lock verification and restoration are unchanged.
+
+The language-neutral fixture covers an explicit root owner, alternate option spelling, an unscoped named request and an explicit member whose actual path dependency reaches a second owner. The existing real Cargo metadata oracle validates package visibility; all four lock-refresh tests and the focused membership healing regression passed. A read-only real MCP invocation with a no-write lock callback selected 20 owners and excluded Norm ISO16757, matching the independent Python TOML audit of the conservative dependency closure. Live lock admission remains to be tested by the launcher.

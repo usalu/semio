@@ -10,6 +10,11 @@ type Fixture = Readonly<{ why: string; budget: Readonly<{ wallMicros: number; tu
 
 const ajv = new Ajv({ strict: true, allErrors: true });
 
+const resumeRows = JSON.parse(readFileSync(new URL("../🧫️fixtures/preview-ack-resume.json", import.meta.url), "utf8")) as ReadonlyArray<Readonly<{ acknowledged: boolean; funded: boolean; yielding: boolean; cancelled: boolean; resume: boolean }>>;
+const resumeSchema = ajv.compile({ type: "object", required: ["acknowledged", "funded", "yielding", "cancelled"], properties: { acknowledged: { const: true }, funded: { const: true }, yielding: { const: false }, cancelled: { const: false } } });
+for (const row of resumeRows) assert.equal(resumeSchema(row), row.resume);
+
+
 /** 🧪️ One JSON Schema compiled by AJV as a plain predicate — a match decides a branch, it never narrows the value's static type. */
 function schemaKind(schema: Readonly<Record<string, unknown>>): (value: unknown) => boolean {
   const validate = ajv.compile(schema);
@@ -46,7 +51,7 @@ function verdict(script: Entry[], cancelled: boolean): Verdict {
 
 /** ♻️ A pending original source releases its catalog alias before the shared close selector lets the catalog retire. */
 function checkAgentPreviewCloseOrdering(): void {
-  const source = readFileSync(new URL("../../🧵️instance/📥️staging/🔒️close-ladder/🦀️.rs", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../../🧵️instance/🏁️close-maintenance/🔒️close-ladder/🦀️.rs", import.meta.url), "utf8");
   const selector = source.slice(source.indexOf("fn close_rung_now"), source.indexOf("fn uncovered_close_frontier"));
   const override = /if matches!\(rung, CloseRung::(\w+)\) && self\.(original_typed_command)\.pending\(\) \{\s*return CloseRung::(\w+);/.exec(selector);
   assert(override, "the instance exposes its pending typed source before catalog retirement");
@@ -57,7 +62,7 @@ function checkAgentPreviewCloseOrdering(): void {
   const steps = source.slice(stepStart);
   assert.match(quotes, /match self\.close_rung_now\(\)/);
   assert.match(quotes, /self\.original_typed_command\.close_demands\(\)/);
-  assert.match(steps, /match self\.close_rung_now\(\)/);
+  assert.match(steps, /match self\.shared\(\)\.close_rung_now\(\)/);
   assert.match(steps, /self\.original_typed_command\.close_step\(cx\)/);
 
   const shouldReturnAlias = schemaKind({ type: "object", required: ["rung", "original_typed_command"], properties: {

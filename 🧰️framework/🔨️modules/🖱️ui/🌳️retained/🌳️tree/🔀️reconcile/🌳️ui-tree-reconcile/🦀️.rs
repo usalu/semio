@@ -121,6 +121,9 @@ impl UiTree {
                     let Some(record) = document.record(planned.id) else { return cursor.refuse(UiDocumentReconcileFault::MissingRecord) };
                     (NodeKey::Explicit(record.key.as_str().to_string()), WidgetSpec(ui_node_from_record(document, record, surface, controller)), record.layout.clone(), record_intent_bindings(record, surface, document.revision().0), matches!(record.component, ui_contract::Component::Table(_)))
                 };
+                if matches!(&spec.0, UiNode::ComponentScene(scene) if scene.canvas_2d.as_ref().is_some_and(|canvas| canvas.overlay_layers_json.as_deref() == Some(""))) {
+                    cursor.overlay_pending = true;
+                }
                 let mut routing = layout_routing_flags(&layout_spec);
                 routing.scrollable |= is_table;
                 routing.clips |= is_table;

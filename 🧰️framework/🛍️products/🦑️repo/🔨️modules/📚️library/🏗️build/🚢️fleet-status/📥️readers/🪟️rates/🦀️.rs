@@ -26,7 +26,7 @@ pub fn read(ctx: &Context) -> Result<Json, String> {
     let Some(store) = ctx.store()? else { return Ok(Json::obj()) };
     let (send, receive) = mpsc::channel();
     let (root, now) = (ctx.root.clone(), ctx.now);
-    std::thread::spawn(move || {
+    ctx.spawn_observation(move || {
         if crate::native::rates::collect(store, now, Some(root), send.clone()).is_err() { let _ = send.send(json!({"type":"complete","complete":false})); }
     });
     let mut origins = BTreeMap::new();

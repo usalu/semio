@@ -6,6 +6,15 @@
    "type":"object","additionalProperties":false,"required":["selection","birth"],
    "properties":{"selection":{"$ref":"#/definitions/Selection"},"birth":{"type":"object"}}
   },
+  "AcceptedAdmission":{"const":{"kind":"native-image","reserveMilliseconds":10000}},
+  "UnresolvedAdmission":{"const":{"maximumOwners":16}},
+  "RetirementDecision":{"type":"object","additionalProperties":false,"required":["version","original","proof","detached"],"properties":{"version":{"const":1},"original":{"type":"boolean"},"proof":{"type":"boolean"},"detached":{"type":"boolean"}}},
+  "ArmedScope":{"const":{"version":1,"maximumIssued":1}},
+  "AttachmentIntentProtocol":{"const":{"filename":"attach-intent.json","maximumBytes":4096}},
+  "AttachmentIntent":{"type":"object","additionalProperties":false,"required":["version","purpose","allocation","receiptSha256","backingIdentity"],"properties":{"version":{"const":1},"purpose":{"const":"darwin-rust-compiler-substrate"},"allocation":{"type":"string","pattern":"^[a-f0-9]{32}$"},"receiptSha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"backingIdentity":{"type":"string","pattern":"^[0-9]+:[0-9]+$"}}},
+  "BirthSelection":{"type":"object","additionalProperties":false,"required":["version","directory","image","seed","leaseDirectory","resource","allocation","parentIdentity","filesystemBytes","maximumPhysicalBytes"],"properties":{"version":{"const":1},"directory":{"type":"string","minLength":1,"maxLength":256},"image":{"type":"string","minLength":1,"maxLength":256},"seed":{"type":"string","minLength":1,"maxLength":256},"leaseDirectory":{"type":"string","minLength":1,"maxLength":256},"resource":{"type":"string","minLength":1,"maxLength":4096},"allocation":{"type":"string","pattern":"^[a-f0-9]{32}$"},"parentIdentity":{"type":"string","minLength":1,"maxLength":1024},"filesystemBytes":{"type":"integer","minimum":1},"maximumPhysicalBytes":{"type":"integer","minimum":1}}},
+  "ReadLimits":{"const":{"maximumReads":62}},
+  "ReadRequest":{"type":"object","additionalProperties":false,"required":["offset","length"],"properties":{"offset":{"type":"integer","minimum":0,"maximum":9007199254740991},"length":{"type":"integer","minimum":1,"maximum":1048576}}},
   "Selection":{
    "type":"object","additionalProperties":false,"required":["version","purpose","backend","caseMode","allocation","parentIdentity","policySha256","totalChargeBytes"],
    "properties":{"version":{"const":1},"purpose":{"const":"darwin-rust-compiler-substrate"},"backend":{"const":"darwin-compiler-apfsx"},"caseMode":{"const":"sensitive"},"allocation":{"type":"string","pattern":"^[a-f0-9]{32}$"},"parentIdentity":{"type":"string","minLength":1,"maxLength":1024},"policySha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"totalChargeBytes":{"type":"integer","minimum":1,"maximum":9007199254740991}}

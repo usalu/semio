@@ -4,12 +4,6 @@ extern crate semio_os_kernel as store;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as pack;
 
-#[path = "📥️staging/projection-mount.rs"]
-pub mod projection_mount;
-#[path = "📥️staging/projection-owner.rs"]
-mod projection_owner;
-#[path = "📥️staging/projection-output.rs"]
-mod projection_output;
 #[path = "📥️staging/🦠️envelope-jobs/🦀️.rs"]
 pub mod envelope_jobs;
 #[path = "📥️staging/⏪️time-travel/🦀️.rs"]
@@ -24,5 +18,12 @@ pub mod command_routes;
 pub mod typed_operations;
 #[path = "📥️staging/🪜️maintenance-ladder/🦀️.rs"]
 pub mod maintenance_ladder;
+
+#[path = "📥️staging/projection-mount.rs"]
+pub mod projection_mount;
+#[path = "📥️staging/projection-owner.rs"]
+mod projection_owner;
+#[path = "📥️staging/projection-output.rs"]
+mod projection_output;
 
 pub use envelope_jobs::EnvelopeJobs;

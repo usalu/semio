@@ -25,6 +25,30 @@
     {
       "name": "goal_reopen",
       "descriptionKey": "tool_goal_reopen"
+    },
+    {
+      "name": "ticket_page",
+      "descriptionKey": "tool_ticket_page"
+    },
+    {
+      "name": "blocker_report",
+      "descriptionKey": "tool_blocker_report"
+    },
+    {
+      "name": "blocker_confirm",
+      "descriptionKey": "tool_blocker_confirm"
+    },
+    {
+      "name": "blocker_triage",
+      "descriptionKey": "tool_blocker_triage"
+    },
+    {
+      "name": "blocker_resolve",
+      "descriptionKey": "tool_blocker_resolve"
+    },
+    {
+      "name": "blocker_list",
+      "descriptionKey": "tool_blocker_list"
     }
   ],
   "resources": [
@@ -67,6 +91,11 @@
       "uri": "repo://contributors",
       "name": "contributors",
       "descriptionKey": "res_contributors"
+    },
+    {
+      "uri": "repo://blockers",
+      "name": "blockers",
+      "descriptionKey": "res_blockers"
     }
   ],
   "prompts": [

@@ -1,4 +1,5 @@
 //! 👯️ Heterogeneous defaults retain their actual children and separate paid parent transitions.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::*;
 use crate::native_decoding::{OriginalEffectReply,OriginalEffectReplyComplete};
 use semio_framework_value_native_receiver_protocol::NativeAdvanceSelection;

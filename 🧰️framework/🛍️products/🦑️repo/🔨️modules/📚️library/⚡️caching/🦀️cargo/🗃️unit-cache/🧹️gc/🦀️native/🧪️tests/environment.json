@@ -1,0 +1,8 @@
+{
+ "cases": [
+  {"name": "no language and no workspace gets the language", "environment": {"PATH": "/bin"}, "workspace": null, "expected": {"PATH": "/bin", "SEMIO_LANGUAGE": "en"}},
+  {"name": "an empty language is replaced", "environment": {"SEMIO_LANGUAGE": ""}, "workspace": null, "expected": {"SEMIO_LANGUAGE": "en"}},
+  {"name": "a set language is kept", "environment": {"SEMIO_LANGUAGE": "de"}, "workspace": null, "expected": {"SEMIO_LANGUAGE": "de"}},
+  {"name": "the workspace is named for a worker service whose directory is no checkout", "environment": {"SEMIO_LANGUAGE": "de", "SEMIO_WORKSPACE_ROOT": "/old"}, "workspace": "/checkout", "expected": {"SEMIO_LANGUAGE": "de", "SEMIO_WORKSPACE_ROOT": "/checkout"}}
+ ]
+}

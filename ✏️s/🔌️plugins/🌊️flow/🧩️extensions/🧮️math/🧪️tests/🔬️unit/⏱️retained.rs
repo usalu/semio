@@ -150,6 +150,35 @@ fn cancelled_math_fold_and_partial_output_close_under_one_item_stock() {
 }
 
 #[test]
+fn cancelled_math_close_quotes_exact_work() {
+    let fixture = fixture();
+    let registry = ColdOwner::new(module_registry());
+    let mut job = admit(&registry, fixture.get("rows").unwrap().as_array().unwrap().first().unwrap());
+    let mut caller = caller();
+    job.cancel();
+    let before = job.next_close_work_demand(TURN.maximum_copy_bytes).unwrap();
+    assert_eq!(before, 1);
+    caller.refreshed_turn(TURN, |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(0, 1500, |cx| {
+        let (poll, receipt) = cx.with_original_effect(TURN, |_, effect| job.close_step(effect)).unwrap().unwrap();
+        assert_eq!(receipt, Default::default());
+        match poll { semio_framework_value::RetainedWorkPoll::Complete(turn) => { assert_eq!(turn.work, 0); assert_eq!(turn.result.unwrap().progress(), Default::default()); }, _ => panic!("zero work must settle without progress") }
+        Ok(())
+    }))).unwrap();
+    assert_eq!(job.next_close_work_demand(TURN.maximum_copy_bytes).unwrap(), before);
+    for _ in 0..LIMIT {
+        if job.terminal_is_empty() { break; }
+        let body = TURN.maximum_copy_bytes.max(job.next_close_copy_byte_demand().unwrap());
+        let grant = Grant { maximum_copy_bytes: body, ..TURN };
+        let demand = RetirementDemand { copy_bytes: job.next_close_copy_byte_demand().unwrap(), capacity_bytes: job.next_close_capacity_byte_demand(body).unwrap(), release_bytes: job.next_close_release_byte_demand().unwrap(), depth: job.next_close_depth_demand().unwrap() };
+        let work = job.next_close_work_demand(body).unwrap();
+        caller.refreshed_turn(grant, |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(work, 1500, |cx| close_original_source_effect_step(cx, demand, |effect| job.close_step(effect)).map(|_| ())))).unwrap();
+    }
+    assert!(job.terminal_is_empty());
+    assert_eq!(job.next_close_work_demand(TURN.maximum_copy_bytes).unwrap(), 0);
+    drop(job); let stock = caller.stock(); caller.retire(stock);
+}
+
+#[test]
 fn installed_math_evaluate_resumes_until_the_pack_answer_is_done() {
     let fixture = fixture();
     let row = &fixture.get("rows").unwrap().as_array().unwrap()[0];

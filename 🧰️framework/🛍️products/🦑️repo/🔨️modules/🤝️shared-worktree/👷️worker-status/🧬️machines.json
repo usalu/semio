@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fleet machines overview",
+  "description": "One row per fleet machine: its Shelly outlet and power draw, CPU, memory, disk and repo storage, each with the time it was observed. Answer of the `machines` request of `🧬️service.json`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "observedAtMs", "observer", "partial", "machines", "outlets"],
+  "properties": {
+    "version": { "const": 1 },
+    "observedAtMs": { "type": "integer", "minimum": 1 },
+    "observer": { "type": ["string", "null"] },
+    "partial": { "type": "boolean" },
+    "machines": { "type": "array", "items": { "$ref": "#/$defs/machine" } },
+    "outlets": { "type": "array", "items": { "$ref": "#/$defs/outlet" } }
+  },
+  "$defs": {
+    "time": { "type": ["integer", "null"], "minimum": 1 },
+    "bytes": { "type": ["integer", "null"], "minimum": 0 },
+    "machine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "platform", "host", "fresh", "power", "cpu", "memory", "disk", "storage"],
+      "properties": {
+        "origin": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+        "platform": { "type": ["string", "null"] },
+        "host": { "type": ["string", "null"] },
+        "fresh": { "type": "boolean" },
+        "power": {
+          "oneOf": [{ "type": "null" }, {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["device", "channel", "label", "on", "watts", "atMs", "source"],
+            "properties": {
+              "device": { "type": "string" },
+              "channel": { "type": "integer", "minimum": 0 },
+              "label": { "type": ["string", "null"] },
+              "on": { "type": ["boolean", "null"] },
+              "watts": { "type": ["number", "null"], "minimum": 0 },
+              "atMs": { "$ref": "#/$defs/time" },
+              "source": { "enum": ["binding", "calibration"] }
+            }
+          }]
+        },
+        "cpu": {
+          "oneOf": [{ "type": "null" }, {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["busy", "load", "cores", "atMs"],
+            "properties": {
+              "busy": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+              "load": { "type": ["number", "null"], "minimum": 0 },
+              "cores": { "type": ["integer", "null"], "minimum": 1 },
+              "atMs": { "$ref": "#/$defs/time" }
+            }
+          }]
+        },
+        "memory": {
+          "oneOf": [{ "type": "null" }, {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["totalBytes", "usedBytes", "pressure", "atMs"],
+            "properties": {
+              "totalBytes": { "$ref": "#/$defs/bytes" },
+              "usedBytes": { "$ref": "#/$defs/bytes" },
+              "pressure": { "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "null" }] },
+              "atMs": { "$ref": "#/$defs/time" }
+            }
+          }]
+        },
+        "disk": {
+          "oneOf": [{ "type": "null" }, {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["freeBytes", "totalBytes", "atMs"],
+            "properties": {
+              "freeBytes": { "$ref": "#/$defs/bytes" },
+              "totalBytes": { "$ref": "#/$defs/bytes" },
+              "atMs": { "$ref": "#/$defs/time" }
+            }
+          }]
+        },
+        "storage": {
+          "oneOf": [{ "type": "null" }, {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["totalBytes", "cacheBytes", "atMs"],
+            "properties": {
+              "totalBytes": { "$ref": "#/$defs/bytes" },
+              "cacheBytes": { "$ref": "#/$defs/bytes" },
+              "atMs": { "$ref": "#/$defs/time" }
+            }
+          }]
+        }
+      }
+    },
+    "outlet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["device", "channel", "label", "on", "watts", "atMs", "origin"],
+      "properties": {
+        "device": { "type": "string" },
+        "channel": { "type": "integer", "minimum": 0 },
+        "label": { "type": ["string", "null"] },
+        "on": { "type": ["boolean", "null"] },
+        "watts": { "type": ["number", "null"], "minimum": 0 },
+        "atMs": { "$ref": "#/$defs/time" },
+        "origin": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

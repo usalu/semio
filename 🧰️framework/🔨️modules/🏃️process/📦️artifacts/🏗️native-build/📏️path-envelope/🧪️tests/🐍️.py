@@ -26,7 +26,7 @@ for row in fixture["cases"]:
         session = "s-" + "0" * policy["incrementalTimestampCharacters"] + "-" + "0" * policy["codegenDisambiguatorCharacters"] + "-" + "0" * policy["incrementalSessionCharacters"]
         paths.add(str(path(row["buildDirectory"]) / target / profile / "incremental" / (name + "-" + "0" * policy["incrementalCrateCharacters"]) / session / ("0" * policy["codegenUnitCharacters"] + ".o")))
         for value in (stem + "." + "0" * policy["codegenUnitCharacters"] + "." + "0" * policy["codegenDisambiguatorCharacters"] + ".rcgu.no-opt.bc", "0" * 16 + "-" + stem + "." + name + "." + "0" * policy["wholeCodegenHashCharacters"] + "-cgu." + "0" * policy["wholeCodegenIndexCharacters"] + ".rcgu.thin-lto-after-rename.bc"):
-            paths.add(str(path(row["buildDirectory"]) / policy["temporaryDirectory"] / value[: policy["temporaryFileCharacters"]]))
+            paths.add(str(path(row["buildDirectory"]) / policy["temporaryDirectory"] / ("u" * policy["temporaryAttemptCharacters"]) / value[: policy["temporaryFileCharacters"]]))
         for extension in ("", "exe", "pdb"):
             paths.add(str(recipe / (unit["name"] + ("." + extension if extension else ""))))
     ordered = sorted(paths)

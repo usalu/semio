@@ -1,0 +1,32 @@
+# Process Delivery Status, 17 December
+
+The native lane later passed storage admission and entered Hub release build planning from a new cut. The [live native timeline and completion forecast](native-case-sensitive-lane-20261217.md) supersede the earlier storage and route observations below.
+
+## End-to-end acceptance
+
+The Process command has zero of eight verified live two-peer browser journeys. The retained stage now uses the same Hub listener identity for the signed renderer handshake, starts its private prototype process with its own Original, and verifies each case against the retained source and the expected Process publication. The combined source run passed 23 tests and 287 assertions. The live Hub and browser still need to run together from an admitted source cut. [Renderer and compiler evidence](retained-renderer-join-and-compiler-preflight-20261217.md)
+
+The ordinary command obtained a 768 MiB grant and refused fresh source before copying under the hard disk hold. Independent preflight of the live Native attachment found the attached compiler backing case-folding. The Native agent implemented scoped cleanup custody for a staged, declared, funded compiler image, plus an early refusal before allocation while the Native adoption backend is absent. Five tests passed with 334 assertions. Canonical compiler placement and an actual mixed-backend adoption owner remain necessary. [Ordinary admission](fresh-process-matrix-admission-20261217.md) · [Native custody](📓️darwin-native-adoption-boundary.md)
+
+The fleet worker holds the exact verified snapshot across the owned command and terminal verification and signs the eight-case result against the request, worker and cut. The client verifies that signature. Four focused source tests passed with 39 assertions, and two targeted client cases passed with the fixture transport. The production catalogue still needs to advertise and place this operation on an authorized compatible worker. No live fleet acceptance result exists. [Fleet transport](retained-hub-fleet-transport-20261217.md)
+
+The next milestone is an admitted Hub launch on either route. After launch come the two-peer Chromium cases in English and German and verification of their eight receipts. There is no reliable calendar ETA. A previous local compile spent nearly three hours before its second IFC4 growth refusal. The recent warm attempt reached native refusal in about ten seconds. These timings measure different stages.
+
+## Use of resources
+
+All four session slots were occupied during the latest progress check. The three agents worked on Native storage, fleet execution and memory-safety audits and tests. The 10-core Mac had 7,343 MiB available of 16 GiB on a normal-pressure sample. Its disk hold remained hard at roughly 14.6 GiB free. No heavy Process compilation started in this window. A diagnostic separately triggered a schema-mismatch reinstall, which was cooperatively stopped after its exact ownership was confirmed. Later diagnostics opted out of that reinstall for the individual command. [Memory evidence](../../../🌙️11/☀️27/PREVENT-OUT-OF-APPLICATION-MEMORY-PAUSES-ON-LOW-RESOURCE-MACHINES/warden-ipc-handover-restore-20261217.md)
+
+## Long-term improvements in priority order
+
+1. **Admit expensive work at its outermost boundary.** Use one resource decision for CPU, RAM, swap and physical writable bytes before a command starts source capture, tooling promotion, automatic reinstall or compiler growth. Charge separately admitted descendants with live identity and keep interactive headroom for the OS and agent UI. Keep read-only diagnostics cheap and sample actual peaks per operation and worker class.
+2. **Pick the compatible worker before moving source.** Verify worker authorization, toolchain, platform, case sensitivity, memory and storage before building or copying a source cut. Retain the content-addressed cut, compiler cache and product lease through retry, then verify the signed test receipt against that same source identity. The observed failed fleet attempt spent 119 seconds capturing before it found no eligible worker.
+3. **Ship a fast retained Hub development profile.** Give Process a supported profile with the exact dependency closure and a verified browser contract. Keep full release coverage as the release gate and publish time to first verified journey and time to all eight. Reuse an admitted Hub or compiler product only while its full identity still matches.
+4. **Gate promotion on behavior and verify loaded generations.** Run small fixture checks for the exact owner being published, including the Warden handoff, outer admission and quiet diagnostics. Publish and compare the loaded source digest after promotion. Shared-tree changes have repeatedly left matching entry points and tests at different revisions, so a syntax-only gate misses real failures.
+
+[Measured performance history and framework proposals](📓️development-speed-20261217.md)
+
+## Follow-up verification
+
+The worker now has an admitted exact-capture route for absent generations. The ordinary `--capture-cut` command computes the local cut, requires the requested digest before publication, and holds it during Process acceptance. The fixture signed only after the actual worker-owned cut existed and passed byte verification. The live Mac command obtained 768 MiB and reached the enforcing hard disk refusal before writing a cut. The latest status reported 7,223 MiB available and 15,602,413,568 bytes free. The local case-sensitive APFS images belong to other funded stores and the dedicated compiler path is absent. The directly observed signed peer status did not establish sufficient physical resource readiness or the exact retained cut. The live count remains zero of eight. [Exact capture evidence](retained-hub-fleet-transport-20261217.md) · [Native custody](📓️darwin-native-adoption-boundary.md) · [Peer status](alternate-execution-readonly-20261217.md)
+
+Fresh Process capture now excludes the exact managed dependency links observed under the dependency-store read owner. The matrix loads browser, renderer and witness code through the prepared overlay after verifying it against the retained cut and local bindings. The scoped source holder spans the matrix once the dependency capture lease has released. The tests reproduce one digest across different local binding targets. Real cross-host reproduction and all eight browser journeys still need a capacity-admitted worker. [Portable capture implementation](portable-process-capture-implementation-20261217.md)

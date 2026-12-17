@@ -75,6 +75,12 @@ pub async fn plugin_take_segmented_download_chunk<PA: PluginApp>(runtime: &Plugi
     let mut instance = cell.host_instance().ok_or_else(|| plugin_internal_fault(format!("instance busy or poisoned: {instance_id}")))?;
     instance.app.take_segmented_download_chunk(operation_id).await
 }
+/// 🛑️ Transfers one exact instance download to its bounded retirement lane.
+pub async fn plugin_retire_segmented_download<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32, operation_id: u64) -> Result<(), Fault> {
+    let cell = runtime_instance_cell(runtime, instance_id)?;
+    let mut instance = cell.host_instance().ok_or_else(|| plugin_internal_fault(format!("instance busy or poisoned: {instance_id}")))?;
+    instance.app.retire_segmented_download(operation_id).await
+}
 /// 🎞️ WIT `produce-media` glue — dispatches to `PluginApp::produce_media` and encodes the result back
 /// into `(descriptor-json, data)` for the `media-artifact` WIT record. `_request_json` is reserved for
 /// future parameterized requests; unused by the SDK default (see `PluginApp::produce_media`).

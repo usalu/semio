@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "case": "mounted-generation3d-brep",
+  "owner": {
+    "pluginId": "procedural",
+    "appId": "s.procedural.generation3d@1/*#editor",
+    "artifactKind": "s.procedural.generation3d"
+  },
+  "loadExample": {
+    "capabilityId": "procedural.s.procedural.generation3d@1/*#editor.setActiveExample",
+    "input": {
+      "exampleId": "hexagonal-mushroom-column"
+    },
+    "requires": [
+      "artifacts.write",
+      "destructive-approval",
+      "expected-revision",
+      "verified-live-artifact-and-window"
+    ]
+  },
+  "export": {
+    "tool": "artifact_export",
+    "format": "geometry:obj"
+  },
+  "extensionEvidence": {
+    "pluginId": "flow-extension-brep",
+    "capability": "tessellate",
+    "requires": [
+      "minted-request-id",
+      "exact-requester-instance-and-generation",
+      "publisher-instance-and-generation",
+      "matching-successful-response",
+      "requester-completion"
+    ]
+  },
+  "sourceOfExpectedEvidence": "checked-in generation3d extension round trip law; no mounted MCP observation asserted",
+  "status": "blocked-on-window-custody-and-extension-settlement-observation"
+}

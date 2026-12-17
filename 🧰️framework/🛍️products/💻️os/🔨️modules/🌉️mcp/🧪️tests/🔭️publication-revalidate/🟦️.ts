@@ -23,35 +23,37 @@ const launch = async (row: (typeof corpus.cases)[number]): Promise<{ trace: stri
     const binary = join(directory, "semio-os-mcp");
     const catalog = join(directory, "catalog");
     writeFileSync(binary, "binary-1");
+    writeFileSync(join(directory,".semio-artifact.json"),JSON.stringify({version:1,owner:"owner/Cargo.toml",files:["semio-os-mcp"]}));
     if (row.catalog === "present") {
       mkdirSync(catalog);
       writeFileSync(join(catalog, "🦀️catalog.json"), "{}");
       writeFileSync(join(catalog, "🔌️plugins.json"), "[]");
     }
     const env: NodeJS.ProcessEnv = { SEMIO_PLUGIN_CATALOG: catalog };
-    const trace: string[] = [];
+    const trace: string[] = [];let liveReaders=0;
     let changed: boolean | undefined, served: string | null = null, copied = false;
     const components = async (_root: string, _invocation: unknown, _phase: unknown, environment: NodeJS.ProcessEnv, consume: (env: NodeJS.ProcessEnv) => Promise<unknown>) => {
       trace.push("components-enter");
       try { return await consume(environment); } finally { trace.push("components-leave"); }
     };
     const reader = async (_manifest: string, _name: string, _root: string, _mode: string, _invocation: unknown, _phase: unknown, consume: (artifact: { path: string }) => Promise<unknown>) => {
-      trace.push("reader-enter");
-      try { return await consume({ path: binary }); } finally { trace.push("reader-leave"); }
+      trace.push("reader-enter");liveReaders++;
+      try { const data=readFileSync(binary),facts=statSync(binary);return await consume({ path: binary,receipt:{version:1,name:"semio-os-mcp",digest:createHash("sha256").update(data).digest("hex"),bytes:data.length,permissions:facts.mode&0o777} } as any); } finally { liveReaders--;trace.push("reader-leave"); }
     };
-    const gateway = async (options: { stage: (progress: () => void, signal: AbortSignal, serving: () => void) => Promise<number>; changed: () => boolean; command: () => string; onStop: () => void }) => {
-      let first = "";
-      const status = await options.stage(() => {}, new AbortController().signal, () => { trace.push("serving"); first = options.command(); });
+    const gateway = async (options: { stage: (progress: () => void, signal: AbortSignal, serving: () => void) => Promise<number>; changed: () => boolean; command: () => string; onStop: () => void;onChildBegin:(path:string)=>unknown;onChildSettled:(token:unknown)=>void }) => {
+      let first = "";const claims:unknown[]=[];
+      const status = await options.stage(() => {}, new AbortController().signal, () => { trace.push("serving"); first = options.command();const claim=options.onChildBegin(first);claims.push(claim);expect(probe.claimReceipt!(claim as object)?.digest).toBe(new Bun.CryptoHasher("sha256").update(readFileSync(first)).digest("hex")); });
       await new Promise(resolve => setTimeout(resolve, 0));
       trace.push(`status:${status}`);
       if (first !== "") { served = readFileSync(first, "utf8"); copied = first !== binary; }
+      for(const claim of claims)options.onChildSettled(claim);
       if (status !== 0) { options.onStop(); return 0; }
       changed = options.changed();
       trace.push(`changed:${changed}`);
       options.onStop();
       return 0;
     };
-    const actual = evaluateGeneratedSourceV1(body, "servePublishedMcpStdioV1", { withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", mcpStagingTargetV1, process: { platform: "linux" }, withMcpComponentEnvironmentV1: components, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS" });
+    const actual = evaluateGeneratedSourceV1(body, "servePublishedMcpStdioV1", { awaitMcpServiceCapacityV1:async()=>{}, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", mcpStagingTargetV1, process: { platform: "linux" }, withMcpComponentEnvironmentV1: components, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS" });
     let stages = 0;
     const stage = async () => {
       trace.push("build");
@@ -62,7 +64,8 @@ const launch = async (row: (typeof corpus.cases)[number]): Promise<{ trace: stri
       if (row.mutate === "catalog" || row.mutate === "both") writeFileSync(join(catalog, "🔌️plugins.json"), '["x"]');
       return status;
     };
-    expect(await actual("repo", [], {}, {}, env, (row as { catalogTarget?: string }).catalogTarget, stage, undefined, createMcpPublicationProbeV1(env))).toBe(0);
+    const realProbe=createMcpPublicationProbeV1(env),probe={...realProbe,snapshotVerified:async(path:string,receipt:any,signal:AbortSignal)=>{expect(liveReaders).toBeGreaterThan(0);expect(receipt.digest).toBe(new Bun.CryptoHasher("sha256").update(readFileSync(path)).digest("hex"));return realProbe.snapshotVerified!(path,receipt,signal)}};
+    expect(await actual("repo", [], {}, {}, env, (row as { catalogTarget?: string }).catalogTarget, stage, undefined, probe)).toBe(0);
     return { trace, changed, served, copied };
   } finally {
     rmSync(directory, { recursive: true, force: true });

@@ -1,0 +1,1151 @@
+//! 🎯️ The hosted evaluation of DIN 4108's registered empty-zone rule.
+
+pub(super) static FIRST_RECEIVE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+use super::{Din4108Command, Din4108Family, Din4108PlayApp, Din4108Snapshot};
+use semio_framework_action_bus::{OriginalToolJobIdentity, OriginalToolSourceBinding};
+use semio_framework_job::{close_original_source_effect_step, InteractiveJobCloseStep, OriginalObservedReceivingOutcomeExt, OriginalTurnFailure, OriginalTurnPrimary, StepContext};
+use semio_framework_value::{OriginalRetirementFailure, RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError};
+use semio_framework_value::retirement::controlled::ControlledRetirement;
+use semio_plugin::app::ArtifactOwnedToolJobContext;
+use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, producer::admit_retained_tool_producer_measured_scoped};
+use semio_plugin::{ArtifactOwnedToolJobRequest, EditorApp, Emit, ErasedToolJob};
+use semio_s_artifact_norm_din4108_inferences::units::{
+    zones_none::{DecoderRecovery, PaidZoneResult, ZoneLocalHandoff, ZoneLocalOutcome},
+    zones_none_receiver::{OuterFrameRecovery, ReceiverStatus, ZoneReceiver},
+    zones_none_admission::ZoneRecoveryPostOwner,
+};
+use semio_s_plugin_norm_app_surface::{NormEvaluationRead, NormEvaluationSelection, NormHandoffStep, NormSelectionStep, NORM_RETAINED_RAW_BYTES};
+use semio_s_plugin_norm_compliance::{CheckResult, incremental_evaluation::EvaluationSource};
+use std::mem::size_of;
+
+#[path = "⚠️observed-failure.rs"]
+mod observed_failure;
+use observed_failure::ObservedFailure;
+
+const TOOL: &str = "evaluateUnits";
+const UNIT: &str = "part:zones-none";
+type App = EditorApp<Din4108PlayApp>;
+type WorkStep = ArtifactCommandWorkStep<App>;
+type ObservedSource = semio_framework_job::OriginalNativeReceivingOutcome<semio_framework_job::OriginalObservedReceivingPoll>;
+
+pub(super) fn build(request: &mut Option<ArtifactOwnedToolJobRequest<App>>, output: &mut Option<ErasedToolJob>, cx: &mut StepContext<'_>) -> Result<Option<bool>, OriginalTurnFailure> {
+    let original = request.as_ref().ok_or_else(invalid)?;
+    let Din4108Command::EvaluateUnits(arguments) = &*original.command else { return Ok(None); };
+    if window(Some(&original.context)).is_err()
+        || !matches!(arguments.units.as_deref(), Some([id]) if id == UNIT)
+        || original.checkpoint.is_some()
+    {
+        return Ok(None);
+    }
+    let mut demand = ZoneReceiver::constructor_demand();
+    let post_bytes = ZoneRecoveryPostOwner::constructor_demand().copy_bytes.checked_mul(9).ok_or_else(invalid)?;
+    demand.copy_bytes = demand.copy_bytes.checked_add(post_bytes).and_then(|bytes| bytes.checked_add(size_of::<ControlledRetirement<ObservedSource>>())).and_then(|bytes| bytes.checked_add(size_of::<semio_framework_job::OriginalDomainReservation<ObservedFailure>>())).and_then(|bytes| bytes.checked_add(size_of::<Option<ZoneLocalHandoff>>())).and_then(|bytes| bytes.checked_add(size_of::<ControlledRetirement<ZoneLocalOutcome>>())).ok_or_else(invalid)?;
+    admit_retained_tool_producer_measured_scoped(
+        request, output, cx, Din4108Command::command_id, NORM_RETAINED_RAW_BYTES, 1, false,
+        demand,
+        |input, scope| {
+            scope.admit_owner(demand)?;
+            let source = EvaluationSource {
+                app_instance_id: input.app_instance_id,
+                generation: input.operation.generation.0,
+                canonical_revision: input.canonical_base_revision,
+            };
+            Ok((DinEvaluation::new(scope.identity(), source), RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+        },
+    ).map(Some)
+}
+
+fn invalid() -> ValueError { ValueError::invariant("DIN evaluation work lost its original selection or Store source") }
+
+fn window(context: Option<&ArtifactOwnedToolJobContext<App>>) -> Result<&str, ValueError> {
+    context.and_then(|context| context.view_state.as_ref())
+        .and_then(|view| view.window_id.as_deref()).filter(|id| !id.is_empty()).ok_or_else(invalid)
+}
+
+fn progress(stage: &'static str, preview: &'static str, advanced: bool) -> WorkStep {
+    let preview = preview.as_bytes();
+    if advanced { WorkStep::Progress { stage, preview } } else { WorkStep::Pending { stage, preview } }
+}
+
+struct DinEvaluation {
+    binding: OriginalToolSourceBinding,
+    source: EvaluationSource,
+    selection: NormEvaluationSelection,
+    read: NormEvaluationRead<Din4108Snapshot>,
+    receiver: ZoneReceiver,
+    local_arm: ZoneRecoveryPostOwner,
+    local_arm_cancel: ZoneRecoveryPostOwner,
+    observed: ControlledRetirement<ObservedSource>,
+    failure: semio_framework_job::OriginalDomainReservation<ObservedFailure>,
+    local_handoff: Option<ZoneLocalHandoff>,
+    local_result: ControlledRetirement<ZoneLocalOutcome>,
+    local_admission: ZoneRecoveryPostOwner,
+    local_transfer: ZoneRecoveryPostOwner,
+    local_take: ZoneRecoveryPostOwner,
+    local_reconcile: ZoneRecoveryPostOwner,
+    local_consumer: ZoneRecoveryPostOwner,
+    local_clear: ZoneRecoveryPostOwner,
+    local_reset: ZoneRecoveryPostOwner,
+    paid: ControlledRetirement<PaidZoneResult>,
+    replaced: ControlledRetirement<Vec<CheckResult>>,
+}
+
+impl DinEvaluation {
+    fn new(identity: OriginalToolJobIdentity, source: EvaluationSource) -> Self {
+        Self {
+            binding: identity.source_binding(),
+            source,
+            selection: NormEvaluationSelection::new(identity),
+            read: Default::default(),
+            receiver: ZoneReceiver::vacant(),
+            local_arm: ZoneRecoveryPostOwner::vacant(),
+            local_arm_cancel: ZoneRecoveryPostOwner::vacant(),
+            observed: ControlledRetirement::empty(),
+            failure: Default::default(),
+            local_handoff: None,
+            local_result: ControlledRetirement::empty(),
+            local_admission: ZoneRecoveryPostOwner::vacant(),
+            local_transfer: ZoneRecoveryPostOwner::vacant(),
+            local_take: ZoneRecoveryPostOwner::vacant(),
+            local_reconcile: ZoneRecoveryPostOwner::vacant(),
+            local_consumer: ZoneRecoveryPostOwner::vacant(),
+            local_clear: ZoneRecoveryPostOwner::vacant(),
+            local_reset: ZoneRecoveryPostOwner::vacant(),
+            paid: ControlledRetirement::empty(),
+            replaced: ControlledRetirement::empty(),
+        }
+    }
+
+    fn validate(&self, cx: &StepContext<'_>) -> Result<(), ValueError> {
+        if self.binding.matches(cx) { Ok(()) } else { Err(invalid()) }
+    }
+
+    fn observed_failure_pending(&self) -> bool {
+        self.failure.pending() || self.observed.original().is_some_and(observed_failure::failed)
+    }
+
+    fn observed_failure_demand(&self) -> RetirementDemand {
+        if !self.failure.ready() { return semio_framework_job::original_domain_failure_demand::<ObservedFailure>(); }
+        if self.observed.original().is_some() { return RetirementDemand { copy_bytes: size_of::<ObservedFailure>() + size_of::<Option<ObservedFailure>>(), depth: 1, ..Default::default() }; }
+        RetirementDemand { depth: 1, ..Default::default() }
+    }
+
+    fn drive_observed_failure(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+        if !self.failure.ready() { self.failure.prepare(cx)?;return Ok(()); }
+        if let Some(slot) = self.observed.original_slot_mut().filter(|slot| slot.is_some()) {
+            self.failure.capture_original(cx, || ObservedFailure { original: slot.take().expect("observed failure remains resident") })?;
+            return Ok(());
+        }
+        if let Some(failure) = semio_framework_job::admit_original_domain_failure(&mut self.failure, cx)? { return Err(failure); }
+        Ok(())
+    }
+
+    fn observed_child_ready(&self) -> bool {
+        self.observed.original().is_some_and(|scope| scope.source_refusal.is_none() && scope.observation_refusal.is_none() && scope.settlement_refusal.is_none()
+            && scope.call.as_ref().is_ok_and(|value| value.source_settled() && value.poll().witness().is_some() && value.poll().observation().3.is_none() && value.poll().observation().4.is_none()))
+    }
+
+    fn observed_reconciled(&self) -> bool {
+        self.local_reconcile.post().is_some() && self.observed.original().is_some_and(|scope| scope.source_refusal.is_none() && scope.observation_refusal.is_none() && scope.settlement_refusal.is_none()
+            && scope.call.as_ref().is_ok_and(|value| !value.source_settled()))
+    }
+
+    fn released_observation(&self) -> bool {
+        !self.observed.terminal_is_empty() && self.local_handoff.is_none() && self.local_result.terminal_is_empty()
+            && self.local_arm.terminal_is_empty() && self.local_arm_cancel.terminal_is_empty() && self.local_admission.terminal_is_empty()
+            && self.local_transfer.terminal_is_empty() && self.local_take.terminal_is_empty() && self.local_reconcile.terminal_is_empty()
+            && self.local_consumer.terminal_is_empty() && self.local_clear.terminal_is_empty() && self.local_reset.terminal_is_empty()
+            && self.observed.original().map_or(true, |scope| scope.source_refusal.is_none() && scope.observation_refusal.is_none() && scope.settlement_refusal.is_none()
+                && scope.call.as_ref().is_ok_and(|value| !value.source_settled()))
+    }
+
+    fn publication_custody_ready(&self) -> bool {
+        self.observed.terminal_is_empty() && self.failure.terminal_is_empty() && self.local_handoff.is_none() && self.local_result.terminal_is_empty()
+            && self.local_arm.terminal_is_empty() && self.local_arm_cancel.terminal_is_empty() && self.local_admission.terminal_is_empty()
+            && self.local_transfer.terminal_is_empty() && self.local_take.terminal_is_empty() && self.local_reconcile.terminal_is_empty()
+            && self.local_consumer.terminal_is_empty() && self.local_clear.terminal_is_empty() && self.local_reset.terminal_is_empty()
+    }
+
+    fn publication_ready(&self) -> bool {
+        self.receiver.terminal_is_empty() && self.publication_custody_ready()
+    }
+
+    fn local_result_success(&self) -> bool {
+        self.local_result.original().is_some_and(|outcome| outcome.result.is_ok())
+    }
+
+    fn live_handoff_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+        if self.local_reset.post().is_some() {
+            if self.local_consumer.post().is_some() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+            if !self.local_consumer.terminal_is_empty() { return self.local_consumer.close_demand(body); }
+            if self.local_handoff.is_some() { return if self.local_clear.is_born() { self.local_clear.owned_clear_demand() } else { Ok(ZoneRecoveryPostOwner::birth_demand()) }; }
+            if self.local_clear.post().is_some() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+            if self.local_clear.has_pending_frame() && !self.local_clear.frame_ready_to_close() { return self.local_clear.owned_clear_demand(); }
+            if !self.local_clear.terminal_is_empty() { return self.local_clear.close_demand(body); }
+            if !self.local_result.terminal_is_empty() {
+                if !self.observed_reconciled() || self.local_result.original().is_some() && !self.local_result_success() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+                return self.local_result.next_demand(body);
+            }
+            if self.local_arm.post().is_some() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+            if !self.local_arm.terminal_is_empty() { return self.local_arm.close_demand(body); }
+            if self.local_take.post().is_some() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+            if !self.local_take.terminal_is_empty() { return self.local_take.close_demand(body); }
+            if self.local_reconcile.post().is_some() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+            if !self.local_reconcile.terminal_is_empty() { return self.local_reconcile.close_demand(body); }
+            return Ok(RetirementDemand { depth: 1, ..Default::default() });
+        }
+        if self.local_reset.reset_ready_to_close() { return self.local_reset.close_demand(body); }
+        if self.local_take.post().is_some() {
+            if self.local_transfer.post().is_some() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+            if !self.local_transfer.terminal_is_empty() { return self.local_transfer.close_demand(body); }
+            if self.local_reconcile.post().is_some() {
+                if !self.observed_reconciled() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+                if self.local_consumer.post().is_some() {
+                    if self.local_reset.post().is_some() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+                    return if self.local_reset.is_born() { self.local_reset.owned_reset_armed_demand() } else { Ok(ZoneRecoveryPostOwner::birth_demand()) };
+                }
+                return if self.local_consumer.is_born() { self.local_consumer.owned_consumer_demand() } else { Ok(ZoneRecoveryPostOwner::birth_demand()) };
+            }
+            return Ok(if self.local_reconcile.is_born() { semio_framework_job::OriginalObservedReceivingPoll::reconcile_equal_demand() } else { ZoneRecoveryPostOwner::birth_demand() });
+        }
+        if self.local_transfer.post().is_some() {
+            if self.local_admission.post().is_some() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+            if !self.local_admission.terminal_is_empty() { return self.local_admission.close_demand(body); }
+            return if self.local_take.is_born() { self.local_take.owned_take_demand() } else { Ok(ZoneRecoveryPostOwner::birth_demand()) };
+        }
+        if self.local_admission.post().is_some() {
+            return if self.local_transfer.is_born() { self.local_transfer.transfer_demand(&self.receiver) } else { Ok(ZoneRecoveryPostOwner::birth_demand()) };
+        }
+        if self.local_admission.is_born() { return Ok(ZoneReceiver::local_recovery_admission_demand()); }
+        Ok(ZoneRecoveryPostOwner::birth_demand())
+    }
+
+    fn demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+        if self.observed_failure_pending() { return Ok(self.observed_failure_demand()); }
+        if self.local_handoff.is_some() || self.local_reconcile.is_born() || self.local_consumer.is_born() || self.local_clear.is_born() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+        if self.local_arm.post().is_some() && self.observed.original().is_some() && self.local_admission.is_born() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+        if self.local_arm_cancel.post().is_some() {
+            if self.local_arm.post().is_some() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+            if !self.local_arm.terminal_is_empty() { return self.local_arm.close_demand(body); }
+            return Ok(RetirementDemand { depth: 1, ..Default::default() });
+        }
+        if self.local_arm_cancel.reset_ready_to_close() { return self.local_arm_cancel.close_demand(body); }
+        if self.local_arm.post().is_none() && self.local_arm.has_pending_frame() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+        if self.local_arm.post().is_some() && self.receiver.needs_cancel_fresh_request() {
+            if !self.local_arm_cancel.is_born() { return Ok(ZoneRecoveryPostOwner::birth_demand()); }
+            return self.local_arm_cancel.cancel_fresh_demand();
+        }
+        if self.local_arm.post().is_some() && self.receiver.needs_local_recovery_admission() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+        if self.local_reset.post().is_some() {
+            if self.local_take.post().is_some() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+            if !self.local_take.terminal_is_empty() { return self.local_take.close_demand(body); }
+            return Ok(RetirementDemand { depth: 1, ..Default::default() });
+        }
+        if self.local_reset.reset_ready_to_close() { return self.local_reset.close_demand(body); }
+        if self.local_take.post().is_some() {
+            if self.local_transfer.post().is_some() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+            if !self.local_transfer.terminal_is_empty() { return self.local_transfer.close_demand(body); }
+            if self.receiver.needs_local_outcome_retirement() { return self.receiver.local_outcome_close_demand(body); }
+            if self.receiver.needs_local_outcome_reset() || self.local_reset.is_born() {
+                if !self.local_reset.is_born() { return Ok(ZoneRecoveryPostOwner::birth_demand()); }
+                return self.local_reset.reset_demand();
+            }
+            return Ok(RetirementDemand { depth: 1, ..Default::default() });
+        }
+        if self.local_transfer.post().is_some() {
+            if self.local_admission.post().is_some() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+            if !self.local_admission.terminal_is_empty() { return self.local_admission.close_demand(body); }
+            if !self.local_take.is_born() { return Ok(ZoneRecoveryPostOwner::birth_demand()); }
+            return self.local_take.take_demand();
+        }
+        if self.local_admission.post().is_some() {
+            if !self.local_transfer.is_born() { return Ok(ZoneRecoveryPostOwner::birth_demand()); }
+            return self.local_transfer.transfer_demand(&self.receiver);
+        }
+        if self.receiver.terminal_is_empty() && !self.local_arm.terminal_is_empty() { return if self.local_arm.post().is_some() || self.local_arm.has_pending_frame() { Ok(RetirementDemand { depth: 1, ..Default::default() }) } else { self.local_arm.close_demand(body) }; }
+        if self.receiver.terminal_is_empty() && !self.local_arm_cancel.terminal_is_empty() { return if self.local_arm_cancel.post().is_some() || self.local_arm_cancel.has_pending_frame() { Ok(RetirementDemand { depth: 1, ..Default::default() }) } else { self.local_arm_cancel.close_demand(body) }; }
+        if self.receiver.terminal_is_empty() && !self.observed.terminal_is_empty() { return self.observed.next_demand(body); }
+        if self.receiver.terminal_is_empty() && !self.local_admission.terminal_is_empty() { return self.local_admission.close_demand(body); }
+        if self.receiver.terminal_is_empty() && !self.local_transfer.terminal_is_empty() { return self.local_transfer.close_demand(body); }
+        if self.receiver.terminal_is_empty() && !self.local_take.terminal_is_empty() { return self.local_take.close_demand(body); }
+        if self.receiver.terminal_is_empty() && !self.local_reset.terminal_is_empty() { return self.local_reset.close_demand(body); }
+        if self.local_admission.is_born() { return Ok(ZoneReceiver::local_recovery_admission_demand()); }
+        if self.receiver.needs_local_recovery_admission() { return Ok(ZoneRecoveryPostOwner::birth_demand()); }
+        if self.receiver.needs_finish() { return Ok(ZoneReceiver::action_metadata_demand()); }
+        if self.receiver.needs_begin_decoder_recovery() { return Ok(ZoneReceiver::decoder_begin_demand()); }
+        match self.receiver.decoder_recovery() {
+            DecoderRecovery::Local((_, _, grant)) | DecoderRecovery::ReceiverOwn((_, _, grant)) => {
+                return Ok(RetirementDemand {
+                    copy_bytes: grant.maximum_copy_bytes,
+                    capacity_bytes: grant.maximum_capacity_bytes,
+                    release_bytes: grant.maximum_release_bytes,
+                    depth: grant.maximum_depth,
+                });
+            }
+            DecoderRecovery::Release => return Ok(ZoneReceiver::decoder_recovery_release_demand()),
+            DecoderRecovery::Nested => return Ok(RetirementDemand { depth: 1, ..Default::default() }),
+            DecoderRecovery::None => {}
+        }
+        if self.receiver.requires_recovery() { return self.receiver.demands(body, 1); }
+        if !self.receiver.terminal_is_empty() { return self.receiver.close_demands(body); }
+        if !self.paid.terminal_is_empty() { return self.paid.next_demand(body); }
+        if !self.replaced.terminal_is_empty() { return self.replaced.next_demand(body); }
+        if !self.failure.terminal_is_empty() { return self.failure.retirement_demands(body); }
+        if !self.read.terminal_is_empty() { return self.read.close_demand(body); }
+        self.selection.close_demand(body)
+    }
+}
+
+impl ArtifactCommandWork<App> for DinEvaluation {
+    fn tool_id(&self) -> &'static str { TOOL }
+
+    fn receive_original_command(&mut self, command: &mut Din4108Command, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        self.selection.receive::<Din4108PlayApp>(command, cx)
+    }
+
+    fn extent(&self, command: &Din4108Command, _: &Din4108Snapshot, _: &protocol::InteractionState, context: Option<&ArtifactOwnedToolJobContext<App>>) -> Option<usize> {
+        (matches!(command, Din4108Command::EvaluateUnits(_)) && window(context).is_ok()).then_some(1)
+    }
+
+    fn work_demands(&self, _: &ArtifactCommandInputs<'_, App>, body: usize) -> Result<RetirementDemand, ValueError> {
+        if self.read.recovery_source().is_err() { return self.read.work_demand(); }
+        if self.observed_failure_pending() { return Ok(self.observed_failure_demand()); }
+        if self.paid.original().is_some() && !self.failure.terminal_is_empty() { return self.failure.retirement_demands(body); }
+        if !self.selection.has_pending_unit() { return Ok(NormEvaluationSelection::metadata_demand()); }
+        if self.paid.original().is_some() {
+            if !self.publication_custody_ready() { return Err(invalid()); }
+            if !self.receiver.terminal_is_empty() { return if self.receiver.is_closing() { self.demands(body) } else { Ok(ZoneReceiver::paid_close_demand()) }; }
+            return NormEvaluationSelection::handoff_demand::<PaidZoneResult>();
+        }
+        if self.local_reset.post().is_some() || self.local_reset.reset_ready_to_close() { return self.live_handoff_demand(body); }
+        if self.released_observation() { return self.observed.next_demand(body); }
+        if self.observed.original().is_some() {
+            if (self.observed_child_ready() && (self.receiver.needs_live_local_admission() || self.local_admission.is_born() || self.local_transfer.is_born() || self.local_take.is_born())) || self.local_reconcile.is_born() || self.local_reset.is_born() { return self.live_handoff_demand(body); }
+            return Ok(RetirementDemand { depth: 1, ..Default::default() });
+        }
+        if self.local_arm.post().is_some() {
+            if !self.failure.ready() { return Ok(semio_framework_job::original_domain_failure_demand::<ObservedFailure>()); }
+            let (_, _, grant) = self.receiver.decoder_recovery_request().ok_or_else(invalid)?;
+            return Ok(RetirementDemand { copy_bytes: grant.maximum_copy_bytes, capacity_bytes: grant.maximum_capacity_bytes, release_bytes: grant.maximum_release_bytes, depth: grant.maximum_depth });
+        }
+        if self.receiver.needs_local_request() || self.local_arm.is_born() {
+            if !self.local_arm.is_born() { return Ok(ZoneRecoveryPostOwner::birth_demand()); }
+            return self.local_arm.arm_demand();
+        }
+        if self.receiver.needs_arm() || self.receiver.needs_finish() { return Ok(ZoneReceiver::action_metadata_demand()); }
+        if self.receiver.needs_arm_advance() && !self.failure.ready() { return Ok(semio_framework_job::original_domain_failure_demand::<ObservedFailure>()); }
+        if self.receiver.needs_arm_advance() || self.receiver.needs_release_advance() { return Ok(ZoneReceiver::advance_request_demand()); }
+        if self.receiver.status() == ReceiverStatus::Ready { return Ok(ZoneReceiver::take_demand()); }
+        self.receiver.demands(body, 1)
+    }
+
+    fn step(&mut self, input: &ArtifactCommandInputs<'_, App>, cx: &mut StepContext<'_>) -> Result<WorkStep, OriginalTurnFailure> {
+        self.validate(cx)?;
+        let window = window(input.context)?;
+        let EvaluationSource { app_instance_id, generation, canonical_revision } = self.source;
+        if input.operation.app_instance_id != app_instance_id || input.operation.generation != generation
+            || input.operation.canonical_base_revision != canonical_revision {
+            return Err(invalid().into());
+        }
+        let before = cx.retained_progress();
+        if self.read.recovery_source().is_err() {
+            self.read.advance(&input.snapshot_read, input.snapshot, cx)?;
+            return Ok(progress("evaluation-source", r#"{"en":"Reading committed document","de":"Gespeichertes Dokument wird gelesen"}"#, cx.retained_progress() != before));
+        }
+        if self.observed_failure_pending() {
+            self.drive_observed_failure(cx)?;
+            return Ok(progress("evaluation-failure", r#"{"en":"Retaining rule failure","de":"Regelfehler wird gesichert"}"#, cx.retained_progress() != before));
+        }
+        if self.paid.original().is_some() && !self.failure.terminal_is_empty() {
+            let body = cx.retained_grant().maximum_copy_bytes;let demand = self.failure.retirement_demands(body)?;
+            close_original_source_effect_step(cx, demand, |effect| self.failure.close_step(body, effect))?;
+            return Ok(progress("evaluation-release", r#"{"en":"Releasing failure reservation","de":"Fehlerreservierung wird freigegeben"}"#, cx.retained_progress() != before));
+        }
+        if self.paid.original().is_some() && !self.receiver.terminal_is_empty() {
+            if !self.publication_custody_ready() { return Err(invalid().into()); }
+            if !self.receiver.is_closing() {
+                advance_effect(cx, ZoneReceiver::paid_close_demand(), |effect| self.receiver.begin_paid_close(effect))?;
+            } else {
+                let body = cx.retained_grant().maximum_copy_bytes;
+                let demand = self.demands(body)?;
+                self.close_receiver(cx, demand, body)?;
+            }
+            return Ok(progress("evaluation-release", r#"{"en":"Releasing rule resources","de":"Regelressourcen werden freigegeben"}"#, cx.retained_progress() != before));
+        }
+        let source = self.read.source(generation, canonical_revision)?;
+        let current = || source.original_authority().is_some_and(|read| read.commit_authority_matches(generation, canonical_revision));
+        match self.selection.advance::<Din4108Family>(window, self.source, UNIT, &current, cx)? {
+            NormSelectionStep::Pending => return Ok(progress("evaluation-selection", r#"{"en":"Checking selected rule","de":"Ausgewählte Regel wird geprüft"}"#, cx.retained_progress() != before)),
+            NormSelectionStep::Ready => {}
+            _ => return Err(invalid().into()),
+        }
+        if self.paid.original().is_some() {
+            if !self.publication_ready() { return Err(invalid().into()); }
+            let result = self.selection.handoff::<Din4108Family, _>(
+                window, self.paid.original_slot_mut().ok_or_else(invalid)?,
+                self.replaced.original_slot_mut().ok_or_else(invalid)?, &current,
+                |producer| Ok(producer.into_rows()), cx,
+            )?;
+            return match result {
+                NormHandoffStep::Accepted => Ok(WorkStep::Complete(Emit::default())),
+                NormHandoffStep::Busy => Ok(progress("evaluation-report", r#"{"en":"Updating compliance report","de":"Prüfbericht wird aktualisiert"}"#, false)),
+                NormHandoffStep::Refused | NormHandoffStep::Cancelled => Err(invalid().into()),
+            };
+        }
+        if self.local_reset.post().is_some() || self.local_reset.reset_ready_to_close() {
+            self.drive_live_release(cx)?;
+            return Ok(progress("evaluation-release", r#"{"en":"Releasing rule observation","de":"Regelbeobachtung wird freigegeben"}"#, cx.retained_progress() != before));
+        }
+        if self.released_observation() {
+            let body = cx.retained_grant().maximum_copy_bytes;let demand = self.observed.next_demand(body)?;
+            close_original_source_effect_step(cx, demand, |effect| self.observed.step(body, effect))?;
+            return Ok(progress("evaluation-release", r#"{"en":"Releasing completed rule step","de":"Abgeschlossener Regelschritt wird freigegeben"}"#, cx.retained_progress() != before));
+        }
+        if self.observed.original().is_some() {
+            if let Some(value) = self.observed.original().and_then(|scope| scope.call.as_ref().ok()) {
+                let poll = value.poll();
+                let bits = 32 | u8::from(value.source_settled()) | (u8::from(poll.observation().0) << 1) | (u8::from(poll.witness().is_some()) << 2) | (u8::from(poll.completed_in_invocation()) << 3) | (u8::from(self.receiver.needs_live_local_admission()) << 4);
+                let _ = FIRST_RECEIVE.compare_exchange(0, bits, std::sync::atomic::Ordering::Relaxed, std::sync::atomic::Ordering::Relaxed);
+            }
+            if (self.observed_child_ready() && (self.receiver.needs_live_local_admission() || self.local_admission.is_born() || self.local_transfer.is_born() || self.local_take.is_born())) || self.local_reconcile.is_born() || self.local_reset.is_born() {
+                self.drive_live_handoff(source, generation, canonical_revision, cx)?;
+            }
+            return Ok(progress("evaluation-local", r#"{"en":"Settling rule result","de":"Regelergebnis wird abgeschlossen"}"#, cx.retained_progress() != before));
+        }
+        if self.local_arm.post().is_some() {
+            if self.receiver.needs_local_request() { return Err(invalid().into()); }
+            if !self.failure.ready() { self.failure.prepare(cx)?; }
+            else {
+                let (_, units, grant) = self.receiver.decoder_recovery_request().ok_or_else(invalid)?;
+                let output = self.observed.original_slot_mut().ok_or_else(invalid)?;
+                let arm = &self.local_arm;let receiver = &mut self.receiver;
+                self.failure.with_body(cx, |cx, _| cx.with_native_receiving_exact_observed(output, (grant, units), |native, actual, permit| {
+                    if actual != grant { return Err(invalid()); }
+                    arm.advance_armed_observed(receiver, source, generation, canonical_revision, permit, native)
+                }))?;
+            }
+            return Ok(progress("evaluation-local", r#"{"en":"Evaluating thermal zones","de":"Thermische Zonen werden geprüft"}"#, cx.retained_progress() != before));
+        }
+        if self.receiver.needs_local_request() || self.local_arm.is_born() {
+            self.drive_local_arm(source, generation, canonical_revision, cx)?;
+            return Ok(progress("evaluation-arm", r#"{"en":"Preparing rule evaluation","de":"Regelprüfung wird vorbereitet"}"#, cx.retained_progress() != before));
+        }
+        if self.receiver.needs_arm_advance() && !self.failure.ready() {
+            self.failure.prepare(cx)?;
+            return Ok(progress("evaluation-failure", r#"{"en":"Preparing rule custody","de":"Regelsicherung wird vorbereitet"}"#, cx.retained_progress() != before));
+        }
+        drive_rule(&mut self.receiver, &mut self.paid, source, self.source, cx)?;
+        Ok(progress("evaluation-rule", r#"{"en":"Evaluating thermal zones","de":"Thermische Zonen werden geprüft"}"#, cx.retained_progress() != before))
+    }
+
+    fn begin_close(&mut self) { self.receiver.begin_close(); }
+
+    fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        self.validate(cx)?;
+        let body = cx.retained_grant().maximum_copy_bytes;
+        let demand = self.demands(body)?;
+        if self.observed_failure_pending() {
+            self.drive_observed_failure(cx)?;
+            return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() });
+        }
+        if !self.receiver.terminal_is_empty() { return self.close_receiver(cx, demand, body); }
+        if !self.local_arm.terminal_is_empty() {
+            if self.local_arm.post().is_some() || self.local_arm.has_pending_frame() { return Ok(InteractiveJobCloseStep::Blocked); }
+            return close_post_owner(&mut self.local_arm, cx, demand, body);
+        }
+        if !self.local_arm_cancel.terminal_is_empty() {
+            if self.local_arm_cancel.post().is_some() || self.local_arm_cancel.has_pending_frame() { return Ok(InteractiveJobCloseStep::Blocked); }
+            return close_post_owner(&mut self.local_arm_cancel, cx, demand, body);
+        }
+        if self.local_handoff.is_some() || !self.local_reconcile.terminal_is_empty() || !self.local_consumer.terminal_is_empty() || !self.local_clear.terminal_is_empty() || !self.local_result.terminal_is_empty() { return Ok(InteractiveJobCloseStep::Blocked); }
+        if !self.observed.terminal_is_empty() { return close_original_source_effect_step(cx, demand, |effect| self.observed.step(body, effect)); }
+        if !self.local_admission.terminal_is_empty() { return close_post_owner(&mut self.local_admission, cx, demand, body); }
+        if !self.local_transfer.terminal_is_empty() {
+            if self.local_transfer.post().is_some() { return Ok(InteractiveJobCloseStep::Blocked); }
+            return close_post_owner(&mut self.local_transfer, cx, demand, body);
+        }
+        if !self.local_take.terminal_is_empty() {
+            if self.local_take.post().is_some() { return Ok(InteractiveJobCloseStep::Blocked); }
+            return close_post_owner(&mut self.local_take, cx, demand, body);
+        }
+        if !self.local_reset.terminal_is_empty() {
+            if self.local_reset.post().is_some() { return Ok(InteractiveJobCloseStep::Blocked); }
+            return close_post_owner(&mut self.local_reset, cx, demand, body);
+        }
+        if !self.paid.terminal_is_empty() {
+            return close_original_source_effect_step(cx, demand, |effect| self.paid.step(body, effect));
+        }
+        if !self.replaced.terminal_is_empty() {
+            return close_original_source_effect_step(cx, demand, |effect| self.replaced.step(body, effect));
+        }
+        if !self.failure.terminal_is_empty() { return close_original_source_effect_step(cx, demand, |effect| self.failure.close_step(body, effect)); }
+        if !self.read.terminal_is_empty() { return self.read.close_step(cx); }
+        let complete = self.selection.close_step(cx)?;
+        Ok(if complete && self.terminal_is_empty() {
+            InteractiveJobCloseStep::Complete { progress: Default::default() }
+        } else {
+            InteractiveJobCloseStep::Pending { progress: Default::default() }
+        })
+    }
+
+    fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.demands(0)?.copy_bytes) }
+    fn next_close_capacity_byte_demand(&self, body: usize) -> Result<usize, ValueError> { Ok(self.demands(body)?.capacity_bytes) }
+    fn next_close_release_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.demands(0)?.release_bytes) }
+    fn next_close_depth_demand(&self) -> Result<usize, ValueError> { Ok(self.demands(0)?.depth) }
+    fn terminal_frame_release_bytes(&self) -> Option<usize> { self.terminal_is_empty().then_some(size_of::<Self>()) }
+    fn terminal_is_empty(&self) -> bool {
+        self.selection.terminal_is_empty() && self.read.terminal_is_empty() && self.receiver.terminal_is_empty()
+
+            && self.observed.terminal_is_empty() && self.failure.terminal_is_empty()
+            && self.local_arm.terminal_is_empty() && self.local_arm_cancel.terminal_is_empty() && self.local_handoff.is_none() && self.local_result.terminal_is_empty() && self.local_admission.terminal_is_empty() && self.local_transfer.terminal_is_empty() && self.local_take.terminal_is_empty() && self.local_reconcile.terminal_is_empty() && self.local_consumer.terminal_is_empty() && self.local_clear.terminal_is_empty() && self.local_reset.terminal_is_empty() && self.paid.terminal_is_empty() && self.replaced.terminal_is_empty()
+    }
+}
+
+fn drive_rule(receiver: &mut ZoneReceiver, paid: &mut ControlledRetirement<PaidZoneResult>, source: &semio_s_artifact_norm_din4108_inferences::units::zones_none::SnapshotSource, stamp: EvaluationSource, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+    let body = cx.retained_grant().maximum_copy_bytes;
+    let work = cx.fuel_remaining();
+    let generation = stamp.generation;
+    let revision = stamp.canonical_revision;
+    if receiver.needs_arm_advance() {
+        let floor = receiver.demands(body, work)?;
+        let mut slice = cx.original_turn_ceiling().0;
+        slice.maximum_items = slice.maximum_items.min(cx.original_total_retained_grant().maximum_items.saturating_sub(1));
+        let (mut grant, units) = cx.sliced_receiving_quote(floor, slice);
+        grant.maximum_items = grant.maximum_items.min(slice.maximum_items);
+        let units = units.min(cx.original_total_fuel_remaining().saturating_sub(1));
+        if grant.maximum_items == 0 || units == 0 || !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, floor) { return Ok(()); }
+        return advance_effect(cx, ZoneReceiver::advance_request_demand(), |effect| receiver.arm_advance(source, grant.maximum_copy_bytes, units, grant, effect));
+    }
+    if receiver.needs_release_advance() {
+        return advance_effect(cx, ZoneReceiver::advance_request_demand(), |effect| receiver.release_advance(effect));
+    }
+    if receiver.needs_finish_advance() {
+        let demand = receiver.demands(body, work)?;
+        return advance_effect(cx, demand, |effect| receiver.finish_advance(source, effect));
+    }
+    if receiver.needs_arm() {
+        return advance_effect(cx, ZoneReceiver::action_metadata_demand(), |effect| receiver.arm(source, generation, revision, body, work, effect));
+    }
+    if receiver.needs_finish() {
+        return advance_effect(cx, ZoneReceiver::action_metadata_demand(), |effect| receiver.finish_action(effect));
+    }
+    match receiver.status() {
+        ReceiverStatus::Ready => {
+            let output = paid.original_slot_mut().ok_or_else(invalid)?;
+            return advance_effect(cx, ZoneReceiver::take_demand(), |effect| receiver.take(source, output, effect));
+        }
+        ReceiverStatus::PendingNdpGaps => return Err(ValueError::invariant("DIN evaluation requires resolved national parameters").into()),
+        ReceiverStatus::Working => {}
+    }
+    drive_native(receiver, source, stamp, body, work, cx)
+}
+
+fn drive_native(receiver: &mut ZoneReceiver, source: &semio_s_artifact_norm_din4108_inferences::units::zones_none::SnapshotSource, stamp: EvaluationSource, body: usize, work: u64, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+    let mut scope = None;
+    if let Some((held_body, held_work, held_grant)) = receiver.decoder_recovery_request() {
+        cx.with_native_receiving_exact_value(&mut scope, (held_grant, held_work), |native, grant| {
+            receiver.step(source, stamp.generation, stamp.canonical_revision, native, held_body, held_work, grant).map(Into::into)
+        })?;
+    } else {
+        let demand = receiver.demands(body, work)?;
+        cx.with_native_receiving_work_value(&mut scope, demand, |native, grant, maximum| {
+            receiver.step(source, stamp.generation, stamp.canonical_revision, native, grant.maximum_copy_bytes, maximum, grant).map(Into::into)
+        })?;
+    }
+    let Some(scope): Option<semio_framework_job::OriginalNativeDecodeSource> = scope else { return Ok(()); };
+    let accepted = cx.receiving_child_progress();
+    let progress = scope.output().map_or(accepted, |poll| if poll.is_pending() { accepted } else { poll.retained_progress() });
+    let receipt_refusal = match cx.receiving_issued_grant() { Some(grant) => cx.consume_receiving_retained(grant, progress).err(), None => Some(invalid()) };
+    let context_refusal = cx.original_source_parent().and_then(|parent| parent.validate_borrowed_context(cx)).err();
+    if scope.source_refusal.is_some() || scope.observation_refusal.is_some() || scope.settlement_refusal.is_some() || scope.call.is_err() || receipt_refusal.is_some() || context_refusal.is_some() {
+        return Err(OriginalTurnFailure { effects: progress, primary: OriginalTurnPrimary::NativeDecoderSource(scope), receipt_refusal, context_refusal, work_refusal: None });
+    }
+    let Ok(poll) = scope.call else { unreachable!() };
+    if let RetainedWorkPoll::Complete(turn) = poll.into_poll() {
+        if let Err(failure) = turn.result {
+            return Err(OriginalTurnFailure { effects: progress, primary: OriginalTurnPrimary::NativeDecoder(failure), receipt_refusal: None, context_refusal: None, work_refusal: None });
+        }
+    }
+    Ok(())
+}
+
+fn advance_effect(cx: &mut StepContext<'_>, demand: RetirementDemand, advance: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, ValueError>) -> Result<(), OriginalTurnFailure> {
+    if cx.should_yield() || cx.is_cancelled() || !cx.retained_work_can_enter(demand) { return Ok(()); }
+    if let Some((result, spent)) = cx.with_original_source_effect(cx.retained_grant(), |_, effect| advance(effect))? {
+        cx.consume_work(spent);
+        match result {
+            Ok(progress) => cx.consume_retained(progress.unwrap_or_default())?,
+            Err(error) => return Err(OriginalTurnFailure::debit_original(error, cx)),
+        }
+    }
+    Ok(())
+}
+
+impl DinEvaluation {
+    fn drive_local_arm(&mut self, source: &semio_s_artifact_norm_din4108_inferences::units::zones_none::SnapshotSource, generation: u64, revision: [u8; 32], cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+        if !self.local_arm.is_born() { return advance_effect(cx, ZoneRecoveryPostOwner::birth_demand(), |effect| self.local_arm.birth(effect)); }
+        let demand = self.local_arm.arm_demand()?;let mut outcome = None;
+        cx.with_native_receiving_work_value(&mut outcome, demand, |native, _, _| {
+            use semio_framework_job::OriginalNativeFrameStatus as Status;
+            use semio_framework_value::native_decoding::NativeReceivingEffectState;
+            let turn = self.local_arm.drive_arm_live(&mut self.receiver, source, generation, revision, native);
+            let (result, work) = match turn {
+                Ok(NativeReceivingEffectState::Pending { work }) => (Ok(Status::Pending), work),
+                Ok(NativeReceivingEffectState::Ready { work }) => (Ok(Status::Settled(Default::default())), work),
+                Err(error) => (Err(error.into()), 0),
+            };
+            Ok(RetainedWorkOutcome { result, work }.into())
+        })?;
+        settle_frame_scope(outcome)?;Ok(())
+    }
+
+    fn drive_live_handoff(&mut self, source: &semio_s_artifact_norm_din4108_inferences::units::zones_none::SnapshotSource, generation: u64, revision: [u8; 32], cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+        if self.local_reset.post().is_some() || self.local_reset.reset_ready_to_close() { return self.drive_live_release(cx); }
+        if self.local_take.post().is_some() {
+            let body = cx.retained_grant().maximum_copy_bytes;
+            if self.local_transfer.post().is_some() { self.reconcile_local_transfer(cx, RetirementDemand { depth: 1, ..Default::default() })?;return Ok(()); }
+            if !self.local_transfer.terminal_is_empty() { let demand = self.local_transfer.close_demand(body)?;close_post_owner(&mut self.local_transfer, cx, demand, body)?;return Ok(()); }
+            if self.local_reconcile.post().is_some() {
+                if !self.observed_reconciled() { return Ok(()); }
+                if self.local_consumer.post().is_some() {
+                    if self.local_reset.post().is_some() { return Ok(()); }
+                    if self.local_result.original().is_none() || self.local_handoff.as_ref().is_none_or(|owner| !owner.terminal_is_empty()) || self.local_consumer.consumer_link().is_none() { return Err(invalid().into()); }
+                    if !self.local_reset.is_born() { return advance_effect(cx, ZoneRecoveryPostOwner::birth_demand(), |effect| self.local_reset.birth_after(&self.local_consumer, effect)); }
+                    let demand = self.local_reset.owned_reset_armed_demand()?;let mut outcome = None;
+                    cx.with_native_receiving_work_value(&mut outcome, demand, |native, _, _| {
+                        let owner = self.local_handoff.as_mut().ok_or_else(invalid)?;
+                        let ack = self.local_consumer.consumer_link().ok_or_else(invalid)?;
+                        let turn = self.local_reset.drive_owned_reset_armed_live(&mut self.receiver, source, generation, revision, &self.local_take, &self.local_consumer, &self.local_arm, owner, ack, native);
+                        Ok(native_frame_turn(turn))
+                    })?;
+                    settle_frame_scope(outcome)?;return Ok(());
+                }
+                if !self.local_consumer.is_born() { return advance_effect(cx, ZoneRecoveryPostOwner::birth_demand(), |effect| self.local_consumer.birth_after(&self.local_take, effect)); }
+                let demand = self.local_consumer.owned_consumer_demand()?;let mut outcome = None;
+                cx.with_native_receiving_work_value(&mut outcome, demand, |native, _, _| {
+                    let owner = self.local_handoff.as_mut().ok_or_else(invalid)?;
+                    let output = self.local_result.original_slot_mut().ok_or_else(invalid)?;
+                    let turn = self.local_consumer.drive_owned_consumer_live(&mut self.receiver, source, generation, revision, &self.local_take, owner, output, native);
+                    Ok(native_frame_turn(turn))
+                })?;
+                settle_frame_scope(outcome)?;return Ok(());
+            }
+            if !self.local_reconcile.is_born() { return advance_effect(cx, ZoneRecoveryPostOwner::birth_demand(), |effect| self.local_reconcile.birth_after(&self.local_take, effect)); }
+            let demand = semio_framework_job::OriginalObservedReceivingPoll::reconcile_equal_demand();let mut outcome = None;
+            cx.with_native_receiving_work_value(&mut outcome, demand, |native, _, _| {
+                let handoff = self.local_handoff.as_ref().ok_or_else(invalid)?;let observed = &mut self.observed;
+                let turn = self.local_reconcile.drive_after_live(&self.local_take, demand, native, |proof, effect, reply| {
+                    let Some(evidence) = handoff.evidence(proof) else { return Ok(reply.complete(Err(invalid().into()))); };
+                    let Some(value) = observed.original_slot_mut().and_then(Option::as_mut).and_then(|scope| scope.observed_receiving_mut()) else { return Ok(reply.complete(Err(invalid().into()))); };
+                    value.reconcile_equal(&evidence, effect, reply)
+                });
+                Ok(native_frame_turn(turn))
+            })?;
+            settle_frame_scope(outcome)?;return Ok(());
+        }
+        if self.local_transfer.post().is_some() {
+            let body = cx.retained_grant().maximum_copy_bytes;
+            if self.local_admission.post().is_some() { self.reconcile_local_admission(cx, RetirementDemand { depth: 1, ..Default::default() })?;return Ok(()); }
+            if !self.local_admission.terminal_is_empty() { let demand = self.local_admission.close_demand(body)?;close_post_owner(&mut self.local_admission, cx, demand, body)?;return Ok(()); }
+            if !self.local_take.is_born() { return advance_effect(cx, ZoneRecoveryPostOwner::birth_demand(), |effect| self.local_take.birth_after(&self.local_transfer, effect)); }
+            let demand = self.local_take.owned_take_demand()?;let mut outcome = None;
+            cx.with_native_receiving_work_value(&mut outcome, demand, |native, _, _| {
+                let turn = self.local_take.drive_owned_take_live(&mut self.receiver, source, generation, revision, &self.local_transfer, &mut self.local_handoff, native);
+                Ok(native_frame_turn(turn))
+            })?;
+            settle_frame_scope(outcome)?;return Ok(());
+        }
+        if self.local_admission.post().is_some() {
+            if !self.local_transfer.is_born() { return advance_effect(cx, ZoneRecoveryPostOwner::birth_demand(), |effect| self.local_transfer.birth_after(&self.local_admission, effect)); }
+            let demand = self.local_transfer.transfer_demand(&self.receiver)?;let mut outcome = None;
+            cx.with_native_receiving_work_value(&mut outcome, demand, |native, _, _| {
+                let turn = self.local_transfer.drive_transfer_live(&mut self.receiver, source, generation, revision, &self.local_admission, native);
+                Ok(native_frame_turn(turn))
+            })?;
+            settle_frame_scope(outcome)?;return Ok(());
+        }
+        if !self.local_admission.is_born() { return advance_effect(cx, ZoneRecoveryPostOwner::birth_demand(), |effect| self.local_admission.birth(effect)); }
+        let demand = ZoneReceiver::local_recovery_admission_demand();let mut outcome = None;
+        cx.with_native_receiving_work_value(&mut outcome, demand, |native, _, _| {
+            let turn = self.local_admission.drive_admission_live(&mut self.receiver, source, generation, revision, native);
+            Ok(native_frame_turn(turn))
+        })?;
+        settle_frame_scope(outcome)?;Ok(())
+    }
+
+    fn drive_live_release(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+        let body = cx.retained_grant().maximum_copy_bytes;
+        if self.local_reset.post().is_some() {
+            if self.local_consumer.post().is_some() { self.reconcile_live_consumer(cx)?;return Ok(()); }
+            if !self.local_consumer.terminal_is_empty() { let demand = self.local_consumer.close_demand(body)?;close_post_owner(&mut self.local_consumer, cx, demand, body)?;return Ok(()); }
+            if self.local_handoff.is_some() && !self.local_clear.is_born() { return advance_effect(cx, ZoneRecoveryPostOwner::birth_demand(), |effect| self.local_clear.birth_after(&self.local_reset, effect)); }
+            if self.local_handoff.is_some() || self.local_clear.has_pending_frame() && !self.local_clear.frame_ready_to_close() && self.local_clear.post().is_none() {
+                let demand = self.local_clear.owned_clear_demand()?;let mut outcome = None;
+                cx.with_native_receiving_work_value(&mut outcome, demand, |native, _, _| {
+                    let turn = self.local_clear.drive_owned_clear_live(&self.local_take, &self.local_reset, &mut self.local_handoff, native);
+                    Ok(native_frame_turn(turn))
+                })?;
+                settle_frame_scope(outcome)?;return Ok(());
+            }
+            if self.local_clear.post().is_some() { reconcile_post_owner(&mut self.local_clear, cx)?;return Ok(()); }
+            if !self.local_clear.terminal_is_empty() { let demand = self.local_clear.close_demand(body)?;close_post_owner(&mut self.local_clear, cx, demand, body)?;return Ok(()); }
+            if !self.local_result.terminal_is_empty() {
+                if !self.observed_reconciled() || self.local_result.original().is_some() && !self.local_result_success() { return Ok(()); }
+                let demand = self.local_result.next_demand(body)?;
+                close_original_source_effect_step(cx, demand, |effect| self.local_result.step(body, effect))?;
+                return Ok(());
+            }
+            if self.local_arm.post().is_some() { self.reconcile_live_arm(cx)?;return Ok(()); }
+            if !self.local_arm.terminal_is_empty() { let demand = self.local_arm.close_demand(body)?;close_post_owner(&mut self.local_arm, cx, demand, body)?;return Ok(()); }
+            if self.local_take.post().is_some() { self.reconcile_local_take(cx, RetirementDemand { depth: 1, ..Default::default() })?;return Ok(()); }
+            if !self.local_take.terminal_is_empty() { let demand = self.local_take.close_demand(body)?;close_post_owner(&mut self.local_take, cx, demand, body)?;return Ok(()); }
+            if self.local_reconcile.post().is_some() { reconcile_post_owner(&mut self.local_reconcile, cx)?;return Ok(()); }
+            if !self.local_reconcile.terminal_is_empty() { let demand = self.local_reconcile.close_demand(body)?;close_post_owner(&mut self.local_reconcile, cx, demand, body)?;return Ok(()); }
+            self.reconcile_live_reset(cx)?;return Ok(());
+        }
+        if self.local_reset.reset_ready_to_close() { let demand = self.local_reset.close_demand(body)?;close_post_owner(&mut self.local_reset, cx, demand, body)?; }
+        Ok(())
+    }
+
+    fn reconcile_live_consumer(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+        let demand = RetirementDemand { depth: 1, ..Default::default() };let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, StepContext::native_retirement_quote(demand, 1), |native, _, _| {
+            let before = native.actual_work();let result = match self.local_handoff.as_ref() {
+                Some(owner) => self.local_consumer.reconcile_owned_consumer(&self.local_reset, &self.local_take, owner, native),
+                None => Err(invalid()),
+            };let work = native.actual_work().saturating_sub(before);
+            Ok(RetainedWorkOutcome { result: result.map(|()| semio_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+        })?;
+        settle_frame_scope(outcome)?;Ok(())
+    }
+
+    fn reconcile_live_arm(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+        let demand = RetirementDemand { depth: 1, ..Default::default() };let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, StepContext::native_retirement_quote(demand, 1), |native, _, _| {
+            let before = native.actual_work();let result = self.local_arm.reconcile_arm(&self.local_reset, native);let work = native.actual_work().saturating_sub(before);
+            Ok(RetainedWorkOutcome { result: result.map(|()| semio_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+        })?;
+        settle_frame_scope(outcome)?;Ok(())
+    }
+
+    fn reconcile_live_reset(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+        let demand = RetirementDemand { depth: 1, ..Default::default() };let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, StepContext::native_retirement_quote(demand, 1), |native, _, _| {
+            let before = native.actual_work();let result = self.local_reset.reconcile_owned_reset(&self.local_take, &self.local_arm, &self.local_consumer, &self.local_clear, &self.local_reconcile, &self.local_result, &self.local_handoff, native);let work = native.actual_work().saturating_sub(before);
+            Ok(RetainedWorkOutcome { result: result.map(|()| semio_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+        })?;
+        settle_frame_scope(outcome)?;Ok(())
+    }
+
+    fn close_receiver(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand, body: usize) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        if self.local_handoff.is_some() || self.local_reconcile.is_born() || self.local_consumer.is_born() || self.local_clear.is_born() { return Ok(InteractiveJobCloseStep::Blocked); }
+        if self.local_arm.post().is_some() && self.observed.original().is_some() && self.local_admission.is_born() { return Ok(InteractiveJobCloseStep::Blocked); }
+        if self.local_arm_cancel.post().is_some() {
+            if self.local_arm.post().is_some() { return self.reconcile_local_arm(cx, demand); }
+            if !self.local_arm.terminal_is_empty() { return close_post_owner(&mut self.local_arm, cx, demand, body); }
+            return self.reconcile_local_arm_cancel(cx, demand);
+        }
+        if self.local_arm_cancel.reset_ready_to_close() { return close_post_owner(&mut self.local_arm_cancel, cx, demand, body); }
+        if self.local_arm.post().is_none() && self.local_arm.has_pending_frame() { return Ok(InteractiveJobCloseStep::Blocked); }
+        if self.local_arm.post().is_some() && self.receiver.needs_cancel_fresh_request() { return self.close_local_arm_cancel(cx, demand); }
+        if self.local_arm.post().is_some() && self.receiver.needs_local_recovery_admission() { return Ok(InteractiveJobCloseStep::Blocked); }
+        if self.local_reset.post().is_some() {
+            if self.local_take.post().is_some() { return self.reconcile_local_take(cx, demand); }
+            if !self.local_take.terminal_is_empty() { return close_post_owner(&mut self.local_take, cx, demand, body); }
+            return self.reconcile_local_reset(cx, demand);
+        }
+        if self.local_reset.reset_ready_to_close() { return close_post_owner(&mut self.local_reset, cx, demand, body); }
+        if self.local_take.post().is_some() {
+            if self.local_transfer.post().is_some() { return self.reconcile_local_transfer(cx, demand); }
+            if !self.local_transfer.terminal_is_empty() { return close_post_owner(&mut self.local_transfer, cx, demand, body); }
+            if self.receiver.needs_local_outcome_retirement() { return self.retire_local_outcome(cx, demand, body); }
+            if self.receiver.needs_local_outcome_reset() || self.local_reset.is_born() { return self.close_local_reset(cx, demand); }
+            return Ok(InteractiveJobCloseStep::Blocked);
+        }
+        if self.local_transfer.post().is_some() {
+            if self.local_admission.post().is_some() { return self.reconcile_local_admission(cx, demand); }
+            if !self.local_admission.terminal_is_empty() { return close_post_owner(&mut self.local_admission, cx, demand, body); }
+            return self.close_local_take(cx, demand);
+        }
+        if self.local_admission.post().is_some() { return self.close_local_transfer(cx, demand); }
+        if self.local_admission.is_born() || self.receiver.needs_local_recovery_admission() { return self.close_local_admission(cx, demand); }
+        if self.receiver.needs_finish() {
+            return close_metadata(cx, demand, |effect| self.receiver.finish_action(effect));
+        }
+        if self.receiver.needs_begin_decoder_recovery() {
+            return close_metadata(cx, demand, |effect| self.receiver.begin_decoder_recovery(effect));
+        }
+        match self.receiver.decoder_recovery() {
+            DecoderRecovery::Local((_, work, grant)) | DecoderRecovery::ReceiverOwn((_, work, grant)) => {
+                let mut outcome = None;
+                cx.with_native_retirement_receiving_value(&mut outcome, (grant, work), |native, _, _| Ok(self.receiver.recover_decoder(native).into()))?;
+                let Some(outcome): Option<semio_framework_job::OriginalNativeDecodeSource> = outcome else { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }); };
+                let progress = outcome.output().map_or_else(Default::default, |poll| poll.retained_progress());
+                if outcome.source_refusal.is_some() || outcome.observation_refusal.is_some() || outcome.settlement_refusal.is_some() || outcome.call.is_err() {
+                    return Err(OriginalTurnFailure { effects: progress, primary: OriginalTurnPrimary::NativeDecoderSource(outcome), receipt_refusal: None, context_refusal: None, work_refusal: None });
+                }
+                let Ok(poll) = outcome.call else { unreachable!() };
+                if let RetainedWorkPoll::Complete(turn) = poll.into_poll() {
+                    if let Err(failure) = turn.result {
+                        return Err(OriginalTurnFailure { effects: progress, primary: OriginalTurnPrimary::NativeDecoder(failure), receipt_refusal: None, context_refusal: None, work_refusal: None });
+                    }
+                }
+                return Ok(InteractiveJobCloseStep::Pending { progress });
+            }
+            DecoderRecovery::Release => return close_metadata(cx, demand, |effect| self.receiver.finish_decoder_recovery(effect)),
+            DecoderRecovery::Nested => return Ok(InteractiveJobCloseStep::Blocked),
+            DecoderRecovery::None => {}
+        }
+        if self.receiver.requires_recovery() { return self.recover_receiver(cx, demand); }
+        let work = self.receiver.close_work_demand(body)?;
+        let progress = cx.recover_native_receiving(demand, |native| {
+            match native.with_original_effect_retirement_reported(demand, work, |native, effect| self.receiver.close_step(native, effect)) {
+                Ok(Some((poll, spent))) => close_receipt(poll, spent),
+                Ok(None) => RetainedWorkOutcome { result: Ok(Default::default()), work: 0 },
+                Err(error) => RetainedWorkOutcome { result: Err(error.into()), work: 0 },
+            }
+        })?;
+        Ok(InteractiveJobCloseStep::Pending { progress })
+    }
+
+    fn close_local_admission(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        if !self.local_admission.is_born() {
+            let progress = cx.recover_native_receiving(demand, |native| {
+                match native.with_original_effect_retirement_reported(demand, 1, |_, effect| self.local_admission.birth(effect)) {
+                    Ok(Some((result, work))) => RetainedWorkOutcome { result: result.map(|progress| progress.unwrap_or_default()).map_err(Into::into), work },
+                    Ok(None) => RetainedWorkOutcome { result: Ok(Default::default()), work: 0 },
+                    Err(error) => RetainedWorkOutcome { result: Err(error.into()), work: 0 },
+                }
+            })?;
+            return Ok(InteractiveJobCloseStep::Pending { progress });
+        }
+        let quote = StepContext::native_retirement_quote(demand, 1);
+        let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, quote, |native, _, _| {
+            use semio_framework_job::OriginalNativeFrameStatus as Status;
+            use semio_framework_value::native_decoding::NativeReceivingEffectState;
+            let turn = self.local_admission.drive_admission(&mut self.receiver, native);
+            let (result, work) = match turn {
+                Ok(NativeReceivingEffectState::Pending { work }) => (Ok(Status::Pending), work),
+                Ok(NativeReceivingEffectState::Ready { work }) => (Ok(Status::Settled(Default::default())), work),
+                Err(error) => (Err(error.into()), 0),
+            };
+            Ok(RetainedWorkOutcome { result, work }.into())
+        })?;
+        let Some(outcome): Option<semio_framework_job::OriginalNativeFrameSource> = outcome else { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }); };
+        let progress = outcome.output().map_or_else(Default::default, |frame| frame.retained_progress());
+        if outcome.source_refusal.is_some() || outcome.observation_refusal.is_some() || outcome.settlement_refusal.is_some() || outcome.call.is_err() {
+            return Err(OriginalTurnFailure { effects: progress, primary: OriginalTurnPrimary::NativeFrameSource(outcome), receipt_refusal: None, context_refusal: None, work_refusal: None });
+        }
+        let Ok(frame) = outcome.call else { unreachable!() };
+        match frame.into_outcome().result {
+            Err(failure) => Err(OriginalTurnFailure { effects: progress, primary: OriginalTurnPrimary::Receiving(failure), receipt_refusal: None, context_refusal: None, work_refusal: None }),
+            Ok(_) => Ok(InteractiveJobCloseStep::Pending { progress }),
+        }
+    }
+
+    fn close_local_transfer(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        if !self.local_transfer.is_born() {
+            let progress = cx.recover_native_receiving(demand, |native| {
+                match native.with_original_effect_retirement_reported(demand, 1, |_, effect| self.local_transfer.birth_after(&self.local_admission, effect)) {
+                    Ok(Some((result, work))) => RetainedWorkOutcome { result: result.map(|progress| progress.unwrap_or_default()).map_err(Into::into), work },
+                    Ok(None) => RetainedWorkOutcome { result: Ok(Default::default()), work: 0 },
+                    Err(error) => RetainedWorkOutcome { result: Err(error.into()), work: 0 },
+                }
+            })?;
+            return Ok(InteractiveJobCloseStep::Pending { progress });
+        }
+        let quote = StepContext::native_retirement_quote(demand, 1);
+        let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, quote, |native, _, _| {
+            use semio_framework_job::OriginalNativeFrameStatus as Status;
+            use semio_framework_value::native_decoding::NativeReceivingEffectState;
+            let turn = self.local_transfer.drive_transfer(&mut self.receiver, &self.local_admission, native);
+            let (result, work) = match turn {
+                Ok(NativeReceivingEffectState::Pending { work }) => (Ok(Status::Pending), work),
+                Ok(NativeReceivingEffectState::Ready { work }) => (Ok(Status::Settled(Default::default())), work),
+                Err(error) => (Err(error.into()), 0),
+            };
+            Ok(RetainedWorkOutcome { result, work }.into())
+        })?;
+        settle_frame_scope(outcome)
+    }
+
+    fn close_local_take(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        if !self.local_take.is_born() {
+            let progress = cx.recover_native_receiving(demand, |native| {
+                match native.with_original_effect_retirement_reported(demand, 1, |_, effect| self.local_take.birth_after(&self.local_transfer, effect)) {
+                    Ok(Some((result, work))) => RetainedWorkOutcome { result: result.map(|progress| progress.unwrap_or_default()).map_err(Into::into), work },
+                    Ok(None) => RetainedWorkOutcome { result: Ok(Default::default()), work: 0 },
+                    Err(error) => RetainedWorkOutcome { result: Err(error.into()), work: 0 },
+                }
+            })?;
+            return Ok(InteractiveJobCloseStep::Pending { progress });
+        }
+        let quote = StepContext::native_retirement_quote(demand, 1);
+        let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, quote, |native, _, _| {
+            use semio_framework_job::OriginalNativeFrameStatus as Status;
+            use semio_framework_value::native_decoding::NativeReceivingEffectState;
+            let turn = self.local_take.drive_take(&mut self.receiver, &self.local_transfer, native);
+            let (result, work) = match turn {
+                Ok(NativeReceivingEffectState::Pending { work }) => (Ok(Status::Pending), work),
+                Ok(NativeReceivingEffectState::Ready { work }) => (Ok(Status::Settled(Default::default())), work),
+                Err(error) => (Err(error.into()), 0),
+            };
+            Ok(RetainedWorkOutcome { result, work }.into())
+        })?;
+        settle_frame_scope(outcome)
+    }
+
+    fn close_local_reset(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        if !self.local_reset.is_born() {
+            let progress = cx.recover_native_receiving(demand, |native| {
+                match native.with_original_effect_retirement_reported(demand, 1, |_, effect| self.local_reset.birth_after(&self.local_take, effect)) {
+                    Ok(Some((result, work))) => RetainedWorkOutcome { result: result.map(|progress| progress.unwrap_or_default()).map_err(Into::into), work },
+                    Ok(None) => RetainedWorkOutcome { result: Ok(Default::default()), work: 0 },
+                    Err(error) => RetainedWorkOutcome { result: Err(error.into()), work: 0 },
+                }
+            })?;
+            return Ok(InteractiveJobCloseStep::Pending { progress });
+        }
+        let quote = StepContext::native_retirement_quote(demand, 1);
+        let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, quote, |native, _, _| {
+            use semio_framework_job::OriginalNativeFrameStatus as Status;
+            use semio_framework_value::native_decoding::NativeReceivingEffectState;
+            let turn = self.local_reset.drive_reset(&mut self.receiver, &self.local_take, native);
+            let (result, work) = match turn {
+                Ok(NativeReceivingEffectState::Pending { work }) => (Ok(Status::Pending), work),
+                Ok(NativeReceivingEffectState::Ready { work }) => (Ok(Status::Settled(Default::default())), work),
+                Err(error) => (Err(error.into()), 0),
+            };
+            Ok(RetainedWorkOutcome { result, work }.into())
+        })?;
+        settle_frame_scope(outcome)
+    }
+
+    fn close_local_arm_cancel(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        if !self.local_arm_cancel.is_born() {
+            let progress = cx.recover_native_receiving(demand, |native| {
+                match native.with_original_effect_retirement_reported(demand, 1, |_, effect| self.local_arm_cancel.birth_after(&self.local_arm, effect)) {
+                    Ok(Some((result, work))) => RetainedWorkOutcome { result: result.map(|progress| progress.unwrap_or_default()).map_err(Into::into), work },
+                    Ok(None) => RetainedWorkOutcome { result: Ok(Default::default()), work: 0 },
+                    Err(error) => RetainedWorkOutcome { result: Err(error.into()), work: 0 },
+                }
+            })?;
+            return Ok(InteractiveJobCloseStep::Pending { progress });
+        }
+        let quote = StepContext::native_retirement_quote(demand, 1);
+        let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, quote, |native, _, _| {
+            use semio_framework_job::OriginalNativeFrameStatus as Status;
+            use semio_framework_value::native_decoding::NativeReceivingEffectState;
+            let turn = self.local_arm_cancel.drive_cancel_fresh(&mut self.receiver, &self.local_arm, native);
+            let (result, work) = match turn {
+                Ok(NativeReceivingEffectState::Pending { work }) => (Ok(Status::Pending), work),
+                Ok(NativeReceivingEffectState::Ready { work }) => (Ok(Status::Settled(Default::default())), work),
+                Err(error) => (Err(error.into()), 0),
+            };
+            Ok(RetainedWorkOutcome { result, work }.into())
+        })?;
+        settle_frame_scope(outcome)
+    }
+
+    fn reconcile_local_admission(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        let quote = StepContext::native_retirement_quote(demand, 1);
+        let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, quote, |native, _, _| {
+            let before = native.actual_work();
+            let result = match self.local_transfer.post() {
+                Some(post) => self.local_admission.reconcile_admission(&self.receiver, post, native),
+                None => Err(invalid()),
+            };
+            let work = native.actual_work().saturating_sub(before);
+            Ok(RetainedWorkOutcome { result: result.map(|()| semio_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+        })?;
+        settle_frame_scope(outcome)
+    }
+
+    fn reconcile_local_transfer(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        let quote = StepContext::native_retirement_quote(demand, 1);
+        let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, quote, |native, _, _| {
+            let before = native.actual_work();
+            let result = match self.local_take.post() {
+                Some(post) => self.local_transfer.reconcile_transfer(&self.receiver, post, native),
+                None => Err(invalid()),
+            };
+            let work = native.actual_work().saturating_sub(before);
+            Ok(RetainedWorkOutcome { result: result.map(|()| semio_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+        })?;
+        settle_frame_scope(outcome)
+    }
+
+    fn reconcile_local_take(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        let quote = StepContext::native_retirement_quote(demand, 1);
+        let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, quote, |native, _, _| {
+            let before = native.actual_work();
+            let result = self.local_take.reconcile_take(&self.local_reset, native);
+            let work = native.actual_work().saturating_sub(before);
+            Ok(RetainedWorkOutcome { result: result.map(|()| semio_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+        })?;
+        settle_frame_scope(outcome)
+    }
+
+    fn reconcile_local_reset(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        let quote = StepContext::native_retirement_quote(demand, 1);
+        let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, quote, |native, _, _| {
+            let before = native.actual_work();
+            let result = self.local_reset.reconcile_reset(&self.local_take, native);
+            let work = native.actual_work().saturating_sub(before);
+            Ok(RetainedWorkOutcome { result: result.map(|()| semio_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+        })?;
+        settle_frame_scope(outcome)
+    }
+
+    fn reconcile_local_arm(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        let quote = StepContext::native_retirement_quote(demand, 1);
+        let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, quote, |native, _, _| {
+            let before = native.actual_work();
+            let result = self.local_arm.reconcile_take(&self.local_arm_cancel, native);
+            let work = native.actual_work().saturating_sub(before);
+            Ok(RetainedWorkOutcome { result: result.map(|()| semio_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+        })?;
+        settle_frame_scope(outcome)
+    }
+
+    fn reconcile_local_arm_cancel(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        let quote = StepContext::native_retirement_quote(demand, 1);
+        let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, quote, |native, _, _| {
+            let before = native.actual_work();
+            let result = self.local_arm_cancel.reconcile_reset(&self.local_arm, native);
+            let work = native.actual_work().saturating_sub(before);
+            Ok(RetainedWorkOutcome { result: result.map(|()| semio_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+        })?;
+        settle_frame_scope(outcome)
+    }
+
+    fn retire_local_outcome(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand, body: usize) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        let grant = cx.retained_grant();
+        let progress = cx.recover_native_receiving(demand, |native| {
+            let Some(take) = self.local_take.post() else { return RetainedWorkOutcome { result: Err(invalid().into()), work: 0 }; };
+            if self.receiver.local_outcome_requires_original_birth() {
+                return match self.receiver.local_outcome_original_birth(native, take, grant) {
+                    Ok(poll) => close_receipt(poll, 0),
+                    Err(error) => RetainedWorkOutcome { result: Err(error.into()), work: 0 },
+                };
+            }
+            match self.receiver.retire_local_recovery_outcome(native, take, body) {
+                Ok(Some((poll, spent))) => close_receipt(poll, spent),
+                Ok(None) => RetainedWorkOutcome { result: Ok(Default::default()), work: 0 },
+                Err(error) => RetainedWorkOutcome { result: Err(error.into()), work: 0 },
+            }
+        })?;
+        Ok(InteractiveJobCloseStep::Pending { progress })
+    }
+
+    fn recover_receiver(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        use semio_framework_job::OriginalNativeFrameStatus as Status;
+        let quote = StepContext::native_retirement_quote(demand, 1);
+        let mut outcome = None;
+        cx.with_native_retirement_receiving_value(&mut outcome, quote, |native, _, _| {
+            let turn = self.receiver.recover_outer_frame(native);
+            Ok(RetainedWorkOutcome { result: turn.result.map(|state| match state {
+                OuterFrameRecovery::Idle => Status::Idle,
+                OuterFrameRecovery::Pending => Status::Pending,
+                OuterFrameRecovery::Settled(progress) => Status::Settled(progress),
+                OuterFrameRecovery::DecoderPending => Status::ChildPending,
+                OuterFrameRecovery::Unsupported => Status::Unsupported,
+            }), work: turn.work }.into())
+        })?;
+        let Some(outcome): Option<semio_framework_job::OriginalNativeFrameSource> = outcome else { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }); };
+        let progress = outcome.output().map_or_else(Default::default, |frame| frame.retained_progress());
+        if outcome.source_refusal.is_some() || outcome.observation_refusal.is_some() || outcome.settlement_refusal.is_some() || outcome.call.is_err() {
+            return Err(OriginalTurnFailure { effects: progress, primary: OriginalTurnPrimary::NativeFrameSource(outcome), receipt_refusal: None, context_refusal: None, work_refusal: None });
+        }
+        let Ok(frame) = outcome.call else { unreachable!() };
+        match frame.into_outcome().result {
+            Err(failure) => Err(OriginalTurnFailure { effects: progress, primary: OriginalTurnPrimary::Receiving(failure), receipt_refusal: None, context_refusal: None, work_refusal: None }),
+            Ok(Status::ChildPending | Status::Unsupported) => Ok(InteractiveJobCloseStep::Blocked),
+            Ok(_) => Ok(InteractiveJobCloseStep::Pending { progress }),
+        }
+    }
+
+}
+
+fn reconcile_post_owner(owner: &mut ZoneRecoveryPostOwner, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+    let demand = RetirementDemand { depth: 1, ..Default::default() };let mut outcome = None;
+    cx.with_native_retirement_receiving_value(&mut outcome, StepContext::native_retirement_quote(demand, 1), |native, _, _| {
+        let before = native.actual_work();let result = owner.reconcile_own_success(native);let work = native.actual_work().saturating_sub(before);
+        Ok(RetainedWorkOutcome { result: result.map(|()| semio_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+    })?;
+    settle_frame_scope(outcome)?;Ok(())
+}
+
+fn close_post_owner(owner: &mut ZoneRecoveryPostOwner, cx: &mut StepContext<'_>, demand: RetirementDemand, body: usize) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        let grant = cx.retained_grant();
+        if owner.requires_original_birth() {
+            let progress = cx.recover_native_receiving(demand, |native| {
+                match native.with_original_close(|loan| Ok::<_, ValueError>(owner.close_original_birth(loan, grant))) {
+                    Ok(poll) => close_receipt(poll, 0),
+                    Err(error) => RetainedWorkOutcome { result: Err(error.into()), work: 0 },
+                }
+            })?;
+            return Ok(InteractiveJobCloseStep::Pending { progress });
+        }
+        let work = owner.close_work_demand(body)?.max(1);
+        let progress = cx.recover_native_receiving(demand, |native| {
+            match native.with_original_effect_retirement_reported(demand, work, |native, effect| owner.close_step(native, effect)) {
+                Ok(Some((poll, spent))) => close_receipt(poll, spent),
+                Ok(None) => RetainedWorkOutcome { result: Ok(Default::default()), work: 0 },
+                Err(error) => RetainedWorkOutcome { result: Err(error.into()), work: 0 },
+            }
+        })?;
+        Ok(InteractiveJobCloseStep::Pending { progress })
+    }
+
+
+fn native_frame_turn(turn: Result<semio_framework_value::native_decoding::NativeReceivingEffectState, ValueError>) -> semio_framework_job::OriginalNativeFrameOutcome {
+    use semio_framework_job::OriginalNativeFrameStatus as Status;
+    use semio_framework_value::native_decoding::NativeReceivingEffectState;
+    let (result, work) = match turn {
+        Ok(NativeReceivingEffectState::Pending { work }) => (Ok(Status::Pending), work),
+        Ok(NativeReceivingEffectState::Ready { work }) => (Ok(Status::Settled(Default::default())), work),
+        Err(error) => (Err(error.into()), 0),
+    };
+    RetainedWorkOutcome { result, work }.into()
+}
+
+fn settle_frame_scope(outcome: Option<semio_framework_job::OriginalNativeFrameSource>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+    let Some(outcome) = outcome else { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }); };
+    let progress = outcome.output().map_or_else(Default::default, |frame| frame.retained_progress());
+    if outcome.source_refusal.is_some() || outcome.observation_refusal.is_some() || outcome.settlement_refusal.is_some() || outcome.call.is_err() {
+        return Err(OriginalTurnFailure { effects: progress, primary: OriginalTurnPrimary::NativeFrameSource(outcome), receipt_refusal: None, context_refusal: None, work_refusal: None });
+    }
+    let Ok(frame) = outcome.call else { unreachable!() };
+    match frame.into_outcome().result {
+        Err(failure) => Err(OriginalTurnFailure { effects: progress, primary: OriginalTurnPrimary::Receiving(failure), receipt_refusal: None, context_refusal: None, work_refusal: None }),
+        Ok(_) => Ok(InteractiveJobCloseStep::Pending { progress }),
+    }
+}
+
+fn close_receipt(poll: RetainedWorkPoll<RetainedCloneStep, OriginalRetirementFailure>, spent: u128) -> RetainedWorkOutcome<RetainedCloneProgress, OriginalRetirementFailure> {
+    match poll {
+        RetainedWorkPoll::Complete(turn) => RetainedWorkOutcome { result: turn.result.map(|step| step.progress()), work: turn.work.max(spent) },
+        RetainedWorkPoll::Pending { work } => RetainedWorkOutcome { result: Ok(Default::default()), work: work.max(spent) },
+    }
+}
+
+fn close_metadata(cx: &mut StepContext<'_>, demand: RetirementDemand, close: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, ValueError>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+    close_original_source_effect_step(cx, demand, |effect| {
+        let before = effect.performed_work();
+        let result = close(effect).map(|p| RetainedCloneStep::Progress(p.unwrap_or_default()));
+        RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() - before })
+    })
+}

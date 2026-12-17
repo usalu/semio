@@ -76,7 +76,7 @@ pub fn conversation_reply_output_schema() -> serde_json::Value {
 }
 
 pub fn job_get_input_shape() -> serde_json::Value {
-    serde_json::json!({ "type": "object", "properties": { "jobId": { "type": "string" } }, "required": ["jobId"], "additionalProperties": false })
+    serde_json::json!({ "type": "object", "properties": { "jobHandle": { "type": "string" } }, "required": ["jobHandle"], "additionalProperties": false })
 }
 
 pub fn job_get_input_schema() -> serde_json::Value {
@@ -84,7 +84,7 @@ pub fn job_get_input_schema() -> serde_json::Value {
 }
 
 pub fn job_cancel_input_shape() -> serde_json::Value {
-    serde_json::json!({ "type": "object", "properties": { "jobId": { "type": "string" } }, "required": ["jobId"], "additionalProperties": false })
+    serde_json::json!({ "type": "object", "properties": { "jobHandle": { "type": "string" } }, "required": ["jobHandle"], "additionalProperties": false })
 }
 
 pub fn job_cancel_input_schema() -> serde_json::Value {

@@ -10,6 +10,7 @@ pub struct BuildInvocation {
     pub environment: BTreeMap<String, String>,
     pub agent: String,
     pub build_tool: String,
+    pub pressure_history: bool,
 }
 
 struct Pattern {
@@ -69,13 +70,19 @@ impl BuildTool {
         if !unknown.is_empty() {
             return Err(format!("unknown arguments: {} (accepted: {})", unknown.join(", "), schema.properties.keys().cloned().collect::<Vec<_>>().join(", ")));
         }
-        if self.remote.is_some() {
-            if arguments.values().any(Value::is_null) { return Err("fleet argument values cannot be null".into()); }
-            if arguments.contains_key("headroom_megabytes") && arguments.get("worker").and_then(Value::as_str) != Some("any") {
-                return Err("headroom_megabytes requires worker any".into());
-            }
+        if let Some((name,_))=arguments.iter().find(|(_,value)|value.is_null()) {
+            return Err(format!("{name} must not be null"));
+        }
+        if self.remote.is_some() && arguments.contains_key("headroom_megabytes") && arguments.get("worker").and_then(Value::as_str) != Some("any") {
+            return Err("headroom_megabytes requires worker any".into());
         }
         let mut invocation = BuildInvocation::default();
+        if self.operation=="capacity"&&self.subcommand=="status"&&self.remote.is_none(){
+            if let Some(history)=arguments.get("pressure_history"){
+                invocation.pressure_history=history.as_bool().ok_or("pressure_history must be true or false")?;
+                if invocation.pressure_history&&!self.native{return Err("native Warden pressure history is unavailable".into());}
+            }
+        }
         invocation.argv.push(self.operation.clone());
         if !self.subcommand.is_empty() { invocation.argv.push(self.subcommand.clone()); }
         if let Some(id) = &self.remote {
@@ -89,7 +96,7 @@ impl BuildTool {
         for input in &self.inputs {
             let name = &input.name;
             let property = &schema.properties[name];
-            let value = arguments.get(name).filter(|v| !v.is_null()).or_else(|| {
+            let value = arguments.get(name).or_else(|| {
                 if input.flag.is_empty() || !input.variable.is_empty() { None } else { property.default_value.as_ref() }
             });
             let Some(value) = value else {
@@ -161,10 +168,11 @@ impl BuildTool {
                 kind => return Err(format!("unsupported {name} schema type {kind}")),
             }
         }
-        if !self.any_of.is_empty() && !self.any_of.iter().any(|group| group.iter().all(|name| arguments.get(name).is_some_and(|v| !v.is_null()))) {
+        if !self.any_of.is_empty() && !self.any_of.iter().any(|group| group.iter().all(|name| arguments.contains_key(name))) {
             return Err(format!("one of {} is required", self.any_of.iter().map(|g| g.join("+")).collect::<Vec<_>>().join(", ")));
         }
         for (flag, value) in &self.bound {
+            if invocation.pressure_history&&flag=="--json"{continue;}
             if value.as_bool() == Some(true) { invocation.argv.push(flag.clone()); }
             if let Some(text) = value.as_str() { invocation.argv.push(format!("{flag}={text}")); }
         }

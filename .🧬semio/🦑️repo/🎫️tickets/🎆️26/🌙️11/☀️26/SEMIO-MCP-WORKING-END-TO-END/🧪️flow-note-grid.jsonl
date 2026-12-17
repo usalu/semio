@@ -1,0 +1,5 @@
+{"name":"artifact_create","arguments":{"artifactId":"note-grid-${run}","kind":"s.note.note@1/*#editor"},"expect":"ok"}
+{"name":"artifact_open","arguments":{"artifactId":"note-grid-${run}"},"expect":"ok"}
+{"name":"capabilities_describe","arguments":{"capabilityId":"note.s.note.note@1/*#editor.cmd.setGridVisible"},"expect":"ok"}
+{"name":"action_prepare","as":"grid","arguments":{"capabilityId":"note.s.note.note@1/*#editor.cmd.setGridVisible","target":{"artifactRef":"note-grid-${run}","pluginId":"note","appId":"s.note.note@1/*#editor"},"input":{}},"expect":"ok"}
+{"name":"action_invoke","arguments":{"preparedActionHandle":"${grid.preparedHandle}","expectedRevision":"${grid.expectedRevision}"},"expect":"ok"}

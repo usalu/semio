@@ -1,0 +1,8 @@
+[
+  {"name":"unchanged", "expected":[1,7,9,4], "admission":[1,7,9,4], "redecode":[1,7,9,4], "commit":[1,7,9,4], "allow":true},
+  {"name":"replacement-before-admission", "expected":[1,7,9,4], "admission":[1,7,9,5], "redecode":[1,7,9,5], "commit":[1,7,9,5], "allow":false},
+  {"name":"replacement-before-redecode", "expected":[1,7,9,4], "admission":[1,7,9,4], "redecode":[1,7,9,5], "commit":[1,7,9,5], "allow":false},
+  {"name":"replacement-before-commit", "expected":[1,7,9,4], "admission":[1,7,9,4], "redecode":[1,7,9,4], "commit":[1,7,9,5], "allow":false},
+  {"name":"same-content-new-lifetime", "expected":[1,7,9,4], "admission":[1,7,9,4], "redecode":[1,7,9,4], "commit":[1,7,10,4], "allow":false},
+  {"name":"different-instance", "expected":[1,7,9,4], "admission":[1,7,9,4], "redecode":[1,7,9,4], "commit":[1,8,9,4], "allow":false}
+]

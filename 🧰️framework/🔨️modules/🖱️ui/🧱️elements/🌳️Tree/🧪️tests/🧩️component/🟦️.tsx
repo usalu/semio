@@ -24,6 +24,22 @@ import focusCases from "../🧫️fixtures/♿️focus-retention/🔣️.json";
 import disabledActionCases from "../../../../🧪️tests/🧫️fixtures/♿️disabled-row-action/🔣️.json";
 // #endregion 🔌️Adapters
 
+describe("Tree accessible names", () => {
+  it("keeps authored names on sortable group and leaf rows and falls back to visible text", () => {
+    const view = render(
+      <TreeContext.Provider value={{ level: 1, isLastAtLevel: [false], isTree: true, showLines: true, indentMultiplier: 1 }}>
+        <TreeItem id="named-group" label="Visible group" ariaLabel="Authored group" sortable sortableId="named-group" defaultOpen>
+          <TreeItem id="named-leaf" label="Visible leaf" ariaLabel="Authored leaf" sortable sortableId="named-leaf" />
+        </TreeItem>
+        <TreeItem id="fallback" label="Visible fallback" sortable sortableId="fallback" />
+      </TreeContext.Provider>,
+    );
+    expect(view.getByRole("treeitem", { name: "Authored group" }).textContent).toContain("Visible group");
+    expect(view.getByRole("treeitem", { name: "Authored leaf" }).textContent).toContain("Visible leaf");
+    expect(view.getByRole("treeitem", { name: "Visible fallback" }).getAttribute("aria-label")).toBeNull();
+  });
+});
+
 describe("Tree scroll ownership", () => {
   it("lets the owning viewport replace the default clipped overflow", () => {
     const view = render(<Tree sections={[]} />);

@@ -369,7 +369,8 @@ async fn inference_run_dispatches_a_neutral_declared_service_through_the_infer_c
     assert_eq!(structured["pluginId"], "neutral-remote");
     assert_eq!(structured["inferenceSchema"], "test.neutral-remote.document.inference");
     assert_eq!(structured["payload"], serde_json::json!({ "probe": 1 }), "the guest's own result payload, not a host-synthesised one");
-    assert!(structured["jobId"].as_str().expect("a job handle").starts_with("job_"), "an expensive call always mints a job for job_get/job_cancel");
+    assert!(structured["jobId"].as_str().expect("a registry correlation id").starts_with("job_"));
+    assert!(structured["jobHandle"].as_str().expect("the session-owned handle").starts_with("job_"));
 
     let log = channel.frame_log();
     assert_eq!(log.len(), 1, "exactly one command left the dispatch path: {log:?}");

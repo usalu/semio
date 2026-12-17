@@ -1,5 +1,7 @@
 /** ⌨️ The utility and tool registers, the introduction callbacks, the browser actor view state and the context menu of the focus and input hook. */
 import { createRetainedLifetimeV1 } from "./lifetime.ts";
+import { selectCommandWindowV1 } from "./🪟️command-focus/🟦️.ts";
+import { guestWindowIdV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { shellDialogSessionIsCurrentV1, shellDialogSessionKeyV1 } from "../../🗨️dialog-origin/🟦️.ts";
 import { type DocumentOpeningReceiptV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { resolveRuntimeKeyV1 } from "../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts";
@@ -250,15 +252,22 @@ export function useUtilityAndToolRegisters({ utilityRegisterCell, bumpRegisterRe
   }, [injectActiveTool]);
 
   const resolvedTargetViewState = useCallback(
-    (targetSession: ActiveSession) => {
+    (targetSession: ActiveSession, commandFocus = false) => {
       const app = targetSession.app;
       const spawnedTarget = targetSession.viewState.panelJson !== undefined && !shellDialogSessionIsCurrentV1(targetSession, sessionRef.current);
       const spawned = spawnedTarget ? core.spawnedAppsRef.current.find(entry => entry.pluginId === targetSession.pluginId && entry.appId === app.id && entry.instanceId === targetSession.instanceId) : undefined;
       const workspace = spawned ? core.spawnedWorkspacesRef.current.read(spawned) : undefined;
       const windowInstances = spawnedTarget ? workspace?.windows ?? [] : sessionWindowInstances(app, extraWindowInstancesRef.current);
+      const currentTarget = shellDialogSessionIsCurrentV1(targetSession, sessionRef.current);
+      const focused = activeWindowIdRef.current;
+      const spawnedIds = core.spawnedAppsRef.current.map(entry => entry.id);
+      const commandWindow = focused && !windowProgramGoneV1(focused, spawnedIds) && (currentTarget || spawned)
+        ? selectCommandWindowV1(guestWindowIdV1(focused, spawnedIds), spawnedIdOfWindowInstanceV1(focused, spawnedIds), currentTarget ? null : spawned!.id, windowInstances.map(instance => instance.id))
+        : undefined;
       return parseResolvedPluginViewState(
         injectActiveTool({
           ...targetSession.viewState,
+          ...(commandFocus ? { windowId: commandWindow, focusedWindowId: commandWindow } : {}),
           ...(workspace ? { activeModeId: workspace.activeModeId } : {}),
           locale: uiLocale,
           terminology: uiTerminology,

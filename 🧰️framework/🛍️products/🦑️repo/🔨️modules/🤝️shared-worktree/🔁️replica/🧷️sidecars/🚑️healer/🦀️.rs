@@ -62,11 +62,19 @@ pub fn adopt_verdict(target: &Value, pinned: &str, pinned_boot: Option<i64>, rul
     if rule["olderBootWithoutRecord"] == json!(true) && boot < pinned_boot { Some("boot") } else { None }
 }
 
+/// 🪢️ The age of the health record of a wedged replica (as `healWedgedV1`): process alive, health stale and no beat younger than the limit.
+pub fn wedged(status: &Value, rule: &Value) -> Option<i64> {
+    let limit = rule["healthStaleMilliseconds"].as_i64().unwrap_or(i64::MAX);
+    status["replicaPid"].as_i64()?;
+    if status["boot"].is_null() && status["blocked"]["step"] == json!("boot") { return Some(limit); }
+    let health = status["boot"]["facts"]["health"]["ageMs"].as_i64().filter(|age| *age >= limit)?;
+    if status["boot"]["facts"]["beat"]["ageMs"].as_i64().is_some_and(|age| age < limit) { None } else { Some(health) }
+}
+
 /// 🩺️ The plan of one round as `healPlanV1`: per peer the first applicable, allowed action out of its cool-down, within the hourly budget.
 pub fn plan(input: &Value, policy: &Value, mesh: &Value) -> Vec<Value> {
     let (now, rule) = (input["nowMs"].as_i64().unwrap_or(0), &policy["actions"]);
     let mut budget = policy["maximumPerHour"].as_i64().unwrap_or(0) - input["hourCount"].as_i64().unwrap_or(0);
-    let agents: Vec<&str> = mesh["agentNames"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
     let mut out = Vec::new();
     for target in input["targets"].as_array().into_iter().flatten() {
         if budget <= 0 { break; }
@@ -82,7 +90,7 @@ pub fn plan(input: &Value, policy: &Value, mesh: &Value) -> Vec<Value> {
             if !macs.is_empty() && age.is_none_or(|age| age >= threshold("wake", "attestStaleMilliseconds")) { candidates.push(("wake", json!(macs), "heal.wake", strings(&[("peer", origin.clone()), ("minutes", minutes.clone())]))); }
         } else if !target["status"].is_null() {
             let status = &target["status"];
-            let paused: Vec<&Value> = status["stopped"].as_array().into_iter().flatten().filter(|row| row["stoppedForMs"].as_i64().unwrap_or(0) >= mesh["resumeAfterSeconds"].as_i64().unwrap_or(0) * 1000 && agents.contains(&row["comm"].as_str().unwrap_or(""))).collect();
+            let paused: Vec<&Value> = status["stopped"].as_array().into_iter().flatten().filter(|row| row["stoppedForMs"].as_i64().unwrap_or(0) >= mesh["resumeAfterSeconds"].as_i64().unwrap_or(0) * 1000 && row["heldByWarden"] != json!(true)).collect();
             if !paused.is_empty() {
                 let mut names: Vec<&str> = Vec::new();
                 for row in &paused { let name = row["comm"].as_str().unwrap_or(""); if !names.contains(&name) { names.push(name); } }
@@ -92,6 +100,12 @@ pub fn plan(input: &Value, policy: &Value, mesh: &Value) -> Vec<Value> {
             let mut parents: BTreeMap<i64, i64> = BTreeMap::new();
             for row in &zombies { *parents.entry(row["ppid"].as_i64().unwrap_or(0)).or_default() += 1; }
             if parents.values().any(|count| *count >= threshold("reap-zombies", "minimum")) { candidates.push(("reap-zombies", json!([]), "heal.reap-zombies", strings(&[("peer", origin.clone()), ("count", zombies.len().to_string())]))); }
+            if status["orphans"].as_i64().unwrap_or(0) >= threshold("end-orphans", "minimum") { candidates.push(("end-orphans", json!([]), "heal.end-orphans", strings(&[("peer", origin.clone()), ("count", status["orphans"].as_i64().unwrap_or(0).to_string())]))); }
+            if let Some(health) = wedged(status, &rule["restart-wedged"]) {
+                let minutes = (health / 60_000).to_string();
+                if input["history"][format!("{origin}|restart-wedged")].as_i64().is_some_and(|last| now - last >= threshold("rebaseline", "settleMilliseconds")) { candidates.push(("rebaseline", json!([]), "heal.rebaseline", strings(&[("peer", origin.clone()), ("minutes", minutes.clone())]))); }
+                candidates.push(("restart-wedged", json!([]), "heal.restart-wedged", strings(&[("peer", origin.clone()), ("minutes", minutes)])));
+            }
             if !alive && (age.is_none_or(|age| age >= threshold("restart-replica", "attestStaleMilliseconds")) || stalled.is_some_and(|stalled| stalled >= threshold("restart-replica", "attestStaleMilliseconds"))) { candidates.push(("restart-replica", json!([]), "heal.restart-replica", strings(&[("peer", origin.clone()), ("minutes", minutes.clone())]))); }
             if let (Some(pinned), Some(digest), false) = (input["pinned"].as_str(), target["attest"]["digest"].as_str(), alive) {
                 match adopt_verdict(target, pinned, input["pinnedBootVersion"].as_i64(), &rule["adopt-code"]) {
@@ -104,6 +118,14 @@ pub fn plan(input: &Value, policy: &Value, mesh: &Value) -> Vec<Value> {
                 let floor = threshold("collect-disk", "floorBytes");
                 if free < floor { candidates.push(("collect-disk", json!([]), "heal.collect-disk", strings(&[("peer", origin.clone()), ("free", (free / GIB).to_string()), ("floor", (floor / GIB).to_string())]))); }
             }
+        }
+        let escalate_after = threshold("escalate", "attestStaleMilliseconds");
+        if !alive && (age.is_none_or(|age| age >= escalate_after) || stalled.is_some_and(|stalled| stalled >= escalate_after)) {
+            let prefix = format!("{origin}|");
+            let mut tried: Vec<String> = input["history"].as_object().into_iter().flatten().filter_map(|(key, _)| key.strip_prefix(prefix.as_str())).filter(|action| *action != "escalate").map(str::to_owned).collect();
+            tried.sort();
+            tried.dedup();
+            candidates.push(("escalate", json!([]), "heal.escalate", strings(&[("peer", origin.clone()), ("minutes", minutes.clone()), ("actions", if tried.is_empty() { "none".to_owned() } else { tried.join(",") })])));
         }
         let due = |action: &str| rule[action]["enabled"] == json!(true) && input["history"][format!("{origin}|{action}")].as_i64().is_none_or(|last| now - last >= threshold(action, "cooldownMilliseconds"));
         if let Some((action, args, key, params)) = candidates.into_iter().find(|candidate| due(candidate.0)) {

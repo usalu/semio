@@ -1,0 +1,11 @@
+# Lightweight capacity door promotion
+
+Managed probe `20261217T034743380Z-64230-so4a0w` ran `repo capacity run --memory=320 --cpu=1 --jobs=1 -- /bin/ps`. Its sampled native repo process was PID 64230; child Bun door PID 64241 had RSS 1,738,208 KiB and spawned sealed loader PID 64321, which spawned the requested ps. The payload grant reported 320 MB. The sample does not itself establish when the door acquired its retained RSS.
+
+The live door invokes the sealed implementation trampoline before the sealed loader dispatches the capacity command. The trampoline has `deferCapacityRunDriftV1`, intended to serve an authenticated sealed snapshot before optional refresh. However, the subsequent incoherent door/kernel partition retry loop invokes `promotePartition` and `promoteKernels` without checking that defer result. The ordinary `promoteLiveTreeV1` capture flows into `resolveSealedImplementationV1` outside the payload grant. The explicit `mode === promote` route has `withSealedPromotionCapacityV1`; that wrapper is not present around the ordinary coherence retry loop. This is a source-proven possible pre-admission capture, not proof it caused the specific sample.
+
+A narrow candidate is to suppress coherence retry while the capacity run is deferred and retain the existing authenticated `acquirePartitionGroupV1` fallback; missing pointer and fallback coverage need focused tests. No code change or new process was made in this audit.
+
+Foreground cold, missing-kernel and incoherent-generation capture groups now enter the existing managed promotion capacity owner before source reads. Each group carries its admitted environment and cancellation signal into promotion and clears all read-session maps before the grant is released; empty groups skip admission. Explicit promotion retains its own grant and the authenticated capacity-run fallback remains deferred. The real foreground fixture run `20261217T040458234Z-89563-1d89f9` found the host-parallelism import had been lost during replica reassertion; the import is restored and a rerun is pending.
+
+Managed rerun `20261217T040616281Z-91641-6sfszo` passed all 9 focused tests and 68 assertions, including six foreground admission cases and three readiness cases.

@@ -13,6 +13,7 @@ role = "library"
 workspace = true
 
 [lib]
+name = "semio_gis_gisterrain_relocated_engine_tests"
 path = "🦀️.rs"
 
 [dependencies]

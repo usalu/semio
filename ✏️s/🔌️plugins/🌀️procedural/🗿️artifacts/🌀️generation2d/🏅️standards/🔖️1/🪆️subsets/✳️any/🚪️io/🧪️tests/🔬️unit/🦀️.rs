@@ -39,3 +39,41 @@ fn txt_is_the_exact_dsl_carrier() {
     back.retire_cold();
     document.retire_cold();
 }
+
+/// 🧱️ Builder transitions keep and retire the Demo snapshot and its inhabited dictionaries.
+#[test]
+fn builder_retires_demo_snapshot() {
+    use semio_plugin::ArtifactBuilder;
+    use semio_s_artifact_procedural_2d_mutations::change_slider_value;
+    let builder = Generation2dBuilder::from_snapshot(semio_s_artifact_procedural_2d_io_text::snapshot::default_snapshot());
+    let (builder, outcome) = builder.mutate(change_slider_value("slider", 31.0));
+    let (diff, _) = outcome.into_parts();
+    diff.retire_cold();
+    let snapshot = builder.build().expect("build committed Demo");
+    let slider = snapshot.host_snapshot.widgets.iter().find(|widget| semio_s_artifact_procedural_2d_model::widget_id(widget) == "slider").expect("Demo slider");
+    let json = semio_framework_pack_json::to_json_string(slider);
+    assert!(json.contains("31"), "{json}");
+    snapshot.retire_cold();
+    let builder = Generation2dBuilder::from_snapshot(semio_s_artifact_procedural_2d_io_text::snapshot::default_snapshot());
+    let builder = builder.absorb(Default::default()).expect("empty diff applies");
+    drop(builder);
+    use semio_s_artifact_procedural_2d_model::diff::{Generation2dDiff, Generation2dWidgetsDelta, Generation2dWidgetRemoval};
+    let invalid = Generation2dDiff { widgets: Some(Generation2dWidgetsDelta { removed: vec![Generation2dWidgetRemoval { id: "missing".into(), index: 0 }], ..Default::default() }), ..Default::default() };
+    let builder = Generation2dBuilder::from_snapshot(semio_s_artifact_procedural_2d_io_text::snapshot::default_snapshot());
+    assert!(builder.absorb(invalid).is_err());
+    drop(Generation2dBuilder::from_snapshot(semio_s_artifact_procedural_2d_io_text::snapshot::default_snapshot()));
+}
+
+/// 🧾️ Multiple Demo inputs replace the analyzer snapshot through its retirement owner.
+#[test]
+fn analyzer_retires_previous_demo_source() {
+    use pack::snapshot::ArtifactDsl;
+    use semio_plugin::{ArtifactAnalyzer, io::AnalyzeSource};
+    let source = semio_s_artifact_procedural_2d_io_text::snapshot::default_snapshot();
+    let text = source.print_dsl();
+    source.retire_cold();
+    let analysis = Generation2dAnalyzer::analyze(&[AnalyzeSource::Text(&text), AnalyzeSource::Text(&text)]);
+    let snapshot = analysis.parts.snapshot.expect("Demo analysis");
+    assert!(!snapshot.host_snapshot.widgets.is_empty());
+    snapshot.retire_cold();
+}

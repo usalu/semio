@@ -1,0 +1,7 @@
+# Hub Original Borrowed Guard Repair
+
+The current member-query guard borrows the exact Hub state, live socket lease and artifact handle. Three actual consumers still treated it as an owned, lifetime-free value: the mounted Original refusal wire, verified-query evidence and the check-in parent baseline. Those types and acquisition functions now carry the same explicit borrow through their returned guard, evidence and Source-lease wrappers. The old evidence test's `Send + 'static` claim was removed and replaced with a compile-time guard-borrow signature. This does not turn the borrowed evidence into a worker-owned or static source.
+
+The evidence referenced a missing `socket_live` method. The method now checks the guard's retained socket ledger identity against the same Hub state and asks that exact ledger whether the exact record and live registration are current. This is a synchronous liveness check only; it does not replace the async session, plan, frontier and active-checkpoint rechecks before handoff.
+
+All four edited Rust files passed the pinned nightly parser, and the existing independent SQLite OriginalOpen frontier oracle passed seven cases. Existing real ledger tests cover registration identity and revocation, but neither they nor the new borrow signature have been compiled or run in this pass. The mounted Open path still returns `Unavailable`: no paid Original query producer or Source handoff was connected, and there is no live signed-query evidence here.

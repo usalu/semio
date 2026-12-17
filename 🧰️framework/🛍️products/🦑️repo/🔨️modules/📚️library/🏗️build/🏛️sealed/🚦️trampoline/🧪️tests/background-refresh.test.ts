@@ -23,21 +23,24 @@ test("optional refresh launches only through new native custody", async () => {
         SEMIO_HOST_CAPACITY_DIRECTORY: root,
         SEMIO_HOST_CAPACITY_GRANT: "foreground-grant", SEMIO_HOST_CAPACITY_PLAN: "foreground-plan",
         SEMIO_HOST_CAPACITY_HANDOVER: "foreground-handover", SEMIO_AGENT_SESSION_DIRECTORY: root,
+        SEMIO_HOST_CAPACITY_REQUESTER:"foreground-requester",SEMIO_SCHEDULED_JOB:"foreground-job",
       };
       let calls = 0;
-      const status = await refreshWithCapacityV1("repo-door.ts", ["repo", "run-many"], "de", environment, owner.signal, {
+      const status = await refreshWithCapacityV1("repo-door.ts", ["repo", "capacity", "status"], "de", environment, owner.signal, {
         idle: () => true,
         disk: () => row.disk === null ? null : { enabled: true, mode: row.enforce ? "enforce" : "observe", level: row.disk } as DiskWatermarkStateV1,
         run: async (directory, grant, flags, command, child, _cwd, signal, started) => {
           calls++;
           expect(directory).toBe(root);
           expect(grant.language).toBe("de");
-          expect(flags).toEqual([`--memory=${policy.promotion.verify.stageMegabytes}`, `--class=${policy.light.refreshClass}`]);
-          expect(command).toEqual([process.execPath, "repo-door.ts", "repo", "run-many"]);
+          expect(flags).toEqual([`--memory=${policy.promotion.verify.stageMegabytes}`, `--class=${policy.light.refreshClass}`, "--elastic"]);
+          expect(command).toEqual([process.execPath, "repo-door.ts", "repo", "capacity", "status"]);
           expect(child[policy.modeVariable]).toBe("promote");
           expect(child.SEMIO_HOST_CAPACITY_GRANT).toBeUndefined();
           expect(child.SEMIO_HOST_CAPACITY_PLAN).toBeUndefined();
           expect(child.SEMIO_HOST_CAPACITY_HANDOVER).toBeUndefined();
+          expect(child.SEMIO_HOST_CAPACITY_REQUESTER).toBeUndefined();
+          expect(child.SEMIO_SCHEDULED_JOB).toBeUndefined();
           started?.();
           owner.abort();
           expect(signal.aborted).toBe(true);
@@ -50,4 +53,13 @@ test("optional refresh launches only through new native custody", async () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("a detached worker declines a lightweight tool query before consulting the host gate", async () => {
+  let sampled=0;
+  const result=await refreshWithCapacityV1("repo-door.ts",["repo","tools","exec","--light","python3"],"en",{
+    SEMIO_TOOL_REPO:resolve("repo"),SEMIO_HOST_CAPACITY_DIRECTORY:resolve("fixture"),
+  },new AbortController().signal,{idle:()=>{sampled++;return true;}});
+  expect(result).toBe(75);
+  expect(sampled).toBe(0);
 });

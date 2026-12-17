@@ -6,7 +6,7 @@ use super::*;
 /// ⚙️ Bounded worker job that measures and seals one owned render packet.
 pub struct PreparedRenderJob {
     pub(super) has_animated_primitives: bool,
-    pub input: Option<PreparedRenderInput>,
+    pub(super) input: Option<PreparedRenderInput>,
     pub(super) usage: PreparedRenderUsage,
     pub(super) section: PreparationSection,
     pub(super) border_reserved_units: usize,
@@ -317,7 +317,8 @@ impl PreparedRenderJob {
         step
     }
 
-    pub(super) fn input(&self) -> Option<&PreparedRenderInput> {
+    /// 📥️ Borrows the admitted input without transferring or mutating its owner.
+    pub fn input(&self) -> Option<&PreparedRenderInput> {
         self.input.as_ref()
     }
 

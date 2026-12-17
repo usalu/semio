@@ -1,0 +1,38 @@
+{
+  "strings": [
+    {
+      "value": "Noto Sans, serif",
+      "valid": true
+    },
+    {
+      "value": "125%",
+      "valid": true
+    },
+    {
+      "value": " \t\n",
+      "valid": false
+    },
+    {
+      "value": "\u0000",
+      "valid": false
+    },
+    {
+      "value": "界",
+      "valid": true
+    }
+  ],
+  "sizes": [
+    {
+      "value": 0,
+      "valid": true
+    },
+    {
+      "value": 14.0,
+      "valid": true
+    },
+    {
+      "value": -1,
+      "valid": false
+    }
+  ]
+}

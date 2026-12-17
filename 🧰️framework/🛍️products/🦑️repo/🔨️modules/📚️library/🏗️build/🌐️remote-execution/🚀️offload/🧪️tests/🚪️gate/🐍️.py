@@ -7,7 +7,7 @@ def gate(row, threshold):
     if row["expensive"]:
         if row["fits"]: return (True, True, "final")
         return (True, True, "final-beyond-host") if row.get("beyondHost") else (False, False, "final-wait")
-    if row.get("fleetIdle") is not None and row["worth"] == "worth" and row["fleetIdle"]: return (True, False, "fleet-idle")
+    if row.get("fleetIdle") is not None and (row["worth"] == "worth" or row.get("worthIdle") == "worth") and row["fleetIdle"]: return (True, False, "fleet-idle")
     if row["slotNow"] and row["host"] == "admit" and row["broker"] != "wait": return (False, False, "local-slot", None if row.get("fleetIdle") is None else "idle" if row["fleetIdle"] else "busy")
     if row["worth"] == "cheap" and row["host"] != "held": return (False, False, "cheap")
     if row["worth"] == "unmeasured" and not row["slotNow"] and row["slotWait"]: return (False, False, "unmeasured")
@@ -19,7 +19,7 @@ def gate(row, threshold):
 
 def worth(row):
     if row["cost"] is None: return "unmeasured"
-    return "worth" if row["cost"] * max(1, row["loadPerCore"]) >= row["overhead"] else "cheap"
+    return "worth" if row["cost"] * max(1, row["loadPerCore"]) * 100 >= row["overhead"] * row["overheadPercent"] else "cheap"
 
 def overhead(row):
     return max(0, row["totalMilliseconds"] - row["executeMilliseconds"] - row["queuedMilliseconds"])

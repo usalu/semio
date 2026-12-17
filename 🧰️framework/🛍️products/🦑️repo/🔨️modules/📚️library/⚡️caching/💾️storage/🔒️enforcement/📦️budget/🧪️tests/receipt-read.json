@@ -1,0 +1,51 @@
+[
+  {
+    "id": "exact authored limit",
+    "type": "file",
+    "length": 4096,
+    "value": 8589934592,
+    "expected": 8589934592
+  },
+  {
+    "id": "one byte past limit",
+    "type": "file",
+    "length": 4097,
+    "value": 8589934592,
+    "expected": null
+  },
+  {
+    "id": "large valid record",
+    "type": "file",
+    "length": 131072,
+    "value": 8589934592,
+    "expected": null
+  },
+  {
+    "id": "plain capacity receipt",
+    "type": "file",
+    "value": 8589934592,
+    "expected": 8589934592
+  },
+  {
+    "id": "bad quantum",
+    "type": "file",
+    "value": 8589934593,
+    "expected": null
+  },
+  {
+    "id": "missing receipt",
+    "type": "missing",
+    "expected": "missing"
+  },
+  {
+    "id": "directory receipt",
+    "type": "directory",
+    "expected": null
+  },
+  {
+    "id": "linked receipt",
+    "type": "link",
+    "value": 8589934592,
+    "expected": null
+  }
+]

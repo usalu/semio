@@ -3,6 +3,9 @@
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 
+#[path = "📐️drawing-frame/🦀️.rs"]
+pub mod drawing_frame;
+
 #[path = "📸️snapshot/🦀️.rs"]
 pub mod snapshot;
 

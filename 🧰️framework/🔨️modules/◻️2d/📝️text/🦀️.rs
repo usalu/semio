@@ -1,4 +1,8 @@
 //! 📝️ Explicit line layout in local drawing coordinates, shared by canvas and export.
+#[path = "🧬️layout/🦀️.rs"]
+mod layout;
+pub use layout::{DrawingNamedFamily, DrawingSourceTextMetadata, DrawingSourceTextSize, DrawingTextAffine, DrawingTextFamily, DrawingTextLayout};
+
 pub const DRAWING_TEXT_LINE_HEIGHT: f64 = 1.2;
 
 pub struct DrawingTextLines<'a> { remaining: Option<&'a str> }

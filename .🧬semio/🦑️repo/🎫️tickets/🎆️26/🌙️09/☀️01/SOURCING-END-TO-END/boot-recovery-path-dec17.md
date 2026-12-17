@@ -1,0 +1,3 @@
+# Boot Recovery Path Diagnostic
+
+`boot-recovery:failed:` is published by `healNativeProcessBootV1` in the native platform recovery heal owner. Its catch explicitly swallows every non-cancellation failure and therefore this marker alone does not establish that the overall Hub error was thrown there. The guarded sequence first reads the boot clock and heals the lease catalog, then conditionally reads and sweeps the kernel image roster. The current schema supplies the Darwin boot program and the lease claims directory; the truncated warning does not identify which call received undefined. No source was changed. The separately traced top-level exception and an actual stack or stage evidence are needed before choosing a repair.

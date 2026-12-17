@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "id": "fresh",
+      "exists": false,
+      "kind": "directory",
+      "sameDevice": true,
+      "accepted": true
+    },
+    {
+      "id": "existing",
+      "exists": true,
+      "kind": "directory",
+      "sameDevice": true,
+      "accepted": true
+    },
+    {
+      "id": "symlink",
+      "exists": true,
+      "kind": "symlink",
+      "sameDevice": true,
+      "accepted": false
+    },
+    {
+      "id": "foreign-device",
+      "exists": true,
+      "kind": "directory",
+      "sameDevice": false,
+      "accepted": false
+    }
+  ]
+}

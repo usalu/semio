@@ -1,5 +1,12 @@
 import { lstatSync, statSync } from "node:fs";
 import { join } from "node:path";
+import {isRustPartitionSetupV1,isToolsSetupAllV1} from "../../🧰️tool-setup/🎯️role-scope/🟦️.ts";
+
+/** 🌱️ Selects only the dedicated Darwin Rust toolchain for private source recovery. */
+export function isRustSetupRecoveryV1(platform:string,args:readonly string[],dedicated:boolean,kernels:number,inherited:boolean):boolean{
+ const words=args[0]==="repo"?args.slice(1):args;
+ return platform==="darwin"&&dedicated&&!inherited&&kernels>0&&isRustPartitionSetupV1(words)&&!isToolsSetupAllV1(words);
+}
 
 /** 🏚️ Tests the checkout binding itself; inaccessible or non-directory bindings fail closed. */
 export function dependencyBindingUnavailableV1(root: string): boolean {

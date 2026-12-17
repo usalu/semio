@@ -1,6 +1,7 @@
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "../🏃️execution/🧬️schema/🌐️remote-execution.json" with {type:"json"};
 import buildPolicy from "../🔣️policy.json" with {type:"json"};
+import processReadinessSchema from "./🚀️offload/🛰️remote-operation/🧾️process-matrix/🚦️readiness/🔣️.json" with {type:"json"};
 import {REMOTE_EXECUTION_NEED_POLICY_V1,type RemoteExecutionNeedClassV1} from "./🌡️load/🧮️need/🟦️.ts";
 
 /** 🔢️ A content digest of the protocol: lowercase SHA-256 and size in bytes. */
@@ -77,7 +78,13 @@ export function remoteExecutionPlatformKeyV1(properties:readonly RemoteExecution
 }
 
 /** 🎚️ The properties an Execute request may carry for the scheduler itself: `semio-offload` (`if-idle`: answer RESOURCE_EXHAUSTED at once when no other machine has headroom; `queue`: wait in the queue for a machine, the action is only refused when no machine could ever take it), `semio-origin` (the origin id of the requester, which never runs its own offload and whose platform key the action must match) and `semio-peak-mb` (the megabytes the action is predicted to need at its peak: a worker whose machine reports less free memory than that, beside what the scheduler already placed on it, is not given the action) and `semio-need-class` (the gate class of a land gate action, `typecheck` or `test-file`: placement and worker judge it by the memory physically free against the need of its class, see `🌡️load/🧮️need`). They are never matched against workers. */
-export const REMOTE_EXECUTION_CONTROL_PROPERTIES_V1:readonly string[]=Object.freeze(["semio-offload","semio-origin","semio-peak-mb",REMOTE_EXECUTION_NEED_POLICY_V1.property]);
+export const REMOTE_EXECUTION_CONTROL_PROPERTIES_V1:readonly string[]=Object.freeze(["semio-offload","semio-origin","semio-peak-mb","semio-avoid",REMOTE_EXECUTION_NEED_POLICY_V1.property]);
+
+/** 🚫️ The workers a request asks not to be placed on (`semio-avoid`, names or origins separated by commas, at most 16 of 128 characters): the machines that just failed it or that are unhealthy. A control property, never matched against workers. */
+export function remoteExecutionAvoidV1(properties:readonly RemoteExecutionPropertyV1[]):readonly string[]{
+ const text=properties.find(row=>row.name==="semio-avoid")?.value;
+ return text===undefined?[]:[...new Set(text.split(",").map(item=>item.trim()).filter(item=>item!==""&&item.length<=128))].slice(0,16);
+}
 
 /** 🧹️ The properties of a request that workers are matched against: everything but the control properties. */
 export function remoteExecutionMatchPropertiesV1(properties:readonly RemoteExecutionPropertyV1[]):readonly RemoteExecutionPropertyV1[]{
@@ -96,10 +103,21 @@ export function remoteExecutionControlV1(properties:readonly RemoteExecutionProp
 }
 
 /** 🧩️ Whether a worker offering `offered` can run an action that requires `required`: every required property (the control properties excepted) must be offered with the same value (extra offered properties are fine). The toolchain build (`semio-toolchain`) and the target (`semio-target`) are ordinary properties, so an action that names them runs only on workers of the same build. */
-export function remoteExecutionPlatformMatchesV1(required:readonly RemoteExecutionPropertyV1[],offered:readonly RemoteExecutionPropertyV1[]):boolean{
+export function remoteExecutionPlatformMatchesV1(required:readonly RemoteExecutionPropertyV1[],offered:readonly RemoteExecutionPropertyV1[],now:number=Date.now()):boolean{
+ const readiness=processReadinessSchema.policy;
+ if(required.some(row=>row.name===readiness.capabilityProperty&&row.value===readiness.capability)){
+  const expiries=offered.filter(row=>row.name===readiness.expiryProperty),text=expiries[0]?.value,until=typeof text==="string"&&/^[1-9][0-9]{0,15}$/u.test(text)?Number(text):NaN;
+  if(expiries.length!==1||!Number.isSafeInteger(now)||!Number.isSafeInteger(until)||until<=now||until-now>readiness.maximumAgeMilliseconds)return false;
+ }
  const have=new Map<string,Set<string>>();
  for(const row of offered){const values=have.get(row.name)??new Set<string>();values.add(row.value);have.set(row.name,values);}
  return remoteExecutionMatchPropertiesV1(required).every(row=>have.get(row.name)?.has(row.value)===true);
+}
+
+/** ⏳️ Removes an expired Process offer from the scheduler's live worker view. */
+export function remoteExecutionLivePropertiesV1(offered:readonly RemoteExecutionPropertyV1[],now:number=Date.now()):readonly RemoteExecutionPropertyV1[]{
+ const policy=processReadinessSchema.policy,required=[{name:policy.capabilityProperty,value:policy.capability}];
+ return remoteExecutionPlatformMatchesV1(required,offered,now)?offered:offered.filter(row=>row.name!==policy.expiryProperty&&(row.name!==policy.capabilityProperty||row.value!==policy.capability));
 }
 
 /** 🧭️ Reads `name=value,name=value` (the client contract's `properties` variable) into properties; a malformed list is refused. */

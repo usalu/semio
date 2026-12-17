@@ -210,6 +210,15 @@ pub struct LiveView<F: NormFamily> {
     pub progress: semio_s_plugin_norm_compliance::incremental_evaluation::EvalProgress,
     pub settled: bool,
     pub stored_check: Option<String>,
+    selected_revision: Option<u64>,
+}
+
+fn paint_request(request: &LiveRequest, overlaid: bool) -> std::borrow::Cow<'_, LiveRequest> {
+    if overlaid && request.source().is_some() {
+        std::borrow::Cow::Owned(request.clone().with_source(None))
+    } else {
+        std::borrow::Cow::Borrowed(request)
+    }
 }
 
 impl<F: NormFamily> LiveView<F> {
@@ -222,6 +231,17 @@ impl<F: NormFamily> LiveView<F> {
     pub fn within(document: F::Document, budget: std::time::Duration, check_id: Option<&str>, picked: &[String], request: &LiveRequest) -> Self {
         let (host, settled) = NormHost::<F>::live_within(document, budget, request);
         Self::from_host(host, settled, check_id, picked, request)
+    }
+
+    /// 🪪️ Paints a mounted window with the store's exact committed source when it is available.
+    pub fn with_mounted_lanes(doc: &semio_plugin::ArtifactView<'_, F::Document>, view: &semio_plugin::ViewModel, check_id: Option<&str>, picked: &[String], transient: &crate::NormTransient) -> Self {
+        let source = doc.committed_render_operation().map(|operation| semio_s_plugin_norm_compliance::incremental_evaluation::EvaluationSource {
+            app_instance_id: operation.app_instance_id,
+            generation: operation.generation.0,
+            canonical_revision: operation.canonical_base_revision,
+        });
+        let request = LiveRequest::painting(view.window_id.as_deref()).with_source(source);
+        Self::with_lanes(doc.snapshot.clone(), check_id, picked, transient, &request)
     }
 
     /// 🫧️ Paints the committed document with provisional drag/ghost writes and incremental evaluation. Interaction picks carry the current entity or exact check; without picks, the view-lane check wins over stored configuration. During a drag geometry follows every frame while evaluation follows the T1 debounce, retaining the last preview report between evaluations.
@@ -240,7 +260,10 @@ impl<F: NormFamily> LiveView<F> {
     }
 
     fn over_lanes(document: F::Document, check_id: Option<&str>, picked: &[String], transient: &crate::NormTransient, request: &LiveRequest) -> Self {
-        let shown = overlay_preview::<F>(&document, transient).unwrap_or(document);
+        let overlay = overlay_preview::<F>(&document, transient);
+        let source_request = paint_request(request, overlay.is_some());
+        let request = source_request.as_ref();
+        let shown = overlay.unwrap_or(document);
         if transient.drag.is_none() {
             return Self::within(shown, PAINT_BUDGET, check_id, picked, request);
         }
@@ -263,7 +286,8 @@ impl<F: NormFamily> LiveView<F> {
         let selection = NormSelection::resolve(host.report(), check_position(host.report(), check_id), picked);
         let focus = selection.primary(host.report());
         let worst = worst_owner(host.report());
-        Self { host, selection, focus, worst, progress: F::live_progress(request.owner()), settled, stored_check: check_id.map(str::to_owned) }
+        let selected_revision = F::live_selected_revision(request, host.report());
+        Self { host, selection, focus, worst, progress: F::live_progress(request.owner()), settled, stored_check: check_id.map(str::to_owned), selected_revision }
     }
 
     /// 🔍️ The id the inspection shows: the resolved selection's check, else the stored id, which the report may no longer hold (the inspection then says so); `None` shows the first check.
@@ -283,7 +307,7 @@ impl<F: NormFamily> LiveView<F> {
 
     /// ✅️ The checks view state over the window's grouping, sort and filter: selection and progress, narrowed to picked owners only while the selected check stays visible.
     pub fn checks_view(&self, base: ChecksViewState) -> ChecksViewState {
-        ChecksViewState { selected: self.selection.check, pending: self.pending(), owners: self.selection.checks_owners(self.host.report()), ..base }
+        ChecksViewState { selected: self.selection.check, pending: self.pending(), owners: self.selection.checks_owners(self.host.report()), selected_revision: self.selected_revision, ..base }
     }
 
     /// ✅️ The checks window of this live view: its pending progress, its selected check and the list narrowed to the entities picked in the viewport of the interaction `domain`.

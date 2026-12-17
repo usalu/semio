@@ -11,6 +11,8 @@ pub use read::{GraphAttachment, GraphGenerationFiles, GraphInputInventory, Graph
 #[path = "request.rs"]
 mod request;
 pub use request::{GraphStoreBackend, GraphStoreRequest, JournalCustody, LeaseNamespaceRequest};
+#[cfg(target_os = "macos")]
+pub use request::{CompilerMount, with_mounted_compiler_partition};
 
 #[path = "serving.rs"]
 mod serving;
@@ -47,6 +49,8 @@ mod report;
 pub use report::{publish_existing_report, publish_existing_report_guarded, report_name, report_wait_notice, ReportFailure};
 
 pub use semio_framework_repo_cache_store::{GraphMarker, GraphReservationError, UnavailableCheck};
+#[cfg(target_os = "macos")]
+pub use semio_framework_repo_cache_store::DirectoryAttachment;
 
 /// 🏷️ The two original queue resource names for an image and its mounted root.
 pub struct GraphStoreLeaseKeys {

@@ -1,0 +1,41 @@
+{
+  "nowMs": 1001000,
+  "staleMs": 60000,
+  "plugs": {"version": 1, "plugs": {"g1-server": {"device": "shellyplugmg3-083af2d66674", "switch": 0, "label": "srv"}}},
+  "files": {
+    "inventory.json": {"outlets": [
+      {"host": "192.168.178.191", "id": "shellyplugmg3-083af2d66674", "channel": 0, "name": "srv"},
+      {"host": "192.168.178.159", "id": "shellypstripg4-d885acec7c04", "channel": 0, "name": "x13"},
+      {"host": "192.168.178.159", "id": "shellypstripg4-d885acec7c04", "channel": 1, "name": null}
+    ], "observers": ["g1-server", "g1-m15", "g1-m12"]},
+    "g1-server.json": {"observer": "g1-server", "at": 1000000, "outlets": {
+      "shellyplugmg3-083af2d66674.0": {"watts": 39.2, "on": true, "generation": 3, "safe": false, "at": 999000},
+      "shellypstripg4-d885acec7c04.0": {"watts": 20, "on": true, "generation": 4, "safe": false, "at": 999000},
+      "shellypstripg4-d885acec7c04.1": {"watts": 1.8, "on": true, "generation": 4, "safe": false, "at": 999000}
+    }},
+    "g1-m15.json": {"observer": "g1-m15", "at": 1000500, "outlets": {
+      "shellyplugmg3-083af2d66674.0": {"watts": 41, "on": true, "generation": 3, "safe": false, "at": 1000400},
+      "shellypstripg4-d885acec7c04.0": {"watts": 22, "on": true, "generation": 4, "safe": false, "at": 998000}
+    }},
+    "g1-m12.json": {"observer": "g1-m12", "at": 900000, "outlets": {}},
+    "g1-server.calibration": {"advisory": true, "observer": "g1-server", "fromMs": 0, "toMs": 990000, "workerCount": 3, "outlets": [
+      {"outlet": "shellyplugmg3-083af2d66674.0", "status": "candidate", "sampledMinutes": 120, "candidates": [{"worker": "g1-server", "correlation": 0.9, "pairedMinutes": 100}]},
+      {"outlet": "shellypstripg4-d885acec7c04.0", "status": "candidate", "sampledMinutes": 120, "candidates": [{"worker": "g1-m11", "correlation": 0.94, "pairedMinutes": 108}]},
+      {"outlet": "shellypstripg4-d885acec7c04.1", "status": "weak", "sampledMinutes": 120, "candidates": [{"worker": "g1-m17", "correlation": 0.5, "pairedMinutes": 120}]}
+    ]}
+  },
+  "expected": {
+    "version": 1,
+    "observedAtMs": 1001000,
+    "observers": [{"origin": "g1-m12", "atMs": 900000, "fresh": false}, {"origin": "g1-m15", "atMs": 1000500, "fresh": true}, {"origin": "g1-server", "atMs": 1000000, "fresh": true}],
+    "outlets": [
+      {"device": "shellyplugmg3-083af2d66674", "channel": 0, "label": "srv", "host": "192.168.178.191", "on": true, "watts": 41, "atMs": 1000400, "observer": "g1-m15", "origin": "g1-server"},
+      {"device": "shellypstripg4-d885acec7c04", "channel": 0, "label": "x13", "host": "192.168.178.159", "on": true, "watts": 20, "atMs": 999000, "observer": "g1-server", "origin": "g1-m11"},
+      {"device": "shellypstripg4-d885acec7c04", "channel": 1, "label": null, "host": "192.168.178.159", "on": true, "watts": 1.8, "atMs": 999000, "observer": "g1-server", "origin": null}
+    ],
+    "machines": {
+      "g1-server": {"device": "shellyplugmg3-083af2d66674", "channel": 0, "label": "srv", "on": true, "watts": 41, "atMs": 1000400, "source": "binding"},
+      "g1-m11": {"device": "shellypstripg4-d885acec7c04", "channel": 0, "label": "x13", "on": true, "watts": 20, "atMs": 999000, "source": "calibration"}
+    }
+  }
+}

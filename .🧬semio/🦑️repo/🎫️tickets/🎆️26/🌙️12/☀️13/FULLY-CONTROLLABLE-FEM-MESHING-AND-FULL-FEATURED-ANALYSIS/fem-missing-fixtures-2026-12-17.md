@@ -1,0 +1,133 @@
+# Missing FEM Rust include targets
+
+The scan found 54 missing literal include targets across 75 source references. Paths are relative to the FEM plugin. The scan inspects literal Rust includes. It does not evaluate macro-generated paths or Cargo feature selection. A missing target prevents compilation whenever the referencing source is enabled.
+
+- `⚙️engine/🖥️app-surface/🧪️tests/🧫️fixtures/support-springs.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs:687`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs:818`
+- `⚙️engine/🧱️material/🧪️tests/🧫️fixtures/material-creation.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs:670`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs:800`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🫧️transient/🧪️tests/🧫️fixtures/🔣️direction.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🫧️transient/🧪️tests/🔬️unit/🦀️.rs:61`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/⏯️set-result-animation/🧪️tests/🔬️unit/🔣️typed-reverse.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/⏯️set-result-animation/🧪️tests/🔬️unit/🦀️.rs:336`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/👁️set-result-display/🧪️tests/🔬️unit/result-source-cases.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/👁️set-result-display/🧪️tests/🔬️unit/🦀️.rs:9`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🗺️add-region/🧪️tests/🧫️fixtures/🔣️polygon.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/⚪️add-node/🧪️tests/🔬️unit/🦀️.rs:83`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧶️add-mesh-size/🧪️tests/🔬️unit/add-targets.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧶️add-mesh-size/🧪️tests/🔬️unit/🦀️.rs:124`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧶️add-mesh-size/🧪️tests/🔬️unit/lifecycle.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧶️add-mesh-size/🧪️tests/🔬️unit/🦀️.rs:77`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-load/🧪️tests/🔬️unit/stable-load-selection.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-load/🧪️tests/🔬️unit/🦀️.rs:142`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-load/🧪️tests/🔬️unit/🔣️boundary-edge.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-load/🧪️tests/🔬️unit/🦀️.rs:75`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-mesh-size/🧪️tests/🔬️unit/targets.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-mesh-size/🧪️tests/🔬️unit/🦀️.rs:31`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-region/🧪️tests/🔬️unit/🔣️polygon.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-region/🧪️tests/🔬️unit/🦀️.rs:105`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-region/🧪️tests/🔬️unit/🦀️.rs:109`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-support/🧪️tests/🔬️unit/targets.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-support/🧪️tests/🔬️unit/🦀️.rs:60`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-support/🧪️tests/🔬️unit/🔣️node-pair-dialog.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-support/🧪️tests/🔬️unit/🦀️.rs:133`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-support/🧪️tests/🔬️unit/🔣️staged-node-pair.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-support/🧪️tests/🔬️unit/🦀️.rs:101`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/edge-load-dialog.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/〰️add-edge-load/🧪️tests/🔬️unit/🦀️.rs:76`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:557`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/edge-support-dialog.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧱️add-edge-support/🧪️tests/🔬️unit/🦀️.rs:89`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/entity-load-dialogs.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/📍️add-nodal-load/🧪️tests/🔬️unit/🦀️.rs:161`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:580`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/extra-entity-load-dialogs.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/📍️add-nodal-load/🧪️tests/🔬️unit/🦀️.rs:161`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:580`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/nodal-load-units.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:627`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/node-support-dialog.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🛡️add-support/🧪️tests/🔬️unit/🦀️.rs:45`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:648`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/support-pair.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:465`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🔣️region-thickness.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-region/🧪️tests/🔬️unit/🦀️.rs:219`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:713`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:865`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🔣️support-boundary-choice.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:502`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:521`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🕹️interaction/🧪️tests/🔬️unit/support-pick.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🕹️interaction/🧪️tests/🔬️unit/🦀️.rs:310`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/load-id-scope.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs:677`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-region/🧪️tests/🔬️unit/🔣️boundary-point.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-region/🧪️tests/🔬️unit/🦀️.rs:112`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-region/🧪️tests/🔬️unit/🔣️opening-loop.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-region/🧪️tests/🔬️unit/🦀️.rs:201`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-region/🧪️tests/🔬️unit/🦀️.rs:202`
+- `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🩹️change-support/🧪️tests/🔬️unit/🔣️retarget.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🩹️change-support/🧪️tests/🔬️unit/🦀️.rs:107`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/⏬️add-prescribed-displacement/🧪️tests/🧫️fixtures/prescribed-dialog.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/⏬️add-prescribed-displacement/🧪️tests/🔬️unit/🦀️.rs:34`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/〰️add-face-load/🧪️tests/🧫️fixtures/🔣️faces.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/〰️add-face-load/🧪️tests/🔬️unit/🦀️.rs:37`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🌡️add-thermal-load/🧪️tests/🧫️fixtures/member-thermal-dialog.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🌡️add-thermal-load/🧪️tests/🔬️unit/🦀️.rs:75`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/📍️add-nodal-load/🧪️tests/🧫️fixtures/member-udl-dialog.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/📍️add-nodal-load/🧪️tests/🔬️unit/🦀️.rs:211`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🕸️set-mesh-settings/🧪️tests/🔬️unit/mesh-replay.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🕸️set-mesh-settings/🧪️tests/🔬️unit/🦀️.rs:132`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🛡️add-support/🧪️tests/🧫️fixtures/node-support-dialog.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🛡️add-support/🧪️tests/🔬️unit/🦀️.rs:48`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧊️add-solid/🧪️tests/🔬️unit/🔣️polygon.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧊️add-solid/🧪️tests/🔬️unit/🦀️.rs:56`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧊️add-solid/🧪️tests/🔬️unit/🦀️.rs:87`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧮️set-analysis-settings/🧪️tests/🔬️unit/analysis-replay.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧮️set-analysis-settings/🧪️tests/🔬️unit/🦀️.rs:192`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧶️add-mesh-size/🧪️tests/🔬️unit/lifecycle.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧶️add-mesh-size/🧪️tests/🔬️unit/🦀️.rs:68`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧶️add-mesh-size/🧪️tests/🔬️unit/targets.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧶️add-mesh-size/🧪️tests/🔬️unit/🦀️.rs:118`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-load/🧪️tests/🔬️unit/🔣️nonfinite.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-load/🧪️tests/🔬️unit/🦀️.rs:42`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-mesh-size/🧪️tests/🔬️unit/replay.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-mesh-size/🧪️tests/🔬️unit/🦀️.rs:92`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-mesh-size/🧪️tests/🔬️unit/targets.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-mesh-size/🧪️tests/🔬️unit/🦀️.rs:43`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-support/🧪️tests/🔬️unit/🔣️retarget.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-support/🧪️tests/🔬️unit/🦀️.rs:69`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/face-support-dialog.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧱️add-face-support/🧪️tests/🔬️unit/🦀️.rs:53`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:715`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:735`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🧪️tests/🔬️unit/support-anchors.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🧪️tests/🔬️unit/🦀️.rs:1255`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🎬️scene/🧪️tests/🔬️unit/face-load-anchors.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs:324`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/load-id-scope.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs:453`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-solid/🧪️tests/🔬️unit/🔣️face-remap.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-solid/🧪️tests/🔬️unit/🦀️.rs:108`
+- `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-solid/🧪️tests/🔬️unit/🔣️footprint-point.json`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-solid/🧪️tests/🔬️unit/🦀️.rs:152`
+- `🧪️tests/🎚️config/inspector-analysis.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧮️set-analysis-settings/🧪️tests/🔬️unit/🦀️.rs:36`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:345`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧮️set-analysis-settings/🧪️tests/🔬️unit/🦀️.rs:35`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:382`
+- `🧪️tests/🎚️config/inspector-solver.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:315`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs:353`
+- `🧪️tests/🧫️fixtures/🧱️field-intent/load-move.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🏋️load/🧬️schema/🧬️mutations/🩹️change-load/🧪️tests/🔬️unit/🦀️.rs:92`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🏋️load/🧬️schema/🧬️mutations/🩹️change-load/🧪️tests/🔬️unit/🦀️.rs:120`
+- `🧪️tests/🧱️field-intent/mesh-boundary-targets.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/〰️add-edge-load/🧪️tests/🔬️unit/🦀️.rs:48`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/〰️add-face-load/🧪️tests/🔬️unit/🦀️.rs:69`
+- `🧪️tests/🧱️material-receiving/poisson-ratio-edits.json`
+  - `🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-material/🧪️tests/🔬️unit/🦀️.rs:127`
+  - `🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-material/🧪️tests/🔬️unit/🦀️.rs:113`

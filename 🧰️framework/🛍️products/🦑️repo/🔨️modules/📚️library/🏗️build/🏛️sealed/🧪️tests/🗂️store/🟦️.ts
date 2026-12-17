@@ -40,13 +40,24 @@ test("the policy is closed and bilingual with the same placeholders",()=>{
   expect(policyData.defaultMode).toBe("sealed");expect(policyData.modes).toEqual(["sealed","promote"]);
 });
 
-test("held-back candidate emits the original validation location without moving the pointer",async()=>{
+test("a peer's syntax error in a file with proven bytes is held back at the original location and the rest is staged",async()=>{
  const w=world(),load=async()=>({ok:true as const,milliseconds:1});
  await w.run({load});const before=readSealedPointerV1(w.entry)!.digest;
  setFixtureTreeV1(w.root,"S");writeFileSync(join(w.root,"tool/data.json"),'{"x":2}');w.notices.length=0;
  const staged=await w.run({stage:true,load});
  expect(staged.status).toBe("staged");expect(readSealedPointerV1(w.entry)!.digest).toBe(before);
- expect(w.notices.join(""),"original syntax refusal is actionable").toMatch(/tool\/helper\.ts:\d+:\d+ /u);
+ expect(labelOfTextV1(staged.text)).toBe("A");
+ expect(w.notices.join(""),"original syntax location is actionable").toMatch(/tool\/helper\.ts:\d+:\d+ /u);
+ expect(w.notices.join("")).toContain("held back");
+});
+
+test("held-back missing export emits the original validation location without moving the pointer",async()=>{
+ const w=world(),load=async()=>({ok:true as const,milliseconds:1});
+ await w.run({load});const before=readSealedPointerV1(w.entry)!.digest;
+ writeFileSync(join(w.root,"tool/helper.ts"),'export const w="S";');writeFileSync(join(w.root,"tool/data.json"),'{"x":2}');w.notices.length=0;
+ const staged=await w.run({stage:true,load});
+ expect(staged.status).toBe("staged");expect(readSealedPointerV1(w.entry)!.digest).toBe(before);
+ expect(w.notices.join(""),"original validation refusal is actionable").toMatch(/tool\/entry\.ts:\d+:\d+ /u);
  expect(w.notices.join("")).toContain("held back");
 });
 
@@ -117,12 +128,12 @@ test("a load failure keeps the last good snapshot, names the file in English and
  expect(fixed.status).toBe("promoted");expect(labelOfTextV1(fixed.text)).toBe("C");expect(readSealedBlockedV1(w.entry)).toBeUndefined();
 });
 
-test("a file that does not parse is found by the capture's failure, the sweep names it with line and column, and without any good snapshot the failure is the refusal",async()=>{
+test("a new file that does not parse has no proven bytes, so the capture's failure is the refusal; without any good snapshot every unparsable file is",async()=>{
  const w=world();const good=await w.run();
- setFixtureTreeV1(w.root,"S");
+ writeFileSync(join(w.root,"tool/helper.ts"),'import"./extra.ts";export const v="A";');writeFileSync(join(w.root,"tool/extra.ts"),"export const q=;");
  const blocked=await w.run();
- expect(blocked.status).toBe("blocked");expect(blocked.text).toBe(good.text);expect(blocked.rows[0]).toMatchObject({path:"tool/helper.ts",line:1,column:16});
- expect(w.notices.join("")).toContain("tool/helper.ts:1:16");
+ expect(blocked.status).toBe("blocked");expect(blocked.text).toBe(good.text);expect(blocked.rows[0]!.message).toContain("Unexpected ;");
+ expect(w.notices.join("")).toContain("Unexpected ;");
  const cold=world("S");
  await expect(cold.run()).rejects.toMatchObject({code:"SEMIO_IMPLEMENTATION_NONE",message:expect.stringMatching(/No sealed snapshot exists yet[\s\S]*Es gibt noch keinen versiegelten Schnappschuss/u)});
  const german=world("S");

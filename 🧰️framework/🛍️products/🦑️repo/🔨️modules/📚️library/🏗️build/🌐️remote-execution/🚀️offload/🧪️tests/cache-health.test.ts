@@ -1,5 +1,7 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
+import {generateKeyPairSync} from "node:crypto";
+import {createSealedFetchV1} from "../../../🌐️remote-cache/🔐️sealed/🟦️.ts";
 import policy from "../🧬️schema/🔣️.json" with {type:"json"};
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -8,6 +10,28 @@ import {cacheHealthTextV1,openOffloadSessionV1,probeCacheHealthV1} from "../🟦
 import {runRemoteOperationV1} from "../🛰️remote-operation/🔌️client/🟦️.ts";
 import writeScope from "./store-write-scope.json" with {type:"json"};
 import fixture from "./cache-health.json" with {type:"json"};
+import sealed from "./cache-health-sealed.json" with {type:"json"};
+
+test("the fleet health probe preserves only locally attributed sealed transport failures",async()=>{
+ const key=generateKeyPairSync("ed25519").publicKey.export({type:"spki",format:"der"}).toString("base64url");
+ const validate=new Ajv().compile(policy.definitions.CacheHealthHttp);
+ for(const row of sealed.cases){
+  let calls=0;
+  const fetchResponse=(async()=>{
+   calls++;
+   return new Response("private response body",{status:row.status,headers:{"x-semio-sealed-error":"server-key-unknown"}});
+  }) as typeof fetch;
+  const transport=row.mode==="plain"?fetchResponse:createSealedFetchV1({group:"g1",serverKey:()=>row.mode==="missing-key"?undefined:key,fetch:fetchResponse});
+  const health=await probeCacheHealthV1("http://cache-fixture",new AbortController().signal,200,transport);
+  expect(health,row.name).toEqual(row.expected);
+  expect(validate(health),row.name).toBe(true);
+  expect(calls,row.name).toBe(row.calls);
+  if(typeof health==="object"){
+   expect(cacheHealthTextV1("en",health)).not.toContain("private response body");
+   expect(cacheHealthTextV1("de",health)).not.toContain("private response body");
+  }
+ }
+});
 
 test("the content health probe distinguishes an HTTP reply, a deadline, cancellation and connection failure",async()=>{
  let response=200,requests=0,held=false;
@@ -54,7 +78,7 @@ test("a named operation reports HTTP 503 in both languages and never offers a wo
  try{
   const run=()=>runRemoteOperationV1({root,memoRoot:root,environment,id:"leases status",arguments:{},target:{kind:"worker",name:"selected"},platform:"linux-x64",
    budget:{seconds:5,memoryMegabytes:64},language:"de",ports:{
-    replica:{origin:"issuer",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>undefined,peers:async()=>["selected"]},
+    replica:{origin:"issuer",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>undefined,namedSetup:async()=>({ready:true,detail:""})},
     ship:async()=>{offered=true;throw Error("no authenticated cache session");},
    }});
   for(let call=0;call<2;call++){

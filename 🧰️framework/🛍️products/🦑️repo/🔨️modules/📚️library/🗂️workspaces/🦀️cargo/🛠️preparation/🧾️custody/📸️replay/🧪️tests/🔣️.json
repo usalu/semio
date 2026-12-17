@@ -1,1 +1,9 @@
-{"files":{"script.js":"export const generated = true;\n","input.json":"{\"value\":1}\n","output.json":"{\"generated\":1}\n"}}
+{
+  "files":{"script.js":"export const generated = true;\n","input.json":"{\"value\":1}\n","output.json":"{\"generated\":1}\n"},
+  "projection":[
+    {"repository":"machine","machine":"machine","owner":"machine","original":"machine"},
+    {"repository":"held","machine":"machine","owner":"held","original":"machine"},
+    {"repository":"held","machine":"machine","owner":"machine","original":null},
+    {"repository":"held","machine":"machine","owner":"foreign","original":null}
+  ]
+}

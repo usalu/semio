@@ -21,7 +21,8 @@ pub(super) const FAMILY_MONO: &str = "Share Tech Mono";
 const FAMILY_EMOJI: &str = "Noto Emoji";
 
 /// 🔤️ Authored Latin face requested by one text run; emoji fallback remains shared.
-#[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq, serde::Serialize, serde::Deserialize, semio_framework_value::RetireOwned)]
+#[retire_owned(always_ready)]
 pub enum TextFace {
     #[default]
     #[serde(rename="Anta")]

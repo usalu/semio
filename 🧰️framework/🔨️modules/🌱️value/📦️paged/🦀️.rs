@@ -99,6 +99,11 @@ impl<const N: usize> PagedBytes<N> {
         self.bytes.is_empty()
     }
 
+    /// 🪟️ Borrows the remaining contiguous bytes of the page containing `offset`.
+    pub fn contiguous_at(&self, offset: usize) -> Option<&[u8]> {
+        self.bytes.contiguous_at(offset)
+    }
+
     pub fn iter(&self) -> impl DoubleEndedIterator<Item = u8> + ExactSizeIterator + '_ {
         self.bytes.iter().copied()
     }

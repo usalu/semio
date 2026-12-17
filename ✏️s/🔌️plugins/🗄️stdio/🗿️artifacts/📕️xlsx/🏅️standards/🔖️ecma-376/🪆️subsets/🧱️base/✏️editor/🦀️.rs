@@ -61,7 +61,7 @@ pub const XLSX_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.xlsx", stand
 //#endregion 🔖️Dialect
 
 use semio_s_artifact_stdio_xlsx_base_commands::array_creation_wire;
-pub use semio_s_artifact_stdio_xlsx_base_commands::array_anchor_revision;
+pub use semio_s_artifact_stdio_xlsx_base_reference_work::array_anchor_revision;
 
 #[path = "../🧬️schema/💡️inferences/🔢️number-format/🦀️.rs"]
 pub mod number_format;

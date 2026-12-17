@@ -226,7 +226,8 @@
         "version",
         "runtime",
         "importInterfaces",
-        "files"
+        "files",
+        "digests"
       ],
       "properties": {
         "version": {
@@ -247,6 +248,12 @@
             "type": "string",
             "pattern": "^(semio:framework/(pure|host-async)@1\\.0\\.0|wasi:(cli/(environment|exit|stdin|stdout|stderr|terminal-input|terminal-output|terminal-stdin|terminal-stdout|terminal-stderr)|clocks/(monotonic-clock|wall-clock)|io/(error|poll|streams))@0\\.2\\.0|wasi:random/(insecure-seed|random)@0\\.2\\.9)$"
           }
+        },
+        "digests": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 65,
+          "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
         },
         "files": {
           "type": "array",
@@ -417,7 +424,7 @@
         "firstParty": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 16,
+          "maxItems": 128,
           "items": {
             "$ref": "#/$defs/BrowserSourceDigest"
           }

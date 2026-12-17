@@ -197,6 +197,8 @@ impl<'ctx> SessionCtx<'ctx> {
         if !self.dock.dock.close_window(window_id) {
             return false;
         }
+        self.chrome.chrome_build.agent.retire_window_reads(window_id);
+        self.dock.agent_window_owners.remove(window_id);
         self.dock.tree_windows.retain_resource_windows(|window| window != window_id);
         self.windows.window_icon_overrides.remove(window_id);
         self.windows.window_title_overrides.remove(window_id);

@@ -138,7 +138,8 @@ impl KernelPoolState {
             semio_os_kernel::os_store::codec_registry::register_component_document_codec(Arc::new(codec)).map_err(|error| error.to_string())?;
         }
         let instance_id = self.next_instance_id;
-        self.next_instance_id += 1;
+        let open_request = super::activation_generation::mounted_open_request(instance_id).ok_or_else(|| ProgramFault::from("kernel: mounted activation generation exhausted"))?;
+        super::activation_generation::take_mounted_instance(&mut self.next_instance_id).ok_or_else(|| ProgramFault::from("kernel: mounted instance identity exhausted"))?;
         let plugin_ordinal = self.plugin_ordinal(&plugin_id);
         let actor = self
             .runtime
@@ -160,7 +161,7 @@ impl KernelPoolState {
         let assets = semio_plugin_host::package_assets::package_assets_beside_module(&wasm_path).map_err(|message| format!("kernel: package assets of `{plugin_id}`: {message}"))?;
         let open = Event::InstanceOpen {
             purpose,
-            request: semio_framework::kernel::ActorInstanceOpenRequest { activation_generation: 1, instance_id, request_sequence: 1 },
+            request: open_request,
             app_id: semio_framework::kernel::AppInstanceId(app_id.to_owned()),
             actor: "local".to_string(),
             config: Vec::new(),
@@ -292,7 +293,7 @@ impl KernelPoolState {
             Err(kind) => return Err(owner.into_failure(kind).into()),
         };
         let instance_id = self.next_instance_id;
-        self.next_instance_id += 1;
+        super::activation_generation::take_mounted_instance(&mut self.next_instance_id).ok_or_else(|| ProgramFault::from("kernel: mounted instance identity exhausted"))?;
         let ordinal = self.plugin_ordinal(&extension.extension_id);
         let kind = ActorKind::Extension { plugin: PackageId(parent_plugin.clone()), extension_id: extension.extension_id.clone() };
         let actor = self

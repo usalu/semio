@@ -23,7 +23,7 @@ export function stageOverlayLockStateV1(lock:string,backend:()=>PhysicalLockBack
  if(lstatSync(lock,{throwIfNoEntry:false})===undefined)return "free";
  let probe:PhysicalLockBackendV1;
  try{probe=backend();}catch{return "unknown";}
- try{probe.retain(lock);return probe.tryLock()?"free":"held";}catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"?"free":"unknown";}finally{probe.close();}
+ try{probe.retain(lock);return probe.tryLock("exclusive")?"free":"held";}catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"?"free":"unknown";}finally{probe.close();}
 }
 
 /** 🛡️ Names what holds one unit of the overlay base (`<base>/st-…`): the writer lock of its overlay while a run holds it (also for the `.lock`, the manifest and the set-aside folder, which are the overlay's), an overlay that cannot be probed, and, when the unit is about to be removed (`removing`), the overlay itself for the `.lock` and the manifest while it still exists, so a sibling never goes before its overlay. Planning leaves that last rule out, because the overlay and its siblings are planned together. */

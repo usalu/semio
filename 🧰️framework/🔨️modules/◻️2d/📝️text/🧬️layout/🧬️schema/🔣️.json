@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Drawing text layout",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "content",
+    "family",
+    "x",
+    "y",
+    "size",
+    "transform"
+  ],
+  "properties": {
+    "content": {
+      "type": "string"
+    },
+    "family": {
+      "enum": [
+        "Anta",
+        "Kelly Slab",
+        "Share Tech Mono",
+        "Noto Emoji"
+      ]
+    },
+    "x": {
+      "type": "number"
+    },
+    "y": {
+      "type": "number"
+    },
+    "size": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "transform": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "number"
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+[
+  { "name": "critical pressure stops an owned hard reclaim", "mode": "enforce", "danger": true, "running": true, "aborted": true, "starts": 1 },
+  { "name": "guard leaves an owned hard reclaim active", "mode": "enforce", "danger": false, "running": true, "aborted": false, "starts": 1 },
+  { "name": "critical pressure holds an idle reclaim", "mode": "enforce", "danger": true, "running": false, "aborted": false, "starts": 0 },
+  { "name": "observe mode leaves an owned reclaim active", "mode": "observe", "danger": true, "running": true, "aborted": false, "starts": 1 }
+]

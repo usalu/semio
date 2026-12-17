@@ -1,0 +1,28 @@
+{
+  "interval": 200,
+  "events": [
+    {
+      "count": 64,
+      "time": 0
+    },
+    {
+      "count": 128,
+      "time": 40
+    },
+    {
+      "count": 192,
+      "time": 200
+    },
+    {
+      "count": 256,
+      "time": 210
+    }
+  ],
+  "reported": [
+    64,
+    192,
+    256
+  ],
+  "yields": 4,
+  "checks": 10
+}

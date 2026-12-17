@@ -335,6 +335,7 @@ mod subject {
                 slot.take().map_or(Ok(()), |settled| settled.map(drop))
             }).expect("selection builder closes");
         }
+        let selection = selection.ok_or("funded selection builder returned no output")?;
         match &mut mutation { RasterMutation::FillSelection(fill) => fill.selection = Some(selection), _ => unreachable!("fixture is fill selection") }
         Ok((snapshot, mutation))
     }

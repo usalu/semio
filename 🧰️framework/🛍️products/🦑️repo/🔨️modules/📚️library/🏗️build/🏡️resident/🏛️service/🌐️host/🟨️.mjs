@@ -225,21 +225,40 @@ export function standingServiceClaimV1({pids,resident=()=>process.memoryUsage().
  });
 }
 
-/** 🛎️ Wraps the planner of the graph service host so that every plan runs between `rebuild` (the grant takes its build memory back, waiting in the fair queue) and `serve` (the grant only serves again, also when the plan failed): the ledger charges the host what it measurably holds while it idles. A refusing capacity port never blocks a plan; without a port the planner is returned unchanged.
- * @see ../../../../🌡️host-capacity/🟦️.ts `reserveRootCommandCapacityV1` */
-export function withServiceCapacityV1(planner,capacity){
- if(capacity===undefined)return planner;
- return Object.freeze({...planner,plan:async input=>{
-  await capacity.rebuild(input?.signal).catch(()=>false);
-  try{return await planner.plan(input);}finally{await capacity.serve().catch(()=>false);}
- }});
+const serviceCapacityCoordinatorsV1=new WeakMap();
+
+/** 🛎️ Shares the service grant across startup and every concurrent plan. */
+export function serviceCapacityCoordinatorV1(capacity){
+ let current=serviceCapacityCoordinatorsV1.get(capacity);if(current)return current;
+ let active=0,state="full",serial=Promise.resolve(),rebuilding;
+ const ready=Promise.resolve(capacity.ready).then(value=>{if(value&&typeof value==="object"&&!value.SEMIO_HOST_CAPACITY_GRANT)state="bypassed";});
+ const enqueue=work=>{const next=serial.then(work,work);serial=next.catch(()=>{});return next;};
+ const serving=()=>enqueue(async()=>{await ready;if(active!==0||state!=="full")return;state="unknown";if(await capacity.serve())state="serving";});
+ const wait=(promise,signal)=>{
+  if(!signal)return promise;signal.throwIfAborted();
+  return new Promise((resolve,reject)=>{const abort=()=>{signal.removeEventListener("abort",abort);reject(signal.reason??Error("cancelled"));};signal.addEventListener("abort",abort,{once:true});promise.then(value=>{signal.removeEventListener("abort",abort);resolve(value);},error=>{signal.removeEventListener("abort",abort);reject(error);});if(signal.aborted)abort();});
+ };
+ current=Object.freeze({
+  start:async()=>{try{await serving();}catch{}},
+  plan:async(planner,input)=>{
+   const signal=input?.signal;signal?.throwIfAborted();active++;
+   try{
+    const admitted=enqueue(async()=>{await ready;if(active===0)return;if(state==="serving"||state==="unknown"){const controller=new AbortController();rebuilding=controller;try{if(!await capacity.rebuild(controller.signal))throw Error("Graph service capacity rebuild refused");state="full";}finally{if(rebuilding===controller)rebuilding=undefined;}}});
+    await wait(admitted,signal);signal?.throwIfAborted();return await planner.plan(input);
+   }finally{active--;if(active===0){rebuilding?.abort();const idle=serving().catch(()=>{});if(!signal?.aborted)await idle;}}
+  },
+ });
+ serviceCapacityCoordinatorsV1.set(capacity,current);return current;
 }
 
-/** 🛎️ Marks the grant of the graph service host as serving once it is admitted (the start of the host is its build); a grant that is never admitted leaves the host as it is.
- * @see ../../../../🌡️host-capacity/🟦️.ts `withRootCommandCapacityV1` */
-export async function startServiceCapacityV1(capacity){
- try{await capacity.ready;await capacity.serve();}catch{}
+/** 🛎️ Runs every plan under the shared service grant. */
+export function withServiceCapacityV1(planner,capacity){
+ if(capacity===undefined)return planner;const coordinator=serviceCapacityCoordinatorV1(capacity);
+ return Object.freeze({...planner,plan:input=>coordinator.plan(planner,input)});
 }
+
+/** 🛎️ Demotes startup only when no plan is active. */
+export async function startServiceCapacityV1(capacity){await serviceCapacityCoordinatorV1(capacity).start();}
 
 export function createHostServiceV1(options){
  const{runtime,ports,implementation,log=()=>{},now=()=>Date.now(),requireCapability=true,onExit=()=>{},environment=process.env}=options;

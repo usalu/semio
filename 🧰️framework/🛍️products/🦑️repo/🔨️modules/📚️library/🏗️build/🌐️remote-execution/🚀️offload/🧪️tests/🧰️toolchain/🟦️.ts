@@ -6,6 +6,7 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {detectWorkerRustcV1,workerRustSourceRemapV1} from "../../🧰️toolchain/🟦️.ts";
+import {remoteExecutionPlatformMatchesV1} from "../../../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
 const shim=`import os, sys
@@ -22,7 +23,8 @@ for(const row of fixture.cases)test(row.name,()=>{
  try{
   const sysroot=join(root,"sys root"),compiler=join(sysroot,"bin",row.installed),python=testPythonV1()??"python3";
   mkdirSync(dirname(compiler),{recursive:true});writeFileSync(compiler,shim,{mode:0o755});
-  for(const target of row.targets)mkdirSync(join(sysroot,"lib","rustlib",target,"lib"),{recursive:true});
+  for(const target of row.targets){mkdirSync(join(sysroot,"lib","rustlib",target,"lib"),{recursive:true});writeFileSync(join(sysroot,"lib","rustlib",target,"lib","libcore-0123abcd.rlib"),"");}
+  mkdirSync(join(sysroot,"lib","rustlib","hollow-unknown-none","lib"),{recursive:true});
   mkdirSync(join(sysroot,"lib","rustlib","components"),{recursive:true});
   const identity=["rustc 1.0.0","commit-hash: "+fixture.commit,"host: "+row.host,""].join(row.lineEnding);
   const environment={...process.env,SEMIO_TEST_RUSTC_IDENTITY:identity,SEMIO_TEST_RUSTC_SYSROOT:sysroot};
@@ -65,4 +67,12 @@ test("a worker whose sysroot is spelled differently (or lacks rust-src) compiles
   expect(workerRustSourceRemapV1(rustc,[`--remap-path-prefix=${join(real,"lib","rustlib","src","rust")}=/rustc/x`])).toEqual([]);
   expect(workerRustSourceRemapV1(join(root,"missing"),[])).toEqual([]);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("two workers with the same compiler but another macOS SDK are told apart: a link that needs one SDK matches only the worker that offers it",()=>{
+ const worker=(sdk:string)=>[{name:"Arch",value:"arm64"},{name:"OSFamily",value:"macos"},{name:"semio-toolchain",value:"312cc5b2932fbb31"},{name:"semio-sdk",value:sdk}];
+ const link=(sdk:string)=>[{name:"Arch",value:"arm64"},{name:"OSFamily",value:"macos"},{name:"semio-toolchain",value:"312cc5b2932fbb31"},{name:"semio-sdk",value:sdk}];
+ expect(remoteExecutionPlatformMatchesV1(link("macosx27.3"),worker("macosx27.3"))).toBe(true);
+ expect(remoteExecutionPlatformMatchesV1(link("macosx27.3"),worker("macosx27.2"))).toBe(false);
+ expect(remoteExecutionPlatformMatchesV1(link("macosx27.2"),worker("macosx27.3"))).toBe(false);
 });

@@ -1,4 +1,5 @@
 /** 📝️ Explicit line layout in local drawing coordinates; CRLF is one break. */
+export { decodeDrawingTextLayout, encodeDrawingTextLayout, type DrawingTextFamily, type DrawingTextLayout } from "./🧬️layout/🟦️.ts";
 export const DRAWING_TEXT_LINE_HEIGHT = 1.2;
 
 export function* drawingTextLines(content: string): IterableIterator<string> {

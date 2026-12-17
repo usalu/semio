@@ -1,0 +1,12 @@
+[
+  {"case":"identical_running_burst","before":"visible","cached":{"status":"running","code":null},"source":"receipt","observed":{"status":"running","code":null},"repeat":64,"expected":[0,0,0,0,0,64]},
+  {"case":"identical_terminal_burst","before":"visible","cached":{"status":"exited","code":0},"source":"receipt","observed":{"status":"exited","code":0},"repeat":64,"expected":[0,0,0,0,0,64]},
+  {"case":"real_exit_then_duplicate_receipts","before":"visible","cached":{"status":"running","code":null},"source":"receipt","observed":{"status":"exited","code":1},"repeat":64,"expected":[1,1,1,1,0,64]},
+  {"case":"identical_active_roster","before":"visible","cached":{"status":"running","code":null},"source":"roster","observed":{"status":"running","code":null},"repeat":1,"expected":[0,0,0,0,0,1]},
+  {"case":"cached_hidden_receipts","before":"hidden","cached":{"status":"running","code":null},"source":"receipt","observed":{"status":"running","code":null},"repeat":12,"expected":[0,0,0,0,0,12]},
+  {"case":"hidden_task_finishes","before":"hidden","cached":{"status":"running","code":null},"source":"receipt","observed":{"status":"exited","code":1},"repeat":3,"expected":[1,0,1,1,0,3]},
+  {"case":"reopen_hidden_terminal","before":"hidden","cached":{"status":"exited","code":0},"source":"reveal","observed":{"status":"exited","code":0},"repeat":1,"expected":[0,1,1,0,1,0]},
+  {"case":"first_running_receipt","before":"absent","cached":null,"source":"receipt","observed":{"status":"running","code":null},"repeat":1,"expected":[1,1,1,0,1,1]},
+  {"case":"archive_row_without_window","before":"absent","cached":null,"source":"roster","observed":{"status":"exited","code":0},"repeat":1,"expected":[1,0,1,0,0,1]},
+  {"case":"final_empty_attach_page","before":"archived","cached":{"status":"exited","code":0},"source":"settled","observed":null,"repeat":1,"expected":[0,0,1,0,0,0]}
+]

@@ -9,7 +9,7 @@ use semio_os_store_sync::now_ms;
 #[path = "📖️archive-source.rs"]
 mod archive_source;
 #[cfg(not(target_arch = "wasm32"))]
-pub use archive_source::{NativeFolderArchiveSource, NativeFolderArchiveSeal, FOLDER_ARCHIVE_PAGE_BYTES};
+pub use archive_source::{NativeFolderArchiveSource, NativeFolderArchiveSeal, NativeFolderPairSource, NativeFolderPairSeal, NativeFolderSprPeek, FolderPairScanMeter, FOLDER_ARCHIVE_PAGE_BYTES};
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "📖️archive-readback.rs"]
 mod archive_readback;

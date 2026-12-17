@@ -19,6 +19,8 @@ pub struct ProjectionCaptureReady<P: store::StoreState + store::os_store::serial
 impl<P: store::StoreState + store::os_store::serialization::ArtifactStoreSnapshot + RetireOwned + Send + Sync + 'static> ProjectionCaptureReady<P> {
     /// 🧷️ Identifies the original command Source that owns this handoff.
     pub fn owns_source(&self, cx: &StepContext<'_>) -> bool { self.source.matches(cx) }
+    /// 🔑️ Borrows the fixed identity for its original Source without moving either owner.
+    pub fn identity(&self, cx: &StepContext<'_>) -> Option<(u64, [u8; 16], [u8; 32])> { self.source.matches(cx).then_some((self.operation, self.session, self.receipt)) }
     /// 🪪️ Checks the original Source and immutable Begin inputs.
     pub fn matches(&self, operation: u64, receipt: &[u8; 32], maximum_bytes: usize, cx: &StepContext<'_>) -> bool { self.source.matches(cx) && self.operation == operation && &self.receipt == receipt && self.maximum_bytes == maximum_bytes }
 }
@@ -49,6 +51,8 @@ pub struct ProjectionCaptureBirth<P: store::StoreState + store::os_store::serial
 impl<P: store::StoreState + store::os_store::serialization::ArtifactStoreSnapshot + RetireOwned + Send + Sync + 'static> ProjectionCaptureBirth<P> {
     /// 🧷️ Identifies the original command Source that owns this construction.
     pub fn owns_source(&self, cx: &StepContext<'_>) -> bool { self.source.matches(cx) }
+    /// 🪪️ Identifies the original capture while its owner remains retained.
+    pub fn identity(&self, cx: &StepContext<'_>) -> Option<(u64, [u8; 16], [u8; 32])> { self.source.matches(cx).then_some((self.operation, self.session, self.receipt)) }
     /// 🪪️ Checks the original Source and immutable Begin inputs before another turn.
     pub fn matches(&self, operation: u64, receipt: &[u8; 32], maximum_bytes: usize, cx: &StepContext<'_>) -> bool { self.source.matches(cx) && self.operation == operation && &self.receipt == receipt && self.maximum_bytes == maximum_bytes }
     /// 📏️ Quotes the fixed receiving owner before the original Source constructs it.

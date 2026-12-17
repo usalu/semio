@@ -1,0 +1,14 @@
+[
+  {
+    "mode": "mounted",
+    "bootReads": 0
+  },
+  {
+    "mode": "maintenance",
+    "bootReads": 1
+  },
+  {
+    "mode": null,
+    "bootReads": 1
+  }
+]

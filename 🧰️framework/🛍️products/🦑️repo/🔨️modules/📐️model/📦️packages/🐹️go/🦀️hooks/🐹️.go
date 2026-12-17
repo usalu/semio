@@ -67,6 +67,8 @@ const HookAgentToolTerminalStarting HookEvent = "agent.tool.terminal.starting"
 
 const HookAgentToolTerminalEnded HookEvent = "agent.tool.terminal.ended"
 
+const HookAgentToolFailed HookEvent = "agent.tool.failed"
+
 const HookAgentThinkingStarting HookEvent = "agent.thinking.starting"
 
 const HookAgentThinkingEnded HookEvent = "agent.thinking.ended"
@@ -97,6 +99,7 @@ var AllHookEvents = []HookEvent{
 	HookAgentToolBuildEnded,
 	HookAgentToolTerminalStarting,
 	HookAgentToolTerminalEnded,
+	HookAgentToolFailed,
 	HookAgentThinkingStarting,
 	HookAgentThinkingEnded,
 }
@@ -209,6 +212,12 @@ type HookResultAgentToolEnded struct {
 	Name     string          `json:"name,omitempty"`
 	Input    json.RawMessage `json:"input,omitempty"`
 	Response json.RawMessage `json:"response,omitempty"`
+}
+
+// 🚨️HookResultAgentToolFailed represents the result of a failed agent tool call; its message nudges the agent to report a blocker.
+type HookResultAgentToolFailed struct {
+	HookResultAgentBase
+	Name string `json:"name,omitempty"`
 }
 
 // 🟧️HookResultAgentToolPlanUpdating represents the result of an agent tool plan updating event.

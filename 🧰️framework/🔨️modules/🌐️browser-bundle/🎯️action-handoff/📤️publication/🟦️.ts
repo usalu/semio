@@ -5,7 +5,7 @@ import { wireOptionValue } from "../../../🎭️actor/🖼️wire-turn/🟦️.
 import { decodeAppFrame, encodeAppFrame } from "../../../🧾️app-channel/🎞️frame-codec/🟦️.ts";
 import { faultDisplayMessage } from "../../../🧾️app-channel/📋️report-decoders/🟦️.ts";
 import { decodeInvocationResultPacks, decodePackValue, encodePackValue, packValueToExactJson } from "../../../🎁️packs/🟦️.ts";
-import { BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM, BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES, BROWSER_ACTOR_CLIPBOARD_EFFECT_MAXIMUM_BYTES, BROWSER_ACTOR_CLIPBOARD_TEXT_MAXIMUM_BYTES, parseBrowserActorHostEffectBytesV1 } from "../🟦️.ts";
+import { BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM, BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES, BROWSER_ACTOR_CLIPBOARD_EFFECT_MAXIMUM_BYTES, BROWSER_ACTOR_CLIPBOARD_TEXT_MAXIMUM_BYTES, parseBrowserActorOperationStartV1, parseBrowserActorHostEffectBytesV1 } from "../🟦️.ts";
 
 /** 🕰️ A pack-encoded `HistoryPatch` the guest published with a result, forwarded verbatim to the Shell's History projection. */
 export type BrowserActorHistoryPatchBytesV1 = readonly number[] | null;
@@ -20,7 +20,7 @@ export type BrowserActorUnsolicitedPublicationV1 =
   | { readonly kind: "completion"; readonly projection: BrowserActorCommandMutationProjectionV1; readonly historyPatch: BrowserActorHistoryPatchBytesV1 };
 export type BrowserActorIntentPublicationV1 = { readonly kind: "emit" } | { readonly kind: "error"; readonly reason: string; readonly detail: string } | BrowserActorUnsolicitedPublicationV1;
 type BrowserActorCommandMutationProjectionV1 = ReturnType<typeof decodeInvocationResultPacks>;
-export type BrowserActorCommandPublicationV1 = { readonly kind: "invocation"; readonly projection: BrowserActorCommandMutationProjectionV1; readonly historyPatch: BrowserActorHistoryPatchBytesV1 } | { readonly kind: "error"; readonly reason: string; readonly detail: string } | BrowserActorUnsolicitedPublicationV1;
+export type BrowserActorCommandPublicationV1 = { readonly kind: "invocation"; readonly projection: BrowserActorCommandMutationProjectionV1; readonly historyPatch: BrowserActorHistoryPatchBytesV1; readonly started?: import("../🟦️.ts").BrowserActorOperationStartV1 } | { readonly kind: "error"; readonly reason: string; readonly detail: string } | BrowserActorUnsolicitedPublicationV1;
 export type BrowserActorCommandBackboneEnvelopeV1 = Readonly<{
   mutation_id: string;
   actor: string;
@@ -263,7 +263,19 @@ export function decodeBrowserActorCommandPublicationV1(bytes: Uint8Array, action
   const completion = unsolicitedCompletion(frame);
   if (completion !== null) return completion;
   if (!("Invocation" in frame) || frame.Invocation.in_reply_to !== actionSequence) throw new Error("browser-actor-publication: foreign frame");
-  return { kind: "invocation", projection: decodeInvocationResultPacks(frame.Invocation), historyPatch: historyPatchBytes(frame.Invocation.history_patch) };
+  const projection = decodeInvocationResultPacks(frame.Invocation);
+  const raw = Uint8Array.from(frame.Invocation.output);
+  if (raw.length > BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES) throw new Error("browser-actor-publication: output exceeds limit");
+  const output = raw.length ? decodePackValue(raw) : null;
+  if (raw.length) canonical(raw, encodePackValue(output));
+  let started: import("../🟦️.ts").BrowserActorOperationStartV1 | undefined;
+  if (output !== null && typeof output === "object" && !Array.isArray(output) && !(output instanceof Uint8Array) && Object.hasOwn(output, "operationId")) {
+    const values = output as Readonly<Record<string, unknown>>;
+    if (Object.keys(values).some(key => !["operationId", "generation", "interactionView"].includes(key))) throw new Error("browser-actor-publication: invalid operation receipt");
+    started = parseBrowserActorOperationStartV1({ operationId: values.operationId, generation: values.generation });
+    if (projection.mutations.length !== 0 || projection.inverseGroup.invocationId !== `operation:${started.operationId}:${started.generation}` || projection.inverseGroup.mutations.length !== 0 || projection.inverseGroup.inverseMutations.length !== 0 || (projection.inverseGroup.memberEdits?.length ?? 0) !== 0) throw new Error("browser-actor-publication: foreign operation receipt");
+  }
+  return { kind: "invocation", projection, historyPatch: historyPatchBytes(frame.Invocation.history_patch), ...(started === undefined ? {} : { started }) };
 }
 
 /** 🪢️ Proves a redundant Invocation projection names the exact same operations already sent by the bound native backbone.

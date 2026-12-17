@@ -5,7 +5,7 @@
   "description": "EN: The self-healing of a fleet group: every machine watches the peers assigned to it (rendezvous hashing, `assignees` per peer), probes them over the mesh and repairs what the policy allows, one action per peer and round, each under a lease in the store so two healers never act on one peer at once, each bounded (cool-down per peer and action, actions per hour per healer) and audited (jsonl). DE: Die Selbstheilung einer Flottengruppe: jede Maschine beobachtet die ihr zugewiesenen Peers, prüft sie über das Netz und repariert, was die Richtlinie erlaubt, je Peer und Runde eine Aktion, jede unter einer Lease im Speicher, begrenzt und protokolliert.",
   "definitions": {
     "Origin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
-    "Action": {"enum": ["resume-agents", "reap-zombies", "restart-replica", "adopt-code", "collect-disk", "wake", "direct-restart"]},
+    "Action": {"enum": ["resume-agents", "self-resume", "reap-zombies", "end-orphans", "restart-replica", "restart-wedged", "rebaseline", "adopt-code", "collect-disk", "wake", "direct-restart", "escalate", "release-held", "restore-reasserted"]},
     "Policy": {
       "description": "EN: `roundMilliseconds` between rounds (plus up to `jitterMilliseconds`), `assignees` healers per peer, `leaseMilliseconds` of one action, `maximumPerHour` actions of one healer, and per action whether it is allowed, its cool-down per peer and its threshold: a replica whose attestation is older than `attestStaleMilliseconds` is restarted; a daemon that runs other code than the pinned snapshot adopts it when its own upgrade has been stuck (one of `stuckStates`, including a `waiting` one) for `stuckMilliseconds`, when it attests no daemon digest at all, or (`olderBootWithoutRecord`) when it has no upgrade record and the boot program it reports through the gate is older than the boot program of the pinned snapshot; a disk with less than `floorBytes` free is collected; `minimum` zombies of one parent are reaped; an unreachable peer whose attestation is older than `attestStaleMilliseconds` is woken (wake-on-LAN). DE: Rundenabstand, Healer je Peer, Lease-Dauer, Aktionen je Stunde und je Aktion Erlaubnis, Abkühlzeit und Schwelle.",
       "const": {
@@ -20,7 +20,11 @@
         "actions": {
           "resume-agents": {"enabled": true, "cooldownMilliseconds": 120000},
           "reap-zombies": {"enabled": true, "cooldownMilliseconds": 1800000, "minimum": 5},
+          "end-orphans": {"enabled": true, "cooldownMilliseconds": 1800000, "minimum": 1},
+          "escalate": {"enabled": true, "cooldownMilliseconds": 1800000, "attestStaleMilliseconds": 2700000},
           "restart-replica": {"enabled": true, "cooldownMilliseconds": 3600000, "attestStaleMilliseconds": 1200000},
+          "restart-wedged": {"enabled": true, "cooldownMilliseconds": 900000, "healthStaleMilliseconds": 600000},
+          "rebaseline": {"enabled": true, "cooldownMilliseconds": 3600000, "settleMilliseconds": 300000},
           "adopt-code": {"enabled": true, "cooldownMilliseconds": 10800000, "stuckMilliseconds": 3600000, "stuckStates": ["exhausted", "recovering", "failed", "waiting"], "olderBootWithoutRecord": true},
           "collect-disk": {"enabled": true, "cooldownMilliseconds": 3600000, "floorBytes": 25769803776},
           "wake": {"enabled": true, "cooldownMilliseconds": 1800000, "attestStaleMilliseconds": 1200000},
@@ -42,7 +46,7 @@
       }
     },
     "AuditRow": {
-      "description": "EN: One line of `<store>/v1/fleet/heal/audit/<healer>.jsonl` (written only by that healer) and of the local `<mesh>/heal.jsonl`: the healer, the peer, the action, the outcome (`started`, `done`, `failed`, `refused`, `held`), the typed notice and the details. DE: Eine Zeile des Heilprotokolls.",
+      "description": "EN: One line of `<store>/v1/fleet/heal/audit/<healer>.jsonl` (written only by that healer) and of the local `<mesh>/heal.jsonl`: the healer, the peer, the action, the outcome (`started`, `done`, `failed`, `refused`, `held`; `planned` only in memory of a `dryRun` round, never written), the typed notice and the details (a `failed` row carries `reason` {en,de} and, for collect-disk, a bounded `collect` summary). DE: Eine Zeile des Heilprotokolls (`planned` nur im Speicher einer Probelauf-Runde, nie geschrieben; eine `failed`-Zeile trägt `reason` {en,de}).",
       "type": "object",
       "additionalProperties": false,
       "required": ["version", "atMs", "healer", "peer", "action", "outcome", "notice"],
@@ -52,16 +56,24 @@
         "healer": {"$ref": "#/definitions/Origin"},
         "peer": {"$ref": "#/definitions/Origin"},
         "action": {"$ref": "#/definitions/Action"},
-        "outcome": {"enum": ["started", "done", "failed", "refused", "held"]},
+        "outcome": {"enum": ["started", "done", "failed", "refused", "held", "planned"]},
         "notice": {"type": "object", "additionalProperties": false, "required": ["key", "params", "en", "de"], "properties": {"key": {"type": "string"}, "params": {"type": "object", "additionalProperties": {"type": "string"}}, "en": {"type": "string"}, "de": {"type": "string"}}},
         "detail": {}
       }
     },
     "Messages": {
       "const": {
-        "heal.resume-agents": {"en": "{peer}: {count} agent processes were stopped for over {seconds} s ({names}); resuming them.", "de": "{peer}: {count} Agentenprozesse waren über {seconds} s angehalten ({names}); sie werden fortgesetzt."},
+        "heal.rebaseline-reasserting": {
+     "en": "{peer}: its stale replica re-asserted older content over newer heads {count} time(s) within the hour; rebaselining it (receive-only until it caught up).",
+     "de": "{peer}: seine veraltete Replika hat innerhalb der Stunde {count} Mal älteren Inhalt über neuere Köpfe erneut behauptet; sie wird neu aufgesetzt (nur empfangend, bis sie aufgeholt hat)."
+    },
+    "heal.resume-agents": {"en": "{peer}: {count} processes were stopped for over {seconds} s ({names}); resuming them.", "de": "{peer}: {count} Prozesse waren über {seconds} s angehalten ({names}); sie werden fortgesetzt."},
+        "heal.end-orphans": {"en": "{peer}: {count} orphaned child processes of the repo; ending them.", "de": "{peer}: {count} verwaiste Kindprozesse des Repos; sie werden beendet."},
+        "heal.escalate": {"en": "{peer}: still unproductive after {minutes} min although the healers tried: {actions}; an operator has to look at it.", "de": "{peer}: nach {minutes} min weiter unproduktiv, obwohl die Healer Folgendes versucht haben: {actions}; ein Betreiber muss nachsehen."},
         "heal.reap-zombies": {"en": "{peer}: {count} zombie processes; reaping them.", "de": "{peer}: {count} Zombieprozesse; sie werden eingesammelt."},
         "heal.restart-replica": {"en": "{peer}: the replica attested nothing for {minutes} min while the machine answers; restarting its replica service.", "de": "{peer}: die Replika hat {minutes} min nichts attestiert, obwohl die Maschine antwortet; ihr Replikadienst wird neu gestartet."},
+        "heal.restart-wedged": {"en": "{peer}: the replica process lives but its health record is {minutes} min old; restarting its replica service.", "de": "{peer}: der Replika-Prozess lebt, aber sein Gesundheitssatz ist {minutes} min alt; sein Replikadienst wird neu gestartet."},
+        "heal.rebaseline": {"en": "{peer}: the replica is still wedged ({minutes} min without a health record) after its restart; rebaselining it (receive-only until it caught up).", "de": "{peer}: die Replika hängt nach ihrem Neustart weiter ({minutes} min ohne Gesundheitssatz); sie wird neu aufgesetzt (nur empfangend, bis sie aufgeholt hat)."},
         "heal.adopt-code": {"en": "{peer}: runs code {running} instead of the pinned {pinned}; delivering the pinned snapshot and restarting.", "de": "{peer}: läuft mit Code {running} statt dem festgelegten {pinned}; der festgelegte Stand wird geliefert und neu gestartet."},
         "heal.adopt-boot": {"en": "{peer}: runs boot program {running} without any upgrade in progress, older than the pinned {pinned}; delivering the pinned snapshot and restarting.", "de": "{peer}: läuft mit Boot-Programm {running} ohne laufende Aktualisierung, älter als das festgelegte {pinned}; der festgelegte Stand wird geliefert und neu gestartet."},
         "heal.wake-placeholder": {"en": "{peer}: wake-on-LAN refused, the roster address {mac} is the placeholder an operating system reports instead of the hardware address.", "de": "{peer}: Wake-on-LAN abgelehnt, die Adresse {mac} im Verzeichnis ist der Platzhalter, den ein Betriebssystem statt der Hardware-Adresse meldet."},

@@ -8,10 +8,6 @@ The focused cancellation test reached the newly extracted native decoding retire
 
 The BIM retry reproduced the same crate error on WASI. Cargo is retaining work on independent BIM dependencies while the retirement owner is repaired.
 
-The job context now imports the retirement control from the existing native decoding crate, which already owns the implementation. A direct, focused check of the job-context step package completed successfully in 32 seconds. The 28-workspace component roster exposed the obsolete entry in 27 locks after the Hub lock had refreshed. Cargo resolved those 27 against the authored manifests and independently verified each with locked WASI metadata. The lockfile inventory found no obsolete entry in any of the 28 component workspaces.
+The job context now imports the retirement control from the existing native decoding crate, which already owns the implementation. A direct, focused check of the job-context step package completed successfully in 32 seconds. The retired package no longer occurs in the Hub workspace lock. The 28-workspace component roster exposed the same obsolete entry in 27 other locks. The Flow List lock was reproduced as stale, resolved against the authored manifests and verified with Cargo's locked mode. The remaining affected component workspaces are being reconciled with the same checks.
 
-The following BIM retry passed the earlier retirement crate failure and compiled shared store dependencies from the repaired graph before the process was terminated with exit code 143. The WASI cache remains available for a retry after the native regression completes.
-
-An additional 118 affected workspaces passed locked WASI metadata after reconciliation. During this check the standalone manifest reappeared in the shared checkout. The framework workspace lock still lists that standalone package, and the job context continues to depend on the existing decoding owner. None of the registered component workspaces carries the old entry.
-
-The cancellation regression retry compiled past the retirement dependency before the compiler process was terminated with exit code 143. The Rust test body did not run. The next BIM attempt started after that native process exited.
+The following BIM retry passed the earlier retirement crate failure and compiled shared store dependencies from the repaired graph before the multibuild attempt ended with signal 143. The WASI cache remains available, and the next BIM retry can use it once the active native regression reaches a terminal result.

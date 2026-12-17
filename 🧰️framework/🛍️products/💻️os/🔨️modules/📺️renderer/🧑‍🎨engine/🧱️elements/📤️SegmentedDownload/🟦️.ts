@@ -141,6 +141,8 @@ export async function drainSegmentedMediaExport(
       base64Tail = available.slice(completeBytes);
     }
     if (encoding === "base64" && base64Tail.length > 0) await sink.write(decodeBase64Block(base64Tail, true));
+    const beforeCloseAbort = segmentedAbortReason(options.signal);
+    if (beforeCloseAbort !== undefined) throw beforeCloseAbort;
     await sink.close();
   } catch (error) {
     await sink.abort(error);

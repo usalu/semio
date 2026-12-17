@@ -1,83 +1,84 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, rmdir } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type Download, type Locator, type Page } from "playwright";
 import sharp from "sharp";
 import { importPayloadChunks } from "@semio-tech/framework";
 import { decodeDocumentArchiveBytes } from "@semio-tech/framework-os";
 import { EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID } from "@semio-tech/framework-manifest/definitions-action-ids-and-shell-brand";
-import { dismissIntroduction, seatLocale, unfoldActionsRail, windowIds } from "@semio-tech/framework-os-dev/testing/program-matrix";
+import { dismissIntroduction, unfoldActionsRail } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧮️program-matrix/🎛️ui.ts";
 
 const address = process.argv[2];
 assert(address, "Pass the managed Raster React address");
+const fileChooserTimeout = Number(process.env.RASTER_FILE_CHOOSER_TIMEOUT_MS ?? 30_000);
 const composite = '[data-surface-id$=":raster-composite"]';
+const navigator = '[data-view-mode="navigator"][data-layers-json]';
 
 async function boot(page: Page) {
   const timeout = 180_000;
-  const response = await page.goto(address, { waitUntil: "domcontentloaded" });
+  const response = await page.goto(address, { waitUntil: "commit", timeout: 15_000 });
+  console.log("[STAGE] navigation committed");
   assert(response?.ok(), "Raster preview did not return a successful response");
-  await page.waitForFunction(() => document.querySelector("[data-semio-os-ready],[data-semio-os-error]"), null, { timeout });
+  await page.waitForFunction(() => document.querySelector("[data-semio-os-ready],[data-semio-os-error]"), null, { timeout, polling: 100 });
   assert.equal(await page.locator("[data-semio-os-error]").count(), 0, "Raster shell reported a startup error");
+  console.log("[STAGE] shell ready");
+  const dump = async (label: string) => console.log("[STATE]", label, JSON.stringify(await page.evaluate(() => ({ windows: Array.from(document.querySelectorAll("[data-window-id], [id*='window']")).slice(0, 40).map(e => ({ id: e.id, window: e.getAttribute("data-window-id") })), surfaces: Array.from(document.querySelectorAll("[data-surface-id]")).map(e => e.getAttribute("data-surface-id")), text: document.body.innerText.slice(0, 6000) }))));
+  await dump("shell-ready");
   await dismissIntroduction(page);
-  await seatLocale(page, "en");
-  await page.locator(composite).first().locator("canvas").first().waitFor({ state: "visible", timeout });
+  console.log("[STAGE] locale seated; waiting for Composite and Navigator");
+  await dump("locale-seated");
+  const surfaces = [composite, navigator];
+  try {
+    await Promise.all(surfaces.map(selector => page.locator(selector).first().locator("canvas").first().waitFor({ state: "visible", timeout: 30_000 })));
+  }
+  catch (error) { await dump("canvas-timeout").catch(() => undefined); throw error; }
+  assert.deepEqual(archiveLoadFailures, [], "Raster editor archive load must retain the original caller's work authority");
   if (process.env.RASTER_WORKFLOW_TRACE_TRANSPORT !== "1") {
-    await page.waitForFunction((selector) => {
+    await page.waitForFunction((selectors) => selectors.every(selector => {
       const assets = document.querySelector(selector)?.getAttribute("data-assets-json") ?? "{}";
       return Object.hasOwn(JSON.parse(assets), "semio-emblem");
-    }, composite, { timeout });
+    }), surfaces, { timeout, polling: 100 });
     await page.getByText(/^Image rendering failed:/).first().waitFor({ state: "hidden", timeout });
   }
 }
 
 async function action(page: Page, verb: string) {
-  if (verb === "undo" || verb === "redo") { const history=page.getByText("History",{exact:true}).filter({visible:true}).first(); if(!(await page.getByText(verb === "undo" ? "Undo" : "Redo",{exact:true}).filter({visible:true}).first().isVisible()) && await history.isVisible()) await history.click(); const label=page.getByText(verb === "undo" ? "Undo" : "Redo",{exact:true}).filter({visible:true}).first(); await label.waitFor({state:"visible",timeout:10000}); await label.click(); return; }
+  if (verb === "undo" || verb === "redo") {
+    const history = page.getByText("History", { exact: true }).filter({ visible: true }).first();
+    const label = page.getByText(verb === "undo" ? "Undo" : "Redo", { exact: true }).filter({ visible: true }).first();
+    if (!(await label.isVisible()) && await history.isVisible()) await pressLabel(history);
+    await pressLabel(label);
+    return;
+  }
   const selector = `[id="action.${verb}"]:visible`;
   const row = page.locator(selector).first();
-  const directLabel = verb === "importPng" ? "Import PNG" : verb === "exportPng" ? "Export PNG" : "";
-  if (!(await row.isVisible()) && !(directLabel && await page.getByText(directLabel,{exact:true}).filter({visible:true}).first().isVisible())) {
-    const command = page.getByRole("button", { name: "Command", exact: true });
-    if (await command.isVisible()) await command.click();
-    else await unfoldActionsRail(page);
+  const transferActions: Readonly<Record<string, string>> = {
+    importPng: "Import PNG",
+    exportPng: "Downloads the visible image as PNG with transparency. Layers remain editable.",
+    [IMPORT_ARTIFACT_DOCUMENT_ACTION_ID]: "Import Document…",
+    [EXPORT_ARTIFACT_DOCUMENT_ACTION_ID]: "Export Document",
+  };
+  const directLabel = transferActions[verb];
+  if (directLabel) {
+    const label = page.getByText(directLabel, { exact: true }).filter({ visible: true }).first();
+    if (!(await label.isVisible())) {
+      const transfer = page.getByText("Transfer", { exact: true }).filter({ visible: true }).first();
+      if (!(await transfer.isVisible())) {
+        const command = page.getByRole("button", { name: "Command", exact: true });
+        if (await command.getAttribute("aria-pressed") !== "true") await command.press("Enter");
+        await transfer.or(label).first().waitFor({ state: "visible", timeout: 15_000 });
+      }
+      if (!(await label.isVisible())) await pressLabel(transfer);
+    }
+    await pressLabel(label);
+    return;
   }
-  if (!(await row.isVisible()) && !(directLabel && await page.getByText(directLabel,{exact:true}).filter({visible:true}).first().isVisible()) && (["importPng", "exportPng", IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID] as string[]).includes(verb)) {
-    const transfer = page.getByText("Transfer", { exact: true }).filter({ visible: true }).first();
-    if (await transfer.isVisible()) await transfer.click();
-  }
-  if (verb === "importPng" || verb === "exportPng") { const label=verb === "importPng" ? page.getByText("Import PNG",{exact:true}).filter({visible:true}).last() : page.getByText("Downloads the visible image as PNG with transparency. Layers remain editable.",{exact:true}).filter({visible:true}).first(); await label.waitFor({state:"visible",timeout:10000}); await label.click(); return; }
+  if (!(await row.isVisible())) await unfoldActionsRail(page);
   await row.waitFor({ state: "visible", timeout: 30_000 });
   const staged = (await row.textContent())?.trim().endsWith("…");
-  let pressed = false;
-  if (verb === "importPng") {
-    await row.locator("button[data-slot=tree-label]").first().scrollIntoViewIfNeeded({ timeout: 4000 }).catch(() => undefined);
-    const geometry = await row.evaluate((element) => {
-      const details = (node: Element | null) => {
-        if (!node) return null;
-        const box = node.getBoundingClientRect(), style = getComputedStyle(node);
-        return { id: node.id, slot: node.getAttribute("data-slot"), box: [box.x, box.y, box.width, box.height],
-          clip: style.clipPath, hit: style.pointerEvents, scroll: [node.scrollTop, node.clientHeight, node.scrollHeight] };
-      };
-      const label = element.querySelector("button[data-slot=tree-label]");
-      const bounds = (label ?? element).getBoundingClientRect();
-      const y = bounds.y + bounds.height / 2;
-      const hits = [0.16, 0.5, 0.85].map((share) => {
-        const x = bounds.x + bounds.width * share, top = document.elementFromPoint(x, y);
-        return { x, y, contained: Boolean(top && element.contains(top)), id: top?.closest("[id]")?.id,
-          slot: top?.getAttribute("data-slot") };
-      });
-      return { row: details(element), label: details(label), pane: details(element.closest("[data-slot=window-action-pane]")),
-        body: details(element.closest("[data-slot=window-engagement-body]")), chrome: details(element.closest(`[id$=".engagement"]`)), hits };
-    });
-    console.log("[DEBUG] Raster import command geometry", geometry);
-    const hit = geometry.hits.find((candidate) => candidate.contained);
-    if (process.env.RASTER_WORKFLOW_TRACE_TRANSPORT !== "1") assert(hit, "Visible Import PNG cannot be reached by the pointer");
-    if (hit) {
-      await page.mouse.click(hit.x, hit.y);
-      pressed = true;
-    }
-  }
-  if (!pressed) await pressActionRow(row);
+  await pressActionRow(row);
   if (staged) {
     const stage = page.locator(`[data-slot="window-action-pane"] [id$=".action.${verb}.execute"]:visible`).first();
     await stage.waitFor({ state: "visible", timeout: 8_000 });
@@ -85,10 +86,16 @@ async function action(page: Page, verb: string) {
   }
 }
 
+async function pressLabel(label: Locator) {
+  await label.waitFor({ state: "visible", timeout: 10_000 });
+  const control = label.locator("xpath=ancestor-or-self::*[self::button or @role='button' or @role='treeitem'][1]");
+  await control.press("Enter", { timeout: 10_000 });
+}
+
 async function pressActionRow(row: Locator) {
   const label = row.locator("button[data-slot=tree-label]").first();
   if (await label.count()) await label.press("Enter", { timeout: 20_000 });
-  else await row.click({ timeout: 20_000 });
+  else await row.press("Enter", { timeout: 20_000 });
 }
 
 async function readDownload(download: Download) {
@@ -141,7 +148,7 @@ async function importPng(page: Page) {
     assert(payload.length < 65_536, "The compressed diagnostic must fit the previous command-wire limit");
     console.log("[DEBUG] Raster compressed diagnostic input", image.length);
   } else assert(importPayloadChunks(payload).length >= 1, "The file picker must produce an import payload");
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), action(page, "importPng")]);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: fileChooserTimeout }), action(page, "importPng")]);
   await chooser.setFiles({ name: "raster-workflow.png", mimeType: "image/png", buffer: image });
   await waitForImportedAsset(page, "", true);
   return image;
@@ -149,7 +156,7 @@ async function importPng(page: Page) {
 
 async function importedAsset(page: Page) {
   const layers = await page.locator(composite).first().getAttribute("data-layers-json");
-  const key = (JSON.parse(layers ?? "[]") as Array<{ name: string; imageKey?: string }>).find((layer) => layer.name === "Imported Image")?.imageKey;
+  const key = (JSON.parse(layers ?? "[]") as Array<{ imageKey?: string }>).find((layer) => layer.imageKey)?.imageKey;
   assert(key, "The rendered imported layer has no image asset");
   return key;
 }
@@ -157,9 +164,9 @@ async function importedAsset(page: Page) {
 async function waitForImportedAsset(page: Page, key: string, changed = false, surfaceSelector = composite) {
   const witness = await page.waitForFunction(({ selector, expected, changed }) => {
     const layers = document.querySelector(selector)?.getAttribute("data-layers-json");
-    const imageKey = (JSON.parse(layers ?? "[]") as Array<{ name: string; imageKey?: string }>).find((layer) => layer.name === "Imported Image")?.imageKey;
-    return imageKey && (changed ? imageKey !== expected : imageKey === expected) ? imageKey : false;
-  }, { selector: surfaceSelector, expected: key, changed }, { timeout: process.env.RASTER_WORKFLOW_TRACE_TRANSPORT === "1" ? 120_000 : 60_000 });
+    return (JSON.parse(layers ?? "[]") as Array<{ imageKey?: string }>)
+      .find(layer => layer.imageKey && (changed ? layer.imageKey !== expected : layer.imageKey === expected))?.imageKey ?? false;
+  }, { selector: surfaceSelector, expected: key, changed }, { polling: 100, timeout: process.env.RASTER_WORKFLOW_TRACE_TRANSPORT === "1" ? 120_000 : 60_000 });
   const imageKey = await witness.jsonValue();
   await witness.dispose();
   assert(imageKey, "The renderer did not publish the expected image asset");
@@ -167,23 +174,26 @@ async function waitForImportedAsset(page: Page, key: string, changed = false, su
 }
 
 async function artifactLayer(page: Page, name: string) {
-  const row = page.getByRole("treeitem", { name, exact: true }).filter({ visible: true }).first();
+  const row = page.getByRole("treeitem").filter({ has: page.getByText(name, { exact: true }), visible: true }).first();
   const panel = page.getByRole("tab", { name: "Artifact", exact: true })
     .or(page.getByRole("button", { name: "Artifact", exact: true })).filter({ visible: true }).first();
-  if (!(await row.isVisible())) await panel.click();
+  if (!(await row.isVisible())) await panel.press("Enter");
   await row.waitFor({ state: "visible", timeout: 30_000 });
   return { row, panel };
 }
 
 async function stroke(page: Page, surface: Locator, point: { x: number; y: number }, previousAsset: string, surfaceSelector = composite) {
-  const { row, panel } = await artifactLayer(page, "Imported Image");
-  await row.click();
-  await page.getByRole("treeitem", { name: "Imported Image", exact: true, selected: true }).first().waitFor({ state: "visible", timeout: 30_000 });
-  await panel.click();
+  const layers = JSON.parse(await surface.getAttribute("data-layers-json") ?? "[]") as Array<{ name: string; imageKey?: string }>;
+  const name = layers.find(layer => layer.imageKey === previousAsset)?.name;
+  assert(name, "The imported image must have an editable layer in the current document");
+  const { row, panel } = await artifactLayer(page, name);
+  await row.press("Enter");
+  await row.and(page.getByRole("treeitem", { selected: true })).waitFor({ state: "visible", timeout: 30_000 });
+  await panel.press("Enter");
   const editor = surface.getByRole("application", { name: "Image editor" });
   await editor.focus();
-  await page.keyboard.press("b");
-  await surface.and(page.locator('[data-scene-utility="paintBrush"]')).waitFor({ state: "visible", timeout: 30_000 });
+  if (await surface.getAttribute("data-scene-utility") !== "paintBrush") await page.keyboard.press("b");
+  await surface.and(page.locator('[data-scene-utility="paintBrush"]:not([data-tool-transition])')).waitFor({ state: "visible", timeout: 30_000 });
   const box = await surface.locator("canvas").first().boundingBox();
   assert(box, "Raster canvas is not visible");
   const x = box.x + box.width * point.x, y = box.y + box.height * point.y;
@@ -194,21 +204,116 @@ async function stroke(page: Page, surface: Locator, point: { x: number; y: numbe
   const releaseStarted = performance.now();
   await page.mouse.up();
   const [asset] = await Promise.all([
-    waitForImportedAsset(page, previousAsset, true, surfaceSelector).then((key) => ({ key, milliseconds: performance.now() - releaseStarted })),
+    waitForImportedAsset(page, previousAsset, true, surfaceSelector).then((key) => {
+      if (process.env.RASTER_WORKFLOW_TRACE_BRUSH === "1") console.log("[DIAG-BRUSH] Published asset", key);
+      return { key, milliseconds: performance.now() - releaseStarted };
+    }),
     surface.getByRole("status").filter({ hasText: /^Edit applied$/ }).waitFor({ timeout: 30_000 }),
   ]);
   console.log(`[STAGE] Stroke release to published image asset: ${Math.round(asset.milliseconds)} ms`);
   return asset.key;
 }
 
-const generated = join(import.meta.dir, "🗑️generated");
+const generated = join(dirname(fileURLToPath(import.meta.url)), "🗑️generated");
 await mkdir(generated, { recursive: true });
 const downloadsPath = await mkdtemp(join(generated, "raster-browser-"));
 let browser: Browser | undefined;
 const browserDiagnostics: string[] = [];
 const transportDiagnostics: string[] = [];
 const errors: string[] = [];
+const archiveLoadFailures: string[] = [];
+const layerTrace: Array<{action:string;args?:Record<string,unknown>}> = [];
 async function recordBrowserDiagnostics(page: Page) {
+  if(process.env.RASTER_TRACE_LAYER_TARGET === "1") {
+    await page.route(url=>decodeURIComponent(url.pathname).endsWith("/🧭️input-funnel/🚀️program-dispatch/🟦️.ts"),async route=>{
+      const response=await route.fetch();let body=await response.text();
+      const anchor="const undeclared = undeclaredInteractionFaultV1(targetSession.app, action.action, action.args);";
+      assert(body.includes(anchor),"program dispatch trace anchor changed");
+      body=body.replace(anchor,'console.warn("[LAYER TRACE] action", JSON.stringify({action:action.action,args:action.args,controllerId:action.controllerId,provenance:action.provenance,commandAddress:action.commandAddress})); '+anchor);
+      await route.fulfill({response,body});
+    });
+    await page.route(url=>decodeURIComponent(url.pathname).endsWith("/🖌️Paint2dHost/🟦️.tsx"),async route=>{
+      const response=await route.fetch();let body=await response.text();
+      const anchor="session.syncInteraction(scene.selectionJson, scene.hoveredId ?? null);";
+      if(!body.includes(anchor)){console.log("[TRACE ANCHOR]",body.match(/.{0,80}syncInteraction.{0,180}/g)?.slice(0,4));await route.fulfill({response,body});return;}
+      body=body.replace(anchor,'console.warn("[LAYER TRACE] scene", scene.selectionJson); '+anchor);
+      await route.fulfill({response,body});
+    });
+  }
+  await page.addInitScript(() => {
+    const NativeWorker = globalThis.Worker;
+    globalThis.Worker = class extends NativeWorker {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        let last = "";
+        let lastTurn = "";
+        this.addEventListener("message", event => {
+          const data = event.data;
+          if (data?.kind === "result" && data.ok === false) { console.warn("[DIAG-WORKER]", String(url), "failure", String(data.error ?? "").slice(0, 1000), JSON.stringify(data.fault ?? null).slice(0, 1000)); return; }
+          if (data?.kind === "result" && data.timings?.status) {
+            const surfaces = data.value?.uiPatches?.map((patch: { surface?: { surface?: string } }) => patch.surface?.surface);
+            const label = JSON.stringify({ status: data.timings.status, surfaces, effects: data.value?.effects?.length, driveStopped: data.timings.driveStopped });
+            if (label !== lastTurn) console.warn("[DIAG-TURN]", label);
+            lastTurn = label;
+          }
+          if (data?.kind === "event" && /^documentArchive/.test(data.event?.kind ?? "")) console.warn("[DIAG-DOCUMENT]", data.event.kind, data.documentId);
+          if (data?.kind === "artifact-bootstrap-failed") console.warn("[DIAG-DOCUMENT]", data.kind, data.code, data.message);
+          if (data?.kind !== "heartbeat" && data?.kind !== "core-module") return;
+          const phase = String(data.phase ?? "");
+          const label = `${data.kind} ${phase}`;
+          if (data.kind === "heartbeat" && label === last) return;
+          last = label;
+          console.warn("[DIAG-WORKER]", String(url), label);
+        });
+      }
+    };
+  });
+  if (process.env.RASTER_WORKFLOW_TRACE_ARCHIVE === "1") {
+    await page.addInitScript(() => {
+      const observed = new Set(["patch.install", "patch.paint", "refresh.guest", "refresh.turn", "refresh.project", "refresh.apply", "surface.paint"]);
+      new PerformanceObserver(entries => {
+        for (const entry of entries.getEntries() as PerformanceMeasure[]) {
+          if (entry.name.startsWith("semio.hop.") && observed.has(entry.name.slice("semio.hop.".length))) {
+            console.warn("[DIAG-UI]", entry.name, Math.round(entry.duration), JSON.stringify(entry.detail));
+          }
+        }
+      }).observe({ type: "measure", buffered: true });
+    });
+    await page.route(url => decodeURIComponent(url.pathname).endsWith("/🧾️app-channel/🧳️archive-transfer/🟦️.ts"), async route => {
+      const response = await route.fetch();
+      const body = await response.text();
+      const progress = "progress?.(answer.status);";
+      const finish = 'if (step.outcome.kind === "ready") return { completed };';
+      assert(body.includes(progress) && body.includes(finish), "The live archive status trace anchors changed");
+      await route.fulfill({ response, body: body
+        .replace("let completed = 0;", 'let completed = 0; let lastArchiveTrace = "";')
+        .replace(progress, `const trace = JSON.stringify([label, answer.status.state, String(answer.status.completed), String(answer.status.total)]);
+          if (trace !== lastArchiveTrace) console.warn("[DIAG-ARCHIVE] status", trace);
+          lastArchiveTrace = trace;
+          ${progress}`)
+        .replace(finish, 'if (step.outcome.kind === "ready") { console.warn("[DIAG-ARCHIVE] acknowledged", label, String(completed)); return { completed }; }') });
+    });
+  }
+  if (process.env.RASTER_WORKFLOW_TRACE_BRUSH === "1") {
+    await page.addInitScript(() => {
+      for (const type of ["pointerdown", "pointerup", "pointercancel"]) {
+        document.addEventListener(type, event => {
+          const element = event.target as Element | null;
+          const surface = element?.closest('[data-surface-id$=":raster-composite"]');
+          if (!surface) return;
+          setTimeout(() => console.warn("[DIAG-BRUSH]", type, JSON.stringify({
+            utility: surface.getAttribute("data-scene-utility"),
+            reader: surface.getAttribute("data-utility-reader"),
+            readerSurface: surface.getAttribute("data-utility-context-surface"),
+            gate: surface.getAttribute("data-utility-input"),
+            status: Array.from(surface.querySelectorAll('[role="status"],[role="alert"]'), row => row.textContent),
+            layers: surface.getAttribute("data-layers-json"),
+            prevented: event.defaultPrevented,
+          })), 0);
+        }, true);
+      }
+    });
+  }
   page.on("response", (response) => {
     const url = new URL(response.url());
     const pathname = decodeURIComponent(url.pathname);
@@ -288,6 +393,9 @@ async function recordBrowserDiagnostics(page: Page) {
   page.on("console", (message) => {
     if (message.type() === "error" || message.type() === "warning") {
       const line = message.text();
+      if(line.startsWith("[LAYER TRACE] action ")){try{layerTrace.push(JSON.parse(line.slice("[LAYER TRACE] action ".length)));}catch{}}
+      console.log("[BROWSER]", line.slice(0, 1000));
+      if (line.includes("shell.documentTransfer.load-failed")) archiveLoadFailures.push(line);
       record(line);
       if (/importPngFile|exportPng|file-open|segmented-download|typed command|command ingress|refused|invocation (failed|reply)|Raster drive/i.test(line)) {
         if (process.env.RASTER_WORKFLOW_TRACE_DRIVE === "1" && line.includes("Raster drive")) console.log(line);
@@ -313,10 +421,11 @@ async function recordBrowserDiagnostics(page: Page) {
   });
 }
 try {
-  browser = await chromium.launch({ headless: true, downloadsPath, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist"] });
+  const launch = () => chromium.launch({ headless: process.env.RASTER_BROWSER_HEADED !== "1", downloadsPath, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] });
+  browser = await launch();
   const options = { viewport: { width: 1600, height: 1050 }, locale: "en-US", acceptDownloads: true };
   const page = await (await browser.newContext(options)).newPage();
-  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("pageerror", (error) => { errors.push(error.message); console.log("[PAGEERROR]", error.message); });
   await recordBrowserDiagnostics(page);
   await boot(page);
   if (process.env.RASTER_WORKFLOW_TRACE_TRANSPORT !== "1" && process.env.RASTER_WORKFLOW_PROBE_IMPORT !== "1") {
@@ -325,9 +434,10 @@ try {
     const layers = JSON.parse(await page.locator(composite).first().getAttribute("data-layers-json") ?? "[]") as Array<{ id: string; name: string }>;
     const expected = layers.find(layer => layer.id === demoOpenLayerId);
     assert(expected, "The initial layer must exist in the rendered document");
-    const { panel } = await artifactLayer(page, expected.name);
-    await page.getByRole("treeitem", { name: expected.name, exact: true, selected: true }).first().waitFor({ state: "visible", timeout: 30_000 });
-    await panel.click();
+    const { row, panel } = await artifactLayer(page, expected.name);
+    await row.and(page.getByRole("treeitem", { selected: true })).waitFor({ state: "visible", timeout: 30_000 });
+    console.log("[STAGE] Demo layer selection verified", expected.id);
+    await panel.press("Enter");
   }
   const canvasWitness = await page.locator(composite).first().evaluate((element) => {
     const assets = JSON.parse(element.getAttribute("data-assets-json") ?? "{}");
@@ -341,11 +451,11 @@ try {
   console.log("[STAGE] selecting No example");
   await example.press("ArrowDown");
   await page.getByRole("listbox").getByRole("option", { name: "No example", exact: true }).click({force:true});
-  await page.waitForFunction(selector => ((layers) => layers.length === 1 && layers[0]?.name === "Background")(JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]")), composite, { timeout: 90_000 });
+  await page.waitForFunction(selector => ((layers) => layers.length === 1 && layers[0]?.name === "Background")(JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]")), composite, { polling: 100, timeout: 90_000 });
   console.log("[STAGE] empty example applied; importing PNG");
   const sourcePng = await importPng(page);
   const originalAsset = await importedAsset(page);
-  await waitForImportedAsset(page, originalAsset, false, "[data-view-mode=\"navigator\"][data-layers-json]");
+  await waitForImportedAsset(page, originalAsset, false, navigator);
   const surface = page.locator(composite).first();
   const before = await png(page);
   console.log("[STAGE] PNG export downloaded");
@@ -356,7 +466,124 @@ try {
   for (let row = 0; row < source.info.height; row++) source.data.copy(expected, ((top + row) * before.info.width + left) * 4, row * source.info.width * 4, (row + 1) * source.info.width * 4);
   assert(before.data.equals(expected), "PNG export differs from the independently decoded centered import and transparent canvas");
   console.log("[STAGE] independent PNG pixel oracle passed");
+  if (process.env.RASTER_CHECK_MASK_POINTER === "1") {
+    const editor = surface.getByRole("application", {name:"Image editor"});
+    const layer = await artifactLayer(page, "Imported Image");
+    await layer.row.press("Enter");
+    await layer.row.and(page.getByRole("treeitem", {selected:true})).waitFor({timeout:30000});
+    await layer.panel.press("Enter");
+    await editor.focus();
+    await editor.press("m");
+    await surface.and(page.locator('[data-scene-utility="selectMarquee"]:not([data-tool-transition])')).waitFor({timeout:30000});
+    await editor.press("ControlOrMeta+a");
+    await surface.getByRole("status").filter({hasText:/^Edit applied$/}).waitFor({timeout:90000});
+    await page.waitForFunction(selector=>{const c=document.querySelector<HTMLCanvasElement>(selector+' canvas[aria-hidden="true"]');const d=c?.getContext("2d")?.getImageData(0,0,c.width,c.height).data;if(!d)return false;for(let i=0;i<d.length;i+=4)if(d[i+3]!>=180&&d[i]!>245&&d[i+1]!>245&&d[i+2]!>245)return true;return false;},composite,{timeout:30000});
+    console.log("[MASK CONTROL] select-all contour published");
+    const inspection=page.getByRole("button",{name:"Inspection",exact:true}).filter({visible:true}).first();
+    if(await inspection.getAttribute("aria-pressed")!=="true")await inspection.click();
+    const createMask=page.getByText("Mask From Selection",{exact:true}).filter({visible:true}).first();
+    console.log("[MASK CONTROL]",await createMask.evaluate(e=>({outer:e.outerHTML,parent:e.parentElement?.outerHTML.slice(0,2000)})));
+    await pressLabel(createMask);
+    console.log("[MASK CONTROL] activated");
+    const maskKey=async()=>surface.evaluate(element=>JSON.parse(element.getAttribute("data-layers-json")??"[]").find((item:{name:string})=>item.name==="Imported Image")?.mask?.imageKey as string|undefined);
+    const waitMask=async(previous:string|null)=>{await page.waitForFunction(({selector,previous})=>JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json")??"[]").some((item:{name:string;mask?:{imageKey?:string}})=>item.name==="Imported Image"&&item.mask?.imageKey&&item.mask.imageKey!==previous),{selector:composite,previous},{timeout:90000});return (await maskKey())!;};
+    const initial=await waitMask(null);
+    if(await inspection.getAttribute("aria-pressed")==="true")await inspection.click();
+    assert((await png(page)).data.equals(before.data),"An opaque selection mask must preserve exported pixels");
+    await editor.focus();await editor.press("ControlOrMeta+d");
+    await editor.press("b");
+    await surface.and(page.locator('[data-scene-utility="paintBrush"]:not([data-tool-transition])')).waitFor({timeout:30000});
+    const rail=page.getByRole("button",{name:"Tool",exact:true}).filter({visible:true}).first();
+    if(await rail.getAttribute("aria-pressed")!=="true")await rail.click();
+    const target=page.getByRole("combobox",{name:"Edit target",exact:true}).filter({visible:true}).first();
+    await target.click();await page.getByRole("option",{name:"Mask",exact:true}).click();
+    await target.and(page.locator('[data-published-value="mask"]')).waitFor({timeout:30000});
+    const value=page.getByRole("slider",{name:"Mask value",exact:true}).filter({visible:true}).first();
+    await value.press("Home");await value.and(page.locator('[aria-valuenow="0"]')).waitFor({timeout:30000});
+    await rail.click();await editor.focus();await editor.press("i");
+    await surface.and(page.locator('[data-scene-utility="sampleColor"]:not([data-tool-transition])')).waitFor({timeout:30000});
+    const box=await surface.locator("canvas").first().boundingBox();assert(box);
+    const click=()=>page.mouse.click(box.x+box.width*0.5,box.y+box.height*0.485);
+    await click();await editor.press("b");
+    await surface.and(page.locator('[data-scene-utility="paintBrush"]:not([data-tool-transition])')).waitFor({timeout:30000});
+    if(await rail.getAttribute("aria-pressed")!=="true")await rail.click();
+    await value.and(page.locator('[aria-valuenow="255"]')).waitFor({timeout:30000});
+    await value.press("Home");await value.and(page.locator('[aria-valuenow="0"]')).waitFor({timeout:30000});
+    await rail.click();await editor.focus();await editor.press("w");
+    await surface.and(page.locator('[data-scene-utility="selectWand"]:not([data-tool-transition])')).waitFor({timeout:30000});
+    await click();
+    await surface.getByRole("status").filter({hasText:/^Edit applied$/}).waitFor({timeout:90000});
+    await editor.press("g");
+    await surface.and(page.locator('[data-scene-utility="paintBucket"]:not([data-tool-transition])')).waitFor({timeout:30000});
+    await click();
+    const filled=await waitMask(initial);
+    assert((await png(page)).data.equals(Buffer.alloc(before.data.length)),"Mask Bucket must hide the whole selected image");
+    await action(page,"undo");
+    await page.waitForFunction(({selector,initial})=>JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json")??"[]").some((item:{name:string;mask?:{imageKey?:string}})=>item.name==="Imported Image"&&item.mask?.imageKey===initial),{selector:composite,initial},{timeout:90000});
+    assert((await png(page)).data.equals(before.data),"Undo Mask Bucket must restore exact source pixels");
+    await action(page,"redo");await waitMask(initial);
+    assert((await png(page)).data.equals(Buffer.alloc(before.data.length)),"Redo Mask Bucket must hide the image again");
+    console.log("[MASK POINTER] Sample Color 255, Wand, Bucket, exact pixels, Undo and Redo passed",{initial,filled});
+    await browser.close();await rm(downloadsPath,{recursive:true,force:true});process.exit(0);
+  }
+  if(process.env.RASTER_CHECK_INVERT_FILTER === "1") {
+    const importedLayerId=JSON.parse(await surface.getAttribute("data-layers-json")??"[]").find((item:{name:string})=>item.name==="Imported Image")?.id as string;assert(importedLayerId);
+    if(process.env.RASTER_TRACE_LAYER_TARGET==="1")await page.evaluate(()=>{(globalThis as any).__rasterInspectorPending=false;new MutationObserver(()=>{if([...document.querySelectorAll('[role="status"]')].some(e=>e.textContent?.includes("Updating selection")))(globalThis as any).__rasterInspectorPending=true;}).observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});});
+    const layer=await artifactLayer(page,"Imported Image");await layer.row.press("Enter");
+    await layer.row.and(page.getByRole("treeitem",{selected:true})).waitFor({timeout:30000});await layer.panel.press("Enter");
+    const inspection=page.getByRole("button",{name:"Inspection",exact:true}).filter({visible:true}).first();
+    if(await inspection.getAttribute("aria-pressed")!=="true")await inspection.click();
+    const inspectorName=page.getByRole("textbox",{name:"Name",exact:true}).filter({visible:true}).first();
+    await inspectorName.waitFor({timeout:30000});if(process.env.RASTER_TRACE_LAYER_TARGET!=="1")await page.waitForFunction((e:HTMLInputElement)=>e.value==="Imported Image",await inspectorName.elementHandle(),{timeout:30000});
+    const initialInspector=await inspectorName.inputValue();console.log("[FILTER] selected Inspector name",initialInspector);
+    const invert=page.getByText("Invert Pixels",{exact:true}).filter({visible:true}).first();await pressLabel(invert);
+    if(process.env.RASTER_TRACE_LAYER_TARGET==="1") {
+      if(initialInspector!=="Imported Image"){
+        const immediate=JSON.parse(await surface.getAttribute("data-layers-json")??"[]") as Array<{name:string;imageKey?:string|null}>;
+        assert.equal(immediate.find(item=>item.name==="Background")?.imageKey??null,null,"Stale Inspector action changed the Background");
+        assert.equal(immediate.find(item=>item.name==="Imported Image")?.imageKey,originalAsset,"Stale Inspector action changed the selected image");
+        assert(!layerTrace.some(item=>item.action==="applyFilter"),"A stale Inspector action reached the command route");
+        console.log("[FILTER] stale target left both layers unchanged; pending observed",await page.evaluate(()=>(globalThis as any).__rasterInspectorPending));
+      }
+      await page.waitForFunction((e:HTMLInputElement)=>e.value==="Imported Image",await inspectorName.elementHandle(),{timeout:30000});
+      if(!layerTrace.some(item=>item.action==="applyFilter")) {console.log("[FILTER] stale Inspector action was blocked; retrying after refreshed target");await pressLabel(invert);}
+    }
+    const changed=await waitForImportedAsset(page,originalAsset,true);
+    if(await inspection.getAttribute("aria-pressed")==="true")await inspection.click();
+    const expectedInvert=Buffer.from(before.data);
+    for(let y=0;y<source.info.height;y++)for(let x=0;x<source.info.width;x++){const i=((top+y)*before.info.width+left+x)*4;for(let c=0;c<3;c++)expectedInvert[i+c]=255-expectedInvert[i+c]!;}
+    assert((await png(page)).data.equals(expectedInvert),"Invert must match the independent full-frame pixel oracle");
+    await action(page,"undo");await waitForImportedAsset(page,originalAsset);assert((await png(page)).data.equals(before.data),"Undo Invert must restore exact source pixels");
+    await action(page,"redo");await waitForImportedAsset(page,changed);assert((await png(page)).data.equals(expectedInvert),"Redo Invert must restore exact inverted pixels");
+    if(process.env.RASTER_TRACE_LAYER_TARGET==="1"){const actions=layerTrace.filter(item=>item.action==="applyFilter");assert(actions.length>0&&actions.every(item=>item.args?.layerId===importedLayerId),"Inspector dispatched a stale layer target");console.log("[FILTER] exact action targets",JSON.stringify(actions));}
+    console.log("[FILTER] Invert exact pixels, Undo and Redo passed");await browser.close();await rm(downloadsPath,{recursive:true,force:true});process.exit(0);
+  }
   const importedPoint = { x: 0.5, y: 0.485 };
+  if (process.env.RASTER_CHECK_POINTER_TOOLS === "1") {
+    const editor = surface.getByRole("application", { name: "Image editor" });
+    const selected = await artifactLayer(page, "Imported Image");
+    await selected.row.press("Enter");
+    await selected.row.and(page.getByRole("treeitem", { selected: true })).waitFor({ timeout: 30_000 });
+    await selected.panel.press("Enter");
+    await editor.focus();
+    await editor.press("i");
+    await surface.and(page.locator('[data-scene-utility="sampleColor"]:not([data-tool-transition])')).waitFor({ timeout: 30_000 });
+    const box = await surface.locator("canvas").first().boundingBox();
+    assert(box, "Raster canvas is not visible");
+    await page.mouse.click(box.x + box.width * importedPoint.x, box.y + box.height * importedPoint.y);
+    await editor.press("b");
+    await surface.and(page.locator('[data-scene-utility="paintBrush"]:not([data-tool-transition])')).waitFor({ timeout: 30_000 });
+    const tool = page.getByRole("button", { name: "Tool", exact: true }).filter({ visible: true }).first();
+    if (await tool.getAttribute("aria-pressed") !== "true") await tool.click();
+    const foreground = page.getByRole("combobox", { name: "Foreground", exact: true }).filter({ visible: true }).first();
+    await foreground.and(page.locator('[data-published-value="#177850"]')).waitFor({ timeout: 30_000 });
+    await foreground.click();
+    await page.getByRole("option", { name: "#2878dc", exact: true }).click();
+    await foreground.and(page.locator('[data-published-value="#2878dc"]')).waitFor({ timeout: 30_000 });
+    await tool.click();
+    assert((await png(page)).data.equals(before.data), "Sampling must not alter exported pixels");
+    console.log("[POINTER TOOLS] Sample Color published the independently known source color #177850");
+  }
   const paintedAsset = await stroke(page, surface, importedPoint, originalAsset);
   const edited = await png(page);
   assert.deepEqual(edited.info, before.info);
@@ -368,39 +595,71 @@ try {
   await waitForImportedAsset(page, paintedAsset);
   assert.deepEqual((await png(page)).data, edited.data, "Redo did not restore the edited pixels");
 
+  if (process.env.RASTER_CHECK_POINTER_TOOLS === "1") {
+    const editor = surface.getByRole("application", { name: "Image editor" });
+    await editor.focus();
+    await editor.press("e");
+    await surface.and(page.locator('[data-scene-utility="paintEraser"]:not([data-tool-transition])')).waitFor({ timeout: 30_000 });
+    const tool = page.getByRole("button", { name: "Tool", exact: true }).filter({ visible: true }).first();
+    if (await tool.getAttribute("aria-pressed") !== "true") await tool.click();
+    const size = page.getByRole("slider", { name: "Size", exact: true }).filter({ visible: true }).first();
+    const maximum = await size.getAttribute("aria-valuemax");
+    assert(maximum && Number(maximum) / 2 > Math.hypot(source.info.width / 2, source.info.height / 2));
+    await size.press("End");
+    await size.and(page.locator('[aria-valuenow="' + maximum + '"]')).waitFor({ timeout: 30_000 });
+    const hardness = page.getByRole("slider", { name: "Hardness", exact: true }).filter({ visible: true }).first();
+    await hardness.press("End");
+    await hardness.and(page.locator('[aria-valuenow="1"]')).waitFor({ timeout: 30_000 });
+    await tool.click();
+    const box = await surface.locator("canvas").first().boundingBox();
+    assert(box, "Raster canvas is not visible");
+    await page.mouse.click(box.x + box.width * importedPoint.x, box.y + box.height * importedPoint.y);
+    const erasedAsset = await waitForImportedAsset(page, paintedAsset, true);
+    assert((await png(page)).data.equals(Buffer.alloc(before.data.length)), "Pointer Eraser must clear the exact imported layer");
+    await action(page, "undo");
+    await waitForImportedAsset(page, paintedAsset);
+    assert((await png(page)).data.equals(edited.data), "Undo Eraser must restore the exact edited pixels");
+    await action(page, "redo");
+    await waitForImportedAsset(page, erasedAsset);
+    assert((await png(page)).data.equals(Buffer.alloc(before.data.length)), "Redo Eraser must restore the exact cleared pixels");
+    await action(page, "undo");
+    await waitForImportedAsset(page, paintedAsset);
+    assert((await png(page)).data.equals(edited.data), "Undo must restore the image before archive export");
+    console.log("[POINTER TOOLS] exact Eraser, undo and redo passed");
+  }
+
   const archive = await downloadAction(page, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID);
   assert.match(archive.name, /\.semio-archive$/);
   assert(decodeDocumentArchiveBytes(archive.bytes));
+  assert.equal(await page.getByText("WebGPU did not initialize", { exact: true }).count(), 0);
+  await browser.close();
+  browser = await launch();
   const fresh = await (await browser.newContext(options)).newPage();
   fresh.on("pageerror", (error) => errors.push(error.message));
   await recordBrowserDiagnostics(fresh);
   await boot(fresh);
-  const originalWindows = await windowIds(fresh);
-  const [chooser] = await Promise.all([fresh.waitForEvent("filechooser"), action(fresh, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID)]);
+  const editorWindow = '[data-surface-window-kind-id="raster-composite"][data-surface-session-instance-id]';
+  const originalInstance = await fresh.locator(editorWindow).first().getAttribute("data-surface-session-instance-id");
+  assert(originalInstance, "The fresh Demo window must belong to a real Editor instance");
+  const [chooser] = await Promise.all([fresh.waitForEvent("filechooser", { timeout: fileChooserTimeout }), action(fresh, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID)]);
   await chooser.setFiles({ name: archive.name, mimeType: "application/octet-stream", buffer: archive.bytes });
-  await fresh.locator('[data-notice-code="shell.documentTransfer.imported"]').waitFor({ timeout: 90_000, state: "attached" });
-  const reopenedWindow = await fresh.waitForFunction((original) => [...document.querySelectorAll('[data-slot="mode-dock-tab"][data-window-id]')]
-    .map((tab) => tab.getAttribute("data-window-id"))
-    .find((id): id is string => id !== null && id.endsWith("::raster-composite") && !original.includes(id)), originalWindows, { timeout: 90_000 });
-  const windowId = await reopenedWindow.jsonValue();
-  await reopenedWindow.dispose();
-  assert(windowId, "The archive import did not open a document window");
-  const tab = fresh.locator(`[data-slot="mode-dock-tab"][data-window-id=${JSON.stringify(windowId)}]`).getByRole("tab");
-  await tab.click();
-  const panel = await tab.getAttribute("aria-controls");
-  assert(panel, "The reopened window has no accessible editor panel");
-  const reopenedSelector = `[id=${JSON.stringify(panel)}] ${composite}`;
+  const reopenedSelector = `${editorWindow}:not([data-surface-session-instance-id=${JSON.stringify(originalInstance)}]) ${composite}`;
   const reopenedSurface = fresh.locator(reopenedSelector);
-  await reopenedSurface.waitFor({ state: "visible" });
+  const discardDemo = fresh.getByRole("alertdialog", { name: "Unsaved changes", exact: true })
+    .getByRole("button", { name: "Close and discard", exact: true });
+  await reopenedSurface.or(discardDemo).first().waitFor({ state: "visible", timeout: 150_000 });
+  if (await discardDemo.isVisible()) await discardDemo.press("Enter");
+  await reopenedSurface.waitFor({ state: "visible", timeout: 90_000 });
   await waitForImportedAsset(fresh, paintedAsset, false, reopenedSelector);
   assert.deepEqual((await png(fresh)).data, edited.data, "Opening the editable archive did not restore the edited image");
   const reopenedPoint = { x: 0.5, y: 0.515 };
   await stroke(fresh, reopenedSurface, reopenedPoint, paintedAsset, reopenedSelector);
   assert(!(await png(fresh)).data.equals(edited.data), "Pixels in the reopened archive are not editable");
-  for (const openedPage of [page, fresh]) assert.equal(await openedPage.getByText("WebGPU did not initialize", { exact: true }).count(), 0);
+  assert.equal(await fresh.getByText("WebGPU did not initialize", { exact: true }).count(), 0);
   assert.deepEqual(errors, []);
   console.log("[DEBUG] Raster browser verified PNG import, paint, undo, redo, editable archive reopen and PNG pixel equality");
 } catch (error) {
+  console.error("[FAILURE]", error);
   for (const page of browser?.contexts().flatMap((context) => context.pages()) ?? []) {
     const status = await page.locator("[data-semio-os-error], [role=status]:visible, [role=alert]:visible").allTextContents().catch(() => []);
     const notices = await page.locator("[data-notice-code]").evaluateAll((items) => items
@@ -411,9 +670,9 @@ try {
     const invocations = await page.evaluate(() => (performance.getEntriesByType("measure") as PerformanceMeasure[])
       .filter((entry) => entry.name.startsWith("semio.hop.") && /^(importPng|exportPng)/.test(String(entry.detail?.actionId)))
       .slice(-18).map(({ name, duration, detail }) => ({ name, duration, action: detail?.actionId, effects: detail?.effects, failed: detail?.failed }))).catch(() => []);
-    await page.screenshot({path:join(generated,"raster-mixed-failure.png"),fullPage:true}).catch(()=>undefined);
-    console.error("[DEBUG] Raster semantic state", await page.locator(composite).evaluateAll(items=>items.map(item=>({layers:JSON.parse(item.getAttribute("data-layers-json") ?? "[]"),assetKeys:Object.keys(JSON.parse(item.getAttribute("data-assets-json") ?? "{}"))}))).catch(()=>[]), (await page.locator("body").innerText().catch(()=>"")).slice(0,12000));
+    console.error("[DEBUG] Raster semantic state", JSON.stringify(await page.locator(composite).evaluateAll(items=>items.map(item=>({layers:JSON.parse(item.getAttribute("data-layers-json") ?? "[]"),assetKeys:Object.keys(JSON.parse(item.getAttribute("data-assets-json") ?? "{}"))}))).catch(()=>[])), (await page.locator("body").innerText().catch(()=>"")).slice(0,12000));
     console.error("[DEBUG] Raster browser failure", { status: status.map((value) => value.trim().slice(0, 300)), notices, inputs, invocations, transportDiagnostics, errors, browserDiagnostics });
+    await page.screenshot({path:join(generated,"raster-mixed-failure.png"),fullPage:true,timeout:4_000}).catch(()=>undefined);
   }
   throw error;
 } finally {

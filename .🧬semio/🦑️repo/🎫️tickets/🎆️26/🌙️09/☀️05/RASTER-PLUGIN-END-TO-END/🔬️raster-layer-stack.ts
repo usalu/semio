@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, rmdir } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type Download, type Locator, type Page } from "playwright";
 import sharp from "sharp";
 import { importPayloadChunks } from "@semio-tech/framework";
@@ -32,79 +33,40 @@ async function boot(page: Page) {
 }
 
 async function action(page: Page, verb: string) {
-  if (verb === "undo" || verb === "redo") { const history=page.getByText("History",{exact:true}).filter({visible:true}).first(); if(!(await page.getByText(verb === "undo" ? "Undo" : "Redo",{exact:true}).filter({visible:true}).first().isVisible()) && await history.isVisible()) await history.click(); const label=page.getByText(verb === "undo" ? "Undo" : "Redo",{exact:true}).filter({visible:true}).first(); await label.waitFor({state:"visible",timeout:10000}); await label.click(); return; }
-  const row = page.locator(`[id="action.${verb}"]:visible`).first();
-  const labels = new Map([
-    ["importPng", "Import PNG"],
-    ["exportPng", "Export PNG"],
-    [IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, "Import Document…"],
-    [EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, "Export Document"],
-  ]);
-  const label = labels.get(verb);
-  const direct = label ? page.getByText(label, { exact: true }).and(page.locator(':is(button, [role="menuitem"]), :is(button, [role="menuitem"]) *')).filter({ visible: true }).last() : null;
-  if (label && process.env.RASTER_DEBUG_ACTION_LOCATOR === "1") {
-    const candidates = await page.getByText(label, { exact: true }).filter({ visible: true }).evaluateAll(nodes => nodes.map(node => {
-      const chain = [];
-      for (let at: Element | null = node; at && chain.length < 8; at = at.parentElement) {
-        chain.push([at.tagName, at.id, at.getAttribute("role"), at.getAttribute("data-slot"), at.getAttribute("aria-label")]);
-      }
-      return chain;
-    }));
-    console.log("[ACTION]", verb, JSON.stringify(candidates));
-  }
-  const ready = async () => (await row.isVisible()) || (await direct?.isVisible()) === true;
-  if (!(await ready())) {
-    const command = page.getByRole("button", { name: "Command", exact: true });
-    if (await command.isVisible()) {
-      if (await command.getAttribute("aria-pressed") !== "true") await command.click();
-    } else await unfoldActionsRail(page);
-  }
-  if (!(await ready()) && (["importPng", "exportPng", IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID] as string[]).includes(verb)) {
-    const transfer = page.getByText("Transfer", { exact: true }).filter({ visible: true }).first();
-    if (await transfer.isVisible()) {
-      const expanded = await transfer.evaluate(node => node.closest("[aria-expanded]")?.getAttribute("aria-expanded"));
-      if (expanded !== "true") await transfer.click();
-    }
-    const group = page.getByText(verb.startsWith("import") ? "Import" : "Export", { exact: true }).filter({ visible: true }).first();
-    if (!(await ready()) && (await group.isVisible())) await group.click();
-  }
-  if (direct && !(await row.isVisible())) {
-    await direct.waitFor({ state: "visible", timeout: 15_000 });
-    await direct.click();
+  if (verb === "undo" || verb === "redo") {
+    const history = page.getByText("History", { exact: true }).filter({ visible: true }).first();
+    const label = page.getByText(verb === "undo" ? "Undo" : "Redo", { exact: true }).filter({ visible: true }).first();
+    if (!(await label.isVisible()) && await history.isVisible()) await pressLabel(history);
+    await pressLabel(label);
     return;
   }
+  const selector = `[id="action.${verb}"]:visible`;
+  const row = page.locator(selector).first();
+  const transferActions: Readonly<Record<string, string>> = {
+    importPng: "Import PNG",
+    exportPng: "Downloads the visible image as PNG with transparency. Layers remain editable.",
+    [IMPORT_ARTIFACT_DOCUMENT_ACTION_ID]: "Import Document…",
+    [EXPORT_ARTIFACT_DOCUMENT_ACTION_ID]: "Export Document",
+  };
+  const directLabel = transferActions[verb];
+  if (directLabel) {
+    const label = page.getByText(directLabel, { exact: true }).filter({ visible: true }).first();
+    if (!(await label.isVisible())) {
+      const transfer = page.getByText("Transfer", { exact: true }).filter({ visible: true }).first();
+      if (!(await transfer.isVisible())) {
+        const command = page.getByRole("button", { name: "Command", exact: true });
+        if (await command.getAttribute("aria-pressed") !== "true") await command.press("Enter");
+        await transfer.or(label).first().waitFor({ state: "visible", timeout: 15_000 });
+      }
+      if (!(await label.isVisible())) await pressLabel(transfer);
+    }
+    await pressLabel(label);
+    return;
+  }
+  if (!(await row.isVisible())) await unfoldActionsRail(page);
   await row.waitFor({ state: "visible", timeout: 30_000 });
   const staged = (await row.textContent())?.trim().endsWith("…");
-  let pressed = false;
-  if (verb === "importPng") {
-    await row.locator("button[data-slot=tree-label]").first().scrollIntoViewIfNeeded({ timeout: 4000 }).catch(() => undefined);
-    const geometry = await row.evaluate((element) => {
-      const details = (node: Element | null) => {
-        if (!node) return null;
-        const box = node.getBoundingClientRect(), style = getComputedStyle(node);
-        return { id: node.id, slot: node.getAttribute("data-slot"), box: [box.x, box.y, box.width, box.height],
-          clip: style.clipPath, hit: style.pointerEvents, scroll: [node.scrollTop, node.clientHeight, node.scrollHeight] };
-      };
-      const label = element.querySelector("button[data-slot=tree-label]");
-      const bounds = (label ?? element).getBoundingClientRect();
-      const y = bounds.y + bounds.height / 2;
-      const hits = [0.16, 0.5, 0.85].map((share) => {
-        const x = bounds.x + bounds.width * share, top = document.elementFromPoint(x, y);
-        return { x, y, contained: Boolean(top && element.contains(top)), id: top?.closest("[id]")?.id,
-          slot: top?.getAttribute("data-slot") };
-      });
-      return { row: details(element), label: details(label), pane: details(element.closest("[data-slot=window-action-pane]")),
-        body: details(element.closest("[data-slot=window-engagement-body]")), chrome: details(element.closest(`[id$=".engagement"]`)), hits };
-    });
-    console.log("[DEBUG] Raster import command geometry", geometry);
-    const hit = geometry.hits.find((candidate) => candidate.contained);
-    if (process.env.RASTER_WORKFLOW_TRACE_TRANSPORT !== "1") assert(hit, "Visible Import PNG cannot be reached by the pointer");
-    if (hit) {
-      await page.mouse.click(hit.x, hit.y);
-      pressed = true;
-    }
-  }
-  if (!pressed) await pressActionRow(row);
+  await pressActionRow(row);
   if (staged) {
     const stage = page.locator(`[data-slot="window-action-pane"] [id$=".action.${verb}.execute"]:visible`).first();
     await stage.waitFor({ state: "visible", timeout: 8_000 });
@@ -112,10 +74,16 @@ async function action(page: Page, verb: string) {
   }
 }
 
+async function pressLabel(label: Locator) {
+  await label.waitFor({ state: "visible", timeout: 10_000 });
+  const control = label.locator("xpath=ancestor-or-self::*[self::button or @role='button' or @role='treeitem'][1]");
+  await control.press("Enter", { timeout: 10_000 });
+}
+
 async function pressActionRow(row: Locator) {
   const label = row.locator("button[data-slot=tree-label]").first();
   if (await label.count()) await label.press("Enter", { timeout: 20_000 });
-  else await row.click({ timeout: 20_000 });
+  else await row.press("Enter", { timeout: 20_000 });
 }
 
 async function readDownload(download: Download) {
@@ -260,7 +228,7 @@ async function stroke(page: Page, surface: Locator, point: { x: number; y: numbe
 }
 
 const bucketRegions = process.env.RASTER_CHECK_BUCKET_REGIONS === "1";
-const generated = join(import.meta.dir, "🗑️generated");
+const generated = join(dirname(fileURLToPath(import.meta.url)), "🗑️generated");
 await mkdir(generated, { recursive: true });
 const downloadsPath = await mkdtemp(join(generated, "raster-browser-"));
 let browser: Browser | undefined;
@@ -268,6 +236,14 @@ const browserDiagnostics: string[] = [];
 const transportDiagnostics: string[] = [];
 const errors: string[] = [];
 async function recordBrowserDiagnostics(page: Page) {
+  if(process.env.RASTER_TRACE_REORDER==="1") {
+    await page.route(url=>decodeURIComponent(url.pathname).endsWith("/🧭️input-funnel/🚀️program-dispatch/🟦️.ts"),async route=>{
+      const response=await route.fetch(),body=await response.text();
+      const anchor="const undeclared = undeclaredInteractionFaultV1(targetSession.app, action.action, action.args);";assert(body.includes(anchor));
+      await route.fulfill({response,body:body.replace(anchor,'console.warn("[REORDER TRACE] action",JSON.stringify({action:action.action,args:action.args})); '+anchor)});
+    });
+    await page.addInitScript(()=>{for(const type of ["pointerdown","pointermove","pointerup","dragstart","drop"])document.addEventListener(type,event=>{const e=event as PointerEvent;const target=event.target as Element|null;if(target?.closest('[role="treeitem"]')||event.buttons)console.warn("[REORDER TRACE] event",type,JSON.stringify({x:e.clientX,y:e.clientY,buttons:e.buttons,id:target?.closest('[role="treeitem"]')?.id,slot:target?.getAttribute("data-slot"),hit:document.elementFromPoint(e.clientX,e.clientY)?.closest('[role="treeitem"]')?.id,types:[...((event as DragEvent).dataTransfer?.types??[])],data:Object.fromEntries([...((event as DragEvent).dataTransfer?.types??[])].map(t=>[t,(event as DragEvent).dataTransfer?.getData(t)]))}));},true);});
+  }
   const flattenTrace = process.env.RASTER_TRACE_FLATTEN === "1";
   if (flattenTrace) await page.addInitScript(() => localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"));
   page.on("response", response => { const url=decodeURIComponent(response.url()); if(url.includes("🔌️plugin-modules/🖨️raster/")) console.log("[NETWORK] Raster",response.status(),url); });
@@ -384,6 +360,7 @@ async function recordBrowserDiagnostics(page: Page) {
   page.on("console", (message) => {
     if (message.type() === "error" || message.type() === "warning") {
       const line = message.text();
+      if(line.startsWith("[REORDER TRACE]"))console.log(line);
       record(line);
       if (flattenTrace && /raster bake|flattenLayers|actual allocation marker occupied/i.test(line)) console.log("[FLATTEN]", line.slice(0, 1000));
       if (/importPngFile|exportPng|file-open|segmented-download|typed command|command ingress|refused|invocation (failed|reply)|Raster drive/i.test(line)) {
@@ -452,8 +429,13 @@ try {
   await from.hover();
   const handle = from.locator('[data-slot="drag-handle"]').first();
   await handle.waitFor({state:"visible", timeout:15000});
-  await handle.dragTo(target, {targetPosition:{x:box.width / 2, y:box.height - 2}});
-  await ids([background.id, upper.id, lower.id]);
+  const grip=await handle.boundingBox();assert(grip);console.log("[REORDER GEOMETRY]",JSON.stringify({grip,target:box,from:await from.boundingBox()}));
+  await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x+grip.width/2,box.y+box.height-2,{steps:12});
+  await page.mouse.move(box.x+box.width/2,box.y+box.height-2,{steps:4});
+  await page.mouse.up();
+  await ids([background.id, upper.id, lower.id]).catch(async error=>{console.error("[REORDER DIAGNOSTIC]",JSON.stringify(await page.locator(composite).first().getAttribute("data-layers-json")),await from.evaluate(e=>e.outerHTML),await target.evaluate(e=>e.outerHTML));throw error;});
   await artifact.panel.click();
   assert.deepEqual((await png(page)).data, expected, "Reordering must reveal the independently decoded lower image");
   await action(page, "undo"); await ids([background.id, lower.id, upper.id]);

@@ -198,6 +198,7 @@ impl ShellDockState {
         if !self.dock.split_stack_with_instance(&path, &instance_id, &window_kind_id, semio_renderer_wgpu_dock::DockSide::Right) {
             return false;
         }
+        self.bind_new_agent_window(session, &instance_id);
         windows.active_window_id = Some(instance_id.clone());
         self.persist_dock_layout();
         windows.commit_window_topology_publication(&instance_id, &body_key, None, settle);
@@ -225,6 +226,7 @@ impl ShellDockState {
                 if !self.dock.split_root_with_window(window_kind_id, semio_renderer_wgpu_dock::DockSide::Right) {
                     return Err(format!("window kind {window_kind_id} could not be opened"));
                 }
+                self.bind_new_agent_window(session, window_kind_id);
                 (window_kind_id.to_string(), true)
             }
         };

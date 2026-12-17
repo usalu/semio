@@ -1,0 +1,5 @@
+# Tool Registry Capacity Boundaries
+
+The registry declares four exact read-only rustc queries and a Windows OpenSSH remote-shell tool. Its schema lacked both declarations, and the capacity matcher ignored exactness. The schema now admits the explicit boolean and the one authored kind; the matcher requires equal argument count for exact rules, so an appended compilation argument cannot inherit a light query exemption.
+
+Five language-neutral cases compare the actual matcher expression against SQLite, including added arguments, short arguments, different arguments, and ordinary prefix matching. All five agree in a direct Node and SQLite read-only probe. The corresponding owned Bun test is authored but its repo invocation `20261216T232216394Z-78491-0on8l7` was blocked before execution by an unrelated sealed-door fallback `policy.texts` failure. The actual repo invocation advanced past registry validation to that fallback in `20261216T232142802Z-78227-0ilt45`; this is not a successful end-to-end startup.

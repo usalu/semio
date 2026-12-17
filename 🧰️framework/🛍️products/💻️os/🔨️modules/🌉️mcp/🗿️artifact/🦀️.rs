@@ -6,14 +6,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use semio_os_mcp_capabilities::capability_declarations::artifact_capabilities;
 use semio_os_mcp_catalog::capability_tools::tool_from_capability;
-use semio_os_mcp_catalog::plugin_paths_and_descriptor::{find_plugin_entry, find_repo_root, load_plugin_registry, load_registry_plugin_descriptor};
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
-use semio_os_mcp_foundation::reports::RevisionStamp;
+use semio_os_mcp_foundation::handles::{Attachment, HandleKind, HandleTable, SessionHandle};
 use semio_os_mcp_port::channel_port::ActivationScope;
 use semio_os_mcp_port::policy::{AgentPrincipal, authorize_capability_scopes};
 use semio_os_mcp_probe_document::probe_document::PROBE_SCHEMA;
-use semio_os_mcp_schema::schema::{UntrustedSource, untrusted_content};
-use semio_os_mcp_wire::job_registry::job_registry;
+use semio_os_mcp_schema::schema::{SnapshotContentStamp, UntrustedSource, snapshot_content_stamp, untrusted_content};
+use semio_os_mcp_wire::job_registry::{job_registry, JobRegistry};
 use semio_os_mcp_wire::protocol::{CallToolResult, ContentBlock, GatewayBackend, InMemoryToolRegistry};
 use semio_os_mcp_workspace::headless_workspace_state::{HeadlessWorkspace, WorkspaceOrigin};
 
@@ -24,7 +23,7 @@ fn require_workspace(workspace: &Option<Arc<HeadlessWorkspace>>) -> Result<&Arc<
     workspace.as_ref().ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, "no workspace is bound to this session — start the gateway with --folder <dir> or --hub <url> --space <id> to use artifact tools").retryable())
 }
 
-/// 🥈️ `artifact_export` alone needs a SPECIFIC plugin id (to read its committed `export_formats` [Design notes](README.md#source-notes-26).
+/// 🥈️ `artifact_export` resolves a plugin before selecting installed export metadata.
 fn require_resolvable_export_plugin(workspace: &HeadlessWorkspace, artifact_id: &str) -> Result<String, GatewayError> {
     if let Some(binding) = workspace.plugin_artifact_binding(artifact_id) {
         return Ok(binding.plugin_id);
@@ -82,36 +81,31 @@ fn artifact_schema_resource_field(workspace: &Arc<HeadlessWorkspace>, artifact_i
     value.get(field)?.as_str().map(str::to_string)
 }
 
-/// 🔎️ Best-effort real `RevisionStamp` for `artifact_id`, derived from the same `appliedEditIds`
-/// list `semio://artifact/{id}/history` already answers with — `None` under the same conditions as
-/// [`resolve_artifact_schema_id`].
-fn resolve_artifact_revision(workspace: &Arc<HeadlessWorkspace>, artifact_id: &str) -> Option<RevisionStamp> {
-    let contents = workspace.read_resource(&format!("semio://artifact/{artifact_id}/history")).ok()?;
-    let text = contents.first()?.text.as_ref()?;
-    let value: serde_json::Value = serde_json::from_str(text).ok()?;
-    let applied_edit_ids = value.get("appliedEditIds")?.as_array()?;
-    let head_edit_id = applied_edit_ids.last()?.as_str()?.to_string();
-    Some(RevisionStamp { artifact_id: artifact_id.to_string(), head_edit_id, cursor: applied_edit_ids.len().to_string() })
-}
-
-/// 🗂️ The resolved plugin's real, committed export formats (`ArtifactKindSpec.export_formats`,
-/// unioned across every app it declares) — read straight from `🔣️.json` via
-/// `🏠️workspace`'s own public plugin-path helpers, never invented.
-fn resolve_plugin_export_formats(plugin_id: &str) -> Result<Vec<String>, GatewayError> {
-    let repo_root = find_repo_root()?;
-    let registry = load_plugin_registry(&repo_root)?;
-    let entry = find_plugin_entry(&registry, plugin_id)?;
-    let descriptor = load_registry_plugin_descriptor(&repo_root, entry)?;
-    let mut formats = std::collections::BTreeSet::new();
-    for app in &descriptor.manifest.apps {
-        for artifact_kind in &app.artifact_kinds {
-            formats.extend(artifact_kind.export_formats.iter().cloned());
-        }
-    }
-    Ok(formats.into_iter().collect())
+fn readback_content_stamp(workspace: &HeadlessWorkspace, artifact_id: &str) -> Option<SnapshotContentStamp> {
+    let (pack, spr) = workspace.read_open_artifact_bytes(artifact_id).ok().flatten()?;
+    snapshot_content_stamp(artifact_id, &pack, &spr, semio_os_mcp_wire::notify::active_request_cancel_requested)
 }
 
 //#endregion 🔖️ArtifactMetadata
+
+#[derive(Clone)]
+struct ArtifactJobOwner {
+    handles: Arc<HandleTable>,
+    session: SessionHandle,
+}
+
+/// 🎫️ Publishes a session-owned handle only when this registry job settles successfully.
+fn finish_artifact_job(jobs: &JobRegistry, owner: &ArtifactJobOwner, job_id: &str, artifact_id: &str, mut result: serde_json::Value) -> serde_json::Value {
+    let Some(fields) = result.as_object_mut() else { jobs.succeed(job_id, result.clone()); return result };
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64;
+    let handle = owner.handles.mint(HandleKind::Job, owner.session.clone(), Attachment::Artifact { artifact_id: artifact_id.to_string() }, serde_json::json!({ "version": 1, "kind": "artifact", "jobId": job_id, "artifactId": artifact_id }), now);
+    fields.insert("jobHandle".to_string(), serde_json::json!(handle.clone()));
+    if !jobs.succeed(job_id, result.clone()) {
+        owner.handles.revoke(&handle);
+        result.as_object_mut().expect("artifact result stays an object").remove("jobHandle");
+    }
+    result
+}
 
 //#region 🔖️Handlers
 
@@ -145,7 +139,7 @@ fn session_document_report(workspace: &Arc<HeadlessWorkspace>, artifact_id: &str
 }
 
 /// 🌎️ Opening a HUB document is what binds it to the plugin, app and surface the hub's own [Design notes](README.md#source-notes-140).
-fn artifact_open_handler(workspace: &Option<Arc<HeadlessWorkspace>>, arguments: serde_json::Value) -> CallToolResult {
+fn artifact_open_handler(workspace: &Option<Arc<HeadlessWorkspace>>, _owner: &ArtifactJobOwner, arguments: serde_json::Value) -> CallToolResult {
     let artifact_id = match require_field(&arguments, "artifactId") {
         Ok(value) => value.to_string(),
         Err(error) => return CallToolResult::tool_error(&error),
@@ -175,11 +169,14 @@ fn artifact_open_handler(workspace: &Option<Arc<HeadlessWorkspace>>, arguments: 
                 workspace.await_hub_session_document_live(&artifact_id);
             }
             let folder_bound = match workspace.bind_folder_session_document(&artifact_id, &pack, &spr) { Ok(bound) => bound, Err(error) => return CallToolResult::tool_error(&error) };
+            let Some(content_stamp) = snapshot_content_stamp(&artifact_id, &pack, &spr, semio_os_mcp_wire::notify::active_request_cancel_requested) else {
+                return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::Cancelled, "artifact content hashing was cancelled"));
+            };
             let structured = serde_json::json!({
                 "artifactId": artifact_id,
                 "kind": resolve_artifact_schema_id(workspace, &artifact_id),
                 "artifactKind": resolve_artifact_kind_id(workspace, &artifact_id).or_else(|| resolve_artifact_schema_id(workspace, &artifact_id).filter(|schema| schema == PROBE_SCHEMA)),
-                "revision": resolve_artifact_revision(workspace, &artifact_id),
+                "contentStamp": content_stamp,
                 "sizeBytes": pack.len() + spr.len(),
                 "sessionDocument": (bound || folder_bound).then(|| session_document_report(workspace, &artifact_id)).flatten(),
             });
@@ -188,7 +185,7 @@ fn artifact_open_handler(workspace: &Option<Arc<HeadlessWorkspace>>, arguments: 
     }
 }
 
-fn artifact_create_handler(workspace: &Option<Arc<HeadlessWorkspace>>, arguments: serde_json::Value) -> CallToolResult {
+fn artifact_create_handler(workspace: &Option<Arc<HeadlessWorkspace>>, owner: &ArtifactJobOwner, arguments: serde_json::Value) -> CallToolResult {
     let artifact_id = match require_field(&arguments, "artifactId") {
         Ok(value) => value.to_string(),
         Err(error) => return CallToolResult::tool_error(&error),
@@ -238,8 +235,7 @@ fn artifact_create_handler(workspace: &Option<Arc<HeadlessWorkspace>>, arguments
                 CallToolResult::ok(vec![ContentBlock::Text { text: format!("artifact_create job {job_id} was cancelled") }], Some(merge_fields(base, serde_json::json!({ "status": "CANCELLED" }))))
             }
             Ok((pack_bytes, spr_bytes)) => {
-                let structured = merge_fields(base, serde_json::json!({ "status": "SUCCEEDED", "sizeBytes": pack_bytes + spr_bytes, "revision": resolve_artifact_revision(workspace, &artifact_id) }));
-                jobs.succeed(&job_id, structured.clone());
+                let structured = finish_artifact_job(jobs, owner, &job_id, &artifact_id, merge_fields(base, serde_json::json!({ "status": "SUCCEEDED", "sizeBytes": pack_bytes + spr_bytes, "contentStamp": readback_content_stamp(workspace, &artifact_id) })));
                 CallToolResult::ok(vec![ContentBlock::Text { text: format!("created {artifact_id} as {kind}") }], Some(structured))
             }
             Err(error) => {
@@ -253,9 +249,8 @@ fn artifact_create_handler(workspace: &Option<Arc<HeadlessWorkspace>>, arguments
     let jobs = job_registry();
     let job_id = jobs.begin("artifact.create");
     match ::semio_framework_async::poll::resolve_ready(workspace.create_probe_artifact(&artifact_id, initial.into())) {
-        Ok(revision) => {
-            let structured = serde_json::json!({ "jobId": job_id, "status": "SUCCEEDED", "artifactId": artifact_id, "kind": kind, "revision": revision });
-            jobs.succeed(&job_id, structured.clone());
+        Ok(_) => {
+            let structured = finish_artifact_job(jobs, owner, &job_id, &artifact_id, serde_json::json!({ "jobId": job_id, "status": "SUCCEEDED", "artifactId": artifact_id, "kind": kind, "contentStamp": readback_content_stamp(workspace, &artifact_id) }));
             CallToolResult::ok(vec![ContentBlock::Text { text: format!("created {artifact_id}") }], Some(structured))
         }
         Err(error) => {
@@ -282,7 +277,7 @@ fn merge_fields(mut base: serde_json::Value, extra: serde_json::Value) -> serde_
     base
 }
 
-fn artifact_validate_handler(workspace: &Option<Arc<HeadlessWorkspace>>, arguments: serde_json::Value) -> CallToolResult {
+fn artifact_validate_handler(workspace: &Option<Arc<HeadlessWorkspace>>, owner: &ArtifactJobOwner, arguments: serde_json::Value) -> CallToolResult {
     let artifact_id = match require_field(&arguments, "artifactId") {
         Ok(value) => value.to_string(),
         Err(error) => return CallToolResult::tool_error(&error),
@@ -303,7 +298,7 @@ fn artifact_validate_handler(workspace: &Option<Arc<HeadlessWorkspace>>, argumen
     match workspace.validate_artifact_cancellably(&artifact_id, scope) {
         Ok(mut structured) => {
             structured["jobId"] = serde_json::json!(job_id);
-            jobs.succeed(&job_id, structured.clone());
+            let structured = finish_artifact_job(jobs, owner, &job_id, &artifact_id, structured);
             CallToolResult::ok(vec![ContentBlock::Text { text: format!("canonical pair validation of {artifact_id}: {}", structured["valid"]) }], Some(structured))
         }
         Err(error) => {
@@ -313,7 +308,7 @@ fn artifact_validate_handler(workspace: &Option<Arc<HeadlessWorkspace>>, argumen
     }
 }
 
-fn artifact_snapshot_handler(workspace: &Option<Arc<HeadlessWorkspace>>, arguments: serde_json::Value) -> CallToolResult {
+fn artifact_snapshot_handler(workspace: &Option<Arc<HeadlessWorkspace>>, _owner: &ArtifactJobOwner, arguments: serde_json::Value) -> CallToolResult {
     let artifact_id = match require_field(&arguments, "artifactId") {
         Ok(value) => value.to_string(),
         Err(error) => return CallToolResult::tool_error(&error),
@@ -322,30 +317,33 @@ fn artifact_snapshot_handler(workspace: &Option<Arc<HeadlessWorkspace>>, argumen
         Ok(workspace) => workspace,
         Err(error) => return CallToolResult::tool_error(&error),
     };
-    if let Some(requested) = arguments.get("revision") {
-        let Some(requested_stamp) = serde_json::from_value::<RevisionStamp>(requested.clone()).ok().filter(|stamp| stamp.artifact_id == artifact_id) else {
-            return CallToolResult::tool_error(
-                &GatewayError::new(GatewayErrorCode::InputInvalid, format!("revision must be a full stamp {{ artifactId: \"{artifact_id}\", headEditId, cursor }} of this artifact")).with_details(serde_json::json!({ "field": "revision", "requested": requested })),
-            );
-        };
-        let requested_stamp = Some(requested_stamp);
-        let current = resolve_artifact_revision(workspace, &artifact_id);
-        if requested_stamp != current {
-            return CallToolResult::tool_error(
-                &GatewayError::new(GatewayErrorCode::PreconditionFailed, "only the artifact's current revision can be snapshotted — historical revision snapshots are not retrievable yet").with_details(serde_json::json!({ "requested": requested, "current": current })),
-            );
-        }
+    if arguments.get("revision").is_some() {
+        return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::InputInvalid, "artifact_snapshot accepts contentStamp, not an action revision"));
     }
+    let requested = match arguments.get("contentStamp") {
+        None => None,
+        Some(value) => match serde_json::from_value::<SnapshotContentStamp>(value.clone()) {
+            Ok(stamp) if stamp.kind == "snapshot-content/v1" && stamp.artifact_id == artifact_id && stamp.content_sha256.len() == 64 && stamp.content_sha256.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) => Some(stamp),
+            _ => return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::InputInvalid, "contentStamp must name this artifact and a valid snapshot-content/v1 digest")),
+        },
+    };
     match workspace.read_resource(&format!("semio://artifact/{artifact_id}")) {
         Ok(contents) => {
-            let structured = contents.first().and_then(|content| content.text.as_deref()).and_then(|text| serde_json::from_str(text).ok()).unwrap_or_else(|| serde_json::json!({}));
+            let Some(structured) = contents.first().and_then(|content| content.text.as_deref()).and_then(|text| serde_json::from_str::<serde_json::Value>(text).ok()) else {
+                return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::Internal, "artifact snapshot has no readable body"));
+            };
+            let current = structured.get("contentStamp").and_then(|value| serde_json::from_value::<SnapshotContentStamp>(value.clone()).ok());
+            let Some(current) = current else { return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::Internal, "artifact snapshot has no content stamp")); };
+            if requested.as_ref().is_some_and(|stamp| stamp != &current) {
+                return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::PreconditionFailed, "only the current snapshot content is retrievable").with_details(serde_json::json!({"requested":requested,"current":current})));
+            }
             CallToolResult::ok(vec![ContentBlock::Text { text: format!("snapshot of {artifact_id}") }], Some(structured))
         }
         Err(error) => CallToolResult::tool_error(&error),
     }
 }
 
-fn artifact_export_handler(workspace: &Option<Arc<HeadlessWorkspace>>, arguments: serde_json::Value) -> CallToolResult {
+fn artifact_export_handler(workspace: &Option<Arc<HeadlessWorkspace>>, owner: &ArtifactJobOwner, arguments: serde_json::Value) -> CallToolResult {
     let artifact_id = match require_field(&arguments, "artifactId") {
         Ok(value) => value.to_string(),
         Err(error) => return CallToolResult::tool_error(&error),
@@ -355,8 +353,12 @@ fn artifact_export_handler(workspace: &Option<Arc<HeadlessWorkspace>>, arguments
         Err(error) => return CallToolResult::tool_error(&error),
     };
     let requested_format = arguments.get("format").and_then(serde_json::Value::as_str).map(str::to_string);
-    if let Some(error) = requested_format.as_deref().and_then(|format| unknown_export_format(workspace, format)) {
-        return CallToolResult::tool_error(&error);
+    let installed = requested_format.as_ref().and_then(|_| workspace.installed_artifact_kinds().ok());
+    if let (Some(format), Some(kinds)) = (requested_format.as_deref(), installed.as_ref()) {
+        let known_ports = kinds.iter().flat_map(|row| row.media_out_ports.iter().map(String::as_str));
+        if let Some(error) = unknown_export_format(format, known_ports) {
+            return CallToolResult::tool_error(&error);
+        }
     }
     let plugin_id = match require_resolvable_export_plugin(workspace, &artifact_id) {
         Ok(plugin_id) => plugin_id,
@@ -367,11 +369,14 @@ fn artifact_export_handler(workspace: &Option<Arc<HeadlessWorkspace>>, arguments
         Ok(None) => return CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::NotFound, format!("no such artifact: {artifact_id}"))),
         Ok(Some(_)) => {}
     }
-    let ports = match export_ports_for(workspace, &artifact_id, &plugin_id) {
-        Ok(ports) => ports,
+    let kinds = match installed.map_or_else(|| workspace.installed_artifact_kinds(), Ok) {
+        Ok(kinds) => kinds,
         Err(error) => return CallToolResult::tool_error(&error),
     };
-    let declared_formats = resolve_plugin_export_formats(&plugin_id).unwrap_or_default();
+    let binding = workspace.plugin_artifact_binding(&artifact_id);
+    let owner = binding.as_ref().map(|binding| (binding.schema.as_str(), binding.plugin_id.as_str(), binding.app_id.as_str()));
+    let metadata = kinds.iter().map(|row| (row.schema.as_str(), row.plugin_id.as_str(), row.app_id.as_str(), row.media_out_ports.as_slice(), row.export_formats.as_slice()));
+    let (ports, declared_formats) = select_export_metadata(metadata, &plugin_id, owner);
     let port = match &requested_format {
         Some(format) => match ports.iter().find(|port| *port == format) {
             Some(port) => port.clone(),
@@ -440,7 +445,7 @@ fn artifact_export_handler(workspace: &Option<Arc<HeadlessWorkspace>>, arguments
     });
     match exported {
         Ok((text, structured)) => {
-            jobs.succeed(&job_id, structured.clone());
+            let structured = finish_artifact_job(jobs, owner, &job_id, &artifact_id, structured);
             CallToolResult::ok(vec![ContentBlock::Text { text }], Some(structured))
         }
         Err(error) => {
@@ -456,29 +461,26 @@ fn artifact_export_handler(workspace: &Option<Arc<HeadlessWorkspace>>, arguments
 
 /// 🧾️ `format` names no output port any installed artifact kind declares: rejected before any plugin is
 /// resolved, with the closed set of known ports so the next call can be right.
-fn unknown_export_format(workspace: &Arc<HeadlessWorkspace>, format: &str) -> Option<GatewayError> {
-    let installed = workspace.installed_artifact_kinds().ok()?;
-    let known: std::collections::BTreeSet<&str> = installed.iter().flat_map(|row| row.media_out_ports.iter().map(String::as_str)).collect();
+fn unknown_export_format<'a>(format: &str, known_ports: impl Iterator<Item = &'a str>) -> Option<GatewayError> {
+    let known: std::collections::BTreeSet<_> = known_ports.collect();
     (!known.contains(format)).then(|| {
         GatewayError::new(GatewayErrorCode::InputInvalid, format!("`{format}` is not an export format any installed artifact kind declares"))
             .with_details(serde_json::json!({ "requestedFormat": format, "knownFormats": known }))
     })
 }
 
-/// 📤️ The output ports `artifact_id` can actually be exported through: the ports declared by the app
-/// that owns this artifact's kind when this workspace minted it (`plugin_artifact_binding`), else
-/// every port `plugin_id`'s editor apps declare. Real declared data either way — never a guess at a
-/// port name.
-fn export_ports_for(workspace: &Arc<HeadlessWorkspace>, artifact_id: &str, plugin_id: &str) -> Result<Vec<String>, GatewayError> {
-    let installed = workspace.installed_artifact_kinds()?;
-    if let Some(binding) = workspace.plugin_artifact_binding(artifact_id) {
-        if let Some(row) = installed.iter().find(|row| row.schema == binding.schema) {
-            return Ok(row.media_out_ports.clone());
-        }
+/// 📤️ Resolves export metadata from the installed descriptor for the bound owner.
+fn select_export_metadata<'a>(rows: impl Iterator<Item = (&'a str, &'a str, &'a str, &'a [String], &'a [String])>, plugin_id: &str, owner: Option<(&str, &str, &str)>) -> (Vec<String>, Vec<String>) {
+    let mut ports = Vec::new();
+    let mut formats = std::collections::BTreeSet::new();
+    for (schema, plugin, app, row_ports, row_formats) in rows {
+        if plugin != plugin_id || owner.is_some_and(|owner| owner != (schema, plugin, app)) { continue; }
+        ports.extend(row_ports);
+        formats.extend(row_formats.iter().cloned());
     }
-    let mut ports: Vec<String> = installed.iter().filter(|row| row.plugin_id == plugin_id).flat_map(|row| row.media_out_ports.iter().cloned()).collect();
-    ports.dedup();
-    Ok(ports)
+    let mut seen = std::collections::BTreeSet::new();
+    ports.retain(|port| seen.insert(*port));
+    (ports.into_iter().cloned().collect(), formats.into_iter().collect())
 }
 
 /// 🔢️ Standard base64 of the exported bytes — the `contentBase64` field `artifact.export`'s own
@@ -503,10 +505,11 @@ pub(crate) fn base64_encode(bytes: &[u8]) -> String {
 
 /// 🗿️ Registers the five real artifact tools against `registry` — every tool is present regardless
 /// of `workspace`; only a call's RESULT depends on the 3-tier contract (this file's own module doc).
-pub fn register_artifact_tools(registry: &mut InMemoryToolRegistry, workspace: Option<Arc<HeadlessWorkspace>>, principal: AgentPrincipal) {
+pub fn register_artifact_tools(registry: &mut InMemoryToolRegistry, workspace: Option<Arc<HeadlessWorkspace>>, principal: AgentPrincipal, handles: Arc<HandleTable>, session: SessionHandle) {
+    let owner = ArtifactJobOwner { handles, session };
     let capabilities = artifact_capabilities();
     let capability = |id: &str| capabilities.iter().find(|capability| capability.id.as_str() == id).cloned().expect("artifact_capabilities defines this id");
-    let handlers: [(&str, &str, fn(&Option<Arc<HeadlessWorkspace>>, serde_json::Value) -> CallToolResult); 5] = [
+    let handlers: [(&str, &str, fn(&Option<Arc<HeadlessWorkspace>>, &ArtifactJobOwner, serde_json::Value) -> CallToolResult); 5] = [
         ("artifact.open", "artifact_open", artifact_open_handler),
         ("artifact.create", "artifact_create", artifact_create_handler),
         ("artifact.validate", "artifact_validate", artifact_validate_handler),
@@ -516,10 +519,10 @@ pub fn register_artifact_tools(registry: &mut InMemoryToolRegistry, workspace: O
     for (id, tool_name, handler) in handlers {
         let definition = capability(id);
         let tool = tool_from_capability(&definition, tool_name);
-        let (workspace, principal) = (workspace.clone(), principal.clone());
+        let (workspace, principal, owner) = (workspace.clone(), principal.clone(), owner.clone());
         registry
             .register(tool, move |arguments| match authorize_capability_scopes(&principal, &definition) {
-                Ok(()) => handler(&workspace, arguments),
+                Ok(()) => handler(&workspace, &owner, arguments),
                 Err(error) => CallToolResult::tool_error(&error),
             })
             .expect("artifact tool names are valid");
@@ -532,4 +535,57 @@ pub fn register_artifact_tools(registry: &mut InMemoryToolRegistry, workspace: O
 //#endregion 🔖️Schemas
 
 //#region 🧪️Tests
+
+#[cfg(test)]
+mod tests {
+    use super::select_export_metadata;
+
+    #[test]
+    fn artifact_job_handle_is_published_only_with_registered_success() {
+        use super::{ArtifactJobOwner, finish_artifact_job};
+        use semio_os_mcp_foundation::errors::GatewayErrorCode;
+        use semio_os_mcp_foundation::handles::{Attachment, HandleTable, SessionHandle};
+        use semio_os_mcp_wire::job_registry::JobRegistry;
+        use std::sync::Arc;
+        let rows: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔬️quick/🧾️job-owner.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let jobs = JobRegistry::new();
+            let table = Arc::new(HandleTable::new());
+            let owner = ArtifactJobOwner { handles: table.clone(), session: SessionHandle::new("owner") };
+            let id = if row["state"] == "missing" { "job_missing".to_string() } else { jobs.begin("artifact.validate") };
+            if row["state"] == "cancelled" {
+                let called = Arc::new(std::sync::atomic::AtomicBool::new(false));
+                let hook = called.clone();
+                jobs.bind_cancel(&id, move || hook.store(true, std::sync::atomic::Ordering::SeqCst));
+                jobs.request_cancel(&id).unwrap();
+                assert!(called.load(std::sync::atomic::Ordering::SeqCst));
+            }
+            let value = finish_artifact_job(&jobs, &owner, &id, "artifact-a", serde_json::json!({"artifactId":"artifact-a"}));
+            assert_eq!(value.get("jobHandle").is_some(), row["published"] == true);
+            if let Some(handle) = value.get("jobHandle").and_then(serde_json::Value::as_str) {
+                let record = table.resolve_job(handle, &owner.session, 1).unwrap();
+                assert!(matches!(record.bound_to, Attachment::Artifact { ref artifact_id } if artifact_id == "artifact-a"));
+                assert_eq!(record.payload["jobId"], id);
+                assert_eq!(table.resolve_job(handle, &SessionHandle::new("foreign"), 1).unwrap_err().code, GatewayErrorCode::PermissionDenied);
+                assert_eq!(jobs.snapshot(&id).unwrap().result.unwrap(), value);
+            } else {
+                assert!(table.is_empty(), "unsuccessful jobs must not retain a handle");
+            }
+        }
+    }
+
+    #[test]
+    fn bound_export_metadata_never_leaks_another_owner() {
+        let own_ports = vec!["map:out".to_string(), "artifact:out".to_string()];
+        let own_formats = vec!["own-format".to_string()];
+        let foreign_ports = vec!["foreign:out".to_string()];
+        let foreign_formats = vec!["foreign-format".to_string()];
+        let rows = [
+            ("schema", "other", "app", foreign_ports.as_slice(), foreign_formats.as_slice()),
+            ("schema", "plugin", "other-app", foreign_ports.as_slice(), foreign_formats.as_slice()),
+            ("schema", "plugin", "app", own_ports.as_slice(), own_formats.as_slice()),
+        ];
+        assert_eq!(select_export_metadata(rows.into_iter(), "plugin", Some(("schema", "plugin", "app"))), (own_ports, own_formats));
+    }
+}
 //#endregion 🧪️Tests

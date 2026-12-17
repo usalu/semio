@@ -52,6 +52,15 @@ Feature: A hook result reaches every client in the shape that client reads, and 
     When each invocation is dispatched
     Then every implementation projects the same member names for every invocation
 
+  @id-a-failed-tool-call-nudges-the-agent-to-report-a-blocker
+  @level-fundamental
+  @mode-conformance
+  Scenario: A failed tool call carries a bilingual blocker nudge, except for trivial failures
+    Given the failed tool call vectors shared://🖨️hook-result-formatting/🖨️invocations.json
+    When each failed tool call is dispatched and rendered for the Claude-compatible clients, Copilot Chat, Cursor and Kiro
+    Then every implementation delivers the nudge as additionalContext on exit 0 where the specification expects one, names the TypeScript fallback entry for a `repo` too old to know `repo blocker`, stays silent for a missing file on a read, a denied permission, a cancellation and a failing blocker report, and writes only the resolved language
+
+
   @id-micro-commit-is-delegated-through-one-argv
   @level-fundamental
   @mode-conformance

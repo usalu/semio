@@ -52,7 +52,12 @@ test("the watch lifts a retirement with autoLift when the origin drained on the 
  await put(store,attestation("server",healed,0,level));await put(store,attestation("drained",healed,5,level));
  expect(await liftDrainedRetirementsV1(store,"server",healed),"a stale-base peer is lifted by the fleet once drained, without an operator").toEqual(["drained"]);
  expect(await retireAfterProbationBreachV1(store,"server","drained",{path:"c.txt",hlc:hlcOf(healed,"drained")},Date.now())).toBe(true);
- expect((await readRetirementV1(store,"drained"))?.autoLift,"a second breach within the window stays retired for a person").toBeUndefined();
+ expect((await readRetirementV1(store,"drained"))?.autoLift,"a second breach within the window is a strike, not an arm").toBeUndefined();
+ const real=healed,early=real+RETIREMENT_POLICY_V1.minimumRetiredMilliseconds+10,late=real+RETIREMENT_POLICY_V1.struckMinimumRetiredMilliseconds+10;
+ await put(store,attestation("server",early,0,level));await put(store,attestation("drained",early,5,level));
+ expect(await liftDrainedRetirementsV1(store,"server",early),"a strike is kept for the struck minimum").toEqual([]);
+ await put(store,attestation("server",late,0,level));await put(store,attestation("drained",late,5,level));
+ expect(await liftDrainedRetirementsV1(store,"server",late),"a strike is lifted by the fleet after its cooldown, no person needed").toEqual(["drained"]);
 },60_000);
 
 test("a lifted origin is on probation: a put that differs from the head is dropped and retires it again, identical and new paths are applied",async()=>{

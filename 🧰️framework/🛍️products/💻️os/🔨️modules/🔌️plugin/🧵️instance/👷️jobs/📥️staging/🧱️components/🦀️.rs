@@ -8,7 +8,7 @@ use semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle;
 pub use semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerAliasRetirement;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
 use pack::snapshot::ArtifactPack;
-use semio_plugin_decl_app::tool_contract::{ArtifactToolPublicContract, ArtifactToolRegistration};
+use semio_plugin_decl_tool_records::{ArtifactToolPublicContract,ArtifactToolRegistration};
 use std::collections::BTreeMap;
 use semio_ui_runtime::ComponentTree;
 use semio_plugin_composition_publication::ComposedGestureResult;

@@ -1,0 +1,112 @@
+{
+  "cases": [
+    {
+      "id": "accepted",
+      "issued": true,
+      "live": true,
+      "control": true,
+      "cut": true,
+      "overlay": true,
+      "selection": true,
+      "before": true,
+      "after": true,
+      "accept": true
+    },
+    {
+      "id": "forged",
+      "issued": false,
+      "live": true,
+      "control": true,
+      "cut": true,
+      "overlay": true,
+      "selection": true,
+      "before": true,
+      "after": true,
+      "accept": false
+    },
+    {
+      "id": "ended",
+      "issued": true,
+      "live": false,
+      "control": true,
+      "cut": true,
+      "overlay": true,
+      "selection": true,
+      "before": true,
+      "after": true,
+      "accept": false
+    },
+    {
+      "id": "foreign-control",
+      "issued": true,
+      "live": true,
+      "control": false,
+      "cut": true,
+      "overlay": true,
+      "selection": true,
+      "before": true,
+      "after": true,
+      "accept": false
+    },
+    {
+      "id": "foreign-cut",
+      "issued": true,
+      "live": true,
+      "control": true,
+      "cut": false,
+      "overlay": true,
+      "selection": true,
+      "before": true,
+      "after": true,
+      "accept": false
+    },
+    {
+      "id": "foreign-overlay",
+      "issued": true,
+      "live": true,
+      "control": true,
+      "cut": true,
+      "overlay": false,
+      "selection": true,
+      "before": true,
+      "after": true,
+      "accept": false
+    },
+    {
+      "id": "wrong-package",
+      "issued": true,
+      "live": true,
+      "control": true,
+      "cut": true,
+      "overlay": true,
+      "selection": false,
+      "before": true,
+      "after": true,
+      "accept": false
+    },
+    {
+      "id": "changed-before",
+      "issued": true,
+      "live": true,
+      "control": true,
+      "cut": true,
+      "overlay": true,
+      "selection": true,
+      "before": false,
+      "after": true,
+      "accept": false
+    },
+    {
+      "id": "changed-after",
+      "issued": true,
+      "live": true,
+      "control": true,
+      "cut": true,
+      "overlay": true,
+      "selection": true,
+      "before": true,
+      "after": false,
+      "accept": false
+    }
+  ]
+}

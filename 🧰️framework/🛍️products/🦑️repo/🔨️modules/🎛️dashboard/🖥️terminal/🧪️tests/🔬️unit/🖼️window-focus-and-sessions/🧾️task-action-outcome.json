@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "matching refusal",
+      "operation": "restart-task",
+      "outcome": "refused",
+      "request": "same",
+      "session": "same",
+      "duplicate": false,
+      "disconnect": false,
+      "visible": true
+    },
+    {
+      "name": "duplicate rejection",
+      "operation": "kill-task",
+      "outcome": "refused",
+      "request": "same",
+      "session": "same",
+      "duplicate": true,
+      "disconnect": false,
+      "visible": true
+    },
+    {
+      "name": "foreign acknowledgement",
+      "operation": "restart-task",
+      "outcome": "refused",
+      "request": "other",
+      "session": "same",
+      "duplicate": false,
+      "disconnect": false,
+      "visible": false
+    },
+    {
+      "name": "mismatched session",
+      "operation": "restart-task",
+      "outcome": "refused",
+      "request": "same",
+      "session": "other",
+      "duplicate": false,
+      "disconnect": false,
+      "visible": false
+    },
+    {
+      "name": "accepted payload cannot replace session projection",
+      "operation": "restart-task",
+      "outcome": "accepted",
+      "request": "same",
+      "session": "same",
+      "duplicate": false,
+      "disconnect": false,
+      "visible": false
+    },
+    {
+      "name": "prior connection refusal",
+      "operation": "restart-task",
+      "outcome": "refused",
+      "request": "same",
+      "session": "same",
+      "duplicate": false,
+      "disconnect": true,
+      "visible": false
+    }
+  ]
+}

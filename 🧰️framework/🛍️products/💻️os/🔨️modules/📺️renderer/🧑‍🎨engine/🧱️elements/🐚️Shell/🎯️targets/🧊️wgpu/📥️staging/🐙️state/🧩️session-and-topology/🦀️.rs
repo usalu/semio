@@ -102,6 +102,10 @@ impl ShellState {
                 shell_io_pending: std::collections::VecDeque::new(),
             },
             plugins: PluginState {
+                #[cfg(not(target_arch = "wasm32"))]
+                gateway_transactions: Default::default(),
+                #[cfg(not(target_arch = "wasm32"))]
+                gateway_cleanup: None,
                 plugins,
                 extensions: Vec::new(),
                 plugin_filter,
@@ -309,6 +313,7 @@ impl ShellState {
                 pending_dock_drag: None,
                 dock_view: DockState::default(),
                 dock_instance_owner: None,
+                agent_window_owners: Default::default(),
                 dock_input_identity: None,
                 tree_windows: TreeWindowScheduler::default(),
                 tree_window_served: HashMap::new(),

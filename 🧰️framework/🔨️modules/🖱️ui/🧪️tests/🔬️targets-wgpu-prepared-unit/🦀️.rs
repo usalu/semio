@@ -301,7 +301,7 @@ fn zero_fuel_and_expired_deadline_advance_no_raster_page_or_allocation() {
 
     assert!(original_retained_receipt.fits(ui_contract::UI_WORKER_RETIREMENT_POLICY));
     assert!(matches!(zero, None | Some(JobOutcomeKind::Yield)));
-    let retained = job.input.as_ref().unwrap().raster_producers.get(0).unwrap();
+    let retained = job.input().unwrap().raster_producers.get(0).unwrap();
     assert_eq!(retained.original_source().as_ptr(), source_pointer);
     assert_eq!(retained.original_page_count(), 0);
 
@@ -309,7 +309,7 @@ fn zero_fuel_and_expired_deadline_advance_no_raster_page_or_allocation() {
 
     assert!(original_retained_receipt.fits(ui_contract::UI_WORKER_RETIREMENT_POLICY));
     assert!(matches!(expired, None | Some(JobOutcomeKind::Yield)));
-    let retained = job.input.as_ref().unwrap().raster_producers.get(0).unwrap();
+    let retained = job.input().unwrap().raster_producers.get(0).unwrap();
     assert_eq!(retained.original_source().as_ptr(), source_pointer);
     assert_eq!(retained.original_page_count(), 0);
 
@@ -798,7 +798,7 @@ fn prepared_render_common_close_funds_declared_frontiers_without_losing_original
         let mut retained_input = PreparedRenderInput::new(7, 3, DrawList::default(), None, 0.0);
         retained_input.uploads.try_push(PreparedRenderUpload::GlyphAtlasPages { pixels: pages }).unwrap();
         let mut job = PreparedRenderJob::new(retained_input, 1);
-        let input = job.input.as_ref().unwrap() as *const PreparedRenderInput;
+        let input = job.input().unwrap() as *const PreparedRenderInput;
         assert!(job.commands.take().unwrap().terminal_is_empty());
         assert_eq!(close_caller.turn(grant, |cx| InteractiveJob::close_step(&mut job, cx)).expect("original fixture close turn"), semio_framework_job::InteractiveJobCloseStep::Blocked);
         InteractiveJob::begin_close(&mut job);
@@ -806,7 +806,7 @@ fn prepared_render_common_close_funds_declared_frontiers_without_losing_original
         let expected = semio_framework_job::RetainedCloneProgress { copied_items: row["expectedItems"].as_u64().unwrap() as usize, ..Default::default() };
         assert_eq!(outcome, semio_framework_job::InteractiveJobCloseStep::Pending { progress: expected });
         assert!(outcome.progress().fits(grant));
-        assert_eq!(job.input.as_ref().unwrap() as *const PreparedRenderInput, input);
+        assert_eq!(job.input().unwrap() as *const PreparedRenderInput, input);
         assert_eq!(job.commands.is_some(), row["commandsRetained"].as_bool().unwrap());
         assert!(!PreparedRenderJob::terminal_is_empty(&job));
         assert!(InteractiveJob::next_close_release_byte_demand(&job).is_ok());
@@ -841,9 +841,9 @@ fn retained_codec_source_moves_once_and_retires_one_page_per_governed_step() {
         let (outcome,original_retained_receipt) = observe_prepared_step(&mut job, OperationId(11), Generation(3), StepBudget::new(1, 10,ui_contract::UI_WORKER_RETIREMENT_POLICY), root_cancel_token(), now_ms, &mut preview, ui_contract::UI_WORKER_RETIREMENT_POLICY);
         assert!(original_retained_receipt.fits(ui_contract::UI_WORKER_RETIREMENT_POLICY));
         assert!(matches!(outcome, None | Some(JobOutcomeKind::Yield)));
-        assert_eq!(job.input.as_ref().unwrap().raster_producers.get(0).unwrap().original_retained_source().len(), expected);
+        assert_eq!(job.input().unwrap().raster_producers.get(0).unwrap().original_retained_source().len(), expected);
     }
-    assert_eq!(job.input.as_ref().unwrap().raster_producers.get(0).unwrap().original_retained_source().as_ptr(), retained_pointer);
+    assert_eq!(job.input().unwrap().raster_producers.get(0).unwrap().original_retained_source().as_ptr(), retained_pointer);
     while !close_job_step(&mut job,&mut close_caller) {}
     assert!(job.terminal_is_empty());
 
@@ -887,4 +887,75 @@ fn nested_group_alpha_groups_close_innermost_first_and_return_to_the_parent() {
     }
     let brackets: Vec<_> = walk.iter().filter(|step| matches!(step, DrawMeasureCursor::GroupBegin(_) | DrawMeasureCursor::GroupEnd(..))).copied().collect();
     assert_eq!(brackets, [DrawMeasureCursor::GroupBegin(0), DrawMeasureCursor::GroupBegin(1), DrawMeasureCursor::GroupEnd(1, 1), DrawMeasureCursor::GroupEnd(2, 1)]);
+}
+
+#[test]
+fn prepared_pipeline_batch_matches_single_fuel_packet() {
+    let _guard = prepared_process_guard();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧫️fixtures/🎟️prepared-bounded-pipeline/🔣️.json")).unwrap();
+    let mut results = Vec::new();
+    for fuel in fixture["fuel"].as_array().unwrap() {
+        let mut draw = DrawList::default();
+        let mut overlay = DrawList::default();
+        for (list, key) in [(&mut draw, "drawItems"), (&mut overlay, "overlayItems")] {
+            for _ in 0..fixture[key].as_u64().unwrap() {
+                list.push_solid([0.0, 0.0, 4.0, 4.0], semio_ui_theme::Rgba::new(0.0, 1.0, 0.0, 1.0));
+            }
+        }
+        let mut job = PreparedRenderJob::new(PreparedRenderInput::new(7, 3, draw, Some(overlay), 0.0), 1);
+        let mut preview = 0;
+        let mut steps = 0;
+        let mut close_caller = semio_ui_prepared::testing::close_source::caller(1, 3);
+        loop {
+            let (outcome, receipt) = observe_prepared_step(&mut job, OperationId(1), Generation(3), StepBudget::new(fuel.as_u64().unwrap(), 10, ui_contract::UI_WORKER_RETIREMENT_POLICY), root_cancel_token(), now_ms, &mut preview, ui_contract::UI_WORKER_RETIREMENT_POLICY);
+            assert!(receipt.fits(ui_contract::UI_WORKER_RETIREMENT_POLICY));
+            steps += 1;
+            if let Some(kind) = outcome.filter(|kind| matches!(kind, JobOutcomeKind::Complete | JobOutcomeKind::Cancelled | JobOutcomeKind::Fault)) {
+                assert!(matches!(kind, JobOutcomeKind::Complete));
+                break;
+            }
+            assert!(steps < 10000);
+        }
+        let mut packet = job.take_packet().unwrap();
+        let commands: Vec<_> = (0..packet.commands.len()).map(|i| *packet.commands.get(i).unwrap()).collect();
+        for (overlay, key) in [(false, "drawItems"), (true, "overlayItems")] {
+            let count = commands.iter().filter(|command| command.packet_overlay == overlay && matches!(command.draw_cursor, Some(DrawMeasureCursor::LayerUi { .. }))).count();
+            assert_eq!(count as u64, fixture[key].as_u64().unwrap());
+        }
+        results.push((steps, commands, packet.usage));
+        while !close_packet_step(&mut packet) {}
+        while !close_job_step(&mut job, &mut close_caller) {}
+        close_caller.retire(semio_ui_prepared::testing::close_source::STOCK);
+    }
+    assert_eq!(results[0].1, results[1].1);
+    assert_eq!(results[0].2, results[1].2);
+    assert!(results[0].0 - results[1].0 > 100);
+}
+
+#[test]
+fn prepared_validate_turn_obeys_fixture_grants_and_cancellation() {
+    let _guard = prepared_process_guard();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧫️fixtures/🎟️prepared-bounded-pipeline/🔣️.json")).unwrap();
+    for row in fixture["turns"].as_array().unwrap() {
+        let mut draw = DrawList::default();
+        for _ in 0..fixture["probeItems"].as_u64().unwrap() {
+            draw.push_solid([0.0, 0.0, 4.0, 4.0], semio_ui_theme::Rgba::new(0.0, 1.0, 0.0, 1.0));
+        }
+        let mut job = PreparedRenderJob::new(PreparedRenderInput::new(7, 3, draw, None, 0.0), 1);
+        let mut preview = 0;
+        let grant = ui_contract::UI_WORKER_RETIREMENT_POLICY;
+        for _ in 0..10000 {
+            if prepared_validate_cursor(&job) == Some(0) { break; }
+            observe_prepared_step(&mut job, OperationId(1), Generation(3), StepBudget::new(1, 10, grant), root_cancel_token(), now_ms, &mut preview, grant);
+        }
+        assert_eq!(prepared_validate_cursor(&job), Some(0));
+        let cancel = root_cancel_token();
+        if row["cancelled"].as_bool().unwrap() { cancel.cancel_now(); }
+        let (_, receipt) = observe_prepared_step(&mut job, OperationId(1), Generation(3), StepBudget::new(row["fuel"].as_u64().unwrap(), 10, grant), cancel, now_ms, &mut preview, grant);
+        assert!(receipt.fits(grant));
+        assert_eq!(prepared_validate_cursor(&job), Some(row["expected"].as_u64().unwrap() as usize));
+        let mut close_caller = semio_ui_prepared::testing::close_source::caller(1, 3);
+        while !close_job_step(&mut job, &mut close_caller) {}
+        close_caller.retire(semio_ui_prepared::testing::close_source::STOCK);
+    }
 }

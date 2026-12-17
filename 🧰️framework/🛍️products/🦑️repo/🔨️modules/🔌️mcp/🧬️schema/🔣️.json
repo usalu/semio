@@ -323,8 +323,8 @@
         "maxRecentIds": { "type": "integer", "default": 4096 },
         "maxEventBytes": { "type": "integer", "default": 67108864 },
         "maxEvents": { "type": "integer", "default": 100000 },
-        "maxHandlers": { "type": "integer", "default": 8 },
-        "maxTasks": { "type": "integer", "default": 1024 }
+        "maxHandlers": { "type": "integer", "default": 8, "description": "Bounds each peer's ordinary handler pool and the server's separate active task worker pool." },
+        "maxTasks": { "type": "integer", "default": 1024, "description": "Bounds retained task records, including active workers and settled results." }
       }
     }
   }

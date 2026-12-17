@@ -18,6 +18,8 @@ import {repoPlaywrightBrowsersPath} from "../../../🏃️process/🌿️environ
 import {repositoryCachePartitionRootV1} from "../../../📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import {withRepositoryToolingStoreV1, type RepositoryToolingStoreV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🛠️tools/🟦️.ts";
 import {repositoryCargoPreparationStorageV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
+import {readNativeCallerAuthorityV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {rustPartitionPlacementV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/📍️placement.ts";
 import {runTool} from "../../../⚡️caching/🚀️bootstrap/📦️dependencies/🟦️.ts";
 import {preparedNativeToolV1, provisionInterpretersV1, provisionNativeToolsV1, withPinnedNativePathV1, type NativeToolPortV1} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/🟦️.ts";
 import {systemNativeToolPortV1} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/🔌️port/🟦️.ts";
@@ -28,7 +30,7 @@ import {bazelDistribution} from "../../../⚡️caching/🚀️bootstrap/🛠️
 import {TOOL_SETUP_V1, renderToolReportV1, resolveSiblingPackageV1, setupToolsV1, runtimeWarningV1, runningRuntimeLineV1, toolRowsV1, toolSetupMessageV1, toolStepsV1, toolWarmScopeV1, toolWarmStepsForScopeV1, verifyToolsV1, warmToolStepsV1, observeToolV1, finishToolProbeV1, type ToolContextV1, type ToolProvisionerV1, type ToolReportV1, type ToolRowV1, type ToolStepV1, type ToolStepRunnerV1} from "../🟦️.ts";
 import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 import {checkToolDiskV1, measureToolTemporaryV1, sweepToolTemporaryV1, systemToolTemporaryPortsV1} from "../💽️disk-preflight/🟦️.ts";
-import {toolIdsForRoleV1, toolIdsOutsideRoleV1, toolScopeSkippedLinesV1} from "../🎯️role-scope/🟦️.ts";
+import {isRustPartitionSetupV1, toolIdsForRoleV1, toolIdsOutsideRoleV1, toolScopeSkippedLinesV1} from "../🎯️role-scope/🟦️.ts";
 import {nativeGoVerificationReportV1,nativeToolVerificationReportV1} from "../📋️report/🟦️.ts";
 import {profileMarkV1} from "../../⏱️profile/🟨️.mjs";
 import type {ToolStepReporterV1} from "../📈️step-progress/🟦️.ts";
@@ -36,6 +38,11 @@ import type {HostWardenStateV1} from "../../../../../../../🔨️modules/🏃�
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const executableSuffix = (platform: NodeJS.Platform): string => platform === "win32" ? ".exe" : "";
+
+/** 🌱️ Selects only the original setup-all invocation for a dedicated Darwin compiler substrate. */
+export function shouldBirthRustPartitionV1(platform:string,role:string,args:readonly string[],dedicated:boolean):boolean{
+ return platform==="darwin"&&role==="build-orchestration"&&dedicated&&isRustPartitionSetupV1(args[0]==="repo"?args.slice(1):args);
+}
 
 /** 🧭️ Reads `tools verify|setup` arguments into the rows they select; no argument selects the whole table. */
 export function selectToolRowsV1(names: readonly string[], excluded: readonly string[] = [], environment: Readonly<Record<string, string | undefined>> = process.env): readonly ToolRowV1[] {
@@ -243,6 +250,11 @@ export async function runOwnedToolStepV1(invocation:ScriptInvocation,step:ToolSt
 
 /** 🔧️ Runs `repo tools setup toolchains|all [role]`: provisions every pinned tool of the selection (with a role: the tools its groups name) that differs from its pin below the tools partition (or through its owning installer), then verifies it again; every step is watched and named in its heartbeat, a step without progress for its bound is stopped with a typed refusal, a tool is refused before its download when the volume is short and abandoned download areas of killed runs are removed; returns the final report. */
 export async function runToolchainsSetupV1(root: string, invocation: ScriptInvocation, control: ResourceLeaseControl, names: readonly string[], excluded: readonly string[], offline: boolean, role?: string): Promise<readonly ToolReportV1[]> {
+  const authority=readNativeCallerAuthorityV1(invocation.capabilities),args="arguments" in authority.original?authority.original.arguments:[];
+  if(shouldBirthRustPartitionV1(process.platform,authority.role,args,true)&&rustPartitionPlacementV1()!==undefined){
+    const {birthRepositoryDarwinRustPartitionV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️partition/🟦️.ts");
+    await birthRepositoryDarwinRustPartitionV1(invocation,control);
+  }
   const context = systemToolContextV1(root, control), host = toolchainHostV1(), selection = role === undefined ? names : toolIdsForRoleV1(role, process.platform, TOOL_SETUP_V1), rows = selectToolRowsV1(selection, excluded, context.environment), port = systemNativeToolPortV1(root, offline);
   const warmScope=toolWarmScopeV1(context.environment);
   console.log(toolSetupMessageV1("starting", {count: rows.length}, context.environment));

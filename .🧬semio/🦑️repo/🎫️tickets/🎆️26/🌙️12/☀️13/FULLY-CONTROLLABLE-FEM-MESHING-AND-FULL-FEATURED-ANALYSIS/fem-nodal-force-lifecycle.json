@@ -1,0 +1,21 @@
+{
+  "source": "Live Load",
+  "destination": "Dead Load",
+  "dofAfter": "Tx",
+  "2d": {
+    "id": "l6",
+    "node": "p8_l1",
+    "newNode": "ridge",
+    "dof": "Ty",
+    "force": -12000,
+    "editedForce": -12000.125
+  },
+  "3d": {
+    "id": "l2",
+    "node": "n20_l1",
+    "newNode": "n20_l2",
+    "dof": "Tz",
+    "force": -5000,
+    "editedForce": -5000.375
+  }
+}

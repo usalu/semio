@@ -5,7 +5,8 @@ use semio_framework_value_persistent::list::PagedList;
 use std::mem::{ManuallyDrop,size_of};
 use semio_framework_value::{RetirementDemand,RetainedAllocationEffect,RetainedCloneProgress,RetainedCloneStep,ValueError,ValueRefusalKind};
 use semio_plugin_window_kits::RegisteredDefinitionSource;
-use semio_plugin_decl_app::tool_contract::{ArtifactToolPublicationLane,ArtifactToolFactoryRegistry};
+use semio_plugin_decl_app::tool_contract::ArtifactToolFactoryRegistry;
+use semio_plugin_decl_tool_records::ArtifactToolPublicationLane;
 pub use semio_plugin_job::original_declared_tools::{DeclaredToolCatalog,DeclaredToolCatalogSource,DeclaredToolCatalogAlias};
 use semio_plugin_job::original_declared_tools::OriginalDeclaredToolCatalog;
  /// 🏗️ This producer runs at declaration commit before any mounted request exists.

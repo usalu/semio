@@ -49,6 +49,18 @@ impl<T:OriginalNativeRetirement> OriginalNativeLease<T>{
  fn parent<'a>(&self,cx:&StepContext<'a>)->Result<&'a OriginalCallerSourceParent,OriginalTurnFailure>{let parent=cx.original_source_parent()?;parent.validate_borrowed_context(cx)?;if parent.source_identity()?!=self.source_identity||!self.binding.matches(cx){return Err(refused("native loan requires its genuine admitting Source").into())}Ok(parent)}
  fn root(&self)->&SourceRoots{unsafe{self.roots.as_ref()}}
  fn source(&self)->Result<&OriginalCallerSourceLoan,OriginalTurnFailure>{let cell=&self.root().native.returns[self.inbox];if cell.state.load(Ordering::Acquire)!=2{return Err(refused("native loan has no published recipient").into())}unsafe{(&*cell.record.get()).as_ref().and_then(|record|record.source.as_ref()).ok_or_else(||refused("native loan lost its originating Source alias").into())}}
+ /// 🔎️ Borrows only the exact live native recipient under its original Source bank gate.
+ pub fn inspect_native(&self,read:impl FnOnce(&T)->RetirementDemand)->Result<Option<RetirementDemand>,ValueError>{
+  let roots=self.root();let Ok(mut slots)=roots.native.slots.try_lock()else{return Ok(None)};
+  let cell=&roots.native.returns[self.inbox];
+  if cell.serial.load(Ordering::Acquire)!=self.inbox_serial||cell.state.load(Ordering::Acquire)!=2{return Err(refused("native observation lost its original return"))}
+  let source=unsafe{(&*cell.record.get()).as_ref()}.and_then(|record|record.source.as_ref()).ok_or_else(||refused("native observation lost its original Source"))?;
+  if source.source_identity()?!=self.source_identity{return Err(refused("native observation changed its original Source"))}
+  let slot=slots.get_mut(self.slot).ok_or_else(||refused("native observation slot unavailable"))?;
+  if slot.generation!=self.generation||slot.loans==0{return Err(refused("native observation generation changed"))}
+  let native=slot.root.as_mut().and_then(|root|root.value().downcast_mut::<T>()).ok_or_else(||refused("native observation type changed"))?;
+  Ok(Some(read(native)))
+ }
  /// 🧵️
  pub fn borrow_native<'a>(&'a mut self,cx:&mut StepContext<'_>)->Result<Option<OriginalNativeBorrow<'a,T>>,OriginalTurnFailure>{
   self.parent(cx)?;let source=self.source()?;source.validate_retirement_context(cx)?;if cx.should_yield()||!metadata_fits(cx){return Ok(None)}let roots=self.root();let Ok(slots)=roots.native.slots.try_lock()else{return Ok(None)};let slot=&slots[self.slot];if slot.generation!=self.generation||slot.loans==0||slot.root.is_none(){return Err(refused("native stack borrow generation has returned").into())}cx.consume_retained(metadata())?;cx.consume_fuel(1);Ok(Some(OriginalNativeBorrow{slots,slot:self.slot,source,_type:PhantomData}))
@@ -88,6 +100,30 @@ fn close_return(parent:&OriginalCallerSourceParent,roots:&SourceRoots,index:usiz
  if !record.place.terminal_is_empty(){record.place.settle_return(cx)?;return Ok(false)}
  if let Some(source)=record.source.as_mut(){source.close_step(parent,cx)?;if source.terminal_is_empty()&&reserve_native_metadata(cx,1,std::mem::size_of::<Option<OriginalCallerSourceLoan>>(),0)?{record.source.take();}return Ok(false)}
  if !reserve_native_metadata(cx,2,std::mem::size_of::<Option<NativeReturn>>()+std::mem::size_of::<u8>(),0)?{return Ok(false)}unsafe{(&mut*cell.record.get()).take();}cell.state.store(0,Ordering::Release);Ok(true)
+}
+impl OriginalCallerSourceLoan{
+ /// 📏️ Quotes the selected original native return or exact unloaned recipient retirement.
+ pub fn native_recipient_retirement_demand<T:OriginalNativeRetirement>(&self,id:OriginalNativeRecipientIdentity,quote:impl FnOnce(&T)->Result<RetirementDemand,ValueError>)->Result<Option<(RetirementDemand,bool)>,ValueError>{
+  if self.source_identity()?!=id.source{return Err(refused("native retirement quote changed its original Source"))}
+  let roots=self.original.as_ref().ok_or_else(||refused("native retirement quote lost its original Source"))?.get();
+  let Ok(mut slots)=roots.native.slots.try_lock()else{return Ok(None)};
+  if let Some(cell)=roots.native.returns.iter().find(|cell|matches!(cell.state.load(Ordering::Acquire),1|3)){
+   let record=unsafe{(&*cell.record.get()).as_ref()}.ok_or_else(||refused("native return quote lost its original record"))?;
+   let demand=if record.recipient_loan{RetirementDemand{copy_bytes:std::mem::size_of::<usize>()+std::mem::size_of::<bool>(),depth:1,..Default::default()}}
+   else if !record.place.terminal_is_empty(){RetirementDemand{depth:1,..Default::default()}}
+   else if let Some(source)=record.source.as_ref(){let mut demand=source.retirement_demands();demand.copy_bytes=demand.copy_bytes.checked_add(std::mem::size_of::<Option<OriginalCallerSourceLoan>>()).ok_or_else(||refused("native return quote overflow"))?;demand.depth=demand.depth.max(1);demand}
+   else{RetirementDemand{copy_bytes:std::mem::size_of::<Option<NativeReturn>>()+std::mem::size_of::<u8>(),depth:1,..Default::default()}};
+   return Ok(Some((demand,false)))
+  }
+  let slot=slots.get_mut(id.slot).ok_or_else(||refused("native retirement quote slot unavailable"))?;
+  if slot.closed_generation>=id.generation{return Ok(Some((RetirementDemand{depth:1,..Default::default()},true)))}
+  if slot.generation!=id.generation||slot.root.is_none(){return Err(refused("native retirement quote generation changed"))}
+  if slot.loans!=0{return Ok(None)}
+  let root=slot.root.as_mut().expect("checked original native root");
+  if root.empty(){return Ok(Some((RetirementDemand{copy_bytes:std::mem::size_of::<(Option<Box<dyn ErasedNative>>,usize,u64)>(),release_bytes:slot.bytes,depth:1,..Default::default()},true)))}
+  let value=root.value().downcast_mut::<T>().ok_or_else(||refused("native retirement quote type changed"))?;
+  Ok(Some((quote(value)?,false)))
+ }
 }
 impl OriginalCallerSourceParent{
  fn recipient_roots(&self,id:OriginalNativeRecipientIdentity,cx:&StepContext<'_>)->Result<&SourceRoots,OriginalTurnFailure>{self.validate_borrowed_context(cx)?;id.validate_context(cx)?;Ok(self.original.as_ref().ok_or_else(||refused("native root unavailable"))?.get())}

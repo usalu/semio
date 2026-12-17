@@ -1,5 +1,6 @@
 //! ↩️ Resident original receiving of one CreateNode inverse.
 
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use crate::standards::v1::subsets::any::schema::mutations::{CreateNode, Puzzle2dMutation};
 use crate::standards::v1::subsets::any::schema::preparation::create_node_preparation::inverse::Puzzle2dCreateNodeInverseCursor;
 use semio_framework_value::{OriginalReceivingPrimary, OriginalRetirementCloseLoan, OriginalRetirementFailure, OriginalRetirementPoll, PagedList, RetainedAllocationEffect, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError};
@@ -134,7 +135,7 @@ impl InverseReceiving {
     pub(crate) fn pending_birth_quote(&self) -> Option<(RetirementDemand,u64)> { self.birth.map(|birth| (birth.demand,birth.work)) }
     pub(crate) fn idle(&self) -> bool { self.selected.is_none() && self.birth.is_none() && self.frame.phase() == NativeReceivingEffectPhase::Empty }
     pub(crate) fn pending_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { self.frame.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::Retirement) }
-    pub(crate) fn finish_receiving_recovery(&mut self, control: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary> { control.finish_retirement_receiving(&mut self.frame) }
+    pub(crate) fn finish_receiving_recovery(&mut self, control: &mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>) -> RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary> { control.finish_retirement_receiving(&mut self.frame) }
     pub(crate) fn output(&mut self) -> Option<&mut Rows> {
         if !self.cancel_requested && self.selected.is_none() && self.birth.is_none() && self.frame.phase() == NativeReceivingEffectPhase::Empty { self.output.as_mut() } else { None }
     }

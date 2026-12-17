@@ -191,6 +191,11 @@
         test_retained_document_cancellation::<TestApp<false, TEST_APP_TOOLS_FACTORIES>>(store::cold_mutation_apply_preparation_factory::<TestSnapshot, TestMutation>(), || TestMutation::SetCount(SetCount { value: 42 }), |snapshot| snapshot.count).await;
     }
 
+    #[semio_framework_async_macros::async_test]
+    async fn retained_ephemeral_completion_rejects_an_intervening_document_edit() {
+        semio_plugin_tests_01::retained_command_test_hosts::retained_command_unit_1::test_retained_ephemeral_after_document_edit::<TestApp<false, TEST_APP_TOOLS_FACTORIES>>(store::cold_mutation_apply_preparation_factory::<TestSnapshot, TestMutation>(), || TestMutation::SetCount(SetCount { value: 42 })).await;
+    }
+
     #[test]
     fn retained_rejected_completion_closes_original_artifact_and_ephemeral_owners(){
         use semio_plugin_decl_app::tool_contract::ArtifactToolCompletionRejection;

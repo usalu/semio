@@ -5,6 +5,7 @@ use super::*;
 #[doc(hidden)]
 pub fn test_raw_allocation_close<A: ArtifactApp>(raw: Vec<u8>) -> ArtifactRetainedCommandJob<A> {
     ArtifactRetainedCommandJob {
+    checkpoint_interval: 1, progress_interval: 1, checkpoint_steps: 0, progress_steps: 0,
 
     original_command_admitted:false,
     command: None,

@@ -20,11 +20,12 @@ pub struct Watch {
     pub request: Request,
     next: Instant,
     sent: Option<(Instant, Arc<Snapshot>)>,
+    pub(super) status_revision: Option<u64>,
 }
 
 impl Watch {
     /// 🆕️ Creates a watch due immediately.
-    pub fn new(request: Request) -> Self { Self { request, next: Instant::now(), sent: None } }
+    pub fn new(request: Request) -> Self { Self { request, next: Instant::now(), sent: None, status_revision: None } }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]

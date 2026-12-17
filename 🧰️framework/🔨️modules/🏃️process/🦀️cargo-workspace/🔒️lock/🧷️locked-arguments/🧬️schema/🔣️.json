@@ -1,0 +1,153 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:cargo-locked-arguments:v1",
+  "title": "Cargo lockfile argument policy: a shared live worktree changes a Cargo.lock only through an explicit lock operation, never as a side effect of a build",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "flag": "--locked",
+        "satisfiedBy": [
+          "--locked",
+          "--frozen"
+        ],
+        "reading": [
+          "build",
+          "b",
+          "check",
+          "c",
+          "test",
+          "t",
+          "bench",
+          "run",
+          "r",
+          "doc",
+          "d",
+          "clippy",
+          "rustc",
+          "rustdoc",
+          "metadata",
+          "tree",
+          "fetch",
+          "vendor",
+          "fix",
+          "pkgid",
+          "package",
+          "publish",
+          "nextest",
+          "llvm-cov",
+          "miri"
+        ],
+        "lockOperations": [
+          "update",
+          "generate-lockfile"
+        ],
+        "valueFlags": [
+          "--config",
+          "--color",
+          "--manifest-path",
+          "--target-dir",
+          "--target",
+          "--profile",
+          "--package",
+          "-p",
+          "--bin",
+          "--example",
+          "--test",
+          "--bench",
+          "--features",
+          "-C",
+          "-Z"
+        ],
+        "delimiter": "--",
+        "lockCommand": "repo cargo --store=shared --configuration=prototype -- update --workspace --manifest-path {manifest}",
+        "pathOnly": {
+          "sourcePrefixes": [
+            "registry+",
+            "git+"
+          ],
+          "key": [
+            "name",
+            "version",
+            "source",
+            "checksum"
+          ],
+          "refreshArguments": [
+            "metadata",
+            "--offline",
+            "--format-version=1",
+            "--manifest-path"
+          ],
+          "reasoning": "A peer adds, moves or removes workspace path crates constantly, so a lock lags its manifests without any registry change; the ensure step refreshes such a lock with the minimal offline `cargo metadata` and keeps the result only when the sorted registry and git entries (name, version, source, checksum) are identical before and after, otherwise it restores the lock and refuses."
+        }
+      }
+    },
+    "Messages": {
+      "const": {
+        "outOfDate": {
+          "en": "The Cargo.lock of {workspace} is out of date with its manifests and a build never rewrites a lock. Run the lock operation once: `{command}`.",
+          "de": "Die Cargo.lock von {workspace} ist gegenüber ihren Manifesten veraltet und ein Build schreibt nie ein Lock um. Führe die Lock-Operation einmal aus: `{command}`."
+        },
+        "registryChanged": {
+          "en": "Refreshing the Cargo.lock of {workspace} would change a registry or git package, which a build never does; the lock is restored. Run the lock operation once: `{command}`.",
+          "de": "Die Aktualisierung der Cargo.lock von {workspace} würde ein Registry- oder Git-Paket ändern, was ein Build nie tut; das Lock wurde wiederhergestellt. Führe die Lock-Operation einmal aus: `{command}`."
+        }
+      }
+    },
+    "Vector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "args",
+        "locked",
+        "operation"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "locked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "operation": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PathOnlyVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "before",
+        "after",
+        "pathOnly"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "before": {
+          "type": "string"
+        },
+        "after": {
+          "type": "string"
+        },
+        "pathOnly": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

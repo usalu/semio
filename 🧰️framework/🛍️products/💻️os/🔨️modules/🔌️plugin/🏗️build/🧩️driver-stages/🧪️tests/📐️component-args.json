@@ -4,17 +4,44 @@
   "items": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["args", "expected"],
+    "required": [
+      "args",
+      "expected"
+    ],
     "properties": {
-      "args": {"type": "array", "items": {"type": "string"}},
+      "args": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
       "expected": {
-        "type": ["object", "null"],
+        "type": [
+          "object",
+          "null"
+        ],
         "additionalProperties": false,
-        "required": ["manifest", "freshLane"],
+        "required": [
+          "manifest",
+          "freshLane",
+          "facet"
+        ],
         "properties": {
-          "manifest": {"type": "string"},
-          "publishedEmitter": {"type": "string"},
-          "freshLane": {"type": "boolean"}
+          "manifest": {
+            "type": "string"
+          },
+          "publishedEmitter": {
+            "type": "string"
+          },
+          "freshLane": {
+            "type": "boolean"
+          },
+          "facet": {
+            "enum": [
+              "model",
+              "browser"
+            ]
+          }
         }
       }
     }

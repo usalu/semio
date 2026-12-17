@@ -1,0 +1,12 @@
+[
+  {"case":"join_two_views","actions":["join:1","watch:1","join:2","watch:2"],"report":10,"expected":[[1,10],[2,10]],"stopped":false},
+  {"case":"unchanged_reader_report","actions":[],"report":10,"expected":[],"stopped":false},
+  {"case":"reattach_between_pumps","actions":["unwatch:1","watch:1"],"report":null,"expected":[[1,10]],"stopped":false},
+  {"case":"view_one_unwatches","actions":["unwatch:1"],"report":null,"expected":[],"stopped":false},
+  {"case":"view_one_rejoins","actions":["watch:1"],"report":null,"expected":[[1,10]],"stopped":false},
+  {"case":"new_client_gets_cached_view","actions":["disconnect:1","join:3","watch:3"],"report":null,"expected":[[3,10]],"stopped":false},
+  {"case":"updated_view_to_current_audience","actions":[],"report":12,"expected":[[2,12],[3,12]],"stopped":false},
+  {"case":"last_views_leave_during_read","actions":["unwatch:2","unwatch:3"],"report":13,"expected":[],"stopped":true},
+  {"case":"reattach_while_old_read_cancels","actions":["watch:2"],"report":14,"expected":[[2,12]],"stopped":true},
+  {"case":"no_duplicate_on_refresh","actions":[],"report":null,"expected":[],"stopped":true}
+]

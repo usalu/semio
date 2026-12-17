@@ -14,9 +14,13 @@
         "maximumAncestors": 64,
         "maximumObservedImages": 4096,
         "maximumObservedEntities": 16384,
-        "maximumBodyCommands": 3
+        "maximumBodyCommands": 3,
+        "maximumSelectedCensus": 1,
+        "selectedDescriptorProgram": "lsof"
       }
     },
+    "FundedStageReceiptProtocol": {"const":{"filename":"substrate-birth.json","backingFilename":"fixed.dmg","maximumBytes":4096,"blockBytes":512,"owner":"repository:darwin-rust-substrate"}},
+    "FundedStageReceipt": {"type":"object","additionalProperties":false,"required":["selection","birth"],"properties":{"selection":{"type":"object","required":["allocation","parentIdentity","policySha256","totalChargeBytes","version","purpose","backend","caseMode"],"properties":{"allocation":{"type":"string","pattern":"^[a-f0-9]{32}$"},"parentIdentity":{"type":"string","minLength":1,"maxLength":1024},"policySha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"totalChargeBytes":{"type":"integer","minimum":1,"maximum":9007199254740991},"version":{"const":1},"purpose":{"const":"darwin-rust-compiler-substrate"},"backend":{"const":"darwin-compiler-apfsx"},"caseMode":{"const":"sensitive"}},"additionalProperties":false},"birth":{"type":"object","required":["version","state","intent","backing"],"properties":{"version":{"const":1},"state":{"const":"staged"},"intent":{"type":"string","pattern":"^[a-f0-9]{64}$"},"backing":{"type":"object","required":["identity","filesystemBytes","allocatedBytes","format"],"properties":{"identity":{"type":"string","pattern":"^[0-9]+:[0-9]+$","maxLength":80},"filesystemBytes":{"type":"integer","minimum":1,"maximum":9007199254740991},"allocatedBytes":{"type":"integer","minimum":1,"maximum":9007199254740991},"format":{"const":"UDRW"}},"additionalProperties":false}},"additionalProperties":false}}},
     "Evidence": {
       "type": "object",
       "additionalProperties": false,
@@ -94,6 +98,7 @@
         "observe",
         "deactivate",
         "verify-inactive",
+        "selected-descriptors",
         "remove-created",
         "persistent-transfer",
         "retain-unresolved"

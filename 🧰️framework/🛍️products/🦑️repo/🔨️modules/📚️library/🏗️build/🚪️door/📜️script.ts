@@ -26,7 +26,7 @@ if(mainEntryV1()){
  else{
   let sealed;
   try{sealed=await Promise.all([import("../🏛️sealed/🟦️.ts"),import("../🏛️sealed/🚦️trampoline/🟦️.ts")]);}
-  catch(error){const{findBuildDoorRootV1}=await import("./🟦️.ts");process.exitCode=await(await import("../🏛️sealed/🚦️trampoline/🛟️fallback/🟨️.mjs")).runStoredGenerationV1({root:findBuildDoorRootV1(import.meta.dirname),argv,environment:process.env,error});}
-  if(sealed)await sealed[1].startImplementationV1(sealed[0].findSealedRootV1(import.meta.dirname),argv,process.env);
+  catch(error){if(process.env.SEMIO_HOST_SEAL!==undefined){process.stderr.write(`${(error as Error).message}\n`);process.exitCode=1;}else{const{findBuildDoorRootV1}=await import("./🟦️.ts");process.exitCode=await(await import("../🏛️sealed/🚦️trampoline/🛟️fallback/🟨️.mjs")).runStoredGenerationV1({root:findBuildDoorRootV1(import.meta.dirname),argv,environment:process.env,error});}}
+  if(sealed){try{const{withHostSealV1}=await import("./🔏️host-seal/🟦️.ts");await withHostSealV1(sealed[0].findSealedRootV1(import.meta.dirname),process.env,environment=>sealed[1].startImplementationV1(sealed[0].findSealedRootV1(import.meta.dirname),argv,environment));}catch(error){process.stderr.write(`${(error as Error).message}\n`);process.exitCode=1;}}
  }
 }

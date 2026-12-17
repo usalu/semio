@@ -206,7 +206,7 @@ pub async fn dispatch_fixture_command<P:PluginApp>(app:&mut P,address:&semio_fra
     for _ in 0..OriginalFixtureCaller::maximum_turns(){
         fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;
         semio_framework_job::testkit::renew_payload_page_grant(cx);
-        result=Box::pin(app.handle_command(address,&mut original_args,&mut original_fault,active_mode,&mut original_meta,identity,cx)).await;
+        result=Box::pin(app.handle_command(address,&mut original_args,&mut original_fault,active_mode,false,&mut original_meta,identity,cx)).await;
         if !matches!(result,Ok(None)){break}
         if let Err(failure)=app.maintenance_step(cx,close_loan){result=Err(failure.into());break}
     }

@@ -1,0 +1,20 @@
+{
+  "title": "Saturate Work Fleet with Remote Execution and Remote Cache",
+  "emoji": "🚜",
+  "status": "open",
+  "description": "Get the work fleet productive so no worker idles. Reach all workers, list manual operator actions, fix remote cache (503) and remote execution (only 2 workers registered), unblock workers stuck in stage native/dependencies, keep fleet saturated.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY/REPO-MECHANISMS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-17 15:13:47",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "95907161be5b4d1e8f4c4cca88cc8cc2a9cdf03e",
+      "prompt": "Get the work fleet productive so no worker idles. Reach all workers, list manual operator actions, fix remote cache (503) and remote execution (only 2 workers registered), unblock workers stuck in stage native/dependencies, keep fleet saturated.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

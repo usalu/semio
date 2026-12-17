@@ -45,7 +45,7 @@
     "machine": true,
     "listening": true,
     "roster": true,
-    "installedVersion": 11,
+    "installedVersion": 20,
     "nowMs": 1797366000000,
     "stamp": null
    },
@@ -57,7 +57,7 @@
     "machine": true,
     "listening": true,
     "roster": true,
-    "installedVersion": 12,
+    "installedVersion": 21,
     "nowMs": 1797366000000,
     "stamp": null
    },
@@ -69,7 +69,7 @@
     "machine": true,
     "listening": false,
     "roster": true,
-    "installedVersion": 11,
+    "installedVersion": 20,
     "nowMs": 1797366000000,
     "stamp": null
    },
@@ -93,7 +93,7 @@
     "machine": true,
     "listening": true,
     "roster": true,
-    "installedVersion": 10,
+    "installedVersion": 19,
     "nowMs": 1797366000000,
     "stamp": null
    },
@@ -105,7 +105,7 @@
     "machine": true,
     "listening": true,
     "roster": false,
-    "installedVersion": 11,
+    "installedVersion": 20,
     "nowMs": 1797366000000,
     "stamp": null
    },
@@ -113,6 +113,7 @@
   },
   {
    "name": "tried 5 minutes ago",
+   "retryProbe": false,
    "facts": {
     "machine": true,
     "listening": false,
@@ -128,6 +129,7 @@
   },
   {
    "name": "tried exactly one interval ago",
+   "retryProbe": true,
    "facts": {
     "machine": true,
     "listening": false,
@@ -158,6 +160,7 @@
   },
   {
    "name": "enrolment still alive after 2 minutes",
+   "retryProbe": false,
    "facts": {
     "machine": true,
     "listening": false,
@@ -173,6 +176,7 @@
   },
   {
    "name": "enrolment alive past the running bound",
+   "retryProbe": true,
    "facts": {
     "machine": true,
     "listening": false,
@@ -203,11 +207,12 @@
   },
   {
    "name": "ready wins over a recent stamp",
+   "retryProbe": false,
    "facts": {
     "machine": true,
     "listening": true,
     "roster": true,
-    "installedVersion": 11,
+    "installedVersion": 20,
     "nowMs": 1797366000000,
     "stamp": {
      "atMs": 1797365999000,
@@ -216,6 +221,21 @@
    },
    "expected": "ready"
   }
+ ],
+ "enrolmentFlight": { "enrolWhileHeld": false, "enrolAfterRelease": true, "enrolWithBlockedStamp": false },
+ "snapshotWindow": [
+  { "name": "mixed timestamps", "times": [1, 12, 4, 17, 7], "limit": 3, "expected": [3, 1, 4] },
+  { "name": "ties retain input order", "times": [5, 5, 1, 5], "limit": 2, "expected": [0, 1] },
+  { "name": "fewer entries than the bound", "times": [1, 3], "limit": 4, "expected": [1, 0] },
+  { "name": "zero capacity", "times": [1, 9], "limit": 0, "expected": [] },
+  { "name": "empty store", "times": [], "limit": 4, "expected": [] }
+ ],
+ "fileBudget": [
+  { "name": "short file", "bytes": "abc", "limit": 4, "accepted": true, "read": 3 },
+  { "name": "exact bound", "bytes": "abcd", "limit": 4, "accepted": true, "read": 4 },
+  { "name": "overlarge file", "bytes": "abcdefghij", "limit": 4, "accepted": false, "read": 5 },
+  { "name": "empty file", "bytes": "", "limit": 0, "accepted": true, "read": 0 },
+  { "name": "zero bound", "bytes": "abc", "limit": 0, "accepted": false, "read": 1 }
  ],
  "pick": [
   {

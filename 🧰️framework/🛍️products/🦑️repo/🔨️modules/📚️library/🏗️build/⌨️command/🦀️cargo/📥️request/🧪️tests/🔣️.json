@@ -2,6 +2,18 @@
   "version": 1,
   "arguments": [
     {
+      "name": "held-source-capture",
+      "argv": ["--store=shared", "--configuration=prototype", "--source-root", "/held", "--capture", "/out/capture.json", "--", "test"],
+      "environment": {},
+      "request": {"version": 1, "store": "shared", "configuration": "prototype", "parallelism": "planned", "kind": "compile", "sourceRoot": "/held", "capture": "/out/capture.json", "cargo": ["test"]}
+    },
+    {
+      "name": "repeated-source-root-refused",
+      "argv": ["--store=shared", "--configuration=prototype", "--source-root", "/held", "--source-root", "/other", "--", "test"],
+      "environment": {},
+      "request": null
+    },
+    {
       "name": "fresh-lane-shared",
       "argv": [
         "--fresh-lane",

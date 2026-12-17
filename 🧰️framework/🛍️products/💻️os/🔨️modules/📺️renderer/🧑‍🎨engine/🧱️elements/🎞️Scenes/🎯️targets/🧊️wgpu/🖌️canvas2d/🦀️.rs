@@ -17,7 +17,7 @@ pub use packet_image_and_blend::{
 #[path = "🔷️shape-fills-and-render/🦀️.rs"]
 mod shape_fills_and_render;
 pub use shape_fills_and_render::{
-    apply_canvas_framing, push_linear_gradient_fill, push_radial_gradient_fill, render_canvas_2d,
+    CanvasRasterKeys, apply_canvas_framing, push_linear_gradient_fill, push_radial_gradient_fill, render_canvas_2d,
     render_canvas_shape_fill,
 };
 

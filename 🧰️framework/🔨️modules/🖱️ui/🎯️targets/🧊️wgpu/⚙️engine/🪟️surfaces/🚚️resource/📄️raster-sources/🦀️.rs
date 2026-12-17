@@ -1,6 +1,8 @@
 //! 🖼️ Bounded raster-source tuples over an authenticated indexed lane.
+#[cfg(test)]
 use super::paged_checkpoint::bank::lane::manifest::index::IndexedLane;
-use semio_framework_pack_json_core::{JsonError, JsonReadLimits, JsonReadSource, JsonStringTokenCursor};
+pub use semio_framework_pack_json_core::{JsonError, JsonReadLimits};
+use semio_framework_pack_json_core::{JsonReadSource, JsonStringTokenCursor};
 use semio_framework_pack_json_member_index::{allocate_vector, Branch, MemberIndex, Selection};
 use semio_framework_value::{NativeDecodeControl, PagedList, PagedListReservationFailure, PagedListReservationOutcome, RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetirementDemand, ValueError, retained_clone::retained_clone_grant_admits, retirement::controlled::ControlledRetirement};
 use std::mem::size_of;
@@ -24,15 +26,23 @@ impl RasterSourceTurn {
 }
 
 /// 🪪️ A URI token range borrows its authenticated indexed source.
+#[cfg(test)]
 pub struct RasterUriRange<'r> { pub start: usize, pub end: usize, pub decoded_bytes: usize, source: &'r IndexedLane, document: &'r semio_ui_retained_tree::tree::UiDocumentTree, generation: u64 }
+#[cfg(test)]
 impl RasterUriRange<'_> {
     pub fn source(&self, grant: semio_framework_value::RetainedCloneGrant) -> Option<super::paged_checkpoint::bank::lane::manifest::index::IndexedJsonSource<'_>> { self.source.json_source(self.document, self.generation, grant) }
     pub fn identity(&self) -> Option<(super::paged_checkpoint::PageFrontier, semio_ui_scene::SceneResourceLane, u64, usize)> { self.source.identity(self.document, self.generation) }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SourceIdentity { #[cfg(test)] Indexed(semio_framework_value_source_turn::OriginalSourceTurnIssuerIdentity), Shared(usize) }
+
+/// 🪪️ A URI is either an exact allocation range or needs JSON unescaping.
+pub enum SharedRasterUri<'r> { Range { source: &'r semio_framework_value::SharedUtf8, range: std::ops::Range<usize> }, Escaped { start: usize, end: usize, decoded_bytes: usize } }
+
 /// 🖼️ Retains only decoded asset keys and URI token ranges until the whole JSON succeeds.
 pub struct RasterSourcesParser {
-    source_identity: semio_framework_value_source_turn::OriginalSourceTurnIssuerIdentity, generation: u64, source_len: usize, limits: JsonReadLimits,
+    source_identity: SourceIdentity, shared: ControlledRetirement<semio_framework_value::SharedUtf8>, generation: u64, source_len: usize, limits: JsonReadLimits,
     phase: u8, offset: usize, rows_seen: u64, token: Option<JsonStringTokenCursor>,
     key_start: usize, key_end: usize, key_len: usize, uri_start: usize, uri_end: usize, uri_len: usize,
     scratch: [u8; 256], scratch_len: usize, token_done: bool, compared: usize,
@@ -46,36 +56,80 @@ fn credit(effect: &mut RetainedAllocationEffect<'_>, demand: RetirementDemand, w
 }
 fn moved(demand: RetirementDemand) -> RetainedCloneProgress { RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() } }
 impl RasterSourcesParser {
+    fn new(source_identity: SourceIdentity, shared: ControlledRetirement<semio_framework_value::SharedUtf8>, generation: u64, source_len: usize, limits: JsonReadLimits) -> Self {
+        Self { source_identity, shared, generation, source_len, limits, phase: 0, offset: 0, rows_seen: 0, token: None, key_start: 0, key_end: 0, key_len: 0, uri_start: 0, uri_end: 0, uri_len: 0, scratch: [0; 256], scratch_len: 0, token_done: false, compared: 0, key: ControlledRetirement::empty(), member: ControlledRetirement::retain(MemberIndex::default()), rows: ControlledRetirement::retain(Rows::default()), pending: ControlledRetirement::empty(), closing: false, failed: false }
+    }
     pub fn birth_demand() -> RetirementDemand { RetirementDemand { copy_bytes: size_of::<Option<Self>>(), depth: 1, ..Default::default() } }
     /// 🌱️ Binds the parser to the current verified source and caller limits.
+    #[cfg(test)]
     pub fn birth(source: &IndexedLane, document: &semio_ui_retained_tree::tree::UiDocumentTree, generation: u64, limits: JsonReadLimits, output: &mut Option<Self>, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, JsonError> {
         let len = source.len(document, generation).ok_or_else(invalid)?;
         let (_, lane, _, _) = source.identity(document, generation).ok_or_else(invalid)?;
         if lane != semio_ui_scene::SceneResourceLane::Canvas2d(semio_ui_scene::Canvas2dSceneLane::RasterSources) { return Err(invalid().into()); }
-        let source_identity = source.source_identity(document, generation).ok_or_else(invalid)?;
+        let source_identity = SourceIdentity::Indexed(source.source_identity(document, generation).ok_or_else(invalid)?);
         if output.is_some() || len as u128 > u128::from(limits.maximum_bytes) || limits.maximum_depth < 2 { return Err(invalid().into()); }
         let demand = Self::birth_demand(); if !credit(effect, demand, 1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
-        *output = Some(Self { source_identity, generation, source_len: len, limits, phase: 0, offset: 0, rows_seen: 0, token: None, key_start: 0, key_end: 0, key_len: 0, uri_start: 0, uri_end: 0, uri_len: 0, scratch: [0; 256], scratch_len: 0, token_done: false, compared: 0, key: ControlledRetirement::empty(), member: ControlledRetirement::retain(MemberIndex::default()), rows: ControlledRetirement::retain(Rows::default()), pending: ControlledRetirement::empty(), closing: false, failed: false });
+        *output = Some(Self::new(source_identity, ControlledRetirement::empty(), generation, len, limits));
         Ok(RetainedCloneStep::Complete(moved(demand)))
     }
-    pub fn complete(&self, source: &IndexedLane, document: &semio_ui_retained_tree::tree::UiDocumentTree, generation: u64) -> bool { !self.closing && !self.failed && self.phase == 20 && source.source_identity(document, generation) == Some(self.source_identity) && self.generation == generation }
+    #[cfg(test)]
+    pub fn complete(&self, source: &IndexedLane, document: &semio_ui_retained_tree::tree::UiDocumentTree, generation: u64) -> bool { !self.closing && !self.failed && self.phase == 20 && source.source_identity(document, generation).map(SourceIdentity::Indexed) == Some(self.source_identity) && self.generation == generation }
+    #[cfg(test)]
     pub fn len(&self, source: &IndexedLane, document: &semio_ui_retained_tree::tree::UiDocumentTree, generation: u64) -> Option<usize> { self.complete(source, document, generation).then(|| self.rows.original().map_or(0, Rows::len)) }
     /// 📏️ Quotes the original key/range row lookup before borrowing it.
+    #[cfg(test)]
     pub fn row_demand(&self, source: &IndexedLane, document: &semio_ui_retained_tree::tree::UiDocumentTree, generation: u64, index: usize) -> Result<(RetirementDemand, u64), ValueError> {
         if !self.complete(source, document, generation) { return Err(invalid()); }
         let rows = self.rows.original().ok_or_else(invalid)?;
         Ok((RetirementDemand { depth: rows.next_get_depth_demand(index).map_err(ValueError::from)?.max(1), ..Default::default() }, rows.get_source_work_demand(index).map_err(ValueError::from)?))
     }
     /// 📖️ Borrows a row after the caller admits its quoted source lookup.
+    #[cfg(test)]
     pub fn row<'r>(&'r self, source: &'r IndexedLane, document: &'r semio_ui_retained_tree::tree::UiDocumentTree, generation: u64, index: usize) -> Option<(&'r str, RasterUriRange<'r>)> { if !self.complete(source, document, generation) { return None; } let (key, range) = self.rows.original()?.get(index)?; Some((key.as_str(), RasterUriRange { start: range.start, end: range.end, decoded_bytes: range.decoded_bytes, source, document, generation })) }
+    /// 🌱️ Admits a lease on the exact shared allocation for its index lifetime.
+    pub fn birth_shared(source: &semio_framework_value::SharedUtf8, generation: u64, limits: JsonReadLimits, output: &mut Option<Self>, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, JsonError> {
+        let len = source.len();
+        if !source.has_owner() || len < 2 || output.is_some() || len as u128 > u128::from(limits.maximum_bytes) || limits.maximum_depth < 2 { return Err(invalid().into()); }
+        let demand = Self::birth_demand();
+        if effect.grant().maximum_items < 2 || !retained_clone_grant_admits(effect.grant(), demand) || effect.remaining_work_units()? < 2 { return Ok(RetainedCloneStep::Progress(Default::default())); }
+        let (lease, _) = source.admit_clone(effect).result?;
+        if !credit(effect, demand, 1)? { return Err(invalid().into()); }
+        *output = Some(Self::new(SourceIdentity::Shared(source.as_ptr() as usize), ControlledRetirement::retain(lease), generation, len, limits));
+        Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 2, copied_bytes: demand.copy_bytes, ..Default::default() }))
+    }
+    fn matches_shared(&self, source: &semio_framework_value::SharedUtf8, generation: u64) -> bool { source.has_owner() && self.source_identity == SourceIdentity::Shared(source.as_ptr() as usize) && self.source_len == source.len() && self.generation == generation }
+    pub fn complete_shared(&self, source: &semio_framework_value::SharedUtf8, generation: u64) -> bool { !self.closing && !self.failed && self.phase == 20 && self.matches_shared(source, generation) }
+    pub fn len_shared(&self, source: &semio_framework_value::SharedUtf8, generation: u64) -> Option<usize> { self.complete_shared(source, generation).then(|| self.rows.original().map_or(0, Rows::len)) }
+    pub fn row_demand_shared(&self, source: &semio_framework_value::SharedUtf8, generation: u64, index: usize) -> Result<(RetirementDemand, u64), ValueError> {
+        if !self.complete_shared(source, generation) { return Err(invalid()); }
+        let rows = self.rows.original().ok_or_else(invalid)?;
+        Ok((RetirementDemand { depth: rows.next_get_depth_demand(index).map_err(ValueError::from)?.max(1), ..Default::default() }, rows.get_source_work_demand(index).map_err(ValueError::from)?))
+    }
+    pub fn row_shared<'r>(&'r self, source: &'r semio_framework_value::SharedUtf8, generation: u64, index: usize) -> Option<(&'r str, SharedRasterUri<'r>)> {
+        if !self.complete_shared(source, generation) { return None; }
+        let (key, span) = self.rows.original()?.get(index)?;
+        let uri = if span.end.checked_sub(span.start)?.checked_sub(2)? == span.decoded_bytes { SharedRasterUri::Range { source, range: span.start + 1..span.end - 1 } } else { SharedRasterUri::Escaped { start: span.start, end: span.end, decoded_bytes: span.decoded_bytes } };
+        Some((key.as_str(), uri))
+    }
     /// ▶️ Advances one paid syntax, token, key-index or original-owner step.
+    #[cfg(test)]
     pub fn step(&mut self, source: &IndexedLane, document: &semio_ui_retained_tree::tree::UiDocumentTree, generation: u64, control: &mut NativeDecodeControl<'_>, effect: &mut RetainedAllocationEffect<'_>) -> Result<RasterSourceTurn, JsonError> {
-        if self.closing || self.failed || generation != self.generation || source.source_identity(document, generation) != Some(self.source_identity) { return Err(invalid().into()); }
+        if self.closing || self.failed || generation != self.generation || source.source_identity(document, generation).map(SourceIdentity::Indexed) != Some(self.source_identity) { return Err(invalid().into()); }
+        let grant = effect.grant();
+        let lookup_grant = if matches!(self.phase, 4 | 6 | 11) { semio_framework_value::RetainedCloneGrant { maximum_depth: usize::MAX, ..grant } } else { grant };
+        let Some(reader) = source.json_source(document, generation, lookup_grant) else { return Ok(RasterSourceTurn::plain(RetainedCloneStep::Progress(Default::default()))); };
+        let depth = reader.depth_demand(); self.step_reader(&reader, depth, control, effect)
+    }
+    pub fn step_shared(&mut self, source: &semio_framework_value::SharedUtf8, generation: u64, control: &mut NativeDecodeControl<'_>, effect: &mut RetainedAllocationEffect<'_>) -> Result<RasterSourceTurn, JsonError> {
+        if self.closing || self.failed || !self.matches_shared(source, generation) { return Err(invalid().into()); }
+        self.step_reader(&source.as_str(), 1, control, effect)
+    }
+    fn step_reader<S: JsonReadSource>(&mut self, source: &S, depth: usize, control: &mut NativeDecodeControl<'_>, effect: &mut RetainedAllocationEffect<'_>) -> Result<RasterSourceTurn, JsonError> {
         control.checkpoint()?; control.admit_turn_capacity(effect.grant().maximum_capacity_bytes)?;
-        let result = if matches!(self.phase, 4 | 6 | 11) { self.token_step(source, document, control, effect) } else { self.step_inner(source, document, control, effect).map(RasterSourceTurn::plain) };
+        let result = if matches!(self.phase, 4 | 6 | 11) { self.token_step(source, depth, control, effect) } else { self.step_inner(source, depth, control, effect).map(RasterSourceTurn::plain) };
         if result.is_err() { self.failed = true; } result
     }
-    fn step_inner(&mut self, source: &IndexedLane, document: &semio_ui_retained_tree::tree::UiDocumentTree, control: &mut NativeDecodeControl<'_>, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, JsonError> {
+    fn step_inner<S: JsonReadSource>(&mut self, source: &S, depth: usize, control: &mut NativeDecodeControl<'_>, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, JsonError> {
         if self.phase == 20 { return Ok(RetainedCloneStep::Complete(Default::default())); }
         if self.phase == 7 {
             let count = self.scratch_len; let demand = RetirementDemand { copy_bytes: count + size_of::<usize>(), depth: 1, ..Default::default() };
@@ -136,24 +190,22 @@ impl RasterSourcesParser {
             let turn = self.rows.original_mut().ok_or_else(invalid)?.push_reserved_effect(self.pending.original_slot_mut().ok_or_else(invalid)?, &mut effect.nested(child));
             return match turn.result? { RetainedCloneStep::Progress(p) => Ok(RetainedCloneStep::Progress(p)), RetainedCloneStep::Complete(mut p) => { self.phase = 15; p.copied_bytes += size_of::<u8>(); Ok(RetainedCloneStep::Progress(p)) } };
         }
-        self.syntax_step(source, document, effect)
+        self.syntax_step(source, depth, effect)
     }
-    fn token_step(&mut self, index: &IndexedLane, document: &semio_ui_retained_tree::tree::UiDocumentTree, control: &mut NativeDecodeControl<'_>, effect: &mut RetainedAllocationEffect<'_>) -> Result<RasterSourceTurn, JsonError> {
+    fn token_step<S: JsonReadSource>(&mut self, source: &S, depth: usize, control: &mut NativeDecodeControl<'_>, effect: &mut RetainedAllocationEffect<'_>) -> Result<RasterSourceTurn, JsonError> {
         let overhead = size_of::<usize>() + size_of::<u8>();
         let token = self.token.as_ref().ok_or_else(invalid)?;
-        let depth = index.lookup_demand(document, self.generation, 0)?.depth;
-        let lookup = index.lookup_work_demand(document, self.generation, token.position().min(self.source_len - 1))?;
+        let lookup = source.byte_work_demand(token.position().min(self.source_len - 1))?;
         let minimum_copy = overhead.checked_add(token.next_demand().copy_bytes).ok_or_else(invalid)?;
         let minimum_work = lookup.checked_add(2).ok_or_else(invalid)?;
         let mut needed = RasterSourceTurn { step: RetainedCloneStep::Progress(Default::default()), needed_items: 2, needed_copy: minimum_copy, needed_depth: depth, needed_work: minimum_work, needed_output: 0 };
         let grant = effect.grant();
         if grant.maximum_items < 2 || grant.maximum_copy_bytes < minimum_copy || grant.maximum_depth < depth || effect.remaining_work_units()? < minimum_work { return Ok(needed); }
-        let source = index.json_source(document, self.generation, grant).ok_or_else(invalid)?;
         if !effect.performed(1)? { return Ok(needed); }
         let child = semio_framework_value::RetainedCloneGrant { maximum_items: grant.maximum_items - 1, maximum_copy_bytes: grant.maximum_copy_bytes - overhead, ..grant };
         let token = self.token.as_mut().ok_or_else(invalid)?;
         let units = if effect.remaining_work_units()? < lookup.saturating_mul(16).saturating_add(1) { 1 } else { 64 };
-        let turn = token.advance(&source, &mut self.scratch, units, control, &mut effect.nested(child));
+        let turn = token.advance(source, &mut self.scratch, units, control, &mut effect.nested(child));
         let result = match turn.result { Ok(result) => result, Err(error) => { let mut progress = token.last_turn_progress(); if progress.copied_items != 0 { progress.copied_items += 1; progress.copied_bytes += overhead; } return Err(ValueError::literal(error.kind(), "raster-source JSON string refused").with_retained_progress(progress).into()); } };
         if result.progress.copied_items == 0 && result.written == 0 && !result.complete {
             needed.needed_work = if result.needed_work == 0 { minimum_work } else { result.needed_work.checked_add(1).ok_or_else(invalid)? };
@@ -174,10 +226,9 @@ impl RasterSourcesParser {
         }
         Ok(RasterSourceTurn::plain(RetainedCloneStep::Progress(progress)))
     }
-    fn syntax_step(&mut self, index: &IndexedLane, document: &semio_ui_retained_tree::tree::UiDocumentTree, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, JsonError> {
-        let Some(source) = index.json_source(document, self.generation, effect.grant()) else { return Ok(RetainedCloneStep::Progress(Default::default())); };
+    fn syntax_step<S: JsonReadSource>(&mut self, source: &S, depth: usize, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, JsonError> {
         let lookup = if self.offset < self.source_len { source.byte_work_demand(self.offset)? } else { 0 };
-        let demand = RetirementDemand { copy_bytes: 2 * size_of::<usize>() + size_of::<u8>() + size_of::<Option<JsonStringTokenCursor>>(), depth: source.depth_demand().max(1), ..Default::default() };
+        let demand = RetirementDemand { copy_bytes: 2 * size_of::<usize>() + size_of::<u8>() + size_of::<Option<JsonStringTokenCursor>>(), depth: depth.max(1), ..Default::default() };
         if !credit(effect, demand, lookup.checked_add(1).ok_or_else(invalid)?)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
         let byte = source.byte_at(self.offset);
         if matches!(byte, Some(b' ' | b'\t' | b'\r' | b'\n')) { self.offset += 1; return Ok(RetainedCloneStep::Progress(moved(demand))); }
@@ -201,20 +252,24 @@ impl RasterSourcesParser {
     pub fn cancel(&mut self) { self.closing = true; }
     pub fn close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
         if !self.closing { return Err(invalid()); }
-        if !self.pending.terminal_is_empty() { self.pending.next_demand(body) } else if !self.key.terminal_is_empty() { self.key.next_demand(body) } else if !self.member.terminal_is_empty() { self.member.next_demand(body) } else { self.rows.next_demand(body) }
+        if !self.pending.terminal_is_empty() { self.pending.next_demand(body) } else if !self.key.terminal_is_empty() { self.key.next_demand(body) } else if !self.member.terminal_is_empty() { self.member.next_demand(body) } else if !self.rows.terminal_is_empty() { self.rows.next_demand(body) } else { self.shared.next_demand(body) }
     }
     /// ⛽️ Quotes the same selected retirement owner and body.
     pub fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
         if !self.closing { return Err(invalid()); }
-        if !self.pending.terminal_is_empty() { self.pending.next_computational_work(body) } else if !self.key.terminal_is_empty() { self.key.next_computational_work(body) } else if !self.member.terminal_is_empty() { self.member.next_computational_work(body) } else { self.rows.next_computational_work(body) }
+        if !self.pending.terminal_is_empty() { self.pending.next_computational_work(body) } else if !self.key.terminal_is_empty() { self.key.next_computational_work(body) } else if !self.member.terminal_is_empty() { self.member.next_computational_work(body) } else if !self.rows.terminal_is_empty() { self.rows.next_computational_work(body) } else { self.shared.next_computational_work(body) }
     }
     pub fn close_step(&mut self, body: usize, effect: &mut RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll {
         if !self.closing { return semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: Err(invalid().into()), work: 0 }); }
-        if !self.pending.terminal_is_empty() { self.pending.step(body, effect) } else if !self.key.terminal_is_empty() { self.key.step(body, effect) } else if !self.member.terminal_is_empty() { self.member.step(body, effect) } else { self.rows.step(body, effect) }
+        if !self.pending.terminal_is_empty() { self.pending.step(body, effect) } else if !self.key.terminal_is_empty() { self.key.step(body, effect) } else if !self.member.terminal_is_empty() { self.member.step(body, effect) } else if !self.rows.terminal_is_empty() { self.rows.step(body, effect) } else { self.shared.step(body, effect) }
     }
-    pub fn terminal_is_empty(&self) -> bool { self.pending.terminal_is_empty() && self.key.terminal_is_empty() && self.member.terminal_is_empty() && self.rows.terminal_is_empty() }
+    pub fn terminal_is_empty(&self) -> bool { self.pending.terminal_is_empty() && self.key.terminal_is_empty() && self.member.terminal_is_empty() && self.rows.terminal_is_empty() && self.shared.terminal_is_empty() }
 }
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
+
+#[path = "🧱️roster/🦀️.rs"]
+mod roster;
+pub use roster::MountedRasterRoster;

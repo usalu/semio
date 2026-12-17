@@ -1,0 +1,5 @@
+import {test,expect} from "bun:test";
+import {Database} from "bun:sqlite";
+import rows from "./mcp-compiler-authority.json" with {type:"json"};
+import {isMcpDarwinBirthCallerV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🎟️mcp.ts";
+test("exact original MCP command and root carry compiler birth",()=>{const db=new Database(":memory:");for(const row of rows){const selection=row.selection?row.args:[],launches=row.launch?[row.args]:[];const actual=isMcpDarwinBirthCallerV1({arguments:row.args,selection,launches},row.root,row.originalRoot);const oracle=db.query("select ?1 = ?2 and ?3 = ?4 and ?5 = 0 and ?6 = 1 and ?7 = 1 as admitted").get(row.args.slice(0,5).join("/"),"repo/dev/mcp/stdio/os",row.root,row.originalRoot,row.args.includes("--help")||row.args.includes("-h")?1:0,row.selection?1:0,row.launch?1:0) as {admitted:number};expect(actual,row.id).toBe(row.expected);expect(actual,row.id).toBe(Boolean(oracle.admitted));}db.close();});

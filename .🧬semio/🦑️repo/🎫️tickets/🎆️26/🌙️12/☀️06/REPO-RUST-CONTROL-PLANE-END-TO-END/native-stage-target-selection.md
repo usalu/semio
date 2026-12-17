@@ -1,0 +1,9 @@
+# Native Stage Cargo target selection
+
+Native Stage now accepts Cargo target groups, named target selectors in both argument forms, and the test-only doctest selector for immutable offline build, check and test requests. The published Stage schema defines the permitted options. The Rust path preserves selector order and the physical overlay manifest. The existing immutable Cargo form still applies. The neutral corpus also verifies refusal of unlocked requests, a supplied target directory, unsupported doctest commands and test executable arguments.
+
+The previous parser declined the real library-only argument vector in `20261217T073515297Z-10943-wrcews`. SQLite independently agreed on 24 compiler selections, the reconstructed argv in the new positive cases, and 13 existing source and lock observations in `20261217T073628427Z-11874-2ouxr2`.
+
+The exact Rust Stage suite passed all eight tests, including its physical Cargo fixture, in `20261217T074018652Z-15187-zrxbdl` under a 512 MB Repo grant. The fixture first verified that default Cargo selection fails on an unrelated binary, then passed the native Stage library-only operation with that binary present. The same run exercised source replacement, cancellation, warm metadata and lock publication. The proof uses the pinned Cargo on macOS and the Stage crate from the current checkout. A freshly installed Repo launcher and other operating systems remain to be qualified.
+
+The previous broad test archive was unavailable. The [focused proof](stage-native-target-proof.py) compiles the three small local dependencies from current Rust source and verifies the retained dependency bytes before linking. Its fixture directory is removed at exit. One admission attempt queued behind two 2 GiB tooling publications while preserving the 3,276 MB reserve. The suite completed after Repo granted capacity.

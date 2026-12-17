@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fleet worker topology observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "observedAtMs", "observer", "group", "storeAvailable", "partial", "groups", "workers"],
+  "properties": {
+    "version": { "const": 1 },
+    "observedAtMs": { "type": "integer", "minimum": 1 },
+    "observer": { "type": ["string", "null"] },
+    "group": { "type": ["string", "null"] },
+    "storeAvailable": { "type": "boolean" },
+    "partial": { "type": "boolean" },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "roles", "ports", "peerGroups", "storeProtocol"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "roles": { "type": "object", "additionalProperties": { "type": "string" } },
+          "ports": { "type": "object", "additionalProperties": { "$ref": "#/$defs/port" } },
+          "peerGroups": { "type": "array", "items": { "type": "string" } },
+          "storeProtocol": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "workers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "platform", "addresses", "interfaces", "addressObservedAtMs", "sshPort", "reach", "replicaAtMs", "replicaSync", "workerState", "workerStage", "workerAtMs"],
+        "properties": {
+          "id": { "type": "string" },
+          "platform": { "type": ["string", "null"] },
+          "addresses": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "address", "family", "prefix", "scope"],
+              "properties": {
+                "name": { "type": ["string", "null"] },
+                "address": { "type": "string" },
+                "family": { "enum": [4, 6] },
+                "prefix": { "type": ["integer", "null"], "minimum": 0, "maximum": 128 },
+                "scope": { "type": ["string", "null"] }
+              }
+            }
+          },
+          "addressObservedAtMs": { "$ref": "#/$defs/time" },
+          "sshPort": { "anyOf": [{ "$ref": "#/$defs/port" }, { "type": "null" }] },
+          "reach": { "type": ["string", "null"] },
+          "replicaAtMs": { "$ref": "#/$defs/time" },
+          "replicaSync": { "type": ["boolean", "null"] },
+          "workerState": { "type": ["string", "null"] },
+          "workerStage": { "type": ["string", "null"] },
+          "workerAtMs": { "$ref": "#/$defs/time" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+    "time": { "type": ["integer", "null"], "minimum": 1 }
+  }
+}

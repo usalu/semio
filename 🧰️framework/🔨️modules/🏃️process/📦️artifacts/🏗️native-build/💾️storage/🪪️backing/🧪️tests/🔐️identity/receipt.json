@@ -1,0 +1,108 @@
+[
+  {
+    "id": "raw",
+    "value": {
+      "version": 1,
+      "filesystemBytes": 67108864,
+      "maximumPhysicalBytes": 68157440,
+      "dev": 1,
+      "ino": 2,
+      "mountDirectory": {
+        "dev": "1",
+        "ino": "3",
+        "mode": 16877
+      },
+      "bootSession": "00000000-0000-0000-0000-000000000001",
+      "ancestry": [
+        "1"
+      ],
+      "size": 64
+    },
+    "expected": true
+  },
+  {
+    "id": "asif",
+    "value": {
+      "version": 1,
+      "filesystemBytes": 67108864,
+      "maximumPhysicalBytes": 68157440,
+      "dev": 1,
+      "ino": 2,
+      "mountDirectory": {
+        "dev": "1",
+        "ino": "3",
+        "mode": 16877
+      },
+      "bootSession": "00000000-0000-0000-0000-000000000001",
+      "ancestry": [
+        "1"
+      ],
+      "format": "asif"
+    },
+    "expected": true
+  },
+  {
+    "id": "asif-size",
+    "value": {
+      "version": 1,
+      "filesystemBytes": 67108864,
+      "maximumPhysicalBytes": 68157440,
+      "dev": 1,
+      "ino": 2,
+      "mountDirectory": {
+        "dev": "1",
+        "ino": "3",
+        "mode": 16877
+      },
+      "bootSession": "00000000-0000-0000-0000-000000000001",
+      "ancestry": [
+        "1"
+      ],
+      "format": "asif",
+      "size": 64
+    },
+    "expected": false
+  },
+  {
+    "id": "raw-format",
+    "value": {
+      "version": 1,
+      "filesystemBytes": 67108864,
+      "maximumPhysicalBytes": 68157440,
+      "dev": 1,
+      "ino": 2,
+      "mountDirectory": {
+        "dev": "1",
+        "ino": "3",
+        "mode": 16877
+      },
+      "bootSession": "00000000-0000-0000-0000-000000000001",
+      "ancestry": [
+        "1"
+      ],
+      "format": "raw",
+      "size": 64
+    },
+    "expected": false
+  },
+  {
+    "id": "missing",
+    "value": {
+      "version": 1,
+      "filesystemBytes": 67108864,
+      "maximumPhysicalBytes": 68157440,
+      "dev": 1,
+      "ino": 2,
+      "mountDirectory": {
+        "dev": "1",
+        "ino": "3",
+        "mode": 16877
+      },
+      "bootSession": "00000000-0000-0000-0000-000000000001",
+      "ancestry": [
+        "1"
+      ]
+    },
+    "expected": false
+  }
+]

@@ -353,3 +353,48 @@ use semio_hub_trusted_catalog_descriptor::{VerifiedTrustedPackage, decode_packag
         }
     }
 }
+
+#[tokio::test]
+async fn verified_catalog_child_slot_is_exact() {
+    let mut fixture = prepared_fixture();
+    let path = fixture.root.join(fixture.bundle["packages"][0]["descriptor"]["path"].as_str().unwrap());
+    let mut package = decode_package_descriptor(&std::fs::read(&path).unwrap()).unwrap();
+    let dialect = package.manifest.apps.iter().find(|app| app.id == "s.fixture.document@1/*#editor").unwrap().dialect.clone();
+    package.manifest.child_slots.push(semio_framework::ChildSlotDeclaration { parent_kind: "s.fixture.document".into(), parent_schema: fixture.schema.clone(), app_id: "s.fixture.document@1/*#editor".into(), owner: "".into(), slot: "pages".into(), child_kind: "s.fixture.document".into(), child_schema: fixture.schema.clone(), child_dialect: dialect.clone() });
+    let bytes = directory::os_pack::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&package));
+    let record = &mut fixture.bundle["packages"][0];
+    record["descriptor"]["byteLength"] = bytes.len().into();
+    record["descriptor"]["sha256"] = hex_lower(&Sha256::digest(&bytes)).into();
+    record["browserActor"]["sourceDescriptorByteSha256"] = record["descriptor"]["sha256"].clone();
+    attach_fixture_plugin_module(&fixture.root, record, &bytes);
+    std::fs::write(path, bytes).unwrap();
+    fixture.refresh_profile_generation();
+    fixture.persist_bundle();
+    let control = TestControl::new();
+    let binding = fixture.binding();
+    let catalog = load_fixture(&fixture, &[binding], &control.context()).await.unwrap();
+    let mut parent = DocumentDescriptor {
+        space_id: "space".into(), document_id: "document".into(), artifact_kind: "s.fixture.document".into(), artifact_schema: fixture.schema.clone(),
+        owner: directory::os_directory::DocumentOwner { plugin_id: "fixture-editor".into(), package_id: "semio:fixture-editor".into(), version: "1.2.3".into(), package_hash: snapshot_json()["componentSha256"].as_str().unwrap().into() },
+        pack_schema_hash: "11".repeat(32), bootstrap_version: 1, bootstrap_frontier: directory::os_directory::DocumentFrontier { head_seq: 0, commit_seq: 0, epoch: 0 }, bootstrap_snapshot_hash: "33".repeat(32),
+    };
+    let surface = "s.fixture.document@1/*#editor";
+    let generation = catalog.generation_id();
+    assert!(catalog.declared_child_slot_for_parent(&parent, surface, generation, "", "pages", &dialect).is_some());
+    assert!(catalog.child_creation_selection_for_parent(&parent, surface, generation, "", "pages", &dialect).is_some());
+    assert!(catalog.child_creation_selection_for_signed_slot(&parent, surface, generation, "", "pages").is_some());
+    assert!(catalog.child_creation_selection_for_signed_slot(&parent, surface, "stale", "", "pages").is_none());
+    assert!(catalog.child_creation_selection_for_signed_slot(&parent, surface, generation, "foreign", "pages").is_none());
+    assert!(catalog.child_creation_selection_for_signed_slot(&parent, surface, generation, "", "foreign").is_none());
+    assert!(catalog.child_creation_selection_for_parent(&parent, surface, "stale", "", "pages", &dialect).is_none());
+    assert!(catalog.child_creation_selection_for_parent(&parent, surface, generation, "foreign", "pages", &dialect).is_none());
+    assert!(catalog.child_creation_selection_for_parent(&parent, surface, generation, "", "foreign", &dialect).is_none());
+    assert!(catalog.declared_child_slot_for_parent(&parent, surface, "foreign-generation", "", "pages", &dialect).is_none());
+    assert!(catalog.declared_child_slot_for_parent(&parent, surface, generation, "foreign", "pages", &dialect).is_none());
+    assert!(catalog.declared_child_slot_for_parent(&parent, surface, generation, "", "foreign", &dialect).is_none());
+    assert!(catalog.declared_child_slot_for_parent(&parent, "foreign-app", generation, "", "pages", &dialect).is_none());
+    let foreign = semio_framework::ArtifactDialect { subset: "foreign".into(), ..dialect.clone() };
+    assert!(catalog.declared_child_slot_for_parent(&parent, surface, generation, "", "pages", &foreign).is_none());
+    parent.artifact_schema.push_str("-foreign");
+    assert!(catalog.declared_child_slot_for_parent(&parent, surface, generation, "", "pages", &dialect).is_none());
+}

@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 
 
 def main():
@@ -40,7 +41,13 @@ def main():
             assert "door.runtime" not in result.stderr and "spawn.bun" not in result.stderr, result.stderr
             return json.loads(result.stdout)
 
-        assert run("m03", 1, env) == fixture["reports"]["blocked"]
+        before = time.time_ns() // 1_000_000
+        blocked = run("m03", 1, env)
+        observation = blocked["workers"][0]["observation"]
+        assert before <= observation["atMs"] <= time.time_ns() // 1_000_000, observation
+        assert {**observation, "atMs": 1} == fixture["reports"]["blocked"]["workers"][0]["observation"]
+        observation["atMs"] = 1
+        assert blocked == fixture["reports"]["blocked"]
         assert run("m99", 2, env) == fixture["reports"]["unknown"]
         for language in ("en", "de", None):
             args = [str(binary), f"--repo={root}", "fleet", "why-not-ready", "m03"]
@@ -52,7 +59,12 @@ def main():
             selected = ("en", "de") if language is None else (language,)
             expected = [fixture["reports"]["blocked"]["workers"][0][choice] for choice in selected]
             assert result.stdout.splitlines() == expected, result.stdout
-        (worker / "ready.json").write_text('{"ready":true}', encoding="utf-8")
+        status = worker / "ready.json"
+        status.write_text(json.dumps({"ready": True, "updatedMs": (time.time_ns() // 1_000_000) - 700_000}), encoding="utf-8")
+        (worker / "head.json").write_text("{}", encoding="utf-8")
+        stale = run("g1-m03", 1, env)["workers"][0]
+        assert stale["kind"] == "unverified-record" and stale["observation"]["freshness"] == "stale", stale
+        status.write_text(json.dumps({"ready": True, "updatedMs": time.time_ns() // 1_000_000}), encoding="utf-8")
         assert run("g1-m03", 0, env)["workers"][0]["kind"] == "ready"
         machine = root / ".cache" / "f" / "machine.json"
         machine.parent.mkdir(parents=True, exist_ok=True)
@@ -65,7 +77,7 @@ def main():
         machine.unlink()
         env.pop("SEMIO_STORE_ROOT")
         assert run("m03", 2, env)["error"] == "no-store"
-    print("Native fleet readiness passed all nine isolated CLI invocations.")
+    print("Native fleet readiness passed its isolated CLI checks.")
 
 
 if __name__ == "__main__":

@@ -136,6 +136,10 @@ impl preview_eval::PreviewEvalRunOwner for Generation3dViewInstanceOperationOwne
         let Self { eval_session, run_link, closing, .. } = self;
         eval_session.as_mut().filter(|_| !*closing).map(|session| (session, run_link))
     }
+    fn preview_eval_proof_bytes() -> usize { 0 }
+    fn preview_eval_started(&mut self) {}
+    fn preview_eval_awaiting(&self, _: [u8; 32], _: (u64, u32)) -> bool { false }
+    fn preview_eval_settled(&mut self, _: [u8; 32], _: (u64, u32), _: bool) {}
 }
 
 impl semio_plugin::ArtifactInstanceOperationOwner for Generation3dViewInstanceOperationOwner {
@@ -241,3 +245,8 @@ impl Default for Generation3dViewCommand {
     }
 }
 //#endregion 🔖️Command
+
+impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for Generation3dViewCommand {
+    fn projection_view(&self, path: &[usize]) -> Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>, semio_framework_value::ValueError> { semio_framework_dsl_record::BorrowedDslVariants::projected_borrowed_variant_view(self, path) }
+    fn projection_key(&self, path: &[usize], index: usize) -> Result<&str, semio_framework_value::ValueError> { semio_framework_dsl_record::BorrowedDslVariants::projected_borrowed_variant_key(self, path, index) }
+}

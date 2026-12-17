@@ -1,0 +1,20 @@
+const fs=require('node:fs');
+const Ajv=require('ajv');
+const assert=require('node:assert/strict');
+const base='✏️s/🔌️plugins/🏗️fem/🗿️artifacts';
+const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+const root3=base+'/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor';
+const rows=read(root3+'/🎮️commands/🩹️patch-support/🧪️tests/🔬️unit/🔣️retarget.json');
+const validate=new Ajv({strict:false}).compile({oneOf:[{type:'object',additionalProperties:false,required:['kind','nodeId'],properties:{kind:{const:'node'},nodeId:{type:'string',minLength:1}}},{type:'object',additionalProperties:false,required:['kind','solidId','index'],properties:{kind:{const:'face'},solidId:{type:'string',minLength:1},index:{type:'integer',minimum:0,maximum:4294967295}}}]});
+for(const row of rows.cases) assert.equal(validate(row.target),row.schemaValid,row.id);
+const root2=base+'/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor';
+const staged=read(root2+'/🎮️commands/🩹️patch-support/🧪️tests/🔬️unit/🔣️staged-node-pair.json');
+for(const row of staged){const a=row.args;const accepted=typeof a.support==='string' && a.support.startsWith('scope:1:7:support') && typeof a.startNode==='string' && typeof a.endNode==='string' && a.startNode.startsWith('scope:1:4:node') && a.endNode.startsWith('scope:1:4:node') && a.startNode!==a.endNode;assert.equal(accepted,row.accepted,row.name)}
+console.log('PASS: support target schema and scoped endpoint vectors');
+const command2=root2+'/🎮️commands';const command3=root3+'/🎮️commands';
+const supportTargets=read(command2+'/🩹️patch-support/🧪️tests/🔬️unit/targets.json');
+const targetValidator=new Ajv({strict:false}).compile({oneOf:[{type:'object',additionalProperties:false,required:['kind','nodeId'],properties:{kind:{const:'node'},nodeId:{type:'string',minLength:1}}},{type:'object',additionalProperties:false,required:['kind','regionId','index'],properties:{kind:{const:'regionEdge'},regionId:{type:'string',minLength:1},index:{type:'integer',minimum:0}}},{type:'object',additionalProperties:false,required:['kind','startNodeId','endNodeId'],properties:{kind:{const:'nodePair'},startNodeId:{type:'string',minLength:1},endNodeId:{type:'string',minLength:1}}}]});
+for(const target of supportTargets)assert(targetValidator(target));
+const faces=read(command3+'/〰️add-face-load/🧪️tests/🧫️fixtures/🔣️faces.json');const count=2+faces.outline.length+faces.holes.reduce((n,ring)=>n+ring.length,0);assert.equal(count,10);for(const n of faces.valid)assert(n>=0 && n<count);for(const n of faces.invalid)assert(n>=count);
+const invalid=read(command3+'/🩹️patch-load/🧪️tests/🔬️unit/🔣️nonfinite.json');for(const n of invalid.nonFinite)assert(!Number.isFinite(Number(n)));
+console.log('PASS: support kinds, boundary ordinals, non-finite vectors');

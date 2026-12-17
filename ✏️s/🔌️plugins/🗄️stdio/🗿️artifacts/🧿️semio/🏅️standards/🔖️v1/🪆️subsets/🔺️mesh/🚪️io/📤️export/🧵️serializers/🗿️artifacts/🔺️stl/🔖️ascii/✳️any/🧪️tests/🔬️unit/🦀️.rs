@@ -68,3 +68,23 @@ async fn indexed_triangles_export_correctly() {
     assert_eq!(stl.triangles.len(), 1);
     assert_eq!(stl.triangles[0].vertices, [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]);
 }
+
+#[semio_framework_async_macros::async_test]
+async fn bounded_facet_matches_canonical_serializer_and_shared_oracle() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../../🔺️stl/🧪️tests/🔣️incremental-export.json")).unwrap();
+    for row in fixture["facetCases"].as_array().unwrap() {
+        let point = |v: &serde_json::Value| SemioPoint3 { x: v[0].as_f64().unwrap(), y: v[1].as_f64().unwrap(), z: v[2].as_f64().unwrap() };
+        let vertices = [point(&row["vertices"][0]), point(&row["vertices"][1]), point(&row["vertices"][2])];
+        let normals = (!row["normals"].is_null()).then(|| [point(&row["normals"][0]), point(&row["normals"][1]), point(&row["normals"][2])]);
+        let actual = stl_facet_from_points(vertices, normals);
+        let expected = [row["expected"][0].as_f64().unwrap(), row["expected"][1].as_f64().unwrap(), row["expected"][2].as_f64().unwrap()];
+        assert_eq!(actual.normal, expected, "{}", row["name"]);
+        let mut snapshot = sample_semio_mesh();
+        let primitive = &mut snapshot.meshes[0].primitives[0];
+        primitive.positions = vertices.to_vec();
+        primitive.normals = normals.map_or_else(Vec::new, |points| points.to_vec());
+        primitive.indices = vec![0, 1, 2];
+        let serialized = ::semio_framework_async::poll::resolve_ready(SemioMeshToStl::serialize(&snapshot)).unwrap();
+        assert_eq!(serialized.triangles, vec![actual]);
+    }
+}

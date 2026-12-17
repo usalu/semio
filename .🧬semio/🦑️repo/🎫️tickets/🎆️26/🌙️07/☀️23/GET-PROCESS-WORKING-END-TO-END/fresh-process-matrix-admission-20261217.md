@@ -1,0 +1,13 @@
+# Fresh Process Matrix Admission
+
+`repo ./📜️script.ts dev process-matrix` now selects a fresh retained checkout under the command's admitted capacity. The snapshot holder remains live through exact matrix invocation birth and settlement. `--source-cut=<digest>` continues to use an existing exact generation without recapturing. A forwarded or explicitly authored invocation must name the exact digest so it cannot change the originally issued selection.
+
+The fresh path checks measured workspace and snapshot volumes and the enforcing Warden's hard state before staging. The checkout writer counts copied and concurrently pending bytes and rechecks physical headroom during the copy. It refuses an unreadable volume or depleted byte or inode budget. An external writer can still consume disk space between observations. The existing snapshot allowlist excludes checkout state, local acceptance output and generated scratch. As with ordinary retained Hub capture, it excludes generated output symlinks, while ordinary files under `dist` may still be inputs.
+
+The actual Library command twice obtained a 768 MiB root grant and exited with the typed hard-watermark refusal before capture. The first actionable probe had 14,357,491,712 free bytes below the 14,495,514,624-byte threshold. At a later probe the host had 17,655,709,696 free bytes, with the live Warden still enforcing hard recovery hysteresis. The final CLI correctly printed its localized refusal with exit 1 and no stack. No source cut, Hub, browser run or receipt was created by these invocations.
+
+The explicit authoring path now validates the closed supplied capability record and binds the canonical report location itself. An authored arbitrary report path or incomplete launch list is refused. The cancellation fixture also handles a repo-owned short overlay volume and removes its exact temporary base when it created it.
+
+The combined source run passed 21 tests and 199 assertions. It exercises the real snapshot writer against a tiny fixture, verifies pre-stage and pre-copy refusal and stage cleanup, and covers the matrix birth, child scope, browser receipt and refusal without renderer proof.
+
+The matrix browser helper now separates issued workspace preparation and logging from held-cut witnesses and writable-overlay renderer work. The nonce-authenticated child lends an opaque overlay scope that expires when its callback ends. The stage still refuses before Hub startup when renderer source-cut proof is missing. [Browser roots and remaining renderer proof](📓️retained-process-browser-root-authority.md) [Retained overlay custody](📓️retained-child-overlay-custody.md)

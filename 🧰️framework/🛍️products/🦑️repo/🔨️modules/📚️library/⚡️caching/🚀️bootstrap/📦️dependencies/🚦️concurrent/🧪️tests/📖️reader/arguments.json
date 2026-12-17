@@ -1,0 +1,44 @@
+[
+  {
+    "id": "missing-arguments",
+    "arguments": [],
+    "status": 1,
+    "marker": null
+  },
+  {
+    "id": "relative-stop",
+    "arguments": [
+      "lease",
+      "workspace",
+      "generation",
+      "relative",
+      "10"
+    ],
+    "status": 1,
+    "marker": null
+  },
+  {
+    "id": "invalid-deadline",
+    "arguments": [
+      "lease",
+      "workspace",
+      "generation",
+      "stop",
+      "invalid"
+    ],
+    "status": 1,
+    "marker": null
+  },
+  {
+    "id": "owned-stop",
+    "arguments": [
+      "lease",
+      "workspace",
+      "generation",
+      "stop",
+      "10"
+    ],
+    "status": 0,
+    "marker": "ready"
+  }
+]

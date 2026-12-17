@@ -7,16 +7,25 @@ widgets {
   input-slider id=slider label="Width" value=30 min=1 max=100 step=1
   neuron id=rect neuron-kind=draw.shape.rect preview=true input-ports=[ "x" "y" "width" "height" ] output-ports=[ ]
   params [key:TEXT value:BLOCK] {
+    "height" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=10}} ]}
+    "width" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=10}} ]}
+    "x" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
+    "y" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
   }
   neuron id=outline neuron-kind=draw.style.stroke preview=true input-ports=[ "drawing" "width" "colorR" "colorG" "colorB" "colorA" ] output-ports=[ ]
   params [key:TEXT value:BLOCK] {
+    "colorA" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1}} ]}
+    "colorB" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
+    "colorG" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
+    "colorR" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=0}} ]}
+    "width" {dict=[ {key="$schema" value {text="number"}} {key="value" value {decimal=1}} ]}
   }
   output-preview id=preview expanded=[ ]
   preview [key:TEXT value:BLOCK] {
   }
 }
 layout={
-  outline=x=240 y=-40 preview=x=360 y=-40 rect=x=120 y=-40 slider=x=40 y=-40
+  outline={x=240 y=-40} preview={x=360 y=-40} rect={x=120 y=-40} slider={x=40 y=-40}
 }
 synapses [id:TEXT wire:WIRE] {
   s1 slider@number->rect@width

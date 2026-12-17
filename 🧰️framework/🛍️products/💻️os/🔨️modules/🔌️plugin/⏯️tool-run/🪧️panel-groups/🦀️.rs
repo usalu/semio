@@ -47,6 +47,14 @@ pub(super) fn tool_run_panel_ready_group(tool_id: &str, controller_id: &str, loc
         .map_err(|_| error("tool-run-panel.build"))
 }
 
+fn panel_step_key(scope: &str, generation: u32, source: &str, sequence: u64) -> String {
+    format!("{scope}.step.{generation}.{source}.{sequence}")
+}
+
+fn panel_step_rows<'a>(native: Option<&'a ToolRunStepRing>, framework: &'a ToolRunStepRing) -> Vec<(&'static str, &'a ToolRunStep)> {
+    native.into_iter().flat_map(|ring| ring.iter().map(|step| ("native", step))).chain(framework.iter().map(|step| ("framework", step))).collect()
+}
+
 /// 🪧️ One run's panel group (§2.6): polite status, progressbar, real buttons with `aria-keyshortcuts` addressing the
 /// run by id, step log (live off) and a keyboard-navigable trace list; every id is scoped `framework.toolRun.<run>.`.
 ///
@@ -128,11 +136,12 @@ pub(super) fn tool_run_panel_group<A: ArtifactApp>(entry: &mut ToolRunEntry<A>, 
     }
     let toolbar = row().try_id(format!("{scope}.actions")).map_err(|_| error("tool-run-panel.actions-id"))?.try_children(buttons).map_err(|_| error("tool-run-panel.actions"))?.try_build().map_err(|_| error("tool-run-panel.actions-build"))?;
     let mut step_rows = BuiltChildren::default();
-    let newest_steps: Vec<&ToolRunStep> = run_progress.steps.iter().collect();
-    for step in newest_steps.into_iter().rev().take(TOOL_RUN_PANEL_STEP_ROWS) {
+    let native_view = entry.native.borrowed_view(entry.identity, entry.slot.state);
+    let newest_steps = panel_step_rows(native_view.as_ref().map(|view| &view.progress.steps), &entry.steps);
+    for (source, step) in newest_steps.into_iter().rev().take(TOOL_RUN_PANEL_STEP_ROWS) {
         let row = text(Label(UiText::clipped(&tool_run_step_text(&entry.definition, step, locale))))
             .tone(tool_run_step_tone(step.kind))
-            .try_id(format!("{scope}.step.{}", step.sequence))
+            .try_id(panel_step_key(&scope, generation, source, step.sequence))
             .map_err(|_| error("tool-run-panel.step-id"))?
             .try_build()
             .map_err(|_| error("tool-run-panel.step"))?;
@@ -184,3 +193,7 @@ pub(super) fn tool_run_panel_group<A: ArtifactApp>(entry: &mut ToolRunEntry<A>, 
         .map_err(|_| error("tool-run-panel.build"))
 }
 //#endregion 🔖️Panel
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️step-keys/🦀️.rs"]
+mod step_key_tests;

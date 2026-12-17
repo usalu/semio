@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
+	"strings"
 
 	hooks "github.com/usalu/semio/repo/hooks"
 	providers "github.com/usalu/semio/repo/providers"
@@ -36,10 +37,21 @@ type microCommitVector struct {
 	Args []string `json:"args"`
 }
 
+type failedToolCall struct {
+	ID            string          `json:"id"`
+	Event         string          `json:"event"`
+	ToolName      string          `json:"toolName"`
+	Language      string          `json:"language"`
+	Input         json.RawMessage `json:"input"`
+	ExpectedNudge bool            `json:"expectedNudge"`
+}
+
 type formattingVectorFile struct {
-	Clients     []string               `json:"clients"`
-	Invocations []formattingInvocation `json:"invocations"`
-	MicroCommit []microCommitVector    `json:"microCommit"`
+	Clients        []string               `json:"clients"`
+	FailureClients []string               `json:"failureClients"`
+	Failures       []failedToolCall       `json:"failures"`
+	Invocations    []formattingInvocation `json:"invocations"`
+	MicroCommit    []microCommitVector    `json:"microCommit"`
 }
 
 func loadFormattingVectors(ctx *host.Context) (formattingVectorFile, error) {
@@ -214,6 +226,52 @@ func theRecordCarriesTheEventSpecificMembers(ctx *host.Context) (host.Outcome, e
 	return host.Outcome{Projection: projection}, nil
 }
 
+func aFailedToolCallNudgesTheAgentToReportABlocker(ctx *host.Context) (host.Outcome, error) {
+	file, err := loadFormattingVectors(ctx)
+	if err != nil {
+		return host.Outcome{}, err
+	}
+	projection := map[string]any{}
+	for _, failure := range file.Failures {
+		perClient := map[string]any{}
+		for _, client := range file.FailureClients {
+			invocation := formattingInvocation{ID: failure.ID, Event: failure.Event, ToolName: failure.ToolName, Input: failure.Input}
+			hookContext, contextErr := contextOf(invocation, client)
+			if contextErr != nil {
+				return host.Outcome{}, contextErr
+			}
+			hookContext.Extra = map[string]string{"language": failure.Language}
+			event, known := hookContext.ResolvedEvent()
+			if !known {
+				return host.Outcome{}, fmt.Errorf("the fixture names an unknown event")
+			}
+			result := hooks.DispatchHook(hookContext, hooks.InertEnvironment{}, hooks.InertTestFileResolver{})
+			native := hooks.ResolveNativeEventName(client, event, hookContext.ParentInfo, hookContext.Input)
+			output := hooks.RenderHookOutput(client, event, hookContext.ParentInfo, native, result, false)
+			delivered := strings.TrimSpace(output.Stdout)
+			if record := recordOf(output.Stdout); record != nil {
+				delivered = ""
+				if specific, ok := record["hookSpecificOutput"].(map[string]any); ok {
+					delivered, _ = specific["additionalContext"].(string)
+				}
+			}
+			perClient[client] = map[string]any{
+				"exit":                      output.ExitCode,
+				"stderrIsEmpty":             output.Stderr == "",
+				"nudgeMatchesSpecification": (delivered != "") == failure.ExpectedNudge,
+				"namesTheTool":              strings.Contains(delivered, failure.ToolName) || !failure.ExpectedNudge,
+				"mentionsBlockerReport":     strings.Contains(delivered, "blocker_report"),
+				"mentionsBlockerConfirm":    strings.Contains(delivered, "blocker_confirm"),
+				"mentionsFallbackEntry":     strings.Contains(delivered, "🚧️blockers/📦️packages/🟦️typescript/📜️script.ts"),
+				"inEnglish":                 strings.Contains(delivered, "Tool call failed"),
+				"inGerman":                  strings.Contains(delivered, "Werkzeugaufruf fehlgeschlagen"),
+			}
+		}
+		projection[failure.ID] = perClient
+	}
+	return host.Outcome{Projection: projection}, nil
+}
+
 func microCommitIsDelegatedThroughOneArgv(ctx *host.Context) (host.Outcome, error) {
 	file, err := loadFormattingVectors(ctx)
 	if err != nil {
@@ -264,6 +322,7 @@ func Adapter() *host.Adapter {
 		Subject("a-refusal-is-unmistakable-in-both-shapes", aRefusalIsUnmistakableInBothShapes).
 		Subject("json-mode-always-prints-the-bare-record-to-stdout", jsonModeAlwaysPrintsTheBareRecordToStdout).
 		Subject("the-record-carries-the-event-specific-members", theRecordCarriesTheEventSpecificMembers).
+		Subject("a-failed-tool-call-nudges-the-agent-to-report-a-blocker", aFailedToolCallNudgesTheAgentToReportABlocker).
 		Subject("micro-commit-is-delegated-through-one-argv", microCommitIsDelegatedThroughOneArgv)
 }
 

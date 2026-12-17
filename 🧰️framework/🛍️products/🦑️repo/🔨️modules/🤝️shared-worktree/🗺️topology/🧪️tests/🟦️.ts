@@ -242,7 +242,7 @@ test("the worker service keeps the replica daemon alive on every platform",()=>{
  expect(linux).toContain("Restart=always");
  expect(linux).toContain("User=%i");
  expect(macos).not.toContain("WorkingDirectory");
- expect(macos).toContain("<key>ProgramArguments</key><array><string>/bin/sh</string><string>__WORKER_HOME__/Library/Application Support/semio/fleet/entry/boot.sh</string><string>run</string></array>");
+ expect(macos).toContain("<key>ProgramArguments</key><array><string>__WORKER_HOME__/Library/Application Support/semio/fleet/host/SemioFleetHost.app/Contents/MacOS/SemioFleetHost</string><string>/bin/sh</string><string>__WORKER_HOME__/Library/Application Support/semio/fleet/entry/boot.sh</string><string>run</string></array>");
  expect(macos).not.toContain(SCRIPT);
  expect(macos).toContain("<key>KeepAlive</key><true/>");
  expect(macos).not.toContain("UserName");

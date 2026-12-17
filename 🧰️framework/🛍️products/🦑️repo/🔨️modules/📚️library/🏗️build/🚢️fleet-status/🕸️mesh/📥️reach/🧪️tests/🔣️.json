@@ -1,0 +1,23 @@
+{
+ "now": 2000000,
+ "self": "g1-self",
+ "files": {
+  "v1/origins/g1-z/attest.json": {"wallMs": 1900000},
+  "v1/origins/g1-b/parked.json": {"version": 1},
+  "v1/origins/g1-a/attest.json": {"wallMs": 1900000},
+  "v1/origins/g1-self/mesh.json": {"probes": {"g1-z": {"ok": false, "reason": "timeout"}, "g1-x": {"ok": true}}},
+  "v1/origins/g1-x/attest.json": {"wallMs": 1900000},
+  "v1/origins/g1-y/attest.json": {"wallMs": 1900000},
+  "v1/origins/INVALID/attest.json": {"wallMs": 1900000},
+  "v1/fleet/mesh/roster/g1-x.json": {"originId": "g1-x", "wallMs": 1900000},
+  "v1/fleet/mesh/roster/g1-y.json": {"originId": "g1-other", "wallMs": 1900000},
+  "v1/fleet/mesh/roster/g1-z.json": {"originId": "g1-z", "wallMs": 1900000}
+ },
+ "rows": [
+  {"originId": "g1-a", "cause": "not-in-roster", "fix": "enrol"},
+  {"originId": "g1-b", "cause": "parked", "fix": "none"},
+  {"originId": "g1-x", "cause": "reachable", "fix": "none"},
+  {"originId": "g1-y", "cause": "not-in-roster", "fix": "enrol"},
+  {"originId": "g1-z", "cause": "address-stale", "fix": "restart-mesh"}
+ ]
+}

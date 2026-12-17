@@ -3,7 +3,7 @@
 //! @see ../../🧪️tests/🧭️journeys/🥒️.feature
 
 use crate::steps::{self, SLOW, command_id, connected, open, tasks, wait_task};
-use crate::terminal::Terminal;
+use crate::terminal::{self, Terminal};
 use crate::workspace::{self, Workspace};
 use std::time::{Duration, Instant};
 

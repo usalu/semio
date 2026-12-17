@@ -61,5 +61,9 @@ export async function healDependencyTreeV1(root, options = {}) {
   if (environment[contract.bypassVariable] === contract.bypassValue) return { status: "bypassed" };
   const seen = inspectDependencyTreeV1(root);
   if (seen.status !== "damaged") return { status: seen.status };
-  return dependencyHealPlanV1(seen).length === 0 ? { status: "deferred" } : (await import("./🩹️repair/🟨️.mjs")).repairDependencyTreeV1(root, options);
+  const plan=dependencyHealPlanV1(seen);if(plan.length===0)return {status:"deferred"};
+  options.signal?.throwIfAborted();
+  const repair=await import("./🩹️repair/🟨️.mjs"),directory=repair.dependencyHealBootstrapV1(resolve(root),plan);
+  options.signal?.throwIfAborted();
+  return directory===undefined?repair.repairDependencyTreeV1(root,options):{status:"ready",packages:plan,directory};
 }

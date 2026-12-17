@@ -1,0 +1,9 @@
+{
+  "pressure": [
+    { "level": "danger", "trigger": "memory", "suspended": [], "swapOutMegabytesPerSecond": null, "running": false, "held": "warden" },
+    { "level": "guard", "trigger": "memory", "suspended": [1], "swapOutMegabytesPerSecond": null, "running": false, "held": "warden" },
+    { "level": null, "running": false, "held": "warden" },
+    { "level": "calm", "trigger": null, "suspended": [], "swapOutMegabytesPerSecond": 64.125, "running": false, "held": "swap" },
+    { "level": "calm", "trigger": null, "suspended": [], "swapOutMegabytesPerSecond": 64, "running": true, "held": null }
+  ]
+}

@@ -1,0 +1,8 @@
+[
+ {"workspace":"workspace","source":"source","renderer":"overlay","output":"artifacts","accept":true},
+ {"workspace":"workspace","source":"source","renderer":"workspace","output":"artifacts","accept":false},
+ {"workspace":"workspace","source":"source","renderer":"source","output":"artifacts","accept":false},
+ {"workspace":"workspace","source":"source","renderer":"source/nested","output":"artifacts","accept":false},
+ {"workspace":"workspace","source":"source","renderer":"overlay","output":"source/nested","accept":false},
+ {"workspace":"source","source":"source","renderer":"overlay","output":"artifacts","accept":false}
+]

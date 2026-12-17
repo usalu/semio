@@ -1,0 +1,7 @@
+[
+  {"id":"case-sensitive","replyBytes":36,"declaredBytes":36,"format":768,"valid":768,"result":"sensitive"},
+  {"id":"case-preserving-only","replyBytes":36,"declaredBytes":36,"format":512,"valid":768,"result":"insensitive"},
+  {"id":"case-bit-unavailable","replyBytes":36,"declaredBytes":36,"format":256,"valid":512,"result":"unsupported"},
+  {"id":"truncated","replyBytes":24,"declaredBytes":36,"format":768,"valid":768,"result":"invalid"},
+  {"id":"unexpected-length","replyBytes":36,"declaredBytes":40,"format":768,"valid":768,"result":"invalid"}
+]

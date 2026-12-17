@@ -1,0 +1,47 @@
+[
+  {
+    "case": "exact issued mounted child",
+    "fault": "none",
+    "outcome": "accepted"
+  },
+  {
+    "case": "foreign geometry",
+    "fault": "geometry",
+    "outcome": "refused"
+  },
+  {
+    "case": "changed backing identity",
+    "fault": "identity",
+    "outcome": "refused"
+  },
+  {
+    "case": "body failure closes reader",
+    "fault": "body",
+    "outcome": "refused"
+  },
+  {
+    "case": "foreign lease namespace",
+    "fault": "lease",
+    "outcome": "refused"
+  },
+  {
+    "case": "parent observation changes after reader opens",
+    "fault": "changed",
+    "outcome": "refused"
+  },
+  {
+    "case": "parent observation changes after body",
+    "fault": "changed-after",
+    "outcome": "refused"
+  },
+  {
+    "case": "reader close failure is reported",
+    "fault": "close",
+    "outcome": "refused"
+  },
+  {
+    "case": "body and close failures are both retained",
+    "fault": "body-close",
+    "outcome": "refused"
+  }
+]

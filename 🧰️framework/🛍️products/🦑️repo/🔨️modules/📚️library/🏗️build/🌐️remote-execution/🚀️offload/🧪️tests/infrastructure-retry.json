@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "classification": [
+    {"id": "warden-kill", "exitCode": 137, "action": "retry-elsewhere", "cause": "worker-killed"},
+    {"id": "negative-kill", "exitCode": -9, "action": "retry-elsewhere", "cause": "worker-killed"},
+    {"id": "terminated", "exitCode": 143, "action": "retry-elsewhere", "cause": "worker-killed"},
+    {"id": "shell-cannot-run", "exitCode": 126, "action": "mark-unhealthy", "cause": "not-runnable"},
+    {"id": "not-found", "exitCode": 127, "action": "mark-unhealthy", "cause": "not-runnable"},
+    {"id": "compiler-crash", "exitCode": 139, "action": "local", "cause": "other"},
+    {"id": "operation-lost", "detail": "operation lost", "action": "retry-elsewhere", "cause": "worker-restart"},
+    {"id": "silent-worker", "detail": "silent after attach; last scheduler row none", "action": "retry-elsewhere", "cause": "worker-restart"},
+    {"id": "requeue", "detail": "requeue", "action": "retry-elsewhere", "cause": "worker-restart"},
+    {"id": "deadline", "detail": "deadline 5 s", "action": "local", "cause": "other"},
+    {"id": "upload", "detail": "upload", "action": "local", "cause": "other"}
+  ],
+  "pin": [
+    {"reason": "no-idle-machine", "relocatable": true},
+    {"reason": "no-compatible-worker", "relocatable": true},
+    {"reason": "queue-timeout", "relocatable": true},
+    {"reason": "infrastructure", "relocatable": true},
+    {"reason": "remote-failed-local-redo", "relocatable": true},
+    {"reason": "worker-policy", "relocatable": false},
+    {"reason": "incomplete-inputs", "relocatable": false},
+    {"reason": "path-dependent-output", "relocatable": false},
+    {"reason": "no-credential", "relocatable": false}
+  ]
+}

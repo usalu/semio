@@ -7,7 +7,7 @@ use semio_framework_repo_cargo_base::{message, process_alive};
 use semio_framework_repo_cargo_broker as broker;
 use semio_framework_repo_cargo_capture as capture;
 use semio_framework_repo_cargo_lanes as lanes;
-use semio_framework_repo_cargo_jobserver::{local_cargo_limit, Jobserver};
+use semio_framework_repo_cargo_jobserver::Jobserver;
 use semio_framework_repo_cargo_ledger::Ledger;
 use semio_framework_repo_cargo_receipts as receipts;
 use std::collections::BTreeMap;
@@ -22,25 +22,30 @@ const STORE: &str = ".cache/b/r/m";
 
 /// 🏠 The Cargo home of the repository's Rust backing, `<store>/cargo/home`: the carried registry every Cargo of the repository resolves offline against, as the TypeScript compiler layout names it (`homeDirectory`).
 /// @see ../../../../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
-pub(super) fn cargo_home(root: &Path) -> PathBuf { store_of(root).join("cargo").join("home") }
+pub(super) fn cargo_home(store: &Path) -> PathBuf { store.join("cargo").join("home") }
 
 /// 🏠 Binds every Cargo, nextest and metadata child of this launch to {@link cargo_home}, whatever the caller's environment carries.
-pub(super) fn bind_cargo_home(root: &Path) { std::env::set_var("CARGO_HOME", cargo_home(root)); }
+pub(super) fn bind_cargo_home(store: &Path) { std::env::set_var("CARGO_HOME", cargo_home(store)); }
 
 #[cfg(test)]
 #[test]
 fn cargo_home_lies_in_the_rust_backing() {
     let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/cargo-home.json")).unwrap();
     for row in cases.as_array().unwrap() {
-        assert_eq!(cargo_home(Path::new(row["root"].as_str().unwrap())), Path::new(row["expected"].as_str().unwrap()), "{}", row["name"]);
+        assert_eq!(cargo_home(Path::new(row["store"].as_str().unwrap())), Path::new(row["expected"].as_str().unwrap()), "{}", row["name"]);
     }
 }
 
 #[path = "🪝️hooks/🦀️.rs"]
 pub(super) mod hooks;
+#[path = "🔌️store/🦀️.rs"]
+pub(super) mod store;
 #[path = "🔗️unit-cache/🦀️.rs"]
 mod unit_cache;
-const SOCKET_BYTES: usize = 100;
+#[path = "⏳️temporary/🦀️.rs"]
+mod temporary;
+#[path = "🛡️scheduler/🦀️.rs"]
+mod scheduler;
 
 fn nonce() -> String {
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos());
@@ -157,7 +162,7 @@ impl Machine<'_> {
 }
 
 impl capture::graph::Port for Machine<'_> {
-    fn capture(&self, args: &[String]) -> Result<String, String> { self.probe("cargo", args).map(|(text, _)| text) }
+    fn capture(&self, args: &[String]) -> Result<String, String> { self.probe("cargo", &request::locked_arguments::locked(args)).map(|(text, _)| text) }
 
     fn cfg(&self, target: Option<&str>) -> Result<Vec<String>, String> {
         let mut tail = vec!["--print".to_owned(), "cfg".to_owned()];
@@ -330,11 +335,22 @@ impl LaneHold {
     }
 }
 
-/// 💽️ The free bytes of the host disk and the floor of the disk recovery, from the publication of the disk warden of the capacity directory; `None` while there is none or it is stale, then the pool judges by the volume of its own image.
+/// 💽️ The Warden's free bytes and hard watermark from a current publication.
 /// @see ../../../../🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json
-fn host_disk() -> Option<lanes::HostDisk> {
+fn published_host_disk() -> Option<lanes::HostDisk> {
     let directory = crate::repo_cli::host_capacity::directory(&|name| std::env::var(name).ok())?;
-    lanes::host_disk_in(&crate::repo_cli::host_capacity::warden_directory(&directory), lanes::now_ms())
+    let now = lanes::now_ms();
+    let warden = crate::repo_cli::host_capacity::warden_directory(&directory);
+    let publication = crate::repo_cli::capacity_observation::disk_state_once(&warden, now)?;
+    lanes::host_disk_of(&publication, now)
+}
+
+fn host_disk(root: &Path, cancelled: &dyn Fn() -> bool) -> Option<lanes::HostDisk> {
+    published_host_disk().or_else(|| {
+        let machine = machine_state_placement::declared(&|name| std::env::var(name).ok());
+        let (free_bytes, floor_bytes) = crate::repo_cli::capacity_observation::cargo_host_room(root, machine.as_deref(), lanes::now_ms(), cancelled)?;
+        Some(lanes::HostDisk { free_bytes, floor_bytes })
+    })
 }
 
 /// 🧵 Takes a pooled lane for the command, waiting while every lane is held; `None` when cancelled or when the pool cannot open.
@@ -342,16 +358,14 @@ pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, co
     let cache = store.join("u");
     let crates = semio_framework_repo_cargo_base::focus(cargo);
     let share = lanes::incremental_environment(cargo.first().map(String::as_str)).1 == "0";
-    let last_floor = std::cell::Cell::new(None);
-    let observe_host = || lanes::host_disk_for_placement(&last_floor, host_disk(), || {
-        lanes::volume_bytes(store).map(|(_, free)| free)
-    });
+    let observe_host = || host_disk(root, cancelled);
     let request = lanes::Acquire { share, workspace: Some(root), crates: &crates, quota_bytes: lanes::pool_quota_bytes(lanes::capacity_of(&cache), None), capacity_bytes: lanes::capacity_of(&cache), ledger: Some(store.join("timing").join("cargo-phases.jsonl")), owner: lanes::owner_from_environment(), flavour: lanes::flavour_of_mode(configuration), fresh, host: &observe_host };
     let mut report = |fact: lanes::Report<'_>| match fact {
         lanes::Report::Chose { lane, choice, live, maximum } => eprintln!("{}", message("lane", &[("lane", lane.to_owned()), ("choice", choice.to_owned()), ("live", live.to_string()), ("maximum", maximum.to_string())])),
         lanes::Report::Waiting { holders } => eprintln!("{}", message("laneWaiting", &[("holders", holders.to_owned())])),
         lanes::Report::Pool { text } => eprintln!("{text}"),
     };
+    let platform = if cfg!(windows) { "win32" } else if cfg!(target_os = "macos") { "darwin" } else { "linux" };
     let (mut waited, mut reported): (Option<Instant>, Option<Instant>) = (None, None);
     loop {
         match lanes::acquire_pooled_lane(&cache, &request, cancelled, &mut report) {
@@ -369,17 +383,65 @@ pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, co
     }
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct CompilerCustody<'a> { root: Option<&'a Path>, stop: &'a (dyn Fn() -> bool + Sync) }
+
+impl CompilerCustody<'_> {
+    pub(super) fn cancelled(&self) -> bool { (self.stop)() }
+}
+
+pub(super) fn with_compiler_custody(root: &Path, body: impl FnOnce(CompilerCustody<'_>) -> i32) -> i32 {
+    let cancelled = crate::repo_cli::script_runtime::observe_cancellation();
+    let stop = || cancelled.as_ref().is_some_and(|check| check());
+    #[cfg(target_os = "macos")]
+    {
+        let budget = machine_state_placement::path(root, [".cache", "b"], &|key| std::env::var(key).ok());
+        match semio_framework_repo_cache_custody::with_mounted_compiler_partition(&budget, None, &stop, &|_| {}, |mount, _| {
+            Ok(body(CompilerCustody { root: Some(mount.root()), stop: &stop }))
+        }) {
+            Ok(code) => code,
+            Err(error) => { eprintln!("Compiler partition custody refused: {error:?}"); if stop() { 130 } else { 2 } }
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    { let _ = root; body(CompilerCustody { root: None, stop: &stop }) }
+}
+
+struct HeldCompilerStore<'a>(&'a Path);
+impl store::Host for HeldCompilerStore<'_> {
+    fn directory(&self, partition: &Path, _: bool) -> Result<PathBuf, String> {
+        let expected = std::fs::canonicalize(partition.join("m")).map_err(|error| error.to_string())?;
+        let held = std::fs::canonicalize(self.0).map_err(|error| error.to_string())?;
+        if expected != held { return Err("Compiler partition differs from the held mounted owner".to_owned()); }
+        Ok(held)
+    }
+}
+
 impl Launch {
-    /// 🆕 Starts the ledger of a launch and sweeps the session directories of ended builds.
-    pub(super) fn begin(root: &Path, cargo: &[String], compile: bool) -> Result<Self, String> {
-        let store = store_of(root);
+    /// 🆕 Starts the ledger while the caller retains the original compiler partition.
+    pub(super) fn begin(root: &Path, cargo: &[String], compile: bool, custody: CompilerCustody<'_>) -> Result<Self, String> {
+        if custody.cancelled() { return Err("Compiler partition custody cancelled".to_owned()); }
+        match custody.root { Some(path) => Self::begin_at(root, cargo, compile, &HeldCompilerStore(path), true), None => Self::begin_at(root, cargo, compile, &store::System, cfg!(target_os = "macos")) }
+    }
+
+    /// 📍️ Names the original compiler store returned by this launch's admission.
+    pub(super) fn store(&self) -> &Path { &self.store }
+
+    /// 🔒️ {@link Launch::begin} against explicit host effects: the store gate runs first, so no ledger, profile record or lane is written below an unpublished compiler directory, whichever command (`cargo`, `test-rust`) starts the launch.
+    /// @see ./🔌️store/🦀️.rs
+    pub(super) fn begin_at(root: &Path, cargo: &[String], compile: bool, host: &dyn store::Host, darwin: bool) -> Result<Self, String> {
+        let partition = partition_of(root, &|key| std::env::var(key).ok())?;
+        let store = store::require_at(&partition.path, host, darwin, partition.dedicated)?;
+        let store = if darwin && partition.dedicated { store } else { canonical(&store) };
         let mut ledger = Ledger::begin(cargo);
         ledger.mark("store", "begin");
         ledger.open(&store);
         ledger.mark("store", "ready");
         if compile { profile_guard(root, &store); }
         let temporary = std::env::temp_dir();
-        let swept = [temporary.clone(), PathBuf::from("/tmp")].iter().filter(|place| place.is_dir()).map(|place| broker::sweep_sessions(place, &process_alive)).sum::<usize>();
+        let short = Path::new(temporary::UNIX_TEMPORARY_ROOT);
+        let roots = std::iter::once(temporary.as_path()).chain((cfg!(unix) && temporary.as_path() != short).then_some(short));
+        let swept = roots.filter(|place| place.is_dir()).map(|place| broker::sweep_sessions(place, &process_alive)).sum::<usize>();
         if swept > 0 { eprintln!("{}", message("swept", &[("count", swept.to_string())])); }
         Ok(Self { ledger, store, directory: None, jobserver: None, preferred: preferred_jobs(cargo), grower: None, broker: None, profile: semio_framework_repo_cargo_base::profile_of(cargo), compile, temporary, root: root.to_path_buf(), capture: None })
     }
@@ -410,10 +472,8 @@ impl Launch {
 
     fn directory(&mut self) -> std::io::Result<PathBuf> {
         if let Some(directory) = &self.directory { return Ok(directory.clone()); }
-        let mut base = self.temporary.clone();
         let name = format!("semio-cargo-{}-{}", std::process::id(), nonce());
-        if base.join(&name).join("broker.sock").as_os_str().len() >= SOCKET_BYTES { base = PathBuf::from("/tmp"); }
-        let directory = base.join(name);
+        let directory = temporary::session_root(&self.temporary, &name, cfg!(unix)).join(name);
         std::fs::create_dir_all(&directory)?;
         self.directory = Some(directory.clone());
         Ok(directory)
@@ -462,7 +522,8 @@ impl Launch {
             }
             Err(reason) => eprintln!("{}", capture::message("observationRefused", &[("reason", reason.clone())])),
         }
-        let value = capture::result(&capture.command, status, None, "none", counts, graph, rows, receipt.as_ref().map(|(path, digest)| (path.as_str(), digest.as_str())));
+        let source = hooks::source_of(&self.root, &cwd, &capture.command);
+        let value = capture::result(&capture.command, status, None, "none", counts, graph, rows, receipt.as_ref().map(|(path, digest)| (path.as_str(), digest.as_str())), source.to_str());
         match capture::write(&capture.path, &value) {
             Ok(()) => eprintln!("{}", capture::message("captureWritten", &[("path", capture.path.display().to_string()), ("units", counts.map_or(0, |(units, _)| units).to_string()), ("status", status.to_string())])),
             Err(reason) => eprintln!("{}", capture::message("captureUnavailable", &[("path", capture.path.display().to_string()), ("reason", reason)])),
@@ -498,7 +559,38 @@ pub(super) fn finish_with(status: i32) -> Option<PathBuf> {
 /// @see ../📥️request/🧬️schema/🔣️.json the `Hold` definition
 /// 🏠 The machine store of a checkout root with every link resolved: the one spelling every site that reaches the store, the held record and the lanes below it uses, so a snapshot lane and the machine name the same directory.
 /// @see ../📥️request/🧬️schema/🔣️.json the `Hold` definition
-pub(super) fn store_of(root: &Path) -> PathBuf { canonical(&root.join(STORE)) }
+#[path = "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🦀️.rs"]
+mod machine_state_placement;
+
+struct CompilerPartition { path: PathBuf, dedicated: bool }
+
+fn partition_of(root: &Path, env: &dyn Fn(&str) -> Option<String>) -> Result<CompilerPartition, String> {
+    let rule: serde_json::Value = serde_json::from_str(include_str!("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🧬️placement.json")).map_err(|error| error.to_string())?;
+    let variable = rule["environment"].as_str().ok_or("Rust placement environment required")?;
+    let Some(value) = env(variable).filter(|value| !value.is_empty()) else {
+        return Ok(CompilerPartition { path: machine_state_placement::path(root, [".cache", "b", "r"], env), dedicated: false });
+    };
+    let state = env(rule["stateEnvironment"].as_str().ok_or("Machine state environment required")?).filter(|value| !value.is_empty()).ok_or("Machine state required")?;
+    let base = Path::new(&state);
+    let mut expected = base.to_path_buf();
+    for component in rule["components"].as_array().ok_or("Rust placement components required")? { expected.push(component.as_str().ok_or("Rust placement component required")?); }
+    let clean = |path: &Path| path.is_absolute() && !path.components().any(|part| matches!(part, std::path::Component::CurDir | std::path::Component::ParentDir)) && path.components().collect::<PathBuf>().as_os_str() == path.as_os_str();
+    if !clean(base) || !clean(Path::new(&value)) || expected.to_str() != Some(value.as_str()) || value.encode_utf16().count() > 256 || value.chars().count() > 256 || value.chars().any(|ch| ch.is_control()) { return Err("Exact dedicated Rust partition placement inside machine state required".into()); }
+    Ok(CompilerPartition { path: expected, dedicated: true })
+}
+
+#[test]
+fn dedicated_rust_placement_uses_the_shared_corpus() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🧪️tests/📍️placement.json")).unwrap();
+    let root = std::env::current_dir().unwrap();
+    let state = root.join("state");
+    for row in rows.as_array().unwrap() {
+        let suffix = row["path"].as_str().unwrap().strip_prefix("/state");
+        let target = suffix.map(|suffix| format!("{}{}", state.display(), suffix.replace('/', std::path::MAIN_SEPARATOR_STR))).unwrap_or_else(|| root.join("foreign").to_string_lossy().into_owned());
+        let env = |key: &str| match key { "SEMIO_MACHINE_STATE_DIRECTORY" => Some(state.to_string_lossy().into_owned()), "SEMIO_RUST_PARTITION_DIRECTORY" => Some(target.clone()), _ => None };
+        assert_eq!(partition_of(&root, &env).is_ok(), row["accepted"].as_bool().unwrap());
+    }
+}
 
 pub(super) fn canonical(path: &Path) -> PathBuf {
     let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
@@ -543,52 +635,21 @@ impl Launch {
 impl Session for Launch {
     fn attach(&mut self, child: &mut Command, jobs: u64, memory_megabytes: u64) -> std::io::Result<()> {
         self.ledger.mark("capacity", "end");
+        let template = self.capture.as_mut().map(|capture| {
+            capture.template = None;
+            Template::of(child)
+        });
+        if self.compile {
+            self.attach_scheduler(child, jobs, memory_megabytes)?;
+        }
         if let Some(capture) = self.capture.as_mut() {
             let (reader, writer) = std::io::pipe()?;
-            capture.template = Some(Template::of(child));
+            capture.template = template;
             child.stdout(Stdio::from(writer));
-            capture.observer = Arc::new(Mutex::new(capture::Observer::new()));
+            *capture.observer.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = capture::Observer::new();
             let (observer, injected) = (capture.observer.clone(), capture.injected);
             capture.readers.push(std::thread::spawn(move || relay(reader, observer, injected)));
         }
-        if !self.compile { self.ledger.mark("child", "begin"); return Ok(()); }
-        self.ledger.mark("scheduler", "begin");
-        let directory = self.directory()?;
-        let configured = child_environment(child, "CARGO_BUILD_JOBS").as_deref().and_then(local_cargo_limit);
-        let tokens = configured.map_or(jobs.max(1), |limit| jobs.max(1).min(limit)) as usize;
-        match &self.jobserver {
-            Some(pool) => { let _ = pool.resize(tokens); }
-            None => match Jobserver::create(tokens, &directory) {
-                Ok(pool) => self.jobserver = Some(Arc::new(pool)),
-                Err(error) => eprintln!("{}", message("poolUnavailable", &[("reason", error.to_string())])),
-            },
-        }
-        if let Some(pool) = &self.jobserver {
-            if configured.is_some() { child.env_remove("CARGO_BUILD_JOBS"); }
-            for (name, value) in pool.environment() { child.env(name, value); }
-        }
-        if self.grower.is_none() && configured.is_none() && self.preferred > tokens as u64 {
-            if let Some(pool) = self.jobserver.clone() { self.grower = grow_tokens(pool, tokens as u64, self.preferred); }
-        }
-        if self.broker.is_none() && memory_megabytes > 0 {
-            let allowance = memory_megabytes.saturating_mul(1 << 20);
-            let capacity = launch_environment(&|name: &str| child_environment(child, name), "SEMIO_HOST_CAPACITY_DIRECTORY").map(PathBuf::from);
-            let warden = capacity.as_ref().map(|directory| directory.join("warden"));
-            let growth = growth_of(child).map_err(|reason| std::io::Error::other(message("growthUnavailable", &[("reason", reason.to_owned())])))?;
-            let config = broker::Config { endpoint: if cfg!(windows) { PathBuf::from(format!(r"\\.\pipe\{}", directory.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()))) } else { directory.join("broker.sock") }, physical_bytes: broker::host_total_bytes().unwrap_or_else(|| physical_for_allowance(allowance)), parent_allowance_bytes: Some(allowance), store: self.store.clone(), profile: self.profile.clone(), warden_directory: warden, holds: true, growth: Some(growth), hint_directory: capacity };
-            match broker::Broker::start(config) {
-                Ok(started) => {
-                    eprintln!("{}", message("pool", &[("tokens", tokens.to_string()), ("budget", format!("{:.1}", started.stats().budget_bytes as f64 / (1u64 << 30) as f64))]));
-                    self.broker = Some(started);
-                }
-                Err(error) => eprintln!("{}", message("poolUnavailable", &[("reason", error.to_string())])),
-            }
-        }
-        if let (Some(started), Ok(wrapper)) = (&self.broker, std::env::current_exe()) {
-            child.env("RUSTC_WRAPPER", &wrapper).env("SEMIO_CARGO_WRAPPER", "1").env("SEMIO_BUILD_BROKER", started.endpoint()).env("SEMIO_BUILD_PASS", "cargo").env("SEMIO_COMPILER_PARALLELISM", tokens.to_string());
-            for (name, value) in self.unit_cache(child, &wrapper, tokens) { child.env(name, value); }
-        }
-        self.ledger.mark("scheduler", "ready");
         self.ledger.mark("child", "begin");
         Ok(())
     }
@@ -596,22 +657,118 @@ impl Session for Launch {
     fn into_any(self: Box<Self>) -> Box<dyn std::any::Any> { self }
 }
 
+impl Launch {
+    fn attach_scheduler(&mut self, child: &mut Command, jobs: u64, memory_megabytes: u64) -> std::io::Result<()> {
+        self.ledger.mark("scheduler", "begin");
+        let directory = self.directory()?;
+        let tokens = jobs.max(1) as usize;
+        let wrapper = scheduler::prepare(memory_megabytes > 0, &mut self.broker, || {
+            std::env::current_exe().map_err(|error| std::io::Error::other(message("wrapperUnavailable", &[("reason", error.to_string())])))
+        }, || {
+            let allowance = memory_megabytes.saturating_mul(1 << 20);
+            let capacity = launch_environment(&|name: &str| child_environment(child, name), "SEMIO_HOST_CAPACITY_DIRECTORY").map(PathBuf::from);
+            let warden = capacity.as_ref().map(|directory| directory.join("warden"));
+            let growth = growth_of(child).map_err(|reason| std::io::Error::other(message("growthUnavailable", &[("reason", reason.to_owned())])))?;
+            let config = broker::Config { endpoint: if cfg!(windows) { PathBuf::from(format!(r"\\.\pipe\{}", directory.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned()))) } else { directory.join("broker.sock") }, physical_bytes: broker::host_total_bytes().unwrap_or_else(|| physical_for_allowance(allowance)), parent_allowance_bytes: Some(allowance), store: self.store.clone(), profile: self.profile.clone(), warden_directory: warden, holds: true, growth: Some(growth), hint_directory: capacity };
+            let started = broker::Broker::start(config).map_err(|error| std::io::Error::other(message("brokerUnavailable", &[("reason", error.to_string())])))?;
+            eprintln!("{}", message("pool", &[("tokens", tokens.to_string()), ("budget", format!("{:.1}", started.stats().budget_bytes as f64 / (1u64 << 30) as f64))]));
+            Ok(started)
+        })?;
+        match &self.jobserver {
+            Some(pool) => { let _ = pool.resize(tokens); }
+            None => match Jobserver::create(tokens, &directory) {
+                Ok(pool) => self.jobserver = Some(Arc::new(pool)),
+                Err(error) => eprintln!("{}", message("poolUnavailable", &[("reason", error.to_string())])),
+            },
+        }
+        if let Some(pool) = &self.jobserver { for (name, value) in pool.environment() { child.env(name, value); } }
+        if self.grower.is_none() && self.preferred > tokens as u64 {
+            if let Some(pool) = self.jobserver.clone() { self.grower = grow_tokens(pool, tokens as u64, self.preferred); }
+        }
+        if let (Some(started), Some(wrapper)) = (&self.broker, wrapper) {
+            child.env("RUSTC_WRAPPER", &wrapper).env("SEMIO_CARGO_WRAPPER", "1").env("SEMIO_BUILD_BROKER", started.endpoint()).env("SEMIO_BUILD_PASS", "cargo").env("SEMIO_COMPILER_PARALLELISM", tokens.to_string());
+            for (name, value) in self.unit_cache(child, &wrapper, tokens) { child.env(name, value); }
+        }
+        self.ledger.mark("scheduler", "ready");
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn a_launch_refuses_an_unpublished_store_before_anything_is_written_below_it() {
+    use store::Host;
+    struct Fake { accepts: bool }
+    impl Host for Fake {
+        fn directory(&self, partition: &Path, _: bool) -> Result<PathBuf, String> { self.accepts.then(|| partition.join("m")).ok_or_else(|| "directory fixture not published".to_owned()) }
+    }
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/unpublished-launch.json")).unwrap();
+    for (index, row) in cases.as_array().unwrap().iter().enumerate() {
+        let root = std::env::temp_dir().join(format!("semio-launch-gate-{}-{index}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let partition = root.join(".cache").join("b").join("r");
+        std::fs::create_dir_all(&partition).unwrap();
+        match row["mount"].as_str().unwrap() {
+            "stray" => { std::fs::create_dir_all(partition.join("m").join("timing")).unwrap(); std::fs::write(partition.join("m").join("profile-guard.json"), "{}").unwrap(); }
+            "empty" => std::fs::create_dir_all(partition.join("m")).unwrap(),
+            _ => {}
+        }
+        let before: Vec<String> = std::fs::read_dir(partition.join("m")).map(|rows| rows.flatten().map(|row| row.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
+        let host = Fake { accepts: row["published"].as_bool().unwrap() };
+        let outcome = Launch::begin_at(&root, &["test".to_owned()], false, &host, row["darwin"].as_bool().unwrap());
+        assert_eq!(outcome.is_err(), row["refused"].as_bool().unwrap(), "{}", row["name"]);
+        if row["refused"].as_bool().unwrap() {
+            let mut after: Vec<String> = std::fs::read_dir(partition.join("m")).map(|rows| rows.flatten().map(|row| row.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
+            let mut expected = before.clone();
+            after.sort();
+            expected.sort();
+            assert_eq!(after, expected, "{}: nothing is written below an unpublished store", row["name"]);
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
 #[cfg(all(test, unix))]
 #[test]
 fn a_launch_in_a_lane_whose_store_is_a_link_holds_and_reports_the_real_store() {
+    use store::Host;
+    struct Mounted;
+    impl Host for Mounted {
+        fn directory(&self, _: &Path, _: bool) -> Result<PathBuf, String> { Err("directory fixture not selected".to_owned()) }
+    }
     let base = std::env::temp_dir().join(format!("semio-held-store-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (machine, lane) = (base.join("machine").join("m"), base.join("lane"));
     std::fs::create_dir_all(&machine).unwrap();
     std::fs::create_dir_all(lane.join(".cache").join("b").join("r")).unwrap();
     std::os::unix::fs::symlink(&machine, lane.join(STORE)).unwrap();
-    let launch = Launch::begin(&lane, &["check".to_owned()], false).unwrap();
+    let launch = Launch::begin_at(&lane, &["check".to_owned()], false, &Mounted, false).unwrap();
     let real = std::fs::canonicalize(&machine).unwrap();
-    assert_eq!(launch.store, real);
-    assert_eq!(store_of(&lane), real);
-    let record = held_record(0, Some("l1"), &launch.store, &|name| (name == "CARGO_TARGET_DIR").then(|| launch.store.join("u").join("l1").join("t").to_string_lossy().into_owned()), None);
+    let replaced = base.join("replacement").join("m");
+    std::fs::create_dir_all(&replaced).unwrap();
+    std::fs::remove_file(lane.join(STORE)).unwrap();
+    std::os::unix::fs::symlink(&replaced, lane.join(STORE)).unwrap();
+    assert_eq!(launch.store(), real.as_path());
+    assert_eq!(cargo_home(launch.store()), real.join("cargo/home"));
+    let record = held_record(0, Some("l1"), launch.store(), &|name| (name == "CARGO_TARGET_DIR").then(|| launch.store().join("u").join("l1").join("t").to_string_lossy().into_owned()), None);
     assert_eq!(record["store"], real.to_string_lossy().as_ref());
     assert!(record["target"].as_str().unwrap().starts_with(real.to_string_lossy().as_ref()), "{record}");
     assert!(!record["store"].as_str().unwrap().starts_with(lane.to_string_lossy().as_ref()), "{record}");
     let _ = std::fs::remove_dir_all(&base);
+}
+
+#[cfg(test)]
+#[test]
+fn held_compiler_store_accepts_only_the_same_physical_partition() {
+    use store::Host;
+    let root = std::env::temp_dir().join(format!("semio-cargo-custody-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    for name in ["a", "b"] { std::fs::create_dir_all(root.join(name).join("m")).unwrap(); }
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/held-store.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let selected = root.join(case["selected"].as_str().unwrap());
+        let held = root.join(case["held"].as_str().unwrap()).join("m");
+        assert_eq!(HeldCompilerStore(&held).directory(&selected, false).is_ok(), case["allowed"].as_bool().unwrap());
+    }
+    std::fs::remove_dir_all(root).unwrap();
 }

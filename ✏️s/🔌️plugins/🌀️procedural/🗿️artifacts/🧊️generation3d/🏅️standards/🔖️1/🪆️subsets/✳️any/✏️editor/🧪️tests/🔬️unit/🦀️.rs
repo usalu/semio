@@ -162,10 +162,26 @@ fn document_io_eval_source_lease_preserves_owner_identity_and_stale_refusal() {
 
 #[test]
 fn tessellate_transfer_unit_fits_the_declared_response_wire_bound() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/flow-wire-contract.json")).unwrap();
+    let ids = |key: &str| fixture[key].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect::<Vec<_>>();
+    assert_eq!(GENERATION3D_FLOW_RESPONSE_TOOL_IDS, ids("response"));
+    assert_eq!(GENERATION3D_FLOW_CONTROL_TOOL_IDS, ids("control"));
+    assert_eq!(GENERATION3D_FLOW_EVAL_RAW_BYTES, fixture["controlBytes"].as_u64().unwrap() as usize);
+    assert_eq!(preview_eval::response_wire::MAXIMUM_WIRE_BYTES, fixture["responseBytes"].as_u64().unwrap() as usize);
+    assert!(fixture["largeResponseBytes"].as_u64().unwrap() as usize > GENERATION3D_FLOW_EVAL_RAW_BYTES);
+    let rows = <Generation3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs();
+    for (group, accepted) in [("response", true), ("control", false)] {
+        for id in ids(group) {
+            let row = rows.iter().find(|row| row.tool_id == id).unwrap();
+            assert_eq!(fixture["largeResponseBytes"].as_u64().unwrap() as usize <= row.contract.max_raw_wire_bytes, accepted, "{id}");
+        }
+    }
     let maximum = semio_os_flow::mesh::tessellate_envelope_maximum_bytes();
     assert!(maximum <= GENERATION3D_FLOW_EVAL_RAW_BYTES, "one tessellate step envelope is at most {maximum} bytes but the declared wire bound is {GENERATION3D_FLOW_EVAL_RAW_BYTES}");
     assert!(maximum > GENERATION3D_RETAINED_RAW_BYTES, "a transfer unit that still fits the gesture quota needs no route of its own");
     assert_eq!(generation3d_flow_eval_contract().max_raw_wire_bytes, GENERATION3D_FLOW_EVAL_RAW_BYTES, "the registered contract and the factory-side wire cap are one bound");
+    assert_eq!(generation3d_flow_response_contract().max_raw_wire_bytes, preview_eval::response_wire::MAXIMUM_WIRE_BYTES);
+    assert!(generation3d_flow_response_contract().max_raw_wire_bytes > GENERATION3D_FLOW_EVAL_RAW_BYTES);
     assert_eq!(generation3d_bounded_contract().max_raw_wire_bytes, GENERATION3D_RETAINED_RAW_BYTES, "the gesture quota stays exactly where it was");
 }
 
@@ -196,7 +212,8 @@ fn retained_route_dispositions_are_exact_and_exhaustive() {
     assert_eq!(GENERATION3D_DOCUMENT_IO_TOOL_IDS.len(), 3);
     assert_eq!(<Generation3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 42, "all four factories' proofs, aggregated");
     assert_eq!(Generation3dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 33);
-    assert_eq!(Generation3dFlowEvalJobFactory::PUBLICATION_CONTRACTS.len(), 5);
+    assert_eq!(Generation3dFlowEvalJobFactory::PUBLICATION_CONTRACTS.len(), 3);
+    assert_eq!(Generation3dFlowResponseJobFactory::PUBLICATION_CONTRACTS.len(), 2);
     assert_eq!(Generation3dContributionsJobFactory::PUBLICATION_CONTRACTS.len(), 1);
     assert_eq!(Generation3dDocumentIoJobFactory::PUBLICATION_CONTRACTS.len(), 3);
     assert_eq!(generation3d_bounded_contract().shape, ToolExecutionShape::BoundedFirstStep);
@@ -204,7 +221,8 @@ fn retained_route_dispositions_are_exact_and_exhaustive() {
     assert_eq!(generation3d_flow_eval_contract().shape, ToolExecutionShape::BoundedFirstStep);
     assert_eq!(generation3d_flow_eval_contract().cancellation, ToolCancellationPolicy::PerOperation);
     assert!(GENERATION3D_RETAINED_TOOL_IDS.iter().all(|tool_id| Generation3dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == *tool_id)));
-    assert!(GENERATION3D_FLOW_EVAL_TOOL_IDS.iter().all(|tool_id| Generation3dFlowEvalJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == *tool_id)));
+    assert!(GENERATION3D_FLOW_CONTROL_TOOL_IDS.iter().all(|tool_id| Generation3dFlowEvalJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == *tool_id)));
+    assert!(GENERATION3D_FLOW_RESPONSE_TOOL_IDS.iter().all(|tool_id| Generation3dFlowResponseJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == *tool_id)));
     assert!(GENERATION3D_DOCUMENT_IO_TOOL_IDS.iter().all(|tool_id| Generation3dDocumentIoJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == *tool_id)));
     let mut sorted_ids = GENERATION3D_RETAINED_TOOL_IDS.to_vec();
     sorted_ids.extend_from_slice(GENERATION3D_FLOW_EVAL_TOOL_IDS);

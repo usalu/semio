@@ -84,3 +84,6 @@ semio-framework-trace = { path = "../../../../../../../../🔨️modules/⏱️t
 
 semio-framework-schema-registry = { workspace = true }
 semio-framework-value-native-owned = { workspace = true }
+
+[dev-dependencies]
+semio-plugin-decl-viewer-actions = { path = "../../../../📜️declaration/🧩️app/🛡️viewer-actions-and-transaction-outcomes/📦️packages/🦀️rust" }

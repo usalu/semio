@@ -1,0 +1,12 @@
+[
+  {
+    "id": "ordinary",
+    "witness": false,
+    "dispatch": true
+  },
+  {
+    "id": "witness-refused",
+    "witness": true,
+    "dispatch": false
+  }
+]

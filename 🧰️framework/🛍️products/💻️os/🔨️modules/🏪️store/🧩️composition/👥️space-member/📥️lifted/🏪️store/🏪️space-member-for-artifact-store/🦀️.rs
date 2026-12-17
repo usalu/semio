@@ -241,7 +241,7 @@ where
         if !Arc::ptr_eq(&root.visibility, visibility) { return Err(reject("prepared member read visibility authority does not match")); }
         let owner = Arc::clone(root.current.as_ref().ok_or_else(|| reject("prepared member read lost its immutable candidate"))?);
         let lease = match self.owners.snapshot_read_leases.try_issue_original(Arc::clone(&owner)) { Ok(lease) => lease, Err((refusal, alias)) => { drop(alias); let error = refusal.into_value_error(); if error.kind == semio_framework_value::ValueRefusalKind::OwnershipLimit { return Ok(None); } return Err(error); } };
-        Ok(Some((root.generation, root.content_revision, ErasedSnapshotRead::new(owner, lease), RetainedCloneProgress { copied_items: 1, ..Default::default() })))
+        Ok(Some((root.generation, root.content_revision, ErasedSnapshotRead::new_captured(owner, lease, root.generation, root.content_revision), RetainedCloneProgress { copied_items: 1, ..Default::default() })))
     }
 
     fn return_prepared_snapshot_read_erased(&self, publication: &mut dyn ErasedMemberStoreOneItemPublication, visibility: &Arc<semio_os_vcs::ArtifactGroupVisibility>, snapshot: ErasedSnapshotRead, grant: ArtifactStoreOneItemGrant) -> Result<RetainedCloneStep, (ValueError, ErasedSnapshotRead)> {
@@ -278,7 +278,7 @@ where
         if let Err(refusal) = registry.try_publish_authority(0, revision) { let error = refusal.into_value_error(); if error.kind == semio_framework_value::ValueRefusalKind::OwnershipLimit { return Ok(None); } return Err(error); }
         let owner = self.snapshot_owner();
         let lease = match registry.try_issue_original(Arc::clone(&owner)) { Ok(lease) => lease, Err((refusal, alias)) => { drop(alias); let error = refusal.into_value_error(); if error.kind == semio_framework_value::ValueRefusalKind::OwnershipLimit { return Ok(None); } return Err(error); } };
-        Ok(Some((0, revision, ErasedSnapshotRead::new(owner, lease), RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })))
+        Ok(Some((0, revision, ErasedSnapshotRead::new_captured(owner, lease, 0, revision), RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })))
     }
 
     fn return_genesis_snapshot_read_erased(&self, snapshot: ErasedSnapshotRead, grant: ArtifactStoreOneItemGrant) -> Result<RetainedCloneStep, (ValueError, ErasedSnapshotRead)> {
@@ -309,7 +309,7 @@ where
         }
         let owner = self.snapshot_owner();
         let lease = registry.try_issue_original(owner.clone()).map_err(|(refusal, _)| refusal.into_value_error())?;
-        Ok(ErasedSnapshotRead::new(owner, lease))
+        Ok(ErasedSnapshotRead::new_captured(owner, lease, generation, revision))
     }
 
     async fn snapshot_read_erased(&self) -> Result<ErasedSnapshotRead, String> {

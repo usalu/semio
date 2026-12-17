@@ -11,6 +11,12 @@ export function healAssigneesV1(target: string, healers: readonly string[], coun
 /** 🎫️ The verdict on the lease of a peer: `acquire`, `renew` or `held`. */
 export const healLeaseVerdictV1: (lease: Readonly<{ untilMs: number; holder: string }> | null, nowMs: number, self: string) => "acquire" | "renew" | "held";
 /** 🩺️ The plan of one round: for every assigned peer the first applicable action. */
+/** 🪢️ The age in ms of the health record of a wedged replica (process alive, health stale, no fresh beat), else `null`. */
+export function healWedgedV1(status: HealRowV1 | null | undefined, rule?: HealRowV1): number | null;
+
+/** 🧾️ The failure text of a failed verb call: the notice of the gate, else the stderr tail, else the exit status with what is missing; never empty. */
+export function healCallFailureV1(outcome: HealRowV1): string;
+
 export function healPlanV1(input: HealRowV1, policy?: HealRowV1, mesh?: HealRowV1): HealRowV1[];
 /** 🗂️ The store paths of the healer below `<store>/v1/fleet/heal`. */
 export function healStorePathsV1(storeRoot: string): Readonly<{ root: string; lease: (peer: string) => string; audit: (healer: string) => string }>;
@@ -47,6 +53,8 @@ export function healRoundV1(input: HealRowV1): Promise<Readonly<{ rows: readonly
 export function healSidecarV1(environment?: Readonly<Record<string, string | undefined>>): Promise<number>;
 export function healFaultsV1(storeRoot: string, nowMs?: number, maxAgeMs?: number): readonly Readonly<{ peer: string; count: number; notice: HealRowV1 }>[];
 export function healCollectBlockedV1(result: HealRowV1): string;
+/** 📉️ The bounded summary of a collect result kept in a failed audit row. */
+export function healCollectSummaryV1(result: HealRowV1): HealRowV1;
 /** 🧭️ How long the loop of a daemon made no progress by its own `activity.json`, `null` when there is none or it is not of this origin. */
 export function healStalledV1(activity: unknown, origin: string): number | null;
 /** 🏷️ What kind of code a pinned snapshot is: `script`, `native` or `unknown`. */

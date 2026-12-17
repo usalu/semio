@@ -21,7 +21,7 @@ const start=async()=>{
 try{
  if(mode==="held-empty"){
   preparePrivateDirectoryV1(runtime.directory);closeSync(openSync(runtime.lock,"wx",0o600));
-  const held=physicalLockBackendV1();try{held.retain(runtime.lock);if(!held.tryLock())throw Error("Fixture could not own its empty lock");await start();}finally{held.close();}
+  const held=physicalLockBackendV1();try{held.retain(runtime.lock);if(!held.tryLock("exclusive"))throw Error("Fixture could not own its empty lock");await start();}finally{held.close();}
   record("outcome","started");
  }else if(mode==="restart"){
   record("enter");

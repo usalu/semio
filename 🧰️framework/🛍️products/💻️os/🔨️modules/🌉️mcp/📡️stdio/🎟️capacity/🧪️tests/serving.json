@@ -1,0 +1,38 @@
+[
+  {
+    "id": "initial",
+    "actions": [
+      "begin:a",
+      "ready",
+      "end:a",
+      "begin:b",
+      "end:b"
+    ],
+    "events": [
+      "serve",
+      "rebuild",
+      "serve"
+    ]
+  },
+  {
+    "id": "overlap",
+    "actions": [
+      "begin:a",
+      "begin:b",
+      "ready",
+      "end:a",
+      "end:b"
+    ],
+    "events": [
+      "serve"
+    ]
+  },
+  {
+    "id": "no-server",
+    "actions": [
+      "begin:a",
+      "end:a"
+    ],
+    "events": []
+  }
+]

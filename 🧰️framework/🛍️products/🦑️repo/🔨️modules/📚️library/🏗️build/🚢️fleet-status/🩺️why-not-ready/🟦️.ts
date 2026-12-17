@@ -1,61 +1,191 @@
-import {readdirSync,readFileSync} from "node:fs";
+import {closeSync,fstatSync,lstatSync,opendirSync,openSync,readSync,statSync} from "node:fs";
 import {join} from "node:path";
-import {resolveWorkerNameV1} from "../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🎯️placement/🟦️.ts";
+import {placementRegistrationsV1,resolveWorkerNameV1,retainedPlacementV1} from "../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🎯️placement/🟦️.ts";
+import {readyWorkerLivenessV1} from "../../🌐️remote-execution/🛰️sidecar/🚦️ready/💔️silence/🟦️.ts";
+import type {fleetSchedulerRosterV1} from "../../🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts";
 import schema from "./🔣️.json" with {type:"json"};
+import readinessSchema from "../../🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json" with {type:"json"};
 
 const policy=schema.policy,messages=schema.messages;
+const readiness=readinessSchema.definitions.Policy.const;
+const workerLimits=readinessSchema.definitions.WorkerReadPolicy.const;
+const maximumRecordBytes=1024*1024;
+const timestamp=(value:unknown):number|null=>typeof value==="number"&&Number.isSafeInteger(value)&&value>0?value:null;
 
 /** 🩺️ What the store says about one worker: the retirement record, the readiness record (as the sidecar writes it), the memory guard and whether the machine has a fleet registration. */
-export type FleetBlockerEvidenceV1=Readonly<{origin:string;nowMs:number;retired:Readonly<{retired:boolean;probationUntilMs:number|null}>|null;credential:boolean;memory:Readonly<{hold:boolean;level:string;availableMegabytes:number}>|null;ready:Readonly<{ready:boolean;stage:string|null;stageIndex:number;stageCount:number;refusal:string|null;reasonCode:string|null;fault:string|null;lastFault:string|null;lastCode:string|null;consentBlocked:boolean}>|null}>;
-export type FleetBlockerKindV1="retired"|"probation"|"credential"|"no-record"|"refusal"|"disk"|"memory"|"stage"|"ready";
-export type FleetBlockerV1=Readonly<{origin:string;kind:FleetBlockerKindV1;en:string;de:string}>;
+export type FleetBlockerEvidenceV1=Readonly<{origin:string;nowMs:number;heartbeatUpdatedMs?:number|null;retired:Readonly<{retired:boolean;probationUntilMs:number|null}>|null;credential:boolean;memory:Readonly<{hold:boolean;level:string;availableMegabytes:number}>|null;ready:Readonly<{updatedMs:number|null;ready:boolean;stage:string|null;stageIndex:number;stageCount:number;refusal:string|null;reasonCode:string|null;fault:string|null;lastFault:string|null;lastCode:string|null;consentBlocked:boolean;degraded?:Readonly<{stage:string;withheld:readonly string[];fault:string|null}>|null}>|null}>;
+type SchedulerState="registered"|"missing"|"ambiguous"|"invalid"|"invalid-platform"|"unavailable";
+type Observation=Readonly<{atMs:number;recordUpdatedMs:number|null;heartbeatUpdatedMs:number|null;freshness:"absent"|"unknown"|"future"|"stale"|"fresh";scheduler?:Readonly<{atMs:number;state:SchedulerState}>}>;
+export type FleetBlockerKindV1="retired"|"probation"|"credential"|"no-record"|"unverified-record"|"refusal"|"disk"|"memory"|"stage"|"degraded"|"ready"|`scheduler-${Exclude<SchedulerState,"registered">}`;
+export type FleetBlockerV1=Readonly<{origin:string;kind:FleetBlockerKindV1;en:string;de:string;observation:Observation}>;
+export type FleetBlockerErrorV1=keyof typeof schema.errors;
+
+/** 🗣️ The diagnostic for a command that could not observe the selected workers. */
+export function fleetBlockerErrorTextV1(error:FleetBlockerErrorV1,language:"en"|"de",worker?:string):string{
+ return schema.errors[error][language].replace("{worker}",()=>worker??"");
+}
 
 const cut=(text:string):string=>text.length<=policy.maximumDetailCharacters?text:text.slice(0,policy.maximumDetailCharacters);
 
-function decide(evidence:FleetBlockerEvidenceV1):Readonly<{kind:FleetBlockerKindV1;detail:string}>{
+function observe(evidence:FleetBlockerEvidenceV1):Observation{
+ const atMs=evidence.nowMs,recordUpdatedMs=timestamp(evidence.ready?.updatedMs);
+ let freshness:Observation["freshness"]="fresh";
+ if(evidence.ready===null)freshness="absent";
+ else if(recordUpdatedMs===null)freshness="unknown";
+ else if(recordUpdatedMs>atMs)freshness="future";
+ else if(atMs-recordUpdatedMs>=readiness.offlineMilliseconds)freshness="stale";
+ return{atMs,recordUpdatedMs,heartbeatUpdatedMs:timestamp(evidence.heartbeatUpdatedMs),freshness};
+}
+
+function decide(evidence:FleetBlockerEvidenceV1,observation:Observation,validatedSetup:boolean):Readonly<{kind:FleetBlockerKindV1;detail:string}>{
  const {retired,ready,memory}=evidence;
  if(retired?.retired===true)return{kind:"retired",detail:""};
  if(retired?.probationUntilMs!=null&&retired.probationUntilMs>evidence.nowMs)return{kind:"probation",detail:""};
  if(!evidence.credential)return{kind:"credential",detail:"@detail-registration"};
  if(ready===null)return{kind:"no-record",detail:""};
+ if(observation.freshness!=="fresh")return{kind:"unverified-record",detail:`@detail-record-${observation.freshness}`};
  if(ready.consentBlocked)return{kind:"credential",detail:"@detail-consent"};
- if(ready.refusal!==null&&ready.refusal!=="")return{kind:"refusal",detail:ready.refusal};
- if(ready.ready)return{kind:"ready",detail:""};
+ if(ready.refusal!==null&&ready.refusal!=="")return{kind:"refusal",detail:cut(ready.refusal)};
+ if(ready.ready){
+  if(ready.degraded!=null)return{kind:"degraded",detail:cut(ready.degraded.fault??"")};
+  return validatedSetup?{kind:"ready",detail:""}:{kind:"unverified-record",detail:"@detail-record-invalid"};
+ }
  const text=ready.fault??ready.lastFault??"";
  if(new RegExp(policy.diskPattern,"iu").test(text))return{kind:"disk",detail:cut(text)};
  if((memory?.hold===true&&policy.memoryLevels.includes(memory.level))||(ready.lastCode!==null&&policy.memoryCodes.includes(ready.lastCode))||(ready.reasonCode!==null&&policy.memoryCodes.includes(ready.reasonCode)))return{kind:"memory",detail:cut(text)||(memory===null?"":`${memory.level}, ${memory.availableMegabytes} MB free`)};
  return{kind:"stage",detail:cut(text)};
 }
 
-/** 🩺️ The first blocker of one worker, in English and German: retired, probation, credential, no record, refusal, disk, memory, stage, else ready; a pure function.
- * @see ./🧪️cases.json @see ./🐍️.py */
-export function fleetBlockerV1(evidence:FleetBlockerEvidenceV1):FleetBlockerV1{
- const {kind,detail}=decide(evidence),ready=evidence.ready;
- const say=(language:"en"|"de"):string=>{
-  const table=messages[language] as Readonly<Record<string,string>>,key=kind==="stage"&&detail===""?"stage-plain":kind;
-  const fields:Record<string,string>={origin:evidence.origin,detail:detail.startsWith("@")?table[detail.slice(1)]!:detail,minutes:String(kind==="probation"?Math.ceil((evidence.retired!.probationUntilMs!-evidence.nowMs)/60000):0),stage:ready?.stage??"",index:kind==="stage"?String(ready?.stageIndex??0):"",count:String(ready?.stageCount??"")};
-  return table[key]!.replace(/\{(\w+)\}/gu,(_all,name:string)=>fields[name]??"");
- };
- return{origin:evidence.origin,kind,en:say("en"),de:say("de")};
+type SchedulerRoster=Awaited<ReturnType<typeof fleetSchedulerRosterV1>>;
+type ScheduledWorker=Readonly<{origin:string;properties:readonly Readonly<{name:string;value:string}>[]}>;
+
+function schedulerWorkers(roster:SchedulerRoster):readonly ScheduledWorker[]|"invalid"|"unavailable"{
+ if(roster.state!=="observed")return roster.state;
+ const object=(value:unknown):Record<string,unknown>=>typeof value==="object"&&value!==null?value as Record<string,unknown>:{};
+ const workers=object(roster.body).workers;
+ if(!Array.isArray(workers))return "invalid";
+ const rows=workers.map(object);
+ if(rows.some(row=>typeof row.origin!=="string"||row.origin===""||!Number.isFinite(row.concurrency)||!Number.isFinite(row.running)))return "invalid";
+ return rows.map(row=>({origin:row.origin as string,properties:(Array.isArray(row.properties)?row.properties:[]).map(object)
+  .flatMap(item=>typeof item.name==="string"&&typeof item.value==="string"?[{name:item.name,value:item.value}]:[])}));
 }
 
-const read=(path:string):Record<string,any>|null=>{try{return JSON.parse(readFileSync(path,"utf8")) as Record<string,any>;}catch{return null;}};
+/** 📋️ Checks a single bounded scheduler observation for all workers with affirmative setup. */
+export async function observeFleetSchedulerV1(workers:readonly FleetBlockerV1[],read:()=>Promise<SchedulerRoster>,now:()=>number=Date.now):Promise<readonly FleetBlockerV1[]>{
+ if(!workers.some(worker=>worker.kind==="ready"))return workers;
+ const roster=schedulerWorkers(await read()),atMs=now();
+ return workers.map(worker=>{
+  if(worker.kind!=="ready")return worker;
+  let state:SchedulerState;
+  if(typeof roster==="string")state=roster;
+  else{
+   const result=retainedPlacementV1({kind:"platform",observation:placementRegistrationsV1(worker.origin,roster)});
+   state="platform" in result?"registered":"fault" in result&&result.fault==="worker-registration-missing"?"missing":
+    "fault" in result&&result.fault==="worker-registration-ambiguous"?"ambiguous":"invalid-platform";
+  }
+  const key=`scheduler-${state}` as const,kind=state==="registered"?"ready":`scheduler-${state}` as const;
+  return {...worker,kind,en:messages.en[key].replace("{origin}",()=>worker.origin),de:messages.de[key].replace("{origin}",()=>worker.origin),
+   observation:{...worker.observation,scheduler:{atMs,state}}};
+ });
+}
 
-type FleetBlockerQueryV1=Readonly<{storeRoot:string;nowMs:number;worker?:string}>;
+/** 🚦️ Reports a blocker or an observation failure with the readiness exit convention. */
+export function fleetBlockerExitV1(workers:readonly FleetBlockerV1[]):0|1|2{
+ return workers.some(row=>row.kind==="scheduler-unavailable"||row.kind==="scheduler-invalid")?2:workers.some(row=>row.kind!=="ready")?1:0;
+}
+
+/** 🩺️ The first blocker of one worker, in English and German: retired, probation, credential, no record, refusal, disk, memory, stage, else ready; a pure function.
+ * @see ./🧪️cases.json @see ./🐍️.py */
+export function fleetBlockerV1(evidence:FleetBlockerEvidenceV1,validatedSetup:boolean=true):FleetBlockerV1{
+ const observation=observe(evidence),{kind,detail}=decide(evidence,observation,validatedSetup),ready=evidence.ready;
+ const say=(language:"en"|"de"):string=>{
+  const table=messages[language] as Readonly<Record<string,string>>,key=(kind==="stage"||kind==="degraded")&&detail===""?`${kind}-plain`:kind;
+  const fields:Record<string,string>={origin:evidence.origin,detail:detail.startsWith("@")?table[detail.slice(1)]!:detail,minutes:String(kind==="probation"?Math.ceil((evidence.retired!.probationUntilMs!-evidence.nowMs)/60000):0),stage:cut(kind==="degraded"?ready!.degraded!.stage:ready?.stage??""),withheld:cut(kind==="degraded"?ready!.degraded!.withheld.join(", "):""),index:kind==="stage"?String(ready?.stageIndex??0):"",count:String(ready?.stageCount??"")};
+  return table[key]!.replace(/\{(\w+)\}/gu,(_all,name:string)=>fields[name]??"");
+ };
+ return{origin:evidence.origin,kind,en:say("en"),de:say("de"),observation};
+}
+
+function read(path:string,maximum=maximumRecordBytes):Record<string,any>|null{
+ try{
+  if(!statSync(path).isFile())return null;
+  const file=openSync(path,"r");
+  try{
+   const stat=fstatSync(file);
+   if(!stat.isFile()||stat.size>maximum)return null;
+   const bytes=Buffer.allocUnsafe(stat.size+1);
+   let length=0;
+   while(length<bytes.length){
+    const count=readSync(file,bytes,length,bytes.length-length,null);
+    if(count===0)break;
+    length+=count;
+   }
+   if(length>stat.size)return null;
+   const value:unknown=JSON.parse(bytes.toString("utf8",0,length));
+   return value!==null&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,any>:null;
+  }finally{closeSync(file);}
+ }catch{return null;}
+}
+
+function heartbeat(directory:string):number|null{
+ let latest=0;
+ for(const name of readiness.heartbeatNames){
+  try{latest=Math.max(latest,Math.floor(statSync(join(directory,name)).mtimeMs));}catch{}
+ }
+ return timestamp(latest);
+}
+
+type FleetBlockerQueryV1=Readonly<{storeRoot:string;nowMs?:number;worker?:string}>;
+
+/** 🚧️ A roster that could not be observed as a whole. */
+export class FleetObservationError extends Error{
+ constructor(readonly code:Extract<FleetBlockerErrorV1,"observation-limit"|"store-unavailable">){super(code);}
+}
+
+const isWorker=(name:string)=>/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u.test(name)&&!name.endsWith(readiness.serverSuffix);
+
+function workerNames(directory:string,requested:string|undefined):string[]{
+ if(requested!==undefined&&isWorker(requested)){
+  try{if(lstatSync(join(directory,requested),{throwIfNoEntry:false})?.isDirectory())return[requested];}
+  catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw new FleetObservationError("store-unavailable");}
+ }
+ const names:string[]=[];
+ let entries=0;
+ let roster;
+ try{roster=opendirSync(directory);}catch(error){
+  if((error as NodeJS.ErrnoException).code==="ENOENT")return[];
+  throw new FleetObservationError("store-unavailable");
+ }
+ try{
+  for(let entry=roster.readSync();entry!==null;entry=roster.readSync()){
+   if(++entries>workerLimits.maximumEntries)throw new FleetObservationError("observation-limit");
+   if(!entry.isDirectory()||!isWorker(entry.name))continue;
+   if(names.length>=workerLimits.maximumOrigins)throw new FleetObservationError("observation-limit");
+   names.push(entry.name);
+  }
+ }catch(error){
+  if(error instanceof FleetObservationError)throw error;
+  throw new FleetObservationError("store-unavailable");
+ }finally{roster.closeSync();}
+ return names.sort();
+}
 
 /** 📖️ Reads each selected worker's first blocker with both translations, sorted by origin. A unique short name selects one worker. */
 export function readFleetBlockersV1(input:FleetBlockerQueryV1):readonly FleetBlockerV1[]{
  const directory=join(input.storeRoot,"v1","origins");
- let known:string[];
- try{known=readdirSync(directory).sort();}catch{return[];}
+ const known=workerNames(directory,input.worker);
  const named=input.worker===undefined?undefined:resolveWorkerNameV1(input.worker,known);
  if(input.worker!==undefined&&named===null)return[];
  return known.filter(origin=>named===undefined||origin===named).map(origin=>{
-  const folder=join(directory,origin),retired=read(join(folder,"retired.json")),ready=read(join(folder,"ready.json")),memory=read(join(folder,"memory.json"));
-  return fleetBlockerV1({origin,nowMs:input.nowMs,credential:read(join(folder,"fleet-auth.json"))!==null,
+  const folder=join(directory,origin),retired=read(join(folder,"retired.json")),ready=read(join(folder,readiness.statusName),workerLimits.maximumStatusBytes),memory=read(join(folder,"memory.json"));
+  const heartbeatUpdatedMs=heartbeat(folder),credential=read(join(folder,"fleet-auth.json"))!==null,nowMs=input.nowMs??Date.now();
+  const validatedSetup=ready!==null&&ready.version===1&&ready.origin===origin&&ready.state==="ready"
+   &&readinessSchema.definitions.Status.properties.platform.enum.some(platform=>platform===ready.platform)
+   &&readyWorkerLivenessV1({status:ready,heartbeatMs:heartbeatUpdatedMs,nowMs}).liveness==="ready";
+  return fleetBlockerV1({origin,nowMs,heartbeatUpdatedMs,credential,
    retired:retired===null?null:{retired:retired.retired===true,probationUntilMs:Number.isFinite(retired.probation?.untilMs)?retired.probation.untilMs:null},
    memory:memory===null?null:{hold:memory.hold===true,level:String(memory.level??""),availableMegabytes:Number(memory.host?.availableMegabytes??0)},
-   ready:ready===null?null:{ready:ready.ready===true,stage:ready.stage??null,stageIndex:Number(ready.stageIndex??0),stageCount:Number(ready.stageCount??0),refusal:typeof ready.refusal==="string"?ready.refusal:null,reasonCode:ready.reason?.code??null,fault:ready.fault??null,lastFault:ready.lastFailure?.fault??null,lastCode:ready.lastFailure?.code??null,consentBlocked:ready.consentBlocked!==null&&ready.consentBlocked!==undefined&&ready.consentBlocked!==false}});
+   ready:ready===null?null:{updatedMs:timestamp(ready.updatedMs),ready:ready.ready===true,stage:typeof ready.stage==="string"?ready.stage:null,stageIndex:Number(ready.stageIndex??0),stageCount:Number(ready.stageCount??0),refusal:typeof ready.refusal?.code==="string"?ready.refusal.code:null,reasonCode:ready.reason?.code??null,fault:ready.fault??null,lastFault:ready.lastFailure?.fault??null,lastCode:ready.lastFailure?.code??null,consentBlocked:ready.consentBlocked!==null&&ready.consentBlocked!==undefined&&ready.consentBlocked!==false,degraded:typeof ready.degraded?.stage==="string"?{stage:ready.degraded.stage,withheld:Array.isArray(ready.degraded.capabilitiesWithheld)?ready.degraded.capabilitiesWithheld.filter((name:unknown)=>typeof name==="string"):[],fault:typeof ready.degraded.fault==="string"?ready.degraded.fault:null}:null}},validatedSetup);
  });
 }
 

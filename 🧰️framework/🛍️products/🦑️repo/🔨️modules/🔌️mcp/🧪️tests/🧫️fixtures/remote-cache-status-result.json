@@ -1,0 +1,108 @@
+{
+  "configured": {
+    "version": 1,
+    "configured": true,
+    "effectiveUpload": false,
+    "contract": {
+      "version": 1,
+      "endpoint": "https://cache.example",
+      "instance": "test",
+      "access": "read-only",
+      "upload": false,
+      "compression": false,
+      "download": "all",
+      "timeoutSeconds": 5,
+      "retries": 0,
+      "auth": {"tokenEnvironment": "SEMIO_REMOTE_CACHE_TOKEN"}
+    },
+    "token": {
+      "environment": "SEMIO_REMOTE_CACHE_TOKEN",
+      "present": false
+    },
+    "renderings": {"semio":{"mechanism":"native","applied":[],"unsupported":[],"uploadEnforcedBy":"server"}},
+    "probes": [],
+    "server": null,
+    "serverFault": {
+      "reason": "unreachable",
+      "status": null,
+      "message": "Cache unavailable"
+    },
+    "store": null,
+    "resolution": null,
+    "remote": null
+  },
+  "cases": [
+    {
+      "mode": "unconfigured",
+      "input": "base",
+      "exit": 0,
+      "result": "valid"
+    },
+    {
+      "mode": "configured-offline",
+      "input": "configured",
+      "exit": 0,
+      "result": "valid"
+    },
+    {
+      "mode": "formatted-report-still-fits",
+      "input": "padded",
+      "exit": 0,
+      "result": "valid"
+    },
+    {
+      "mode": "malformed",
+      "input": "malformed",
+      "exit": 0,
+      "result": "invalid-output-contract"
+    },
+    {
+      "mode": "scalar",
+      "input": "scalar",
+      "exit": 0,
+      "result": "invalid-output-contract"
+    },
+    {
+      "mode": "wrong-object",
+      "input": "wrong",
+      "exit": 0,
+      "result": "invalid-output-contract"
+    },
+    {
+      "mode": "duplicate-member",
+      "input": "duplicate",
+      "exit": 0,
+      "result": "invalid-output-contract"
+    },
+    {
+      "mode": "wrong-namespace",
+      "input": "reserved",
+      "exit": 0,
+      "result": "invalid-output-contract"
+    },
+    {
+      "mode": "invalid-rendering-map",
+      "input": "rendering",
+      "exit": 0,
+      "result": "invalid-output-contract"
+    },
+    {
+      "mode": "too-large",
+      "input": "oversized",
+      "exit": 0,
+      "result": "output-too-large"
+    },
+    {
+      "mode": "truncated",
+      "input": "truncated",
+      "exit": 0,
+      "result": "incomplete-output"
+    },
+    {
+      "mode": "child-refusal",
+      "input": "failure",
+      "exit": 7,
+      "result": "child-failure"
+    }
+  ]
+}

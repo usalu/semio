@@ -26,6 +26,35 @@ pub fn invalid_artifact_id(_id: &str) -> GatewayError {
     GatewayError::new(GatewayErrorCode::InputInvalid, format!("artifact id must match {ARTIFACT_ID_PATTERN} and be at most {ARTIFACT_ID_MAX_LENGTH} characters"))
 }
 
+/// 🧷️ A digest of one exact framed Pack and SPR pair, distinct from an action guard.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SnapshotContentStamp {
+    pub kind: String,
+    pub artifact_id: String,
+    pub content_sha256: String,
+}
+
+/// 🔏️ Hashes the framed pair in bounded chunks, stopping when its caller withdraws the request.
+pub fn snapshot_content_stamp(artifact_id: &str, pack: &[u8], spr: &[u8], mut cancelled: impl FnMut() -> bool) -> Option<SnapshotContentStamp> {
+    let mut hash = framework_hash::Sha256::new();
+    hash.update(b"semio.mcp.snapshot-content/v1\0");
+    for part in [pack, spr] {
+        if cancelled() { return None; }
+        hash.update(&(part.len() as u64).to_be_bytes());
+        for chunk in part.chunks(65536) {
+            if cancelled() { return None; }
+            hash.update(chunk);
+        }
+    }
+    if cancelled() { return None; }
+    Some(SnapshotContentStamp { kind: "snapshot-content/v1".into(), artifact_id: artifact_id.into(), content_sha256: framework_hash::hex_lower(&hash.finalize()) })
+}
+
+pub fn snapshot_content_stamp_shape() -> serde_json::Value {
+    serde_json::json!({"type":"object","properties":{"kind":{"const":"snapshot-content/v1"},"artifactId":artifact_id_shape(),"contentSha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}},"required":["kind","artifactId","contentSha256"],"additionalProperties":false})
+}
+
 pub fn artifact_open_input_shape() -> serde_json::Value {
     serde_json::json!({ "type": "object", "properties": { "artifactId": artifact_id_shape() }, "required": ["artifactId"], "additionalProperties": false })
 }
@@ -35,7 +64,7 @@ pub fn artifact_open_input_schema() -> serde_json::Value {
 }
 
 /// 📐️ Deliberately NOT the resource's full-body shape (`semio://artifact/{id}` — packBytes/sprBytes/
-/// packBase64/sprBase64): `artifact_open` answers identity/kind/revision/size, never the whole body.
+/// packBase64/sprBase64): `artifact_open` answers identity/kind/content stamp/size, never the whole body.
 pub fn artifact_open_output_shape() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
@@ -43,7 +72,7 @@ pub fn artifact_open_output_shape() -> serde_json::Value {
             "artifactId": { "type": "string" },
             "kind": { "type": ["string", "null"] },
             "artifactKind": { "type": ["string", "null"] },
-            "revision": nullable_revision_stamp_shape(),
+            "contentStamp": { "anyOf": [snapshot_content_stamp_shape(), {"type":"null"}] },
             "sizeBytes": { "type": ["integer", "null"] },
             "sessionDocument": session_document_shape(),
         },
@@ -79,18 +108,16 @@ pub fn artifact_open_output_schema() -> serde_json::Value {
 /// [`artifact_create_template_input_shape`] — the catalog-compiled `artifact.create` capability that
 /// enumerates every plugin's declared example templates.
 pub fn artifact_create_input_shape() -> serde_json::Value {
-    serde_json::json!({ "type": "object", "properties": { "artifactId": artifact_id_shape(), "kind": { "type": "string" }, "initial": {} }, "required": ["artifactId", "kind"], "additionalProperties": false })
+    serde_json::json!({ "type": "object", "properties": { "artifactId": artifact_id_shape(), "kind": { "type": "string", "description": "Declared artifact schema, kind, dialect coordinate or editor app coordinate; use an exact coordinate when a kind has multiple owners.", "examples": ["s.stdio.json@rfc8259/i-json"] }, "initial": {} }, "required": ["artifactId", "kind"], "additionalProperties": false })
 }
 
 pub fn artifact_create_input_schema() -> serde_json::Value {
     wire("artifact.create", "input", artifact_create_input_shape())
 }
 
-/// 📐️ `artifact_create` runs as a job (`jobId`, readable with `job_get`, cancellable with
-/// `job_cancel` or `notifications/cancelled`); a cancelled create answers `CANCELLED` and creates
-/// nothing.
+/// 📐️ A successful create returns a session-owned job handle; active request cancellation uses the notification scope.
 pub fn artifact_create_output_shape() -> serde_json::Value {
-    serde_json::json!({ "type": "object", "properties": { "jobId": { "type": "string" }, "status": { "enum": ["SUCCEEDED", "CANCELLED"] }, "artifactId": { "type": "string" }, "kind": { "type": "string" }, "pluginId": { "type": "string" }, "appId": { "type": "string" }, "sizeBytes": { "type": "integer", "minimum": 0 }, "revision": nullable_revision_stamp_shape() }, "required": ["jobId", "status", "artifactId", "kind"] })
+    serde_json::json!({ "type": "object", "properties": { "jobHandle": { "type": "string" }, "jobId": { "type": "string" }, "status": { "enum": ["SUCCEEDED", "CANCELLED"] }, "artifactId": { "type": "string" }, "kind": { "type": "string" }, "pluginId": { "type": "string" }, "appId": { "type": "string" }, "sizeBytes": { "type": "integer", "minimum": 0 }, "contentStamp": { "anyOf": [snapshot_content_stamp_shape(), {"type":"null"}] } }, "required": ["jobId", "status", "artifactId", "kind"] })
 }
 
 pub fn artifact_create_output_schema() -> serde_json::Value {
@@ -112,6 +139,7 @@ pub fn artifact_validate_output_shape() -> serde_json::Value {
         "properties": {
             "artifactId": { "type": "string" }, "schema": { "type": "string" },
             "validation": { "const": "canonical-pair" }, "valid": { "type": "boolean" },
+            "jobHandle": { "type": "string" },
             "jobId": { "type": "string" },
             "untrusted": untrusted_content_shape_with(serde_json::json!({ "type": "object", "properties": { "diagnostics": { "type": "array", "items": { "type": "string" } } }, "required": ["diagnostics"], "additionalProperties": false })),
         },
@@ -125,7 +153,7 @@ pub fn artifact_validate_output_schema() -> serde_json::Value {
 }
 
 pub fn artifact_snapshot_input_shape() -> serde_json::Value {
-    serde_json::json!({ "type": "object", "properties": { "artifactId": artifact_id_shape(), "revision": nullable_revision_stamp_shape() }, "required": ["artifactId"], "additionalProperties": false })
+    serde_json::json!({ "type": "object", "properties": { "artifactId": artifact_id_shape(), "contentStamp": snapshot_content_stamp_shape() }, "required": ["artifactId"], "additionalProperties": false })
 }
 
 pub fn artifact_snapshot_input_schema() -> serde_json::Value {
@@ -136,8 +164,8 @@ pub fn artifact_snapshot_input_schema() -> serde_json::Value {
 pub fn artifact_snapshot_output_shape() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
-        "properties": { "artifactId": { "type": "string" }, "packBytes": { "type": "integer" }, "sprBytes": { "type": "integer" }, "untrusted": untrusted_content_shape_with(untrusted_artifact_body_shape()) },
-        "required": ["artifactId", "packBytes", "sprBytes", "untrusted"],
+        "properties": { "artifactId": { "type": "string" }, "packBytes": { "type": "integer" }, "sprBytes": { "type": "integer" }, "contentStamp": snapshot_content_stamp_shape(), "untrusted": untrusted_content_shape_with(untrusted_artifact_body_shape()) },
+        "required": ["artifactId", "packBytes", "sprBytes", "contentStamp", "untrusted"],
     })
 }
 
@@ -159,6 +187,7 @@ pub fn artifact_export_output_shape() -> serde_json::Value {
     serde_json::json!({
         "type": "object",
         "properties": {
+            "jobHandle": { "type": "string" },
             "artifactId": { "type": "string" },
             "format": { "type": "string" },
             "mimeType": { "type": ["string", "null"] },
@@ -178,3 +207,24 @@ pub fn artifact_export_output_schema() -> serde_json::Value {
 }
 //#endregion 🔖️ArtifactToolSchemas
 //#endregion 🔖️ToolSchemas
+
+#[cfg(test)]
+mod snapshot_content_laws {
+    use super::*;
+
+    #[test]
+    fn framed_digest_and_cancellation_follow_fixture() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("snapshot-content-cases.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let pack: Vec<u8> = serde_json::from_value(row["pack"].clone()).unwrap();
+            let spr: Vec<u8> = serde_json::from_value(row["spr"].clone()).unwrap();
+            let stamp = snapshot_content_stamp(row["artifactId"].as_str().unwrap(), &pack, &spr, || false).unwrap();
+            assert_eq!(stamp.content_sha256, row["digest"].as_str().unwrap());
+            assert!(snapshot_content_stamp("doc", &pack, &spr, || true).is_none());
+        }
+        let mut checkpoints = 0;
+        let pack = vec![1; 2 * 65536];
+        assert!(snapshot_content_stamp("doc", &pack, &[], || { checkpoints += 1; checkpoints == 3 }).is_none());
+        assert_eq!(checkpoints, 3);
+    }
+}

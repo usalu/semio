@@ -204,7 +204,7 @@ impl fixture_store::os_store::one_item_publication::ArtifactStoreOneItemPreparat
     fn has_pending_receiving_recovery(&self)->bool{false}
     fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{None}
     fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{None}
-    fn finish_receiving_recovery(&mut self,_body: usize, _control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0}}
+    fn finish_receiving_recovery(&mut self,_body: usize, _control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0}}
     fn close_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{
         use semio_framework_value::retained_clone::{RetainedCloneStep,RetainedCloneProgress};
         let grant=effect.grant();
@@ -660,15 +660,4 @@ fn an_untouched_source_with_empty_and_filled_octets_applies_without_a_lossy_refu
     assert_eq!(written["empty"], row["empty"]);
     assert_eq!(written["filled"], row["filled"]);
     assert_eq!(snapshot_from_edit_source::<OctetSnapshot>(&source).unwrap(), base);
-}
-
-/// 🧭 Shared snapshot commands describe their effects and flag data removal.
-#[test]
-fn snapshot_command_metadata_describes_mutations_and_flags_data_loss() {
-    let commands = snapshot_edit_commands();
-    assert_eq!(commands.len(), SNAPSHOT_EDIT_ACTION_IDS.len());
-    for command in commands {
-        assert!(command.semantics.description.is_some(), "{}", command.id);
-        assert_eq!(command.semantics.effects.destructive, matches!(command.id.as_str(), REMOVE_SNAPSHOT_VALUE_ACTION_ID | REPLACE_SNAPSHOT_SOURCE_ACTION_ID), "{}", command.id);
-    }
 }

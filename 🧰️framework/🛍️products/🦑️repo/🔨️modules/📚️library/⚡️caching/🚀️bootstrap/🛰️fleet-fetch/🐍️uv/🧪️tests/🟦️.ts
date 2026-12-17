@@ -1,3 +1,5 @@
+import {Database} from "bun:sqlite";
+import claimCases from "./🎟️claim-lifecycle.json" with {type:"json"};
 import {afterAll,expect,test} from "bun:test";
 import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -64,4 +66,22 @@ test("a seed of another lock, a tampered manifest and a machine without the stor
  expect(await fleetUvRestoreV1(context,{cacheDirectory:directory("c"),lock:"nothing published"})).toBe(0);
  expect(await fleetUvRestoreV1(fleetFetchContextV1({SEMIO_FLEET_FETCH:"off"},root),{cacheDirectory:directory("c"),lock:"x"})).toBe(0);
  expect(await fleetUvPublishV1(context,{cacheDirectory:directory("empty"),lock:'url = "https://files.pythonhosted.org/packages/aa/bb/x/six-1.16.0-py2.py3-none-any.whl", hash = "sha256:'+"a".repeat(64)+'"'})).toBeUndefined();
+});
+
+test("fleet uv cancellation keeps independent claim cleanup available",async()=>{
+ const context=fleetFetchContextV1({SEMIO_FLEET_FETCH:"off"}),db=new Database(":memory:");
+ try{
+  for(const row of claimCases) {
+   const signal=new AbortController(),lines:string[]=[];
+   if(row.cancelled)signal.abort(Error("fixture cancelled"));
+   const port=fleetUvPortV1(context,"no cache seed",line=>lines.push(line),undefined,{SEMIO_LANGUAGE:"en"},()=>signal.signal.throwIfAborted());
+   const outcome=row.stage==="before"?port.before({UV_CACHE_DIR:"fixture-cache"}):row.stage==="after"?port.after({UV_CACHE_DIR:"fixture-cache"}):port.release();
+   const accepted=await outcome.then(()=>true,()=>false);
+   const oracle=db.query("SELECT ?1='release' OR NOT ?2 AS accepted").get(row.stage,row.cancelled?1:0) as {accepted:number};
+   expect(Boolean(oracle.accepted)).toBe(row.accepted);
+   expect(accepted).toBe(row.accepted);
+   expect(lines.length).toBe(row.stage==="before"&&row.accepted?1:0);
+   await port.release();
+  }
+ }finally{db.close();}
 });

@@ -9,9 +9,9 @@ import schema from"../../🧬️schema/🔣️.json";
 import{decideNativeFixedPartitionV1,nativeFixedHoldsRuntimeV1,nativeFixedPartitionVerdictV1,observeNativeFixedPartitionFactsV1}from"../../🌱️birth/🟦️.ts";
 
 test("partition verdict vectors match the schema, an independent SQL oracle and the implementation",()=>{
- const validate=new Ajv({strict:true}).compile(schema.definitions.PartitionHealCase),db=new Database(":memory:"),oracle=db.query(`SELECT CASE WHEN ?4='other' AND ?6 THEN 'refuse-mounted' WHEN ?4='other' THEN 'retain-mounted' WHEN ?1='file' THEN 'open' ELSE 'rebirth' END AS verdict`);
- try{for(const row of corpus.cases){expect(validate(row)).toBe(true);expect((oracle.get(row.anchor,row.receipt,row.root,row.rootDevice,JSON.stringify(row.entries),row.holdsRuntime?1:0)as{verdict:string}).verdict).toBe(row.verdict);expect(decideNativeFixedPartitionV1(row as never)).toBe(row.verdict);}}finally{db.close();}
- expect(new Set(corpus.cases.map(row=>row.verdict))).toEqual(new Set(["open","rebirth","retain-mounted","refuse-mounted"]));
+ const validate=new Ajv({strict:true}).compile(schema.definitions.PartitionHealCase),db=new Database(":memory:"),oracle=db.query(`SELECT CASE WHEN ?4='other' AND ?6 THEN 'refuse-mounted' WHEN ?7 OR (?2<>'absent' AND (?1<>'file' OR ?4='other')) THEN 'refuse-protected' WHEN ?4='other' THEN 'retain-mounted' WHEN ?1='file' THEN 'open' ELSE 'rebirth' END AS verdict`);
+ try{for(const row of corpus.cases){expect(validate(row)).toBe(true);expect((oracle.get(row.anchor,row.receipt,row.root,row.rootDevice,JSON.stringify(row.entries),row.holdsRuntime?1:0,row.alternate?1:0)as{verdict:string}).verdict).toBe(row.verdict);expect(decideNativeFixedPartitionV1(row as never)).toBe(row.verdict);}}finally{db.close();}
+ expect(new Set(corpus.cases.map(row=>row.verdict))).toEqual(new Set(["open","rebirth","retain-mounted","refuse-mounted","refuse-protected"]));
 });
 
 test("physical partition states observe into the verdict without following links",()=>{
@@ -19,12 +19,15 @@ test("physical partition states observe into the verdict without following links
  try{
   const current=at("current");writeFileSync(current.anchor,"a");writeFileSync(current.receipt,"{}");mkdirSync(current.root);
   const foreign=at("foreign");writeFileSync(join(foreign.directory,"foreign.bin"),"x");writeFileSync(foreign.receipt,"{}");mkdirSync(foreign.root);
+  const alternate=at("alternate");writeFileSync(join(alternate.directory,"fixed.dmg"),"x");mkdirSync(alternate.root);
+  const changed=at("changed");mkdirSync(changed.root);
   const bare=at("bare");mkdirSync(bare.root);
   const linked=at("linked");symlinkSync(parent,linked.root);
   const shell=at("shell");
   const verdict=(row:ReturnType<typeof at>)=>nativeFixedPartitionVerdictV1(row.directory,row.anchor,row.receipt,row.root);
-  expect(verdict(current)).toBe("open");expect(verdict(foreign)).toBe("rebirth");expect(verdict(bare)).toBe("rebirth");expect(verdict(linked)).toBe("rebirth");expect(verdict(shell)).toBe("rebirth");
-  expect(observeNativeFixedPartitionFactsV1(foreign.directory,foreign.anchor,foreign.receipt,foreign.root)).toEqual({anchor:"absent",receipt:"file",root:"directory",rootDevice:"same",holdsRuntime:false,entries:["foreign.bin","image.json","m"]});
+  expect(verdict(changed)).toBe("rebirth");writeFileSync(changed.receipt,"{}");expect(()=>verdict(changed)).toThrow("original backend");
+  expect(verdict(current)).toBe("open");expect(()=>verdict(foreign)).toThrow("original backend");expect(()=>verdict(alternate)).toThrow("original backend");expect(verdict(bare)).toBe("rebirth");expect(verdict(linked)).toBe("rebirth");expect(verdict(shell)).toBe("rebirth");
+  expect(observeNativeFixedPartitionFactsV1(foreign.directory,foreign.anchor,foreign.receipt,foreign.root)).toEqual({anchor:"absent",receipt:"file",root:"directory",rootDevice:"same",holdsRuntime:false,alternate:false,entries:["foreign.bin","image.json","m"]});
  }finally{rmSync(parent,{recursive:true,force:true});}
 });
 

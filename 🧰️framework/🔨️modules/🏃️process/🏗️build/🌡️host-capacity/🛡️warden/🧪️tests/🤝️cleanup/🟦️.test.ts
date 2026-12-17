@@ -1,5 +1,5 @@
 import {expect,test} from "bun:test";
-import {mkdtempSync,mkdirSync} from "node:fs";
+import {mkdtempSync,mkdirSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createWardenOfferV1} from "../../🤝️handover/🟦️.ts";
@@ -27,4 +27,17 @@ test("release follows cleanup and an exact live receipt",async()=>{
   const offer=createWardenOfferV1({pid:20,live:()=>true,send:(_message,done)=>{expect(detached).toBe(true);sent=true;done(null);},disconnect:()=>{}},owner,wanted,deadline);offer.receive({kind:"warden-ready-v1",pid:20,parent:owner.pid,start:owner.start,code:wanted});return offer;
  }});
  expect(result.reason).toBe("code");expect(sent).toBe(true);
+});
+
+test("the original holder retains its lock when the successor disappears after the IPC send",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"warden-release-loss-")),directory=join(root,"warden"),lock=join(directory,"lock.json");mkdirSync(directory);
+ let sent=false,alive=true,laterSamples=0;
+ const ports={...portsOf(directory),sample:async()=>{if(sent){expect(JSON.parse(readFileSync(lock,"utf8")).pid).toBe(process.pid);laterSamples++;}return host;}};
+ try{
+  const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,policy,tables,code:"0000000000000000",maxTicks:5,sources:()=>{if(sent)alive=false;return code;},successor:(owner,wanted,deadline)=>{
+   const offer=createWardenOfferV1({pid:20,live:()=>alive,send:(_message,done)=>{sent=true;done(null);},disconnect:()=>{}},owner,wanted,deadline);
+   offer.receive({kind:"warden-ready-v1",pid:20,parent:owner.pid,start:owner.start,code:wanted});return offer;
+  }});
+  expect(result.reason).toBe("limit");expect(sent).toBe(true);expect(laterSamples).toBeGreaterThan(0);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

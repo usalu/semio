@@ -84,7 +84,7 @@ where
         }
         let alias = Arc::clone(&source.owner);
         let lease = store_owners.snapshot_read_leases.try_issue(Arc::clone(&alias)).map_err(|_| VcsError::ValidationFailed("snapshot read lease registry is busy, saturated, or exhausted".into()))?;
-        Ok(ErasedSnapshotRead::new(alias, lease))
+        Ok(ErasedSnapshotRead::new_captured(alias, lease, source.generation, source.revision))
     }
 
     /// 🧩️ Derives a provisional member projection through this Store's own operation vocabulary and merge policy.

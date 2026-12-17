@@ -3,10 +3,24 @@
   "type": "object",
   "required": [
     "cases",
-    "retirementCases"
+    "retirementCases",
+    "typedCases"
   ],
   "additionalProperties": false,
   "properties": {
+    "typedCases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["callSucceeded", "outputPresent", "expectedKeys"],
+        "properties": {
+          "callSucceeded": {"type": "boolean"},
+          "outputPresent": {"type": "boolean"},
+          "expectedKeys": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+        }
+      }
+    },
     "cases": {
       "type": "array",
       "minItems": 3,

@@ -1411,6 +1411,10 @@
     {
      "status": 101,
      "stderr": "error: cannot update the lock file"
+    },
+    {
+     "status": 101,
+     "stderr": "error: cannot update the lock file"
     }
    ],
    "en": {
@@ -1430,13 +1434,20 @@
       "--offline",
       "--manifest-path",
       "/original/Cargo.toml"
+     ],
+     [
+       "metadata",
+       "--offline",
+       "--format-version=1",
+       "--manifest-path",
+       "/original/Cargo.toml"
      ]
     ],
     "lines": [],
     "refused": {
      "crate": null,
-     "en": "The Cargo.lock of /original cannot be refreshed. error: cannot update the lock file",
-     "de": "Die Cargo.lock von /original kann nicht aktualisiert werden. error: cannot update the lock file",
+     "en": "The Cargo.lock of /original is out of date with its manifests and a build never rewrites a lock. Run the lock operation once: `repo cargo --store=shared --configuration=prototype -- update --workspace --manifest-path /original/Cargo.toml`.",
+     "de": "Die Cargo.lock von /original ist gegenüber ihren Manifesten veraltet und ein Build schreibt nie ein Lock um. Führe die Lock-Operation einmal aus: `repo cargo --store=shared --configuration=prototype -- update --workspace --manifest-path /original/Cargo.toml`.",
      "diagnostic": {
       "version": 1,
       "status": 101,
@@ -1465,13 +1476,20 @@
       "--offline",
       "--manifest-path",
       "/original/Cargo.toml"
+     ],
+     [
+       "metadata",
+       "--offline",
+       "--format-version=1",
+       "--manifest-path",
+       "/original/Cargo.toml"
      ]
     ],
     "lines": [],
     "refused": {
      "crate": null,
-     "en": "The Cargo.lock of /original cannot be refreshed. error: cannot update the lock file",
-     "de": "Die Cargo.lock von /original kann nicht aktualisiert werden. error: cannot update the lock file",
+     "en": "The Cargo.lock of /original is out of date with its manifests and a build never rewrites a lock. Run the lock operation once: `repo cargo --store=shared --configuration=prototype -- update --workspace --manifest-path /original/Cargo.toml`.",
+     "de": "Die Cargo.lock von /original ist gegenüber ihren Manifesten veraltet und ein Build schreibt nie ein Lock um. Führe die Lock-Operation einmal aus: `repo cargo --store=shared --configuration=prototype -- update --workspace --manifest-path /original/Cargo.toml`.",
      "diagnostic": {
       "version": 1,
       "status": 101,

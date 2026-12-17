@@ -1,0 +1,29 @@
+{
+  "palette": [
+    { "command": "setMeshSettings", "fields": ["maxElements", "smoothingIterations", "adaptiveIterations"] },
+    { "command": "setAnalysisSettings", "fields": ["modalCount", "bucklingCount", "maxIterations", "eigenMaxIterations"] }
+  ],
+  "authoringRanges": {
+    "modalCount": [0, 4294967295],
+    "bucklingCount": [0, 4294967295],
+    "maxIterations": [1, 4294967295],
+    "eigenMaxIterations": [1, 4294967295],
+    "maxElements": [1, 4294967295],
+    "smoothingIterations": [0, 20],
+    "adaptiveIterations": [1, 10]
+  },
+  "vectors": [
+    { "input": 3, "decoded": 3 },
+    { "input": 0, "decoded": 0 },
+    { "input": 4294967295, "decoded": 4294967295 },
+    { "input": 2.5, "decoded": null },
+    { "input": -1, "decoded": null },
+    { "input": 4294967296, "decoded": null },
+    { "input": "3", "decoded": null },
+    { "input": null, "decoded": null }
+  ],
+  "named": [
+    { "field": "maxIterations", "valid": "23", "invalid": ["-1", "1.5", "4294967296", "NaN", "inf"] },
+    { "field": "eigenMaxIterations", "valid": "41", "invalid": ["-1", "1.5", "4294967296", "NaN", "inf"] }
+  ]
+}

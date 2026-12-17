@@ -10,6 +10,7 @@ Coordinator: main chat (Opus). Ticket folder: `.🧬semio/🦑️repo/🎫️tic
 - Scratch/logs only under this ticket's `🗑️generated/<lane>/`. Never delete `🗑️generated` itself or others' files.
 - Write your result to `result-<lane>.md` in this ticket folder (what failed, root cause, files changed, verification command + outcome). Keep fixes clean, no compat shims, no legacy.
 - Others edit the same files concurrently: if a file changed under you, re-read and adapt; don't stop.
+- Report every blocker, workaround or friction the moment it costs you time, in parallel to your work, with the long-term fix you suggest: MCP `blocker_report` / `repo blocker report` (skill `.agents/skills/blockers/SKILL.md`); confirm a listed one with `blocker_confirm`, resolve it with `blocker_resolve` when your fix lands. The coordinator triages the ranked `repo://blockers` / `repo blocker list` instead of reading free-text lines here. If your installed `repo` does not know `blocker` yet, run the same command through the TypeScript entry with identical flags: `repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/🚧️blockers/📦️packages/🟦️typescript/📜️script.ts report --severity=… --category=… --summary=… --suggestion=… --suggestion-kind=… --scope=…`.
 
 ## Evidence sources
 - `repo fleet status --lang=en` (summary), `--section=health`, `--origin=<id>`.

@@ -326,6 +326,21 @@ test("protocol probes and authenticated server status are requested in one round
  }finally{clearTimeout(timer);barrier.resolve();server.stop(true);}
 });
 
+test("cache status distinguishes sealed transport faults from HTTP responses",async()=>{
+ for(const row of statusCases.sealedStatus){
+  const server=Bun.serve({port:0,hostname:"127.0.0.1",fetch:()=>new Response(null,{status:row.status,...row.header===null?{}:{headers:{"x-semio-sealed-error":row.header}}})});
+  try{
+   const result=await remoteCacheStatusV1([],{
+    root:directory("sealed-status"),environment:{SEMIO_REMOTE_CACHE_ENDPOINT:server.url.origin},
+    signal:new AbortController().signal,tools:toolsFor,progress:async()=>{},write:()=>{},
+   });
+   expect(validator("Status")(result)).toBe(true);
+   expect(result).toMatchObject({server:null,serverFault:{reason:row.reason,status:row.status},remote:{reachable:row.reachable}});
+   expect(JSON.stringify(result)).not.toContain("arbitrary-detail");
+  }finally{server.stop(true);}
+ }
+});
+
 test("cache authorization requires an actual access decision",async()=>{
  for(const row of statusCases.probeAccess){
   const tools=(await toolsFor()).slice(0,row.codes.length);

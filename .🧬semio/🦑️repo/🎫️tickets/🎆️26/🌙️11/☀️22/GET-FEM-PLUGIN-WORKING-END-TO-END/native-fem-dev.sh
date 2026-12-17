@@ -8,13 +8,13 @@ T="/c/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/G
 G="$T/🗑️generated"
 R=/c/semio
 VITE=$(for d in $(ls -dt "$R"/.cache/b/d/m/j/*/); do [ -f "$d/node_modules/vite/dist/client/client.mjs" ] && [ -d "$d/node_modules/react" ] && { echo "$d/node_modules/vite/bin/vite.js"; break; }; done)
-mkdir -p "$G" /c/t/wd /c/t/wdb /c/t/wdtmp
+mkdir -p "$G" /c/semio/.cache/t/wd /c/semio/.cache/t/wdb /c/semio/.cache/t/wdtmp
 
 case "$1" in
 wasm)
   cd "$R/🌎️hub" || exit 2
-  export TMP='C:\t\wdtmp' TEMP='C:\t\wdtmp' TMPDIR='C:\t\wdtmp' CARGO_INCREMENTAL=0
-  export CARGO_TARGET_DIR='C:\t\wd' CARGO_BUILD_BUILD_DIR='C:\t\wdb'
+  export TMP='C:\semio\.cache\t\wdtmp' TEMP='C:\semio\.cache\t\wdtmp' TMPDIR='C:\semio\.cache\t\wdtmp' CARGO_INCREMENTAL=0
+  export CARGO_TARGET_DIR='C:\semio\.cache\t\wd' CARGO_BUILD_BUILD_DIR='C:\semio\.cache\t\wdb'
   export CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER= RUSTC_WRAPPER= SEMIO_BUILD_MODE=prototype RUST_MIN_STACK=134217728
   export CARGO_UNSTABLE_FEATURE_UNIFICATION=true CARGO_RESOLVER_FEATURE_UNIFICATION=selected
   cargo build --offline -j 3 --manifest-path "$R/🌎️hub/Cargo.toml" --profile prototype --target wasm32-wasip2 \

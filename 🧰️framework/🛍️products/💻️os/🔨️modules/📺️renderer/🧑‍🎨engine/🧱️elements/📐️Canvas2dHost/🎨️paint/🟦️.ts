@@ -118,7 +118,13 @@ function screenSpaceStrokeScale(ctx: CanvasRenderingContext2D, pixelRatio: numbe
   return scale > 0 && Number.isFinite(scale) ? scale : 1;
 }
 
-export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneNode, imageCache: ReadonlyMap<string, HTMLImageElement>, pixelRatio = 1): void {
+/** 🗂️ Resolves the authored image against its current raster lane. */
+export function canvasImageSource(layer: CanvasSceneNode, rasterSources?: ReadonlyMap<string, string>): string | undefined {
+  const image = layer.image;
+  return image?.assetId === undefined ? image?.src : rasterSources?.get(image.assetId);
+}
+
+export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneNode, imageCache: ReadonlyMap<string, HTMLImageElement>, pixelRatio = 1, rasterSources?: ReadonlyMap<string, string>): void {
   if (layer.visible === false) return;
   const clipRect = layer.clipRect;
   if (clipRect && (!clipRect.every(Number.isFinite) || clipRect[2] <= 0 || clipRect[3] <= 0)) return;
@@ -184,10 +190,11 @@ export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneN
       if (hasStroke) ctx.strokeText(line, layer.x ?? 0, baseline);
     }
   }
-  if (layer.image?.src) {
+  const source = canvasImageSource(layer, rasterSources);
+  if (layer.image && source) {
     const width = layer.image.width ?? layer.width ?? 64;
     const height = layer.image.height ?? layer.height ?? 64;
-    const image = imageCache.get(layer.image.src);
+    const image = imageCache.get(source);
     if (isDecodedImage(image)) {
       ctx.globalAlpha = opacity;
       ctx.drawImage(image, 0, 0, width, height);

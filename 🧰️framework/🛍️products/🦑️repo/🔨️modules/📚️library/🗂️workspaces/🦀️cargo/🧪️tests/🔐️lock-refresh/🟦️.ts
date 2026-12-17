@@ -64,5 +64,5 @@ test("a build refreshes the lock of its selected workspace before admission, and
 test("an explicit manifest and named package refresh only that Cargo workspace",async()=>{
  const root=build(),seen:string[]=[],ports={lock:async(owner:{manifest:string})=>{seen.push(owner.manifest);}};
  expect(oracle(root,"","a")).toBe(true);expect(oracle(root,"","lone")).toBe(false);
- for(const row of explicitSelection.cases){seen.length=0;const args=row.args.map(arg=>arg.replace("{manifest}",join(root,"Cargo.toml"))),selected=[...await refreshCargoLockBeforeAdmissionV1(root,args,root,{},control,ports)].sort();expect(selected).toEqual(row.owners);expect([...seen].sort()).toEqual(row.owners);}
+ for(const row of explicitSelection.cases){seen.length=0;const args=row.args.map(arg=>arg.replace("{manifest}",join(root,"Cargo.toml")).replace("{member}",join(root,"standalone/lone/Cargo.toml"))),selected=[...await refreshCargoLockBeforeAdmissionV1(root,args,root,{},control,ports)].sort();expect(selected).toEqual(row.owners);expect([...seen].sort()).toEqual(row.owners);}
 });

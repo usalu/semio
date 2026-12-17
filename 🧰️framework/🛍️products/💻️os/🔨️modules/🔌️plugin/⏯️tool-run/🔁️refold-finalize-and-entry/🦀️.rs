@@ -197,6 +197,22 @@ pub struct ToolRunEntry<A: ArtifactApp> {
     pub member: Option<ToolRunMemberRun>,
 }
 
+fn merge_framework_steps(native: &mut ToolRunStepRing, framework: &ToolRunStepRing) {
+    let mut sequence = native.iter().map(|step| step.sequence).max().unwrap_or(0);
+    if sequence.checked_add(framework.len() as u64).is_none() {
+        for (index, step) in native.original_steps_mut().iter_mut().enumerate() {
+            step.sequence = index as u64 + 1;
+        }
+        sequence = native.len() as u64;
+    }
+    for step in framework.iter() {
+        sequence += 1;
+        let mut step = step.clone();
+        step.sequence = sequence;
+        native.push(step);
+    }
+}
+
 impl<A: ArtifactApp> ToolRunEntry<A> {
     /// 🛣️ The lane this run occupies: the mutating lane, or its tool on its starting window when read-only.
     pub fn lane(&self) -> ToolRunLane {
@@ -213,9 +229,7 @@ impl<A: ArtifactApp> ToolRunEntry<A> {
             progress.identity = view.identity;
             progress.state = view.state;
             progress.conflicts = self.conflicts.max(progress.conflicts);
-            for step in self.steps.iter() {
-                progress.steps.push(step.clone());
-            }
+            merge_framework_steps(&mut progress.steps, &self.steps);
             return progress;
         }
         semio_framework_tool_run::ToolRunProgress {
@@ -452,3 +466,7 @@ impl<A: ArtifactApp> ToolRunEntry<A> {
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod checkpoint_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️step-merge/🦀️.rs"]
+mod step_merge_tests;

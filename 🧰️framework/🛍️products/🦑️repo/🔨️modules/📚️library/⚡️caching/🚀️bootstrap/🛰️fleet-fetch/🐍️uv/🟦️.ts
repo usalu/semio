@@ -143,13 +143,33 @@ export async function fleetUvClaimV1(context:FleetFetchContextV1,lock:string,hos
  return claimFleetWorkV1(context,{kind:"uv",identity:`${lockSha256}\n${setupClassV1("host",host)?.tag??"unclassified"}`,ready:async()=>existsSync(manifest),...(options.check===undefined?{}:{check:options.check})});
 }
 
-/** 🔌️ The fleet seam of the uv manager for `ensureGenerationV1` and the Python branch of the native dependency sync: restores the cache (`UV_CACHE_DIR` of the sync environment) from the fleet before `uv sync --locked`, publishes it afterwards; never throws, and says what it did in both languages. */
-export function fleetUvPortV1(context:FleetFetchContextV1,lock:string,say:(line:string)=>void=()=>{},host:SetupHostV1=setupHostV1(),environment:Readonly<Record<string,string|undefined>>=process.env):Readonly<{before(environment:Readonly<Record<string,string>>):Promise<void>;after(environment:Readonly<Record<string,string>>):Promise<void>}>{
+/** 🔌️ Checks caller cancellation around restore settlement and releases the locked uv seed claim independently of publication. */
+export function fleetUvPortV1(context:FleetFetchContextV1,lock:string,say:(line:string)=>void=()=>{},host:SetupHostV1=setupHostV1(),environment:Readonly<Record<string,string|undefined>>=process.env,check:()=>void=()=>{}):Readonly<{before(environment:Readonly<Record<string,string>>):Promise<void>;after(environment:Readonly<Record<string,string>>):Promise<void>;release():Promise<void>}>{
  const tag=setupClassV1("host",host)?.tag??"unclassified";
  let claim:WorkClaimV1|undefined;
+ const release=async()=>{const held=claim;claim=undefined;await held?.release().catch(()=>{});};
  return {
-  before:async cache=>{const cacheDirectory=cache.UV_CACHE_DIR;if(cacheDirectory===undefined)return;claim=await fleetUvClaimV1(context,lock,host).catch(()=>undefined);const count=await fleetUvRestoreV1(context,{cacheDirectory,lock,host}).catch(()=>0);say(count>0?setupTextV1("uvRestored",{count},environment):setupTextV1("uvMiss",{class:tag},environment));},
-  after:async cache=>{const cacheDirectory=cache.UV_CACHE_DIR;try{if(cacheDirectory===undefined)return;const count=await fleetUvPublishV1(context,{cacheDirectory,lock,host}).catch(()=>undefined);if(count!==undefined&&count>0)say(setupTextV1("uvPublished",{count,class:tag},environment));}finally{const held=claim;claim=undefined;await held?.release().catch(()=>{});}},
+  before:async cache=>{
+   check();
+   const cacheDirectory=cache.UV_CACHE_DIR;
+   if(cacheDirectory===undefined)return;
+   claim=await fleetUvClaimV1(context,lock,host,{check}).catch(()=>undefined);
+   check();
+   const count=await fleetUvRestoreV1(context,{cacheDirectory,lock,host}).catch(()=>0);
+   check();
+   say(count>0?setupTextV1("uvRestored",{count},environment):setupTextV1("uvMiss",{class:tag},environment));
+  },
+  after:async cache=>{
+   try{
+    check();
+    const cacheDirectory=cache.UV_CACHE_DIR;
+    if(cacheDirectory===undefined)return;
+    const count=await fleetUvPublishV1(context,{cacheDirectory,lock,host,check}).catch(()=>undefined);
+    check();
+    if(count!==undefined&&count>0)say(setupTextV1("uvPublished",{count,class:tag},environment));
+   }finally{await release();}
+  },
+  release,
  };
 }
 

@@ -1,0 +1,13 @@
+# Replica host missing owner
+
+The current replica topology imports `hostProgramV1` from `resident/consent/host/🟨️.mjs` and uses it to form macOS LaunchAgent ProgramArguments. That module and its declaration do not exist in the current consent subtree; a source search found no other definition. The checked-in HEAD topology predates this import and directly runs the worker. Restoring that behavior would remove the newly authored signed-host responsibility boundary, so it is not an equivalent repair. The current shared-worktree README describes a signed `SemioFleetHost.app` and its lifecycle, but prose is not an implementation or proof of a published host.
+
+The missing owner must supply the exact host program path and argument protocol, and its real signed app publisher and lifecycle must be available under the same schema before launch definitions can safely reference it. No implementation was invented and no consent, signing, mount, or launchd state was changed. The host-import failure remains an entry-point blocker until that owner is materialized or the topology owner provides an equivalent existing declaration.
+
+## Loader separation review
+
+`agentOf` is synchronous and is called during `workerPartsV1` and macOS `serverPartsV1`; those synchronous APIs are used by topology commands, worker-status installation and service management. Those consumers render their complete parts before their service writes. Deferring a literal module import still makes the missing provider part of the build source closure; hiding it behind a computed runtime `require` would defeat source closure capture and leave bundled or sealed installations without a declared provider. The provider's actual module and packaging contract are absent, so a coherent replacement cannot be verified. Converting the full render and its callers to async would still need an authored conditional source-closure contract for the provider. No loader or plist behavior was changed.
+
+## Independent network ownership
+
+The remote-execution scheduler and cache imported full plist-rendering topology solely for `serverNetworksV1`. That unchanged function now belongs to the standalone topology networks module; the topology continues to reexport it, and both sidecar consumers import its owner directly. The neutral `server-networks.json` vectors were checked against Python `ipaddress`, and the Bun source test failed for the missing new owner before extraction and passed after extraction (one test, two assertions). This removes two direct dependency edges; it does not establish that the full WFC or frontend seal is independent of topology, and the missing signed host remains a real blocker wherever rendering is in the closure. No host operation or consent state was changed.

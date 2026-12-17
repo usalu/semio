@@ -62,11 +62,11 @@ pub mod replace_widget {
 pub use replace_widget::replace_widget;
 #[path = "."]
 pub mod move_widget {
-    #[path = "../📍️move/🦀️.rs"]
+    #[path = "../📍️move-widget/🦀️.rs"]
     mod component;
-    #[path = "../📍️move/🔺️diff/🦀️.rs"]
+    #[path = "../📍️move-widget/🔺️diff/🦀️.rs"]
     pub mod diff;
-    #[path = "../📍️move/↩️inverse/🦀️.rs"]
+    #[path = "../📍️move-widget/↩️inverse/🦀️.rs"]
     pub mod inverse;
     pub use component::*;
 }

@@ -1877,6 +1877,12 @@ export async function sweepSupersededObservationBlocksV1(directory,{headerPatter
  return{headers:headers.length,live:live.size,blocks:total,removed,bytes,kept};
 }
 
+/** 📉 Scales temporary packed verification batches to the graph parent's managed budget. */
+export function observationHoldChunkRowsV1(megabytes,limits=OBSERVATION_LIMITS_V1){
+ if(!Number.isFinite(megabytes)||megabytes<=0)return limits.holdChunkRows;
+ return Math.min(limits.holdChunkRows,Math.max(limits.holdChunkMinimumRows,Math.floor(limits.holdChunkRows*megabytes/limits.holdChunkReferenceMegabytes)));
+}
+
 /**
  * 👯️ {@link current} without blocking: every recorded fact re-checked through the libuv pool, `limit` at a time; false at the first stale
  * fact (with `exhaustive` every row is verified and each stale one is reported to `onStale`, so the caller learns the complete set of changed rows of one pass). The worker limit is a positive safe integer. Existence, type and listing facts about entries of a directory in `stableDirectories` (absolute paths whose entry sets are proven

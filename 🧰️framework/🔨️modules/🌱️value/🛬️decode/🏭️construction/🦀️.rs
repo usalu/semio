@@ -4,7 +4,7 @@ use crate::{RetirementDemand,ValueError,ValueRefusalKind,retained_clone::{Retain
 #[path="🧾️result/🦀️.rs"]
 mod result;
 #[path="📦️effect/🦀️.rs"]mod effect;
-pub use effect::{NativeReceivingConstructionBinding,NativeReceivingSuccessIdentity,NativeResidentSuccessAck,OriginalEffectAction,OriginalEffectAuthority,OriginalEffectCallbackMode,OriginalEffectProducer,OriginalEffectReply,OriginalEffectReplyComplete,NativeReceivingEffectState,NativeReceivingEffectOutcome,NativeEffectCapturePlan,NativeReceivingEffect,NativeReceivingEffectPoll,NativeReceivingEffectError,NativeReceivingEffectFailure,NativeReceivingEffectPhase};
+pub use effect::{NativeReceivingConstructionBinding,NativeReceivingSuccessIdentity,NativeResidentSuccessAck,OriginalEffectAction,OriginalEffectAuthority,OriginalEffectCallbackMode,OriginalEffectProducer,OriginalEffectReply,OriginalEffectReplyComplete,NativeReceivingPendingWitness,NativeReceivingEffectState,NativeReceivingEffectOutcome,NativeEffectCapturePlan,NativeReceivingEffect,NativeReceivingEffectPoll,NativeReceivingEffectError,NativeReceivingEffectFailure,NativeReceivingEffectPhase};
 pub use result::{NativeConstructionStepResult,NativeConstructionStepOutcome,NativeConstructionStepFailure,OriginalReceivingPrimary};
 
 /// 🧭️ One actual held construction scope exposes no allocation or work issuance methods.

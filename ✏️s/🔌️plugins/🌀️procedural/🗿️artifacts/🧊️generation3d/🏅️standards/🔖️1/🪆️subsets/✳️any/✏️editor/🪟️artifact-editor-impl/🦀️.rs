@@ -3,9 +3,6 @@
 use super::*;
 
 //#region 🔖️Generation3dPlayApp
-#[cfg(test)]
-#[path="🧪️host-event/🦀️.rs"]
-mod host_event_birth_tests;
 
 /// 🫧️ The one transient mutation replaces the whole generation preview text, so its admitted payload moves into the new transient.
 fn transient_footprint(_: &Generation3dTransientMutation) -> Result<store::os_store::one_item::ArtifactStoreOneItemFootprint, String> {
@@ -140,6 +137,7 @@ impl ArtifactEditor for Generation3dPlayApp {
         let controller = registry.controller_id().to_string();
         registry.register(Generation3dBoundedCommandJobFactory::new(&controller))?;
         registry.register(Generation3dFlowEvalJobFactory::new(&controller))?;
+        registry.register(Generation3dFlowResponseJobFactory::new(&controller))?;
         registry.register(Generation3dContributionsJobFactory::new(&controller))?;
         registry.register(Generation3dDocumentIoJobFactory::new(&controller))
     }
@@ -162,6 +160,8 @@ impl ArtifactEditor for Generation3dPlayApp {
                 GENERATION3D_CONTRIBUTIONS_RAW_BYTES
             } else if GENERATION3D_DOCUMENT_IO_TOOL_IDS.contains(&tool_id) {
                 GENERATION3D_DOCUMENT_IO_RAW_BYTES
+            } else if GENERATION3D_FLOW_RESPONSE_TOOL_IDS.contains(&tool_id) {
+                preview_eval::response_wire::MAXIMUM_WIRE_BYTES
             } else if GENERATION3D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) {
                 GENERATION3D_FLOW_EVAL_RAW_BYTES
             } else {
@@ -268,13 +268,17 @@ impl ArtifactEditor for Generation3dPlayApp {
 
     /// 🏭️ The declared action producer prices a contributions push at its declared whole-pack ceiling and every other command at the ordinary runtime wire ceiling.
     fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Generation3dCommand>> {
-        Some(&semio_plugin::OriginalActionCommandBridge(
-            <Self as ArtifactEditor>::command_from_action,
-            |command| match command {
-                Generation3dCommand::SetContributions(_) => GENERATION3D_CONTRIBUTIONS_RAW_BYTES,
-                _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
-            },
-        ))
+        Some(&semio_s_artifact_procedural_3d_preview_eval::response_wire::ResponseCommandBridge {
+            birth: <Self as ArtifactEditor>::command_from_action,
+            fallback: &semio_plugin::OriginalActionCommandBridge(
+                <Self as ArtifactEditor>::command_from_action,
+                |command| match command {
+                    Generation3dCommand::SetContributions(_) => GENERATION3D_CONTRIBUTIONS_RAW_BYTES,
+                    _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
+                },
+            ),
+            maximum: semio_s_artifact_procedural_3d_preview_eval::response_wire::MAXIMUM_WIRE_BYTES,
+        })
     }
 
     fn command_id(command: &Generation3dCommand) -> &'static str {
@@ -285,253 +289,18 @@ impl ArtifactEditor for Generation3dPlayApp {
     /// pre-migration hand-rolled dispatch so React/wgpu callers that still speak the stringly
     /// `{action,args}` wire (rather than `OpBinary` bytes) keep working unchanged.
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<semio_framework::Fault>) -> Result<Self::Command, Fault> {
-        let mut original_fault=original_fault;if !matches!(action,"flowEvalResolve"|"flowTessellateResolve"|"flowTessellateCancelResolve"){if let Some(fault)=original_fault.take(){return Err(fault)}}
-        let mut args = args.get_or_insert(semio_framework_value::DslValue::Null);
-        let str_arg = |keys: &[&str]| -> Option<String> { keys.iter().find_map(|key| args.get(key).and_then(|value| value.as_str()).map(str::to_string)) };
-        let string_list = |key: &str| -> Vec<String> { args.get(key).and_then(|value| value.as_array()).map(|rows| rows.iter().filter_map(|row| row.as_str().map(str::to_string)).collect()).unwrap_or_default() };
-        let f64_arg = |keys: &[&str]| -> Option<f64> { keys.iter().find_map(|key| args.get(key).and_then(|value| value.as_f64())) };
-        let u64_arg = |keys: &[&str]| -> Option<u64> { keys.iter().find_map(|key| args.get(key).and_then(|value| value.as_u64().or_else(|| value.as_f64().map(|number| number as u64)))) };
-        fn original_reply_valid(args:&semio_framework_value::DslValue,tessellate:bool,cancel:bool)->bool{
-            let semio_framework_value::DslValue::Object(rows)=args else{return false};
-            let field=|key:&str|{let mut values=rows.iter().filter(|(name,_)|name==key);let value=values.next().map(|(_,value)|value);if values.next().is_some(){None}else{value}};
-            if !["windowId","windowKindId"].iter().all(|key|field(key).and_then(|value|value.as_str()).is_some_and(|value|!value.is_empty()))||field("output").is_none(){return false}
-            if cancel{return true}
-            if field("nodeHash").and_then(semio_framework_value::DslValue::as_u64).is_none(){return false}
-            if tessellate{return field("handle").and_then(|value|value.as_str()).is_some_and(|value|!value.is_empty())&&field("tolerance").and_then(|value|value.as_f64()).is_some_and(|value|value.is_finite()&&value>0.0)}
-            let extensions=rows.iter().filter(|(key,_)|key=="extensionId").count();extensions==0||(extensions==1&&field("extensionId").and_then(|value|value.as_str()).is_some())
-        }
-        fn original_reply_text(args:&mut semio_framework_value::DslValue,key:&str,required:bool)->Result<String,Fault>{
-            let semio_framework_value::DslValue::Object(rows)=args else{return Err(Fault::from("original reply argument object is absent"))};let Some((_,source))=rows.iter_mut().find(|(name,_)|name==key)else{return if required{Err(Fault::from("original reply text is absent"))}else{Ok(String::new())}};if !matches!(source,semio_framework_value::DslValue::String(_)){return Err(Fault::from("original reply text has another type"))}let semio_framework_value::DslValue::String(value)=std::mem::replace(source,semio_framework_value::DslValue::Null)else{unreachable!()};Ok(value)
-        }
-        fn original_reply_output(args:&mut semio_framework_value::DslValue)->Result<semio_framework_value::DslValue,Fault>{let semio_framework_value::DslValue::Object(rows)=args else{return Err(Fault::from("original reply argument object is absent"))};rows.iter_mut().find(|(key,_)|key=="output").map(|(_,source)|std::mem::replace(source,semio_framework_value::DslValue::Null)).ok_or_else(||Fault::from("original reply output is absent"))}
-
-        match action {
-            "setActiveExample" => Ok(Generation3dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: str_arg(&["exampleId", "example_id", "value"]).unwrap_or_default() })),
-            "nodeGraphEdit" => {
-                semio_framework_tool_machine::node_graph_edit_rows(&args).map_err(Fault::from)?;
-                Ok(Generation3dCommand::NodeGraphEdit(node_graph_edit::NodeGraphEdit { operations_json: args.get("operations").map(semio_framework_pack_json::to_json_string).unwrap_or_else(|| "[]".into()) }))
-            }
-            "deleteSelection" => Ok(Generation3dCommand::DeleteSelection(delete_selection::DeleteSelection {})),
-            "removeWidget" => Ok(Generation3dCommand::RemoveWidget(remove_widget::RemoveWidget { widget_id: str_arg(&["widgetId", "widget_id", "id"]).unwrap_or_default() })),
-            "addWidget" => Ok(Generation3dCommand::AddWidget(add_widget::AddWidget { kind: str_arg(&["kind"]).unwrap_or_else(|| "inputSlider".into()), neuron_kind: str_arg(&["neuronKind"]), format: str_arg(&["format"]), action: str_arg(&["action"]), x: f64_arg(&["x"]), y: f64_arg(&["y"]),source_widget:str_arg(&["sourceWidget"]),source_port:str_arg(&["sourcePort"]),target_port:str_arg(&["targetPort"]),source_revision:str_arg(&["sourceRevision"]) })),
-            "setWidgetInput" => {
-                let mesh_source = str_arg(&["facet"]).as_deref() == Some("meshSource");
-                let index = |key: &str| -> Result<Option<u32>, Fault> {
-                    let maximum = if mesh_source && key == "destination" { 599999.0 } else { 1023.0 };
-                    args.get(key).map(|value| value.as_f64().filter(|value| value.is_finite() && *value >= 0.0 && *value <= maximum && value.fract() == 0.0).map(|value| value as u32).ok_or_else(|| Fault::from("Choose an integer within the input bounds"))).transpose()
-                };
-                let operation = args.get("operation").map(|value| value.as_str().filter(|value| matches!(*value,"set"|"add"|"remove"|"move")).map(str::to_string).ok_or_else(|| Fault::from("Unknown list operation"))).transpose()?;
-                Ok(Generation3dCommand::SetWidgetInput(set_widget_input::SetWidgetInput {
-                widget_id: str_arg(&["widgetId"]).ok_or_else(|| Fault::from("Choose a widget"))?,
-                channel: str_arg(&["channel"]).ok_or_else(|| Fault::from("Choose an input"))?,
-                value: set_widget_input::widget_input_action_value(args.get("value").ok_or_else(|| Fault::from("Input value is missing"))?).map_err(Fault::from)?,
-                component: str_arg(&["component"]),
-                operation,
-                index: index("index")?,
-                destination: index("destination")?,
-                facet: args.get("facet").map(|value| value.as_str().filter(|value| matches!(*value, "port" | "variableName" | "variableSchema" | "exportFormat" | "meshSource")).map(str::to_string).ok_or_else(|| Fault::from("Unknown widget facet"))).transpose()?,
-                path: args.get("path").map(|value| value.as_array().filter(|parts| !parts.is_empty() && parts.len() <= 16).ok_or_else(|| Fault::from("Choose a structured mesh field"))?.iter().map(|part| part.as_str().filter(|part| !part.is_empty() && part.chars().count() <= 128).map(str::to_owned).ok_or_else(|| Fault::from("Choose a bounded field name"))).collect::<Result<Vec<_>, _>>()).transpose()?,
-            }))
-            }
-            "patchFlowWidgets" => Ok(Generation3dCommand::PatchFlowWidgets(patch_flow_widgets::PatchFlowWidgets {
-                widget_ids: {
-                    let mut ids = string_list("widgetIds");
-                    if ids.is_empty() {
-                        ids = string_list("widget_ids");
-                    }
-                    ids
-                },
-                field: str_arg(&["field"]).unwrap_or_default(),
-                value: f64_arg(&["value"]),
-            })),
-            "editMeshSelection" => {
-                let number = |key: &str, default: f64| -> Result<f64, Fault> {
-                    match args.get(key) {
-                        None => Ok(default),
-                        Some(value) => value.as_f64().filter(|value| value.is_finite()).ok_or_else(|| Fault::from(format!("{key} must be a finite number"))),
-                    }
-                };
-                let text = |key: &str, default: &str| -> Result<String, Fault> {
-                    match args.get(key) {
-                        None => Ok(default.into()),
-                        Some(value) => value.as_str().map(str::to_string).ok_or_else(|| Fault::from(format!("{key} must be text"))),
-                    }
-                };
-                let integer = |key: &str, maximum: f64| -> Result<u32, Fault> {
-                    let value = number(key, 1.0)?;
-                    if !value.is_finite() || value.fract() != 0.0 || !(1.0..=maximum).contains(&value) { return Err(Fault::from(format!("{key} must be an integer from 1 to {maximum}"))); }
-                    Ok(value as u32)
-                };
-                let center = match args.get("center") {
-                    None => [0.0; 3],
-                    Some(value) => {
-                        let values = value.as_array().filter(|values| values.len() == 3).ok_or_else(|| Fault::from("Center requires three coordinates"))?;
-                        let mut center = [0.0; 3];
-                        for axis in 0..3 { center[axis] = values[axis].as_f64().filter(|value| value.is_finite()).ok_or_else(|| Fault::from("Center coordinates must be finite"))?; }
-                        center
-                    }
-                };
-                let point=|key:&str,default:[f64;3]|->Result<[f64;3],Fault>{let Some(value)=args.get(key)else{return Ok(default)};let values=value.as_array().filter(|values|values.len()==3).ok_or_else(||Fault::from("Point inputs require three coordinates"))?;let mut point=[0.0;3];for axis in 0..3{point[axis]=values[axis].as_f64().filter(|value|value.is_finite()).ok_or_else(||Fault::from("Point inputs must be finite"))?;}Ok(point)};
-                Ok(Generation3dCommand::EditMeshSelection(semio_s_artifact_procedural_3d_editor_commands::edit_mesh_selection::EditMeshSelection {
-                    operation: text("operation", "extrude")?, amount: number("amount", 0.1)?, cuts: integer("cuts", 256.0)?,
-                    dx: number("dx", 0.0)?, dy: number("dy", 0.0)?, dz: number("dz", 0.0)?,
-                    width: number("width", 0.1)?, segments: integer("segments", 64.0)?, merge_mode: text("mergeMode", "center")?,
-                    tolerance: number("tolerance", 0.0001)?, radius: number("radius", 1.0)?, grid: number("grid", 1.0)?, center,angle:number("angle",0.1)?,pull_direction:point("pullDirection",[0.0,0.0,1.0])?,neutral_point:point("neutralPoint",[0.0;3])?,
-                }))
-            }
-            "knifeMeshSelection" => {
-                let point = |key: &str, default: [f64; 3]| -> Result<[f64; 3], Fault> {
-                    let Some(value) = args.get(key) else { return Ok(default); };
-                    let values = value.as_array().filter(|values| values.len() == 3).ok_or_else(|| Fault::from("Knife points require three coordinates"))?;
-                    let mut point = [0.0; 3];
-                    for axis in 0..3 {
-                        point[axis] = values[axis].as_f64().filter(|value| value.is_finite() && value.abs() <= f32::MAX as f64).ok_or_else(|| Fault::from("Knife points must be finite mesh coordinates"))?;
-                    }
-                    Ok(point)
-                };
-                Ok(Generation3dCommand::KnifeMeshSelection(semio_s_artifact_procedural_3d_editor_commands::knife_mesh_selection::KnifeMeshSelection { start: point("start", [0.0, -1.0, 0.0])?, end: point("end", [0.0, 1.0, 0.0])? }))
-            }
-            "reorganize" => Ok(Generation3dCommand::Reorganize(reorganize::Reorganize {})),
-            "translateSelection" => {
-                let mut node_ids = string_list("nodeIds");
-                if node_ids.is_empty() {
-                    node_ids = string_list("node_ids");
-                }
-                if node_ids.is_empty() {
-                    node_ids = string_list("ids");
-                }
-                Ok(Generation3dCommand::TranslateSelection(translate_selection::TranslateSelection { node_ids, dx: f64_arg(&["dx"]).unwrap_or(0.0), dy: f64_arg(&["dy"]).unwrap_or(0.0), dz: f64_arg(&["dz"]).unwrap_or(0.0), phase: str_arg(&["phase"]), reason: str_arg(&["reason"]), window_id: str_arg(&["windowId"]) }))
-            }
-            "rotateSelection" => {
-                let mut node_ids = string_list("nodeIds");
-                if node_ids.is_empty() {
-                    node_ids = string_list("node_ids");
-                }
-                if node_ids.is_empty() {
-                    node_ids = string_list("ids");
-                }
-                Ok(Generation3dCommand::RotateSelection(rotate_selection::RotateSelection {
-                    node_ids,
-                    ax: f64_arg(&["ax"]).unwrap_or(0.0),
-                    ay: f64_arg(&["ay"]).unwrap_or(0.0),
-                    az: f64_arg(&["az"]).unwrap_or(0.0),
-                    angle: f64_arg(&["angle"]).unwrap_or(0.0),
-                    phase: str_arg(&["phase"]),
-                    reason: str_arg(&["reason"]),
-                    window_id: str_arg(&["windowId"]),
-                }))
-            }
-            "scaleSelection" => {
-                let mut node_ids = string_list("nodeIds");
-                if node_ids.is_empty() {
-                    node_ids = string_list("node_ids");
-                }
-                if node_ids.is_empty() {
-                    node_ids = string_list("ids");
-                }
-                Ok(Generation3dCommand::ScaleSelection(scale_selection::ScaleSelection { node_ids, sx: f64_arg(&["sx"]).unwrap_or(1.0), sy: f64_arg(&["sy"]).unwrap_or(1.0), sz: f64_arg(&["sz"]).unwrap_or(1.0), phase: str_arg(&["phase"]), reason: str_arg(&["reason"]), window_id: str_arg(&["windowId"]) }))
-            }
-            "addGeneration" => Ok(Generation3dCommand::AddGeneration(add_generation::AddGeneration {})),
-            "removeGeneration" => Ok(Generation3dCommand::RemoveGeneration(remove_generation::RemoveGeneration { id: str_arg(&["id"]).unwrap_or_default() })),
-            "renameGeneration" => Ok(Generation3dCommand::RenameGeneration(rename_generation::RenameGeneration { id: str_arg(&["id"]).unwrap_or_default(), name: str_arg(&["name", "value"]).unwrap_or_default() })),
-            "updateGenerationValues" => {
-                let value = args.get("value").cloned().unwrap_or(semio_framework_value::DslValue::Null);
-                Ok(Generation3dCommand::UpdateGenerationValues(update_generation_values::UpdateGenerationValues {
-                    generation_id: str_arg(&["generationId", "generation_id"]),
-                    question_id: str_arg(&["questionId", "question_id"]).unwrap_or_default(),
-                    field_index: args.get("fieldIndex").filter(|value| !matches!(value, semio_framework_value::DslValue::Null))
-                        .map(|value| semio_framework_artifact_playbook_playbook::generation_field_index(value).ok_or_else(|| Fault::from("Invalid generation field index"))).transpose()?,
-                    value,
-                }))
-            }
-            "nodeGraphViewport" => Ok(Generation3dCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: parse_flow_viewport(&args)? })),
-            "setLodMode" => Ok(Generation3dCommand::SetLodMode(set_lod_mode::SetLodMode { value: str_arg(&["value", "lodMode", "lod_mode"]).unwrap_or_default() })),
-            "setShowMode" => Ok(Generation3dCommand::SetShowMode(set_show_mode::SetShowMode { value: str_arg(&["value", "showMode", "show_mode"]).unwrap_or_default() })),
-            "cycleShowMode" => Ok(Generation3dCommand::CycleShowMode(cycle_show_mode::CycleShowMode {})),
-            "cycleLodMode" => Ok(Generation3dCommand::CycleLodMode(cycle_lod_mode::CycleLodMode {})),
-            "selectNextNode" => Ok(Generation3dCommand::SelectNextNode(select_next_node::SelectNextNode {})),
-            "selectPreviousNode" => Ok(Generation3dCommand::SelectPreviousNode(select_previous_node::SelectPreviousNode {})),
-            "selectUpstreamNode" => Ok(Generation3dCommand::SelectUpstreamNode(select_upstream_node::SelectUpstreamNode {})),
-            "selectDownstreamNode" => Ok(Generation3dCommand::SelectDownstreamNode(select_downstream_node::SelectDownstreamNode {})),
-            "activateSelection" => Ok(Generation3dCommand::ActivateSelection(activate_selection::ActivateSelection {})),
-            "toggleSun" => Ok(Generation3dCommand::ToggleSun(toggle_sun::ToggleSun {})),
-            "setSunAzimuth" => Ok(Generation3dCommand::SetSunAzimuth(set_sun_azimuth::SetSunAzimuth { value: f64_arg(&["value"]).unwrap_or(0.0) })),
-            "setSunElevation" => Ok(Generation3dCommand::SetSunElevation(set_sun_elevation::SetSunElevation { value: f64_arg(&["value"]).unwrap_or(0.0) })),
-            "setSunIntensity" => Ok(Generation3dCommand::SetSunIntensity(set_sun_intensity::SetSunIntensity { value: f64_arg(&["value"]).unwrap_or(1.0) })),
-            "setCamera" => Ok(Generation3dCommand::SetCamera(set_camera::SetCamera { camera: parse_preview_camera_json(&args) })),
-            "selectGeneration" => Ok(Generation3dCommand::SelectGeneration(select_generation::SelectGeneration { id: str_arg(&["id"]).unwrap_or_default() })),
-            "flowEvalTick" => Ok(Generation3dCommand::FlowEvalTick(semio_s_artifact_procedural_3d_preview_eval::FlowEvalTick {
-                window_id: str_arg(&["windowId", "window_id"]).unwrap_or_default(),
-                window_kind_id: str_arg(&["windowKindId", "window_kind_id"]).unwrap_or_default(),
-            })),
-            "flowEvalResolve" => {
-                let input_valid=original_reply_valid(&args,false,false);
-                if !input_valid{return Ok(Generation3dCommand::FlowEvalResolve(semio_s_artifact_procedural_3d_preview_eval::FlowEvalResolve{window_id:String::new(),window_kind_id:String::new(),node_hash:0,extension_id:String::new(),output:semio_framework_value::DslValue::Null,ok:original_fault.is_none(),fault:original_fault.take().map(|fault|semio_framework_value::ToValue::to_value(&fault)),original_input:Some(std::mem::replace(args,semio_framework_value::DslValue::Null)),input_valid}))}
-                let node_hash=args.get("nodeHash").and_then(semio_framework_value::DslValue::as_u64).unwrap();
-                let window_id=original_reply_text(&mut args,"windowId",true).unwrap();let window_kind_id=original_reply_text(&mut args,"windowKindId",true).unwrap();let extension_id=original_reply_text(&mut args,"extensionId",false).unwrap();let output=original_reply_output(&mut args).unwrap();
-                Ok(Generation3dCommand::FlowEvalResolve(semio_s_artifact_procedural_3d_preview_eval::FlowEvalResolve{window_id,window_kind_id,node_hash,extension_id,output,ok:original_fault.is_none(),fault:original_fault.take().map(|fault|semio_framework_value::ToValue::to_value(&fault)),original_input:Some(std::mem::replace(args,semio_framework_value::DslValue::Null)),input_valid}))
-            },
-            "flowTessellateResolve" => {
-                let input_valid=original_reply_valid(&args,true,false);
-                if !input_valid{return Ok(Generation3dCommand::FlowTessellateResolve(semio_s_artifact_procedural_3d_preview_eval::FlowTessellateResolve{window_id:String::new(),window_kind_id:String::new(),node_hash:0,handle:String::new(),tolerance:0.0,output:semio_framework_value::DslValue::Null,fault:original_fault.take().map(|fault|semio_framework_value::ToValue::to_value(&fault)),original_input:Some(std::mem::replace(args,semio_framework_value::DslValue::Null)),input_valid}))}
-                let node_hash=args.get("nodeHash").and_then(semio_framework_value::DslValue::as_u64).unwrap();let tolerance=args.get("tolerance").and_then(|value|value.as_f64()).unwrap();
-                let window_id=original_reply_text(&mut args,"windowId",true).unwrap();let window_kind_id=original_reply_text(&mut args,"windowKindId",true).unwrap();let handle=original_reply_text(&mut args,"handle",true).unwrap();let output=original_reply_output(&mut args).unwrap();
-                Ok(Generation3dCommand::FlowTessellateResolve(semio_s_artifact_procedural_3d_preview_eval::FlowTessellateResolve{window_id,window_kind_id,node_hash,handle,tolerance,output,fault:original_fault.take().map(|fault|semio_framework_value::ToValue::to_value(&fault)),original_input:Some(std::mem::replace(args,semio_framework_value::DslValue::Null)),input_valid}))
-            },
-            "flowEvalRelease" => Ok(Generation3dCommand::FlowEvalRelease(semio_s_artifact_procedural_3d_preview_eval::FlowEvalRelease {
-                window_id: str_arg(&["windowId", "window_id"]).unwrap_or_default(),
-                window_kind_id: str_arg(&["windowKindId", "window_kind_id"]).unwrap_or_default(),
-                brep_evaluation_parked: args.get("brepEvaluationParked").and_then(semio_framework_value::DslValue::as_bool).unwrap_or(false),
-                brep_tessellation_parked: args.get("brepTessellationParked").and_then(semio_framework_value::DslValue::as_bool).unwrap_or(false),
-                math_parked: args.get("mathParked").and_then(semio_framework_value::DslValue::as_bool).unwrap_or(false),
-            })),
-            "flowTessellateCancelResolve"=>{let input_valid=original_reply_valid(&args,false,true);if !input_valid{return Ok(Generation3dCommand::FlowTessellateCancelResolve(semio_s_artifact_procedural_3d_preview_eval::FlowTessellateCancelResolve{window_id:String::new(),window_kind_id:String::new(),output:semio_framework_value::DslValue::Null,ok:original_fault.is_none(),fault:original_fault.take().map(|fault|semio_framework_value::ToValue::to_value(&fault)),original_input:Some(std::mem::replace(args,semio_framework_value::DslValue::Null)),input_valid}))}let window_id=original_reply_text(&mut args,"windowId",true)?;let window_kind_id=original_reply_text(&mut args,"windowKindId",true)?;let output=original_reply_output(&mut args)?;Ok(Generation3dCommand::FlowTessellateCancelResolve(semio_s_artifact_procedural_3d_preview_eval::FlowTessellateCancelResolve{window_id,window_kind_id,output,ok:original_fault.is_none(),fault:original_fault.take().map(|fault|semio_framework_value::ToValue::to_value(&fault)),original_input:Some(std::mem::replace(args,semio_framework_value::DslValue::Null)),input_valid}))},
-            "setContributions" => Ok(Generation3dCommand::SetContributions(set_contributions::SetContributions {
-                json: str_arg(&["json"]).unwrap_or_default(),
-                page: u64_arg(&["page"]).unwrap_or_default(),
-                page_count: u64_arg(&["pageCount", "page_count"]).unwrap_or(1),
-            })),
-            "importDocumentRequest" => Ok(Generation3dCommand::ImportDocumentRequest(import_document_request::ImportDocumentRequest { widget_id: str_arg(&["widgetId"]), channel: str_arg(&["channel"]), texture_id: str_arg(&["textureId"]) })),
-            "importDocument" => Ok(Generation3dCommand::ImportDocument(import_document::ImportDocument {
-                name: str_arg(&["name"]).unwrap_or_default(),
-                payload: str_arg(&["payload", "contents"]).unwrap_or_default(),
-                widget_id: str_arg(&["widgetId"]), channel: str_arg(&["channel"]), texture_id: str_arg(&["textureId"]),
-            })),
-            "exportDocument" => Ok(Generation3dCommand::ExportDocument(export_document::ExportDocument { format: str_arg(&["format", "value"]).unwrap_or_else(|| "stl".into()), widget_id: str_arg(&["widgetId"]) })),
-            other => Err(Fault::from(format!(
-                "action '{other}' is not a framework-reserved action (history/clipboard/revert/filter/noteShellCommand) — \
-                 app actions are dispatched exclusively through the typed command channel now (see `dispatch_typed_command`)"
-            ))),
-        }
+        semio_s_artifact_procedural_3d_editor_dispatch::command_from_action(action, args, original_fault)
     }
 
     /// 📨️ Every host event ends the window's open gumball gesture with zero trace under the reason the tool records: a blur
     /// `blur`, a lost pointer capture `captureLost`, a utility switch or a closing window `retired`, an opened history edit
     /// `frozen` and a remote edit `baseMoved` — the typed `translateSelection{phase: "abort"}` of that window.
     fn host_event_demands(event: &semio_plugin::HostEvent) -> Option<semio_framework_value::RetirementDemand> {
-        let fixed=match event{semio_plugin::HostEvent::WindowBlurred{..}=>9,semio_plugin::HostEvent::PointerCaptureLost{..}=>16,semio_plugin::HostEvent::UtilityChanged{..}|semio_plugin::HostEvent::ToolChanged{..}|semio_plugin::HostEvent::Retiring{..}=>12,semio_plugin::HostEvent::TimeTravelFrozen{..}=>11,semio_plugin::HostEvent::BaseMoved{..}=>14};let bytes=event.window_id().map_or(0,str::len).saturating_add(fixed);
-        let header=std::mem::size_of::<Self::Command>();Some(semio_framework_value::RetirementDemand{copy_bytes:header.saturating_mul(2).saturating_add(bytes),capacity_bytes:header.saturating_add(bytes),depth:1,..Default::default()})
+        semio_s_artifact_procedural_3d_editor_dispatch::host_event_demands(event)
     }
 
     fn host_event(event: &semio_plugin::HostEvent) -> Option<Self::Command> {
-        use semio_plugin::HostEvent;
-        use semio_framework_tool_machine::ToolAbortReason;
-        let reason = match event {
-            HostEvent::WindowBlurred { .. } => ToolAbortReason::Blur,
-            HostEvent::PointerCaptureLost { .. } => ToolAbortReason::CaptureLost,
-            HostEvent::UtilityChanged { .. } | HostEvent::ToolChanged { .. } | HostEvent::Retiring { .. } => ToolAbortReason::Retired,
-            HostEvent::TimeTravelFrozen { .. } => ToolAbortReason::Frozen,
-            HostEvent::BaseMoved { .. } => ToolAbortReason::BaseMoved,
-        };
-        Some(Generation3dCommand::TranslateSelection(translate_selection::TranslateSelection {
-            node_ids: Vec::new(),
-            dx: 0.0,
-            dy: 0.0,
-            dz: 0.0,
-            phase: Some("abort".into()),
-            reason: Some(reason.as_str().into()),
-            window_id: event.window_id().map(str::to_string),
-        }))
+        semio_s_artifact_procedural_3d_editor_dispatch::host_event(event)
     }
 
     /// 🕹️ `deleteSelection`/`nodeGraphEdit`/`{translate,rotate,scale}Selection` read the `graph`

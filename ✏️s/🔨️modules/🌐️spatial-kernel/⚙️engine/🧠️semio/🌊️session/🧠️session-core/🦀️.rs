@@ -121,6 +121,12 @@ impl SessionCapture {
     pub fn next_close_capacity_byte_demand(&self,copy:usize)->Result<usize,ValueError> {match self.orphan.as_ref() {Some(state) if !state.terminal_is_empty()=>state.next_capacity_byte_demand(copy),_=>Ok(0)}}
     pub fn next_close_release_byte_demand(&self)->Result<usize,ValueError> {match self.orphan.as_ref() {Some(state) if !state.terminal_is_empty()=>state.next_release_byte_demand(),_=>Ok(self.shell_byte_requirement())}}
     pub fn next_close_depth_demand(&self)->Result<usize,ValueError> {match self.orphan.as_ref() {Some(state) if !state.terminal_is_empty()=>state.next_depth_demand(),_=>Ok(usize::from(!self.terminal_is_empty()))}}
+    /// ⛽️ Quotes the next selected capture close event.
+    pub fn next_close_work_demand(&self,copy:usize)->Result<u64,ValueError> {
+        if self.terminal_is_empty() {return Ok(0)}
+        if let Some(state)=self.retained_state() {if state.retirement.try_lock().map_err(|_|ownership_busy())?.paused {return Ok(0)}}
+        match self.orphan.as_ref() {Some(state) if !state.terminal_is_empty()=>state.next_close_work_demand(copy),_=>Ok(1)}
+    }
     /// ⚓️ Pins the actual allocation while the final original state transfers inline without rebirth.
     pub fn close_original_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll {
         let grant=effect.grant();let result=(||->Result<RetainedCloneStep,ValueError>{
@@ -226,7 +232,7 @@ impl SessionState {
         if self.retirement.try_lock().map_err(|_|ownership_busy())?.paused {return Ok(ownership_progress());}
         if !self.closed.load(std::sync::atomic::Ordering::Acquire){spend_event(effect)?;self.try_begin_close()?;return Ok(ownership_advance())}
         let mut jobs=self.jobs.try_lock().map_err(|_|ownership_busy())?;
-        if !jobs.terminal_is_empty() {return settled_step(jobs.step(grant.maximum_copy_bytes,effect)).map(|step|RetainedCloneStep::Progress(step.progress()));}
+        if !jobs.terminal_is_empty() {let work=jobs.next_computational_work(grant.maximum_copy_bytes)?;if effect.remaining_work_units()?<work {return Ok(ownership_progress());}return settled_step(jobs.step(grant.maximum_copy_bytes,effect)).map(|step|RetainedCloneStep::Progress(step.progress()));}
         drop(jobs);
         let mut retirement=self.retirement.try_lock().map_err(|_|ownership_busy())?;
         if retirement.active!=0 || Arc::strong_count(&self.retirement)>1 {return Ok(RetainedCloneStep::Complete(Default::default()));}
@@ -240,6 +246,7 @@ impl SessionState {
         }
         let family=retirement.family.as_mut().unwrap();
         if family.terminal_is_empty() {return Ok(RetainedCloneStep::Complete(Default::default()));}
+        let work=family.next_computational_work(grant.maximum_copy_bytes)?;if effect.remaining_work_units()?<work {return Ok(ownership_progress());}
         settled_step(family.step(grant.maximum_copy_bytes,effect)).map(|step|RetainedCloneStep::Progress(step.progress()))
     })();settled_poll(effect,result)
     }
@@ -249,6 +256,17 @@ impl SessionState {
         if !jobs.terminal_is_empty() {return query(&*jobs);}
         let retirement=self.retirement.try_lock().map_err(|_|ownership_busy())?;
         match retirement.family.as_ref() {Some(family) if retirement.active==0=>query(family),_=>Ok(transition)}
+    }
+    pub(super) fn next_close_work_demand(&self,copy:usize)->Result<u64,ValueError> {
+        if self.terminal_is_empty() {return Ok(0)}
+        if self.retirement.try_lock().map_err(|_|ownership_busy())?.paused {return Ok(0)}
+        if !self.closed.load(std::sync::atomic::Ordering::Acquire) {return Ok(1)}
+        let jobs=self.jobs.try_lock().map_err(|_|ownership_busy())?;
+        if !jobs.terminal_is_empty() {return jobs.next_computational_work(copy)}
+        drop(jobs);
+        let retirement=self.retirement.try_lock().map_err(|_|ownership_busy())?;
+        if retirement.active!=0 || Arc::strong_count(&self.retirement)>1 {return Ok(0)}
+        match retirement.family.as_ref() {Some(family) if !family.terminal_is_empty()=>family.next_computational_work(copy),Some(_)=>Ok(0),None=>Ok(1)}
     }
     pub(super) fn next_copy_byte_demand(&self)->Result<usize,ValueError> {self.demand(|owner|owner.next_copy_byte_demand(),0)}
     pub(super) fn next_capacity_byte_demand(&self,copy:usize)->Result<usize,ValueError> {self.demand(|owner|owner.next_capacity_byte_demand(copy),0)}

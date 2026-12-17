@@ -9,6 +9,15 @@
 //! This crate's `FrontierSummary`/`frontier_delta` are the runtime/wire twin of
 //! `protocol_history`'s durable-log-derived pair — deliberately kept separate, see `🔖️Frontier`.
 
+/// 🪪️ Resolves the envelope author in its canonical source order.
+pub fn canonical_envelope_actor<'a>(metadata: Option<&'a str>, operation: impl FnOnce() -> Option<&'a str>, edit: Option<&'a str>) -> &'a str {
+    metadata.or_else(operation).or(edit).unwrap_or("unknown")
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️actor-precedence.rs"]
+mod actor_precedence_tests;
+
 //#region 🔖️Envelope
 // Moved from framework/core L6246 (MutationEnvelope), L6121 (ArtifactDiff), L6137
 // (InverseMutation). The frozen contract's field shapes are simpler than the framework-core

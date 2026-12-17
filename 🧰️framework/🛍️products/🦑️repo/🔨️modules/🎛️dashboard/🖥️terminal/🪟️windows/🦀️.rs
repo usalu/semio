@@ -324,7 +324,9 @@ impl Dashboard {
         let focused = self.windows.get(self.focused_index(tui)).map(|window| window.id.clone());
         tui.cancel_pointer();
         let window = self.windows.remove(index);
-        if let Some(session) = window.session() { self.hidden.insert(session.session_id.clone()); }
+        if let Some(session) = window.session().filter(|session| self.sessions.contains_key(&session.session_id)) {
+            self.hidden.insert(session.session_id.clone());
+        }
         tui.scene.remove(window.chrome);
         remove_window(&mut self.layout, &window.id);
         if self.windows.len() < 2 || self.layout.zoomed.as_deref() == Some(window.id.as_str()) { self.layout.zoomed = None; }
@@ -382,7 +384,7 @@ impl Dashboard {
     pub fn status_of(session: &SessionInfo) -> Status {
         match session.status {
             SessionStatus::Pending | SessionStatus::Stopping => Status::Waiting,
-            SessionStatus::Running if session.ready_url.is_some() => Status::Info,
+            SessionStatus::Running if dashboard_cli::browser::ready_url(session.status, session.ready_url.as_deref()).is_some() => Status::Info,
             SessionStatus::Running => Status::Running,
             SessionStatus::Exited if session.code == Some(0) => Status::Success,
             SessionStatus::Exited => Status::Failure,
@@ -466,21 +468,22 @@ impl Dashboard {
 impl Dashboard {
     /// 📐️ Lays out the scene and makes every terminal exactly as large as the rectangle of its
     /// widget; the daemon is told the sizes that changed. Hidden tabs keep their last size.
-    pub fn sync_sizes(&mut self, tui: &mut Tui) -> Vec<ClientMsg> {
+    pub fn sync_sizes(&mut self, tui: &mut Tui) {
         tui.layout();
-        let mut messages = Vec::new();
-        for window in &mut self.windows {
-            let Body::Output { session, sent } = &mut window.body else { continue };
+        for index in 0..self.windows.len() {
+            let window = &self.windows[index];
+            let Body::Output { session, sent } = &window.body else { continue };
             let rect = tui.scene.rect(window.list);
             if rect.width == 0 || rect.height == 0 { continue; }
             let size = Size { width: rect.width, height: rect.height };
             if let Some(WidgetState::Terminal(terminal)) = tui.scene.node_mut(window.list).widget() { terminal.fit(rect); }
-            if *sent != size {
-                *sent = size;
-                if let Some(session) = session { messages.push(ClientMsg::Resize { session_id: session.session_id.clone(), cols: size.width, rows: size.height }); }
+            if *sent == size { continue; }
+            let Some(session) = session else { continue };
+            let message = ClientMsg::Resize { session_id: session.session_id.clone(), cols: size.width, rows: size.height };
+            if self.send(&message).is_ok() {
+                if let Body::Output { sent, .. } = &mut self.windows[index].body { *sent = size; }
             }
         }
-        messages
     }
 
     /// 🔤️ Gives every window chrome the control names of the current language and the new-tab control; the

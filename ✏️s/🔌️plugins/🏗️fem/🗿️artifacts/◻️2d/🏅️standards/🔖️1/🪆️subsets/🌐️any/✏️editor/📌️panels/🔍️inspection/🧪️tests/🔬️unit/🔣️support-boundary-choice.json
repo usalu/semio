@@ -1,0 +1,40 @@
+{
+  "outline": [
+    [
+      0,
+      0
+    ],
+    [
+      4,
+      0
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      0,
+      4
+    ]
+  ],
+  "holes": [
+    [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        1
+      ]
+    ]
+  ],
+  "outlineLabel": "Outline · Edge 4",
+  "holeLabel": "Opening 1 · Edge 1",
+  "holeEndpoints": "(1, 1) → (1, 2)",
+  "germanEdge": "Kante 1"
+}

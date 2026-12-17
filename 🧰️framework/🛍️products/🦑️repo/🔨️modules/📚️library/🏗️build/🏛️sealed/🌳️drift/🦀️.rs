@@ -8,6 +8,9 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc, LazyLock};
 
+#[path = "🔒️active/🦀️.rs"]
+mod active;
+
 #[cfg(unix)]
 #[path = "../../../../../../../🔨️modules/📁️filesystem/🛡️durability/📂️open/🦀️.rs"]
 mod physical;
@@ -120,10 +123,13 @@ fn checks(tree: &Value, stamped_files: &[&str]) -> io::Result<Vec<(String, Fact)
     Ok(found)
 }
 
-fn listing_digest(path: &Path) -> Option<String> {
+fn cancelled(stop: Option<&AtomicBool>) -> bool { stop.is_some_and(|flag| flag.load(Ordering::Acquire)) }
+
+fn listing_digest(path: &Path, stop: Option<&AtomicBool>) -> Option<String> {
+    if cancelled(stop) { return None; }
     let mut children = Vec::new();
     for entry in fs::read_dir(path).ok()? {
-        if children.len() >= limit("maximumListingEntries") { return None; }
+        if cancelled(stop) || children.len() >= limit("maximumListingEntries") { return None; }
         let entry = entry.ok()?;
         let kind = entry.file_type().ok()?;
         let kind = if kind.is_file() { "f" } else if kind.is_dir() { "d" } else { return None };
@@ -151,13 +157,14 @@ fn read_file(path: &Path) -> io::Result<File> {
     Ok(file)
 }
 
-fn file_digest(path: &Path, size: u64) -> Option<String> {
-    if size > LIMITS["maximumBytes"].as_u64()? { return None; }
+fn file_digest(path: &Path, size: u64, stop: Option<&AtomicBool>) -> Option<String> {
+    if cancelled(stop) || size > LIMITS["maximumBytes"].as_u64()? { return None; }
     let mut file = read_file(path).ok()?.take(size.saturating_add(1));
     let mut hash = Sha256::new();
     let mut bytes = [0; 64 * 1024];
     let mut count = 0;
     loop {
+        if cancelled(stop) { return None; }
         let read = file.read(&mut bytes).ok()?;
         if read == 0 { break; }
         hash.update(&bytes[..read]);
@@ -197,20 +204,20 @@ mod windows;
 #[cfg(windows)]
 use windows::stamp;
 
-fn changed(root: &Path, path: &str, fact: &Fact) -> bool {
+fn changed(root: &Path, path: &str, fact: &Fact, stop: Option<&AtomicBool>) -> bool {
     let path = root.join(path);
     match fact {
         Fact::File { digest, stamp: known } => {
             let Ok(data) = fs::symlink_metadata(&path) else { return true };
             data.file_type().is_symlink() || !data.is_file()
                 || (!stamp(&path, &data).is_some_and(|seen| seen.encoded() == *known)
-                    && file_digest(&path, data.len()).as_ref() != Some(digest))
+                    && file_digest(&path, data.len(), stop).as_ref() != Some(digest))
         }
         Fact::Directory { device, inode } => {
             let Ok(data) = fs::symlink_metadata(&path) else { return true };
             !data.is_dir() || !stamp(&path, &data).is_some_and(|seen| seen.dev.to_string() == *device && seen.ino.to_string() == *inode)
         }
-        Fact::Listing(digest) => listing_digest(&path).as_ref() != Some(digest),
+        Fact::Listing(digest) => listing_digest(&path, stop).as_ref() != Some(digest),
         Fact::Absent => fs::symlink_metadata(&path).is_ok(),
         Fact::Manager => true,
     }
@@ -225,8 +232,9 @@ pub fn collect(root: PathBuf, input: impl Read, send: mpsc::Sender<Value>, stop:
     if !root.is_absolute() { return Err(invalid()); }
     let bounds = batch_bounds();
     let maximum = bounds.bytes;
-    let check = || if stop.as_ref().is_some_and(|flag| flag.load(Ordering::Relaxed)) { Err(io::Error::from(io::ErrorKind::Interrupted)) } else { Ok(()) };
+    let check = || if cancelled(stop.as_deref()) { Err(io::Error::from(io::ErrorKind::Interrupted)) } else { Ok(()) };
     check()?;
+    let active = active::ActiveWalk::acquire(root)?;
     let mut bytes = Vec::new();
     input.take(maximum as u64 + 1).read_to_end(&mut bytes)?;
     if bytes.len() > maximum { return Err(invalid()); }
@@ -253,14 +261,16 @@ pub fn collect(root: PathBuf, input: impl Read, send: mpsc::Sender<Value>, stop:
         }
     }
     for (index, (count, paths)) in pending.iter_mut().enumerate() {
+        check()?;
         if *count == 0 && !send_drift(&send, index, paths) { return Ok(()); }
     }
     let mut work: Vec<_> = by_fact.into_iter().collect();
     work.sort_unstable_by_key(|(_, indices)| indices[0]);
+    check()?;
     let worker_stop = stop.clone();
     for (indices, path) in super::read_parallel(work, limit("parallelism"), move |((path, fact), indices)| {
-        let stopped = worker_stop.as_ref().is_some_and(|flag| flag.load(Ordering::Relaxed));
-        let path = (!stopped && changed(&root, path, fact)).then(|| if path.is_empty() { ".".into() } else { path.clone() });
+        let stop = worker_stop.as_deref();
+        let path = (!cancelled(stop) && changed(active.root(), path, fact, stop)).then(|| if path.is_empty() { ".".into() } else { path.clone() });
         (indices.clone(), path)
     }) {
         check()?;
@@ -271,6 +281,7 @@ pub fn collect(root: PathBuf, input: impl Read, send: mpsc::Sender<Value>, stop:
             if *remaining == 0 && !send_drift(&send, index, paths) { return Ok(()); }
         }
     }
+    check()?;
     let _ = send.send(json!({"type":"complete","complete":true}));
     Ok(())
 }

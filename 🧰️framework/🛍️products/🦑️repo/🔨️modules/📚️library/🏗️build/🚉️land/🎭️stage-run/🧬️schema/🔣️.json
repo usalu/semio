@@ -8,6 +8,7 @@
         "version": 1,
         "prefix": "st-",
         "writerLockSuffix": ".lock",
+        "realSuffix": ".real",
         "maximumLabelCharacters": 16,
         "hashCharacters": 6,
         "maximumOverlayCharacters": 64,

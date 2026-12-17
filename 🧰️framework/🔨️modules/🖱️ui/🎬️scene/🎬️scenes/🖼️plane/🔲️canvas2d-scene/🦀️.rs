@@ -1,6 +1,7 @@
 //! 🔲️ Canvas2d scene: the `Canvas2dScene` payload with its pack wire, scene doc, value conversions and lanes, and the canvas framing value conversions. See [`super`].
 
 use super::*;
+use protocol::value::SharedUtf8;
 
 //#region 🔖️Canvas2dScene
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -20,7 +21,7 @@ pub struct Canvas2dScene {
     pub tool_run_trace: Option<String>,
     /// 📸️ Sources referenced by image asset ID in the retained layer payload.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub raster_sources_json: Option<String>,
+    pub raster_sources_json: Option<SharedUtf8>,
     /// 🫧️ Ephemeral local layers (hover and selection emphasis, gumball, marquee) drawn on top of [`Canvas2dScene::layers_json`] — carried as the OVERLAY lane [`Canvas2dSceneLane::OverlayLayers`]; read the union through [`Canvas2dScene::folded_layers_json`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub overlay_layers_json: Option<String>,
@@ -50,7 +51,7 @@ scene_pack_wire!(Canvas2dScenePack, Canvas2dScene {
     snapshot: Option<Canvas2dSnapshotLease>,
     tool_run_trace: Option<String>,
     #[serde(default)]
-    raster_sources_json: Option<String>,
+    raster_sources_json: Option<SharedUtf8>,
     #[serde(default)]
     overlay_layers_json: Option<String>,
     #[serde(default)]
@@ -200,7 +201,7 @@ impl Canvas2dSceneLane {
     pub fn take(self, scene: &mut Canvas2dScene) -> Option<String> {
         match self {
             Self::ToolRunTrace => scene.tool_run_trace.take(),
-            Self::RasterSources => scene.raster_sources_json.take(),
+            Self::RasterSources => scene.raster_sources_json.take().map(|text| text.as_str().to_owned()),
             Self::OverlayLayers => scene.overlay_layers_json.take().filter(|layers| !(layers.is_empty() || layers == "[]")),
             Self::Layers if scene.layers_json.is_empty() || scene.layers_json == "[]" => None,
             Self::Layers => Some(std::mem::replace(&mut scene.layers_json, "[]".into())),
@@ -211,7 +212,7 @@ impl Canvas2dSceneLane {
     pub fn put(self, scene: &mut Canvas2dScene, payload: String) {
         match self {
             Self::ToolRunTrace => scene.tool_run_trace = Some(payload),
-            Self::RasterSources => scene.raster_sources_json = Some(payload),
+            Self::RasterSources => scene.raster_sources_json = Some(payload.into()),
             Self::OverlayLayers => scene.overlay_layers_json = Some(payload),
             Self::Layers => scene.layers_json = payload,
         }

@@ -1,11 +1,13 @@
 import{createHash}from"node:crypto";
 import{constants,readFileSync}from"node:fs";
-import{lstat,mkdir,open,readFile,readdir,rename,rm,writeFile}from"node:fs/promises";
+import{lstat,mkdir,open,readdir,rename,rm,writeFile}from"node:fs/promises";
 import{homedir}from"node:os";
 import{dirname,isAbsolute,join,resolve}from"node:path";
 import{runtimeKeyV1}from"../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import authorizerSchema from"../🧬️schema/🔣️.json"with{type:"json"};
 import{currentNxAuthorizerReadSessionV1}from"../🔒️read-session/🟦️.ts";
+import{buildSourceCapacityV1}from"../../../../../🏗️build/📥️source/🔏️closure/📏️capacity/🟦️.ts";
+import closureSchema from"../../../../../🏗️build/📥️source/🔏️closure/🧬️schema/🔣️.json"with{type:"json"};
 
 /** 👁️ One filesystem fact a capture depended on beyond the bytes of its files: a path that was absent, the entries of a data directory it listed, or a package it resolved. */
 export type NxAuthorizerObservationV1=
@@ -30,7 +32,7 @@ export interface NxAuthorizerMemoV1{
 
 /** 🎛️ The environment variable that switches the source memo: `on` (default) or `off`; anything else is refused in both languages. */
 export const NX_AUTHORIZER_MEMO_VARIABLE_V1="SEMIO_REPO_SOURCE_MEMO";
-const MEMO_POLICY=authorizerSchema.$defs.MemoPolicy.const,MAXIMUM_FILE_BYTES=BigInt(MEMO_POLICY.maximumFileBytes),CONCURRENCY=MEMO_POLICY.concurrency;
+const MEMO_POLICY=authorizerSchema.$defs.MemoPolicy.const,MAXIMUM_MEMO_BYTES=BigInt(MEMO_POLICY.maximumFileBytes),MAXIMUM_SOURCE_FILE_BYTES=BigInt(closureSchema.definitions.Policy.const.maximumFileBytes),CONCURRENCY=MEMO_POLICY.concurrency;
 /** 🪪️ The files, relative to this module, whose bytes decide what a capture contains. */
 export const NX_AUTHORIZER_MEMO_IMPLEMENTATION_FILES_V1=Object.freeze(["../🟦️.ts","../🧬️schema/🔣️.json","../🧭️sites/🟦️.ts","../🧭️sites/🧬️schema/🔣️.json","../📦️workspace/🟦️.ts","../🔒️read-session/🟦️.ts","./🟦️.ts"] as const);
 let implementation:string|undefined;
@@ -77,26 +79,39 @@ async function pool<T>(items:readonly T[],work:(item:T)=>Promise<boolean>,signal
  return ok;
 }
 
-/** 📖️ Reads one regular, single-link file once without following a link and answers its bytes only when they are the remembered bytes and stayed unchanged while they were read. */
-async function readRememberedV1(absolute:string,sha256:string):Promise<Uint8Array|undefined>{
+type MemoSourceBudgetV1=Readonly<{take:(bytes:number)=>boolean;release:(bytes:number)=>void;exceeded:()=>boolean}>;
+
+/** 📏️ Charges retained and in-flight source bodies before allocating their buffers. */
+function memoSourceBudgetV1(files:number):MemoSourceBudgetV1{
+ let retained=0,exceeded=false;
+ return{take:bytes=>{if(exceeded||!buildSourceCapacityV1(files,retained+bytes)){exceeded=true;return false;}retained+=bytes;return true;},release:bytes=>{retained-=bytes;},exceeded:()=>exceeded};
+}
+
+/** 📖️ Reads one original regular source and answers only the remembered bytes. */
+async function readRememberedV1(absolute:string,sha256:string,budget:MemoSourceBudgetV1):Promise<Uint8Array|undefined>{
  const session=currentNxAuthorizerReadSessionV1(),held=session?.files.get(absolute);
- if(held!==undefined){try{const bytes=await held;return digestOf(bytes)===sha256?bytes:undefined;}catch{return undefined;}}
- const bytes=await readRememberedLiveV1(absolute,sha256);
- if(bytes!==undefined&&session!==undefined&&!session.files.has(absolute))session.files.set(absolute,Promise.resolve(bytes));
+ if(held!==undefined){try{const bytes=await held;return bytes.byteLength<=Number(MAXIMUM_SOURCE_FILE_BYTES)&&digestOf(bytes)===sha256&&budget.take(bytes.byteLength)?bytes:undefined;}catch{return undefined;}}
+ const bytes=await readStableV1(absolute,MAXIMUM_SOURCE_FILE_BYTES,sha256,budget);
+ if(bytes!==undefined&&session!==undefined){const chosen=session.files.get(absolute);if(chosen!==undefined){const first=await chosen;return digestOf(first)===sha256?first:undefined;}session.charge(bytes.byteLength);session.files.set(absolute,Promise.resolve(bytes));}
  return bytes;
 }
-async function readRememberedLiveV1(absolute:string,sha256:string):Promise<Uint8Array|undefined>{
+
+async function readStableV1(absolute:string,maximum:bigint,sha256?:string,budget?:MemoSourceBudgetV1):Promise<Uint8Array|undefined>{
  let handle;
  try{handle=await open(absolute,constants.O_RDONLY|(constants.O_NOFOLLOW??0));}catch{return undefined;}
+ let charged=0,kept=false;
  try{
   const before=await handle.stat({bigint:true});
-  if(!before.isFile()||before.nlink!==1n||before.size>MAXIMUM_FILE_BYTES)return undefined;
-  const bytes=Buffer.alloc(Number(before.size));
+  if(!before.isFile()||before.nlink!==1n||before.size>maximum)return undefined;
+  const length=Number(before.size);
+  if(budget&&!budget.take(length))return undefined;
+  charged=length;
+  const bytes=Buffer.alloc(length);
   for(let offset=0;offset<bytes.length;){const row=await handle.read(bytes,offset,bytes.length-offset,offset);if(!row.bytesRead)return undefined;offset+=row.bytesRead;}
   const tail=await handle.read(Buffer.alloc(1),0,1,bytes.length),after=await handle.stat({bigint:true}),named=await lstat(absolute,{bigint:true});
-  if(tail.bytesRead||named.isSymbolicLink()||stamp(before)!==stamp(after)||stamp(before)!==stamp(named))return undefined;
-  return digestOf(bytes)===sha256?bytes:undefined;
- }catch{return undefined;}finally{try{await handle.close();}catch{}}
+  if(tail.bytesRead||named.isSymbolicLink()||stamp(before)!==stamp(after)||stamp(before)!==stamp(named)||sha256!==undefined&&digestOf(bytes)!==sha256)return undefined;
+  kept=true;return bytes;
+ }catch{return undefined;}finally{if(!kept)budget?.release(charged);try{await handle.close();}catch{}}
 }
 
 async function absentV1(absolute:string):Promise<boolean>{
@@ -127,23 +142,25 @@ async function directoryHoldsV1(row:Readonly<{path:string;dev:string;ino:string}
 /** 🔁️ Proves the memo against the present tree: every remembered file reads back with its remembered digest, every ancestor directory is the same directory, every remembered absence and listing is unchanged; answers the file bytes, or nothing when anything differs. Package observations are proven by the caller, which owns resolution. */
 export async function replayNxAuthorizerMemoV1(root:string,memo:NxAuthorizerMemoV1,signal:AbortSignal):Promise<ReadonlyMap<string,Uint8Array>|undefined>{
  const base=resolve(root),contents=new Map<string,Uint8Array>();
- if(memo.version!==1||memo.root!==base||memo.implementation!==nxAuthorizerMemoImplementationV1())return undefined;
+ if(memo.version!==1||memo.root!==base||memo.implementation!==nxAuthorizerMemoImplementationV1()||!buildSourceCapacityV1(memo.manifest.sources.length,0))return undefined;
  const directories=await pool(memo.directories,row=>directoryHoldsV1(row,base),signal);
  if(!directories)return undefined;
  const observed=await pool(memo.observations.filter(row=>row.kind!=="package"),async row=>row.kind==="absent"?absentV1(join(base,row.path)):row.kind==="directory"?listedV1(join(base,row.path),row.entries):true,signal);
  if(!observed)return undefined;
- const files=await pool(memo.manifest.sources,async row=>{const bytes=await readRememberedV1(join(base,row.path),row.sha256);if(!bytes)return false;contents.set(row.path,bytes);return true;},signal);
+ const budget=memoSourceBudgetV1(memo.manifest.sources.length);
+ const files=await pool(memo.manifest.sources,async row=>{const bytes=await readRememberedV1(join(base,row.path),row.sha256,budget);if(!bytes)return false;contents.set(row.path,bytes);return true;},signal);
  return files?contents:undefined;
 }
 
 /** 🩹️ Like {@link replayNxAuthorizerMemoV1}, but a file whose bytes differ (or that vanished) does not end the replay: every other fact still has to hold, and the paths whose bytes differ are answered beside the bytes of the unchanged files, so a caller re-reads only those and keeps the rest of the memo when their import shape is unchanged. */
 export async function replayNxAuthorizerMemoPartialV1(root:string,memo:NxAuthorizerMemoV1,signal:AbortSignal):Promise<Readonly<{contents:ReadonlyMap<string,Uint8Array>;changed:readonly string[]}>|undefined>{
  const base=resolve(root),contents=new Map<string,Uint8Array>(),changed:string[]=[];
- if(memo.version!==1||memo.root!==base||memo.implementation!==nxAuthorizerMemoImplementationV1()||memo.shapes===undefined)return undefined;
+ if(memo.version!==1||memo.root!==base||memo.implementation!==nxAuthorizerMemoImplementationV1()||memo.shapes===undefined||!buildSourceCapacityV1(memo.manifest.sources.length,0))return undefined;
  if(!await pool(memo.directories,row=>directoryHoldsV1(row,base),signal))return undefined;
  if(!await pool(memo.observations.filter(row=>row.kind!=="package"),async row=>row.kind==="absent"?absentV1(join(base,row.path)):row.kind==="directory"?listedV1(join(base,row.path),row.entries):true,signal))return undefined;
- await pool(memo.manifest.sources,async row=>{const bytes=await readRememberedV1(join(base,row.path),row.sha256);if(bytes)contents.set(row.path,bytes);else changed.push(row.path);return true;},signal);
- return{contents,changed};
+ const budget=memoSourceBudgetV1(memo.manifest.sources.length);
+ await pool(memo.manifest.sources,async row=>{const bytes=await readRememberedV1(join(base,row.path),row.sha256,budget);if(bytes)contents.set(row.path,bytes);else changed.push(row.path);return !budget.exceeded();},signal);
+ return budget.exceeded()?undefined:{contents,changed};
 }
 
 /** 📚️ Lists the distinct directories a set of captured files lives in, from the root down, with their identity at this moment. */
@@ -164,7 +181,8 @@ export async function nxAuthorizerMemoDirectoriesV1(root:string,paths:readonly s
 /** 📥️ Loads a memo file; a missing, torn or foreign file is no memo. */
 export async function readNxAuthorizerMemoV1(file:string):Promise<NxAuthorizerMemoV1|undefined>{
  try{
-  const value=JSON.parse(await readFile(file,"utf8")) as Partial<NxAuthorizerMemoV1>;
+  const bytes=await readStableV1(file,MAXIMUM_MEMO_BYTES);if(!bytes)return undefined;
+  const value=JSON.parse(Buffer.from(bytes.buffer,bytes.byteOffset,bytes.byteLength).toString("utf8")) as Partial<NxAuthorizerMemoV1>;
   return value&&value.version===1&&typeof value.root==="string"&&typeof value.entry==="string"&&Array.isArray(value.directories)&&Array.isArray(value.observations)&&value.manifest&&Array.isArray(value.manifest.sources)&&value.marks&&value.imports?value as NxAuthorizerMemoV1:undefined;
  }catch{return undefined;}
 }

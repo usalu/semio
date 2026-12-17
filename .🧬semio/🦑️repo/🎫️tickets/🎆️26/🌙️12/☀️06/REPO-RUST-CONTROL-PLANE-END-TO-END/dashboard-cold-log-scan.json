@@ -1,0 +1,37 @@
+{
+  "segmentBytes": 8388608,
+  "keep": [
+    "kept",
+    "dotted.stem",
+    "empty"
+  ],
+  "files": {
+    "kept.2.log": 200,
+    "kept.3.log": 7,
+    "kept.03.log": 11,
+    "kept.marks": 6,
+    "kept.invalid.log": 2,
+    "dotted.stem.0.log": 60,
+    "dotted.stem.5.log": 0,
+    "orphan.8.log": 32,
+    "orphan.marks": 3,
+    "orphan.invalid.log": 0,
+    "untouched.tmp": 4
+  },
+  "latest": {
+    "kept": [
+      3,
+      11
+    ],
+    "dotted.stem": [
+      5,
+      0
+    ]
+  },
+  "retired": [
+    "orphan.8.log",
+    "orphan.invalid.log",
+    "orphan.marks"
+  ],
+  "scaleSessions": 256
+}

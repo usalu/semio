@@ -368,3 +368,41 @@ Additional edited paths: `🧰️framework/🛍️products/💻️os/🔨️modu
 ### Matcher regression before next capture
 
 The live matcher differed from the compiled 5a10 source by one field: `metadata` had again become a tuple with `engine::source::key_frame::Settle`, while the unchanged walker still expects the operation alone. The field starts `None` and no `Some` assignment exists. Restored only `Option<NativeSchemaKeyMetadata>`. Both live matcher (`e46db48709205df9ce01196f1e01c6975f29c18da824359d7aad1223ae71b65c`) and walker (`b4197288df984c8c44198f1276e9433055035dc0a00b77f7ffb1540f20bc5b2f`) then matched 5a10 byte-for-byte; no build ran.
+
+### Unpublished projection ingress boundary
+
+The bb63 WASI instance-render failure was caused by the return of a partial mounted projection integration whose `EnvelopeJobs` coordinator does not exist. The earlier WFC `projection-owner-investigation.md` and `projection-capture-design.md` document the exact same missing methods, the intentionally removed isolated chain and the unpublished default boundary; XLSX has no projection-capture consumer. A correct implementation would require source-bound paid birth, store receipt authority, operation and worker ownership, mailbox paging and paid cancellation/acknowledgment, so missing methods were not stubbed.
+
+Restored that documented boundary by removing only the incomplete projection-specific render preparation, dispatch mounting and receipt branch, and concrete app overrides. The existing typed unavailable `PluginApp` default and lower-level projection owners remain; the unregistered peer draft `projection-mount.rs` was untouched. A source contract failed before the edit and passes afterward; all references to the seven missing ingress methods are absent from instance, while generic reserved media and cancellation paths remain. No compilation or end-to-end assertion was made.
+
+Edited paths: `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🏷️reserved-jobs/🦀️.rs`, `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/🎟️producers/🦀️.rs`, and `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs`.
+
+### Remove dead matcher pending metadata state
+
+The repeatedly restored tuple was not a coherent state: the matcher initialized its `metadata` field to `None`, never assigned it, and only read it in the close-start guard, terminal check and walker. A red-first source check reproduced its presence. Removed that unreachable field, initializer and three reads; the acknowledgement-derived `KeyMetadata` selection, `key_close_metadata`, `key_metadata_into` and funded metadata driver remain intact. The check then passed with matcher SHA-256 `982dd2dce3cc8b030436d8bd7b6a84d9d1137876b0a9879386e7b4762200304c` and walker `695b0317b339acf9c7483cea6719690553c7482449f90b87582fc8b27fcb7f8b`. A concurrent replica restored the old matcher once during this edit, so the exact gate must be checked at capture. No Rust build ran.
+
+### Original-return escrow handback predicate
+
+The c48784 descriptor build's first Rust failure was the missing `OriginalReturnEscrowTable::awaits_handback`; the outer error repeats the same E0599. The original owner had lost a previously documented predicate while the caller and staged-cell law still required it. Restored the read-only witness: a settled row awaits handback when not yet acknowledged or still protected by a borrowed snapshot's tombstone bit. Live rows and empty snapshot masks alone do not qualify; the predicate does not change or reclaim ownership. Added a Rust test that consumes the existing 11-case neutral TSV; the independent SQLite oracle passed all eleven. The prior CAD ticket records a real e74fb2 compiler artifact with this intended method, but this restoration's Rust test and compiler build were not run.
+
+Edited `🧰️framework/🔨️modules/🧵️job/📬️outcome/📦️builder/🪙️return-escrow/🦀️.rs`; the observed post-edit SHA-256 was `b76aaab134d8d664744ac619d1e74c7a18af7b365f5f210868851f10680ef36b`.
+
+### XLSX editor anchor re-export
+
+The held 236bbd WASI build exposed a stale editor re-export from the commands crate after the canonical anchor implementation moved to reference-work. A red-first source check reproduced it; the editor now re-exports `semio_s_artifact_stdio_xlsx_base_reference_work::array_anchor_revision`. The actual owner declares the public module, the base manifest directly depends on that crate, and the array-work and both mounted-fixture consumers all select the same owner. No old standalone/commands import remains in XLSX Rust sources. The old standalone revision crate has independently reappeared as an XLSX workspace member, but no current import or dependency selects it; its workspace and lock ownership were left untouched pending coordination. No Cargo build ran.
+
+Edited `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🦀️.rs`.
+
+### Escrow borrowed-mask drift
+
+The live predicate was subsequently narrowed to unacknowledged tombstones only. That missed an acknowledged tombstone whose borrowed snapshot still fences reclamation, as the existing `has_reclaimable` rule and the final neutral TSV case demonstrate. Reinstated the borrowed-mask alternative in only `awaits_handback`, preserving the concurrently added escrow tests and other changes. The independent SQLite oracle still passes the eleven neutral cases; Rust tests were not compiled. Observed full-file SHA-256 after this merge: `ebafb8de7e6ce37aff7fc90aed70809ef7c09d6a413109e1adc7d5ea57a72495`.
+
+### New paid matcher settlement supersedes dead-field gate
+
+A subsequent peer implementation changed the matcher, walker and drive together. Unlike the earlier broken and never-assigned tuples, `drive.rs` now defines visible `pub(super) Settlement` with `Post` and `Release` variants and assigns both into the matcher. The walker resumes their exact pending metadata operation; begin-close and terminal checks preserve the live settlement; dynamic acknowledgement selection, `key_close_metadata` and `key_metadata_into` remain. A semantic source check passed, so the former dead-field-absence capture gate is no longer valid and must not revert this implementation. Observed hashes: matcher `adbc01702ed04afc529a7b62b8ed2f7adbae658903b38a0dd0dbd3dbbab01335`, walker `9d0af8bfcd134634ba73e8252aa32dbef906b15468e20d05e9006fb3561a3a90`, drive `09445fbaa6680b80ac9c734a83466a0dcfb7a5ee167867bd2ad1c43fe6a48a76`. This establishes source-level consistency, not a Rust compile or runtime proof; no product files were edited for this assessment.
+
+### Learned observation admission and retired shape
+
+The learned-peaks schema had made the charged peak and pressure flag optional even though current observations, forecast types and descriptions require both. The existing independent SQLite-backed observation fixture failed because a retired row was admitted; restoring both schema requirements also rejects partial new rows. The separate retired-row filter had ignored closed-schema restrictions and incorrectly discarded obsolete-looking rows with extra fields or short keys. It now derives the old closed schema once from the authored schema and uses the repository validator; new negative fixtures first failed and then agreed with independent Ajv. The combined focused suites pass 2 tests/24 assertions. No main broker file or Rust build was touched.
+
+Edited `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts`, its `🧬️schema/🔣️.json` and `🧪️tests/observation.json`, `🧪️tests/retired-observation.json` fixtures.

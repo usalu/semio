@@ -3,13 +3,15 @@
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 use std::sync::atomic::Ordering;
-use semio_os_mcp_bridge::session::BridgeHandle;
+use semio_os_mcp_bridge::session::{BridgeHandle, ShellConnectionId};
 use semio_os_mcp_bridge::shell_command_dispatch::{BridgeSlot, active_shell_connection, bridge_not_running_error, dispatch_shell_command, no_shell_attached_error, resolve_bridge};
 use semio_os_mcp_bridge_codec::bridge::{GatewayToShell, ShellToGateway, truncate_conversation_text};
 use semio_os_mcp_catalog::catalog::ui_dialog_open_capability;
 use semio_os_mcp_capabilities::capability_declarations::{conversation_reply_capability, ui_focus_capability, ui_reveal_capability};
 use semio_os_mcp_dispatch::actions::ActionAdapter;
 use semio_os_mcp_foundation::errors::{GatewayError, GatewayErrorCode};
+use semio_os_mcp_foundation::handles::{Attachment, HandleTable, SessionHandle};
+use semio_os_mcp_tools_inference::inference::{InferenceExecutionSiteV1, InferenceJobHandlePayloadV1};
 use semio_os_mcp_port::policy::{AgentPrincipal, PolicyEngine, authorize_capability_scopes};
 use semio_os_mcp_schema::schema::{conversation_reply_input_schema, conversation_reply_output_schema, job_cancel_input_schema, capability_generic_output_schema, job_get_input_schema, job_snapshot_output_schema, ui_dialog_open_tool_input_schema, ui_focus_input_schema, ui_focus_output_schema, ui_reveal_input_schema, ui_reveal_output_schema};
 use semio_os_mcp_wire::job_registry::{job_registry, no_such_job_error};
@@ -105,33 +107,68 @@ fn ui_dialog_open_handler(bridge: Option<&Arc<BridgeHandle>>, arguments: serde_j
     }
 }
 
-fn job_get_handler(arguments: serde_json::Value) -> CallToolResult {
-    let job_id = match arguments.get("jobId").and_then(serde_json::Value::as_str) {
-        Some(job_id) => job_id.to_string(),
-        None => return input_invalid("jobId is required"),
-    };
+#[derive(Clone)]
+pub struct JobAccess {
+    handles: Arc<HandleTable>,
+    session: SessionHandle,
+}
+
+impl JobAccess {
+    /// 🎫️ Binds public job operations to the installed gateway handle table and session.
+    pub fn new(handles: Arc<HandleTable>, session: SessionHandle) -> Self { Self { handles, session } }
+
+    fn local_job_id(&self, handle: &str, now: u64) -> Result<String, GatewayError> {
+        let record = self.handles.resolve_job(handle, &self.session, now)?;
+        let value = &record.payload;
+        match value.get("kind").and_then(serde_json::Value::as_str) {
+            Some("artifact") => {
+                let valid = value.as_object().is_some_and(|object| object.len() == 4) && value.get("version").and_then(serde_json::Value::as_u64) == Some(1);
+                if let (true, Some(job_id), Some(document)) = (valid, value.get("jobId").and_then(serde_json::Value::as_str), value.get("artifactId").and_then(serde_json::Value::as_str)) {
+                    if !job_id.is_empty() && !document.is_empty() && matches!(&record.bound_to, Attachment::Artifact { artifact_id } if artifact_id == document) { return Ok(job_id.to_string()); }
+                }
+            }
+            Some("conversation") => {
+                let valid = value.as_object().is_some_and(|object| object.len() == 3) && value.get("version").and_then(serde_json::Value::as_u64) == Some(1);
+                if let (true, Some(job_id)) = (valid, value.get("jobId").and_then(serde_json::Value::as_str)) {
+                    if !job_id.is_empty() && matches!(&record.bound_to, Attachment::Other { label } if label == "conversation") { return Ok(job_id.to_string()); }
+                }
+            }
+            _ => {
+                if let Ok(payload) = serde_json::from_value::<InferenceJobHandlePayloadV1>(record.payload.clone()) {
+                    let attached = !payload.job_id.is_empty() && !payload.document_id.is_empty() && matches!(&record.bound_to, Attachment::Artifact { artifact_id } if artifact_id == &payload.document_id);
+                    if attached && payload.site == InferenceExecutionSiteV1::Hub {
+                        return Err(GatewayError::new(GatewayErrorCode::PreconditionFailed, "Hub jobs use inference_events and inference_cancel"));
+                    }
+                    if attached && payload.site == InferenceExecutionSiteV1::Guest && payload.hub.is_none() { return Ok(payload.job_id); }
+                }
+            }
+        }
+        Err(GatewayError::new(GatewayErrorCode::InputInvalid, "job handle payload or attachment is invalid"))
+    }
+}
+
+pub(crate) fn job_now_ms() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64 }
+
+fn job_get_handler(access: &JobAccess, arguments: serde_json::Value) -> CallToolResult {
+    let Some(handle) = arguments.get("jobHandle").and_then(serde_json::Value::as_str) else { return input_invalid("jobHandle is required") };
+    let job_id = match access.local_job_id(handle, job_now_ms()) { Ok(id) => id, Err(error) => return CallToolResult::tool_error(&error) };
     match job_registry().snapshot(&job_id) {
-        Some(snapshot) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("job {job_id} is {:?}", snapshot.status) }], Some(snapshot.to_json())),
+        Some(snapshot) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("job {handle} is {:?}", snapshot.status) }], Some(snapshot.to_json())),
         None => CallToolResult::tool_error(&no_such_job_error(&job_id)),
     }
 }
 
-fn job_cancel_handler(arguments: serde_json::Value) -> CallToolResult {
-    let job_id = match arguments.get("jobId").and_then(serde_json::Value::as_str) {
-        Some(job_id) => job_id.to_string(),
-        None => return input_invalid("jobId is required"),
-    };
+fn job_cancel_handler(access: &JobAccess, arguments: serde_json::Value) -> CallToolResult {
+    let Some(handle) = arguments.get("jobHandle").and_then(serde_json::Value::as_str) else { return input_invalid("jobHandle is required") };
+    let job_id = match access.local_job_id(handle, job_now_ms()) { Ok(id) => id, Err(error) => return CallToolResult::tool_error(&error) };
     match job_registry().request_cancel(&job_id) {
-        Ok(snapshot) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("job {job_id} cancellation requested ({:?})", snapshot.status) }], Some(snapshot.to_json())),
+        Ok(snapshot) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("job {handle} cancellation requested ({:?})", snapshot.status) }], Some(snapshot.to_json())),
         Err(error) => CallToolResult::tool_error(&error),
     }
 }
 
-/// 🖥️ Registers `ui_focus`, `ui_reveal`, `ui_dialog_open`, `job_get`, `job_cancel` — always registered, always in
-/// `tools/list`, regardless of tier (§ module doc). `_workspace` is accepted (not yet read) for
-/// seam symmetry with `read_ui_resource`/a later packet that scopes jobs to one workspace; today's
-/// job seam is the process-wide [`job_registry`], deliberately workspace-independent.
-pub fn register_ui_tools(registry: &mut InMemoryToolRegistry, bridge: Option<BridgeSlot>, _workspace: Option<Arc<HeadlessWorkspace>>, principal: AgentPrincipal) {
+/// 🖥️ Registers UI actions and job tools, using the gateway-owned handle table for job access.
+pub fn register_ui_tools(registry: &mut InMemoryToolRegistry, bridge: Option<BridgeSlot>, _workspace: Option<Arc<HeadlessWorkspace>>, principal: AgentPrincipal, jobs: JobAccess) {
     let mut ui_focus = Tool::new("ui_focus", ui_focus_input_schema());
     ui_focus.title = Some("Focus Window".to_string());
     ui_focus.description = Some("Focuses a window on the attached shell (omit windowId to clear focus). — Fokussiert ein Fenster der angeschlossenen Shell (ohne windowId wird der Fokus aufgehoben).".to_string());
@@ -170,15 +207,16 @@ pub fn register_ui_tools(registry: &mut InMemoryToolRegistry, bridge: Option<Bri
 
     let mut job_get = Tool::new("job_get", job_get_input_schema());
     job_get.title = Some("Get Job".to_string());
-    job_get.description = Some("Reads the status/progress/result of one plugin-agnostic job by id. — Liest Status, Fortschritt und Ergebnis eines pluginunabhängigen Auftrags per Id.".to_string());
+    job_get.description = Some("Reads the status/progress/result of one session-owned job by handle. — Liest Status, Fortschritt und Ergebnis eines sitzungsgebundenen Auftrags per Handle.".to_string());
     job_get.output_schema = Some(job_snapshot_output_schema("job.get"));
-    registry.register(job_get, move |arguments| job_get_handler(arguments)).expect("job_get is a valid tool name");
+    let get_jobs = jobs.clone();
+    registry.register(job_get, move |arguments| job_get_handler(&get_jobs, arguments)).expect("job_get is a valid tool name");
 
     let mut job_cancel = Tool::new("job_cancel", job_cancel_input_schema());
     job_cancel.title = Some("Cancel Job".to_string());
-    job_cancel.description = Some("Requests cooperative cancellation of one running or pending job by id. — Fordert den kooperativen Abbruch eines laufenden oder wartenden Auftrags per Id an.".to_string());
+    job_cancel.description = Some("Requests cooperative cancellation of one running or pending session-owned job by handle. — Fordert den kooperativen Abbruch eines laufenden oder wartenden sitzungsgebundenen Auftrags per Handle an.".to_string());
     job_cancel.output_schema = Some(job_snapshot_output_schema("job.cancel"));
-    registry.register(job_cancel, move |arguments| job_cancel_handler(arguments)).expect("job_cancel is a valid tool name");
+    registry.register(job_cancel, move |arguments| job_cancel_handler(&jobs, arguments)).expect("job_cancel is a valid tool name");
 }
 
 //#region 💬️ConversationReply
@@ -255,6 +293,10 @@ pub fn register_conversation_tools(registry: &mut InMemoryToolRegistry, bridge: 
 fn full_shell_state(bridge: Option<&Arc<BridgeHandle>>) -> Result<serde_json::Value, GatewayError> {
     let bridge = bridge.ok_or_else(bridge_not_running_error)?;
     let connection_id = active_shell_connection(bridge).ok_or_else(no_shell_attached_error)?;
+    shell_state_for_connection(bridge, connection_id)
+}
+
+fn shell_state_for_connection(bridge: &BridgeHandle, connection_id: ShellConnectionId) -> Result<serde_json::Value, GatewayError> {
     match bridge.last_shell_state(connection_id) {
         Some(ShellToGateway::ShellState { state, .. }) => serde_json::from_slice(&state).map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("failed to decode the attached shell's ShellState JSON: {error}"))),
         Some(ShellToGateway::ShellStatePatch { .. }) => Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "the attached shell has only sent incremental ShellStatePatch frames so far — no full ShellState snapshot to project yet; this resolves once the shell publishes its next full snapshot").retryable()),
@@ -278,7 +320,7 @@ fn panel_summary(state: &serde_json::Value) -> serde_json::Value {
 }
 
 fn window_entries(state: &serde_json::Value) -> Vec<serde_json::Value> {
-    let extra_windows = state.get("extraWindows").and_then(serde_json::Value::as_array).cloned().unwrap_or_default();
+    let extra_windows = state.get("observedWindows").and_then(serde_json::Value::as_array).or_else(|| state.get("extraWindows").and_then(serde_json::Value::as_array)).cloned().unwrap_or_default();
     let titles = state.get("windowTitlesById").cloned().unwrap_or_else(|| serde_json::json!({}));
     let icons = state.get("windowIconsById").cloned().unwrap_or_else(|| serde_json::json!({}));
     let active_window_id = state.get("activeWindowId").and_then(serde_json::Value::as_str);
@@ -328,26 +370,73 @@ fn read_active_context_resource(bridge: Option<&Arc<BridgeHandle>>) -> Result<Ve
     Ok(vec![ResourceContent { uri: "semio://ui/active-context".to_string(), mime_type: Some("application/json".to_string()), text: Some(payload.to_string()), blob: None }])
 }
 
-/// 🎯️ `ShellState` models exactly ONE selection-shaped field — `selectedConflictId` (merge conflict
-/// preview). Per-artifact object selection (e.g. a CAD scene's selected entities) is app-instance
-/// state carried over `AppFrames`/`Instances`, not shell state, and this facet does not reach into
-/// it (design requirement: never a second, invented source of truth) — `activeWindowId`/
-/// `activeToolId` are included as the closest real "what's focused" signals `ShellState` has.
-fn read_selection_resource(bridge: Option<&Arc<BridgeHandle>>) -> Result<Vec<ResourceContent>, GatewayError> {
-    let state = full_shell_state(bridge)?;
+fn observed_selection_owner<'a>(state: &'a serde_json::Value, window_id: &str) -> Option<(&'a str, &'a str)> {
+    let windows = state.get("observedWindows")?.as_array()?;
+    if !windows.iter().any(|entry| entry["windowId"].as_str() == Some(window_id)) { return None; }
+    let owner = state.get("selectionRoutesByWindow")?.get(window_id)?;
+    let instance_id = owner.get("instanceId")?.as_str()?;
+    let plugin_id = owner.get("ownerPluginId")?.as_str()?;
+    Some((instance_id, plugin_id))
+}
+
+/// 🎯️ Projects shell focus and the addressed instance's bounded local interaction capture.
+fn read_selection_resource(bridge: Option<&Arc<BridgeHandle>>, window_id: Option<&str>) -> Result<Vec<ResourceContent>, GatewayError> {
+    let bridge = bridge.ok_or_else(bridge_not_running_error)?;
+    let connection = active_shell_connection(bridge).ok_or_else(no_shell_attached_error)?;
+    let state = shell_state_for_connection(bridge, connection)?;
+    let active = state.get("activeWindowId").and_then(serde_json::Value::as_str);
+    let target = window_id.or(active);
+    let instances = bridge.last_instances(connection).unwrap_or_default();
+    let matching: Vec<_> = instances.iter().filter(|entry| target.is_some_and(|window| entry.window_ids.iter().any(|id| id == window))).collect();
+    let selection_changed = || GatewayError::new(GatewayErrorCode::PluginUnavailable, "the selected instance changed during the interaction read").retryable();
+    let current_shell = || {
+        let current = shell_state_for_connection(bridge, connection)?;
+        if active_shell_connection(bridge) != Some(connection) || (window_id.is_none() && current.get("activeWindowId").and_then(serde_json::Value::as_str) != active) {
+            return Err(selection_changed());
+        }
+        Ok(current)
+    };
+    let capture = |instance, owner| semio_os_mcp_shell_channel::shell_channel::read_shell_local_interaction(bridge, connection, instance, owner)
+        .map_err(|message| GatewayError::new(GatewayErrorCode::PluginUnavailable, message).retryable());
+    let selection = match matching.as_slice() {
+        [instance] => {
+            let capture = capture(&instance.instance_id, None)?;
+            current_shell()?;
+            if !bridge.last_instances(connection).is_some_and(|entries| entries.contains(instance)) { return Err(selection_changed()); }
+            Some(serde_json::json!({"instanceId": instance.instance_id, "artifactRef": instance.artifact_ref, "capture": capture}))
+        }
+        [] => match target.and_then(|window| observed_selection_owner(&state, window).map(|owner| (window, owner))) {
+            Some((window, (instance_id, plugin_id))) => {
+                let capture = capture(instance_id, Some((plugin_id, window)))?;
+                let current = current_shell()?;
+                if observed_selection_owner(&current, window) != Some((instance_id, plugin_id)) { return Err(selection_changed()); }
+                Some(serde_json::json!({"instanceId": instance_id, "capture": capture}))
+            }
+            None => None,
+        },
+        _ => return Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "multiple instances own the requested window").retryable()),
+    };
+    let available = selection.is_some();
+    let selection = selection.map(|capture| semio_os_mcp_schema::schema::untrusted_capability_output(capture, None, None));
     let payload = serde_json::json!({
         "revision": state.get("revision").cloned().unwrap_or(serde_json::Value::Null),
         "selectedConflictId": state.get("selectedConflictId").cloned().unwrap_or(serde_json::Value::Null),
         "activeWindowId": state.get("activeWindowId").cloned().unwrap_or(serde_json::Value::Null),
         "activeToolId": state.get("activeToolId").cloned().unwrap_or(serde_json::Value::Null),
+        "windowId": target,
+        "selectionStatus": if target.is_none() { "no-active-window" } else if available { "available" } else { "unavailable" },
+        "untrusted": selection,
     });
-    Ok(vec![ResourceContent { uri: "semio://ui/selection".to_string(), mime_type: Some("application/json".to_string()), text: Some(payload.to_string()), blob: None }])
+    let uri = window_id.map(|id| format!("semio://ui/selection/{id}")).unwrap_or_else(|| "semio://ui/selection".to_string());
+    Ok(vec![ResourceContent { uri, mime_type: Some("application/json".to_string()), text: Some(payload.to_string()), blob: None }])
 }
 
-fn read_job_resource(job_id: &str) -> Result<Vec<ResourceContent>, GatewayError> {
-    match job_registry().snapshot(job_id) {
-        Some(snapshot) => Ok(vec![ResourceContent { uri: format!("semio://job/{job_id}"), mime_type: Some("application/json".to_string()), text: Some(snapshot.to_json().to_string()), blob: None }]),
-        None => Err(no_such_job_error(job_id)),
+fn read_job_resource(handle: &str, access: Option<&JobAccess>) -> Result<Vec<ResourceContent>, GatewayError> {
+    let access = access.ok_or_else(|| GatewayError::new(GatewayErrorCode::PluginUnavailable, "no job owner is bound to this session"))?;
+    let job_id = access.local_job_id(handle, job_now_ms())?;
+    match job_registry().snapshot(&job_id) {
+        Some(snapshot) => Ok(vec![ResourceContent { uri: format!("semio://job/{handle}"), mime_type: Some("application/json".to_string()), text: Some(snapshot.to_json().to_string()), blob: None }]),
+        None => Err(no_such_job_error(&job_id)),
     }
 }
 
@@ -385,7 +474,7 @@ pub fn ui_resources(_bridge: Option<&BridgeSlot>) -> Vec<Resource> {
             uri: "semio://ui/selection".to_string(),
             name: "ui-selection".to_string(),
             title: Some("UI selection".to_string()),
-            description: Some("Shell-level selection only (selected conflict, active window/tool) — per-artifact object selection lives in app-instance state and is not projected here".to_string()),
+            description: Some("Shell selection and the focused app instance local interaction capture, with app-authored values inside untrusted content".to_string()),
             mime_type: Some("application/json".to_string()),
             size: None,
         },
@@ -393,13 +482,14 @@ pub fn ui_resources(_bridge: Option<&BridgeSlot>) -> Vec<Resource> {
 }
 
 /// 🖥️ The UI/job resource TEMPLATES to advertise in `resources/templates/list` — split from
-/// [`ui_resources`] because `semio://window/{windowId}`/`semio://job/{jobId}` are parametrized
+/// [`ui_resources`] because `semio://window/{windowId}`/`semio://job/{jobHandle}` are parametrized
 /// (`ResourceTemplate`, not `Resource`); not in the W6 contract's original shape, added because
 /// `semio://job/{id}` has nowhere else to be listed (see this file's W6 report).
 pub fn ui_resource_templates() -> Vec<ResourceTemplate> {
     vec![
         ResourceTemplate { uri_template: "semio://window/{windowId}".to_string(), name: "ui-window".to_string(), title: Some("One window".to_string()), description: Some("One extra window's title/icon/focus state".to_string()), mime_type: Some("application/json".to_string()) },
-        ResourceTemplate { uri_template: "semio://job/{jobId}".to_string(), name: "job".to_string(), title: Some("One job".to_string()), description: Some("Status/progress/result for one plugin-agnostic job id".to_string()), mime_type: Some("application/json".to_string()) },
+        ResourceTemplate { uri_template: "semio://ui/selection/{windowId}".to_string(), name: "ui-window-selection".to_string(), title: Some("Window selection".to_string()), description: Some("Local interaction selection of one window's app instance".to_string()), mime_type: Some("application/json".to_string()) },
+        ResourceTemplate { uri_template: "semio://job/{jobHandle}".to_string(), name: "job".to_string(), title: Some("One job".to_string()), description: Some("Status/progress/result for one session-owned job handle".to_string()), mime_type: Some("application/json".to_string()) },
     ]
 }
 
@@ -407,18 +497,21 @@ pub fn ui_resource_templates() -> Vec<ResourceTemplate> {
 /// `semio://job/{id}`; returns `None` when `uri` is not one of ours so the composing registry can
 /// fall through to its own `NOT_FOUND`. `_workspace` is accepted for signature symmetry (today's UI
 /// projections read only the bridge's `ShellState` mirror, per design requirement #1).
-pub fn read_ui_resource(uri: &str, bridge: Option<&BridgeSlot>, _workspace: Option<&Arc<HeadlessWorkspace>>) -> Option<Result<Vec<ResourceContent>, GatewayError>> {
+pub fn read_ui_resource(uri: &str, bridge: Option<&BridgeSlot>, _workspace: Option<&Arc<HeadlessWorkspace>>, jobs: Option<&JobAccess>) -> Option<Result<Vec<ResourceContent>, GatewayError>> {
     let bridge = resolve_bridge(bridge);
     if let Some(job_id) = uri.strip_prefix("semio://job/") {
-        return Some(read_job_resource(job_id));
+        return Some(read_job_resource(job_id, jobs));
     }
     if let Some(window_id) = uri.strip_prefix("semio://window/") {
         return Some(read_window_resource(bridge, Some(window_id)));
     }
+    if let Some(window_id) = uri.strip_prefix("semio://ui/selection/") {
+        return Some(read_selection_resource(bridge, Some(window_id)));
+    }
     match uri {
         "semio://window" => Some(read_window_resource(bridge, None)),
         "semio://ui/active-context" => Some(read_active_context_resource(bridge)),
-        "semio://ui/selection" => Some(read_selection_resource(bridge)),
+        "semio://ui/selection" => Some(read_selection_resource(bridge, None)),
         "semio://ui/agent-messages" => Some(read_agent_messages_resource(bridge)),
         _ => None,
     }

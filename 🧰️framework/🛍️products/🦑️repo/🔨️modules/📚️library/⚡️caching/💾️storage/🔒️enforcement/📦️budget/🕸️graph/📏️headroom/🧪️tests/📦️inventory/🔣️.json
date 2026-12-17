@@ -1,0 +1,102 @@
+[
+  {
+    "name": "live-shape",
+    "scope": "snapshots",
+    "groups": [
+      {
+        "kind": "gzip",
+        "count": 4888
+      },
+      {
+        "kind": "json",
+        "count": 113
+      },
+      {
+        "kind": "unknown",
+        "count": 1
+      }
+    ],
+    "accepted": true,
+    "kept": 114
+  },
+  {
+    "name": "unknown-over",
+    "scope": "snapshots",
+    "groups": [
+      {
+        "kind": "gzip",
+        "count": 4888
+      },
+      {
+        "kind": "unknown",
+        "count": 4097
+      }
+    ],
+    "accepted": false,
+    "kept": 0
+  },
+  {
+    "name": "transport-over",
+    "scope": "snapshots",
+    "groups": [
+      {
+        "kind": "gzip",
+        "count": 16385
+      }
+    ],
+    "accepted": false,
+    "kept": 0
+  },
+  {
+    "name": "selected-no-exemption",
+    "scope": "selected",
+    "groups": [
+      {
+        "kind": "gzip",
+        "count": 4097
+      }
+    ],
+    "accepted": false,
+    "kept": 0
+  },
+  {
+    "name": "nonregular-no-exemption",
+    "scope": "snapshots",
+    "groups": [
+      {
+        "kind": "gzip-directory",
+        "count": 4097
+      }
+    ],
+    "accepted": false,
+    "kept": 0
+  },
+  {
+    "name": "uppercase-no-exemption",
+    "scope": "snapshots",
+    "groups": [
+      {
+        "kind": "gzip-uppercase",
+        "count": 4097
+      }
+    ],
+    "accepted": false,
+    "kept": 0
+  },
+  {
+    "name": "exact-bounds",
+    "scope": "snapshots",
+    "groups": [
+      {
+        "kind": "gzip",
+        "count": 16384
+      },
+      {
+        "kind": "unknown",
+        "count": 4096
+      }
+    ],
+    "accepted": true,
+    "kept": 4096
+  }
+]

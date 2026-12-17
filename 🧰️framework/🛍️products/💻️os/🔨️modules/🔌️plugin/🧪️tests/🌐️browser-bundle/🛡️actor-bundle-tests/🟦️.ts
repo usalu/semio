@@ -3,7 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.ts | createBrowserBundleTests}: a factory over the same `dependencies` bag and `source` as the root, returning its test functions. */
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { captureOwnedProcess } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
-import type { ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { withContainedIssuedResourceControlV1, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import assert from "node:assert/strict";
 
 /** 🏗️ Builds the closed browser actor bundle test over the shared dependency bag. */
@@ -63,7 +63,7 @@ export function createBrowserActorBundleTests(dependencies: import("../../../�
     for (const row of [...policy.firstParty,...policy.compiler.inputs,...policy.compiler.cores,policy.parser.entry]) assert(artifact.producer.inputs.some((input:any)=>input.logicalPath===row.logicalPath&&input.sha256===row.sha256&&input.byteLength===row.byteLength));
 
     assert.equal(policy.compiler.inputs.length, 11);
-    assert.equal(policy.firstParty.length, 6);
+    for (const logicalPath of ["browser/🌐️host/🟦️.ts", "browser/🌐️wasi/🟦️.ts", "plugin/🧬️schema/🩹️guest-fault/🟦️.ts"]) assert.equal(policy.firstParty.filter((row: { logicalPath: string }) => row.logicalPath === logicalPath).length, 1);
     assert.deepEqual(artifact.importInterfaces, input.closed.importInterfaces);
     assert.deepEqual(browserActorImportAdmissionV1(componentBytes), { admitted: input.closed.importInterfaces, refused: [] });
     assert.deepEqual(browserActorImportAdmissionV1(Buffer.from(input.unsupported, "hex")), { admitted: [], refused: ["untrusted:remote/pure@1.0.0"] });
@@ -71,13 +71,13 @@ export function createBrowserActorBundleTests(dependencies: import("../../../�
     const nodeClosure = await closedBrowserActorBundle(input.closed.source, input.closed.cores.map((core: { name: string; hex: string }) => ({ name: core.name, bytes: Buffer.from(core.hex, "hex") })), invocation, scriptCompilerAdmissionControlV1(invocation,"test:browser-phase",0), { importInterfaces: input.closed.importInterfaces });
     assert.deepEqual(artifact.bytes, new TextEncoder().encode(nodeClosure));
     const runtimeRoot = join(evidence, "captured-runtime");
-    for (const name of ["🌐️host/🟦️.ts", "🌐️wasi/🟦️.ts"]) {
+    for (const name of ["🌐️host/🟦️.ts", "🌐️wasi/🟦️.ts", "../🧬️schema/🩹️guest-fault/🟦️.ts"]) {
       const path = join(runtimeRoot, name);
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, readFileSync(join(source.directory, name)), { mode: 0o600 });
     }
     const runtimeSnapshot = captureBrowserActorRuntime(runtimeRoot, () => {});
-    for (const name of ["🌐️host/🟦️.ts", "🌐️wasi/🟦️.ts"]) {
+    for (const name of ["🌐️host/🟦️.ts", "🌐️wasi/🟦️.ts", "../🧬️schema/🩹️guest-fault/🟦️.ts"]) {
       const path = join(runtimeRoot, name);
       renameSync(path, path + ".retained");
       writeFileSync(path, "throw new Error('runtime replacement executed');", { mode: 0o600 });
@@ -85,7 +85,9 @@ export function createBrowserActorBundleTests(dependencies: import("../../../�
     const capturedClosure = await closedBrowserActorBundleFromRuntime(input.closed.source, input.closed.cores.map((core: { name: string; hex: string }) => ({ name: core.name, bytes: Buffer.from(core.hex, "hex") })), { importInterfaces: input.closed.importInterfaces }, runtimeSnapshot, invocation, scriptCompilerAdmissionControlV1(invocation,"test:browser-phase",0));
     assert.equal(capturedClosure, nodeClosure);
     for (const name of ["🌐️host/🟦️.ts", "🌐️wasi/🟦️.ts"]) writeFileSync(join(runtimeRoot, name), "import './escape.ts';\n" + readFileSync(join(source.directory, name), "utf8"), { mode: 0o600 });
-    await assert.rejects(closedBrowserActorBundleFromRuntime(input.closed.source, input.closed.cores.map((core: { name: string; hex: string }) => ({ name: core.name, bytes: Buffer.from(core.hex, "hex") })), { importInterfaces: input.closed.importInterfaces }, captureBrowserActorRuntime(runtimeRoot, () => {}), invocation, scriptCompilerAdmissionControlV1(invocation,"test:browser-phase",0)), /Bundle failed|runtime import denied/);
+    const refused = await withContainedIssuedResourceControlV1(scriptCompilerAdmissionControlV1(invocation,"test:browser-refusal",0), control => closedBrowserActorBundleFromRuntime(input.closed.source, input.closed.cores.map((core: { name: string; hex: string }) => ({ name: core.name, bytes: Buffer.from(core.hex, "hex") })), { importInterfaces: input.closed.importInterfaces }, captureBrowserActorRuntime(runtimeRoot, () => {}), invocation, control));
+    assert.equal(refused.status, "failed");
+    if (refused.status === "failed") assert.ok(typeof refused.error === "object" && refused.error !== null && "tail" in refused.error && typeof refused.error.tail === "string" && /Could not resolve: "\.\/escape\.ts"/.test(refused.error.tail));
     const ambient = Object.fromEntries(["NODE_OPTIONS", "NODE_PATH", "BUN_OPTIONS", "BUN_PRELOAD", "PATH"].map(name => [name, process.env[name]]));
     try {
       process.env.NODE_OPTIONS = "--require=/semio-denied-ambient-preload";
@@ -132,12 +134,12 @@ export function createBrowserActorBundleTests(dependencies: import("../../../�
           const row=rows[0];assert(row,"generated actor fixture row required");
           const generated = join(replacementRoot, row, "browser-actor.js");
           renameSync(generated, generated + ".retained");
-          writeFileSync(generated, "throw new Error('untrusted replacement');", { mode: 0o600 });
+          writeFileSync(generated, readFileSync(generated + ".retained", "utf8") + "\n/* replaced */\n", { mode: 0o600 });
           replaced = true;
         }
         return false;
       },
-    }, replacementRoot), /build input: file changed while reading/);
+    }, replacementRoot), /browser actor artifact: generated file changed/);
     assert.equal(replaced, true);
     for (const name of ["compiler.mjs", "component.wasm"]) {
       const replacementRoot = join(evidence, name + "-replacement");

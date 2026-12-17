@@ -12,7 +12,7 @@ pub(super)fn layout(limits:SqliteDatabaseLimits)->Result<()>{
  let mut bytes=0;for statement in SemioDrawingSnapshot::SQLITE_SCHEMA.split(';'){bytes=add(bytes,statement.trim().len())?;}
  for name in["semio_drawing_document","semio_drawing_style","semio_drawing_layer","semio_drawing_node","semio_drawing_path","semio_drawing_segment","semio_drawing_move","semio_drawing_line","semio_drawing_cubic","semio_drawing_quad","semio_drawing_arc","semio_drawing_close","semio_drawing_text","semio_drawing_group","semio_drawing_child","semio_drawing_image"]{bytes=add(bytes,name.len())?;}
  if bytes.max(SemioDrawingSnapshot::SQLITE_SCHEMA.len())>limits.max_schema_bytes{return Err(ValueError::new(ValueRefusalKind::OwnershipLimit,"Semio Drawing schema exceeds caller bytes"))}
- if limits.max_tables<16||limits.max_columns<34||limits.max_rows<1{return Err(ValueError::new(ValueRefusalKind::WorkLimit,"Semio Drawing authored layout exceeds copied limits"))}Ok(())
+ if limits.max_tables<16||limits.max_columns<35||limits.max_rows<1{return Err(ValueError::new(ValueRefusalKind::WorkLimit,"Semio Drawing authored layout exceeds copied limits"))}Ok(())
 }
 struct Census{limits:SqliteDatabaseLimits,rows:usize,bytes:usize}
 impl Census{
@@ -48,7 +48,7 @@ fn document_node(value:&str,census:&mut Census,control:&mut NativeDecodeControl<
  control.scoped_depth(64,|control|control.scoped_stage(|control|{control.begin_stage(0)?;let(tag,value)=value.split_at_checked(1).ok_or_else(invalid)?;let kind=match tag{"P"|"T"=>4,"G"|"I"=>5,_=>return Err(invalid())};census.row(add(8,kind)?)?;
  match tag{
   "P"=>{let[segments,style]=native::record(value,control)?;document_list(segments,census,control,document_segment)?;census.row(add(8,document_reference(style,control)?)?)?;},
-  "T"=>{let[value,at,style]=native::record(value,control)?;census.row(add(add(add(8,native::hex_text_extent(value,control)?)?,document_point(at,control)?)?,document_reference(style,control)?)?)?;},
+  "T"=>{use semio_framework_value::FromValue;let[value,at,style,metadata]=native::record(value,control)?;let metadata=super::native_decoding::metadata_text(metadata,control)?.guard_decoded();let mut bytes=add(24,add(add(add(8,native::hex_text_extent(value,control)?)?,document_point(at,control)?)?,document_reference(style,control)?)?)?;if let Some(metadata)=metadata.get().as_ref(){if let Some(family)=&metadata.family{bytes=add(bytes,family.as_str().len())?;}if let Some(size)=&metadata.size{bytes=add(bytes,if let Some(value)=size.as_unitless(){scalar(value)}else{size.as_expression().ok_or_else(invalid)?.len()})?;}if let Some(transform)=metadata.transform{for value in transform.as_array(){bytes=add(bytes,scalar(value))?;}}}census.row(bytes)?;},
   "G"=>{let[transform,children]=native::record(value,control)?;census.row(add(8,document_transform(transform,control)?)?)?;document_list(children,census,control,|value,census,control|{census.row(32)?;document_node(value,census,control)})?;},
   "I"=>{let[at,width,height,mime,bytes]=native::record(value,control)?;let mut extent=add(8,document_point(at,control)?)?;extent=add(extent,document_f64(width,control)?)?;extent=add(extent,document_f64(height,control)?)?;extent=add(extent,native::hex_text_extent(mime,control)?)?;census.row(add(extent,document_blob(bytes,control)?)?)?;},_=>return Err(invalid())
  }control.step()?;Ok(())}))

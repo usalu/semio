@@ -1,0 +1,6 @@
+[
+  {"case":"frozen failing owner","source":"frozen","expected":false},
+  {"case":"direct canonical owner","source":"live","expected":true},
+  {"case":"wrong package path","source":"live","alter":"owner-path","expected":false},
+  {"case":"unguarded retirement","source":"live","alter":"retirement-guard","expected":false}
+]

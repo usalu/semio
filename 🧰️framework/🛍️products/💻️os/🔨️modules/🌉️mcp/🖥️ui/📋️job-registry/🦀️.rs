@@ -70,6 +70,9 @@ struct JobRecord {
     pub result: Option<serde_json::Value>,
     pub error: Option<GatewayError>,
     pub cancel_requested: bool,
+    worker_owned: bool,
+    proposal_offered: bool,
+    commit_admitted: bool,
     on_cancel: Option<Box<dyn FnOnce() + Send>>,
     pub events: Vec<JobEvent>,
     next_ordinal: u64,
@@ -125,6 +128,8 @@ pub struct JobSnapshot {
     pub result: Option<serde_json::Value>,
     pub error: Option<GatewayError>,
     pub cancel_requested: bool,
+    pub proposal_offered: bool,
+    pub commit_admitted: bool,
 }
 
 impl JobSnapshot {
@@ -166,8 +171,17 @@ impl JobRegistry {
 
     /// 🆕️ Registers `job_id` `Pending` under an id the caller already minted elsewhere — the seam a [Design notes](README.md#source-notes-161).
     pub fn begin_with_id(&self, job_id: impl Into<String>, kind: &str) -> String {
+        self.begin_owned_with_id(job_id, kind, false)
+    }
+
+    /// 🧵️ Reserves producer custody before publishing a job that will be handed to a worker.
+    pub fn begin_worker_owned(&self, kind: &str) -> String {
+        self.begin_owned_with_id(mint_id(HandleKind::Job, now_ms()), kind, true)
+    }
+
+    fn begin_owned_with_id(&self, job_id: impl Into<String>, kind: &str, worker_owned: bool) -> String {
         let job_id = job_id.into();
-        let mut record = JobRecord { kind: kind.to_string(), status: JobStatus::Pending, progress: None, message: None, result: None, error: None, cancel_requested: false, on_cancel: None, events: Vec::new(), next_ordinal: 0 };
+        let mut record = JobRecord { kind: kind.to_string(), status: JobStatus::Pending, progress: None, message: None, result: None, error: None, cancel_requested: false, worker_owned, proposal_offered: false, commit_admitted: false, on_cancel: None, events: Vec::new(), next_ordinal: 0 };
         record.append("accepted", None, None);
         self.jobs.lock().expect("job registry lock poisoned").insert(job_id.clone(), record);
         bind_job_to_active_scope(&job_id);
@@ -203,12 +217,14 @@ impl JobRegistry {
         let mut jobs = self.jobs.lock().expect("job registry lock poisoned");
         let accepted = match jobs.get_mut(job_id) {
             Some(record) if !record.status.is_terminal() => {
+                let status = if record.worker_owned && record.cancel_requested { JobStatus::Cancelled } else { status };
                 record.status = status;
+                record.worker_owned = false;
                 record.on_cancel = None;
-                if result.is_some() {
+                if status != JobStatus::Cancelled && result.is_some() {
                     record.result = result;
                 }
-                record.error = error;
+                record.error = if status == JobStatus::Cancelled { None } else { error };
                 if status == JobStatus::Succeeded {
                     record.progress = Some(1.0);
                 }
@@ -231,7 +247,7 @@ impl JobRegistry {
     }
 
     pub fn succeed(&self, job_id: &str, result: serde_json::Value) -> bool {
-        self.finish(job_id, JobStatus::Succeeded, Some(result), None)
+        self.finish(job_id, JobStatus::Succeeded, Some(result), None) && self.snapshot(job_id).is_some_and(|snapshot| snapshot.status == JobStatus::Succeeded)
     }
 
     pub fn fail(&self, job_id: &str, error: GatewayError) -> bool {
@@ -255,9 +271,12 @@ impl JobRegistry {
     pub fn bind_cancel(&self, job_id: &str, hook: impl FnOnce() + Send + 'static) {
         let mut jobs = self.jobs.lock().expect("job registry lock poisoned");
         let Some(record) = jobs.get_mut(job_id) else { return };
-        if record.status.is_terminal() {
+        if record.cancel_requested {
+            drop(jobs);
+            hook();
             return;
         }
+        if record.status.is_terminal() { return; }
         if !record.cancel_requested {
             record.on_cancel = Some(Box::new(hook));
             return;
@@ -276,15 +295,20 @@ impl JobRegistry {
         if record.status.is_terminal() {
             return Err(GatewayError::new(GatewayErrorCode::PreconditionFailed, format!("job {job_id} already finished as {:?} — nothing to cancel", record.status)));
         }
+        if record.commit_admitted {
+            return Err(GatewayError::new(GatewayErrorCode::PreconditionFailed, format!("job {job_id} has admitted its approved commit — cancellation is no longer available")));
+        }
         record.cancel_requested = true;
         record.append("cancel-requested", None, None);
-        if matches!(record.status, JobStatus::Pending | JobStatus::AwaitingApproval) {
+        let terminal = record.status == JobStatus::AwaitingApproval || (record.status == JobStatus::Pending && !record.worker_owned);
+        if terminal {
             record.status = JobStatus::Cancelled;
             record.append("cancelled", None, None);
         }
         let hook = record.on_cancel.take();
         let snapshot = record_snapshot(job_id, record);
         drop(jobs);
+        if terminal { release_job_binding(job_id); }
         if let Some(hook) = hook {
             hook();
         }
@@ -301,7 +325,10 @@ impl JobRegistry {
     /// the job; [`Self::resume_approved`] hands it back to its producer to commit.
     pub fn await_approval(&self, job_id: &str, proposal: serde_json::Value) -> bool {
         let mut jobs = self.jobs.lock().expect("job registry lock poisoned");
-        let Some(record) = jobs.get_mut(job_id).filter(|record| !record.status.is_terminal()) else { return false };
+        let Some(record) = jobs.get_mut(job_id).filter(|record| !record.status.is_terminal() && !record.cancel_requested) else { return false };
+        record.worker_owned = false;
+        record.on_cancel = None;
+        record.proposal_offered = true;
         record.status = JobStatus::AwaitingApproval;
         record.progress = Some(1.0);
         record.result = Some(proposal);
@@ -316,6 +343,7 @@ impl JobRegistry {
         let mut jobs = self.jobs.lock().expect("job registry lock poisoned");
         let Some(record) = jobs.get_mut(job_id).filter(|record| record.status == JobStatus::AwaitingApproval) else { return false };
         record.status = JobStatus::Running;
+        record.commit_admitted = true;
         record.append("approved", record.progress, None);
         true
     }
@@ -339,7 +367,7 @@ impl JobRegistry {
 }
 
 fn record_snapshot(job_id: &str, record: &JobRecord) -> JobSnapshot {
-    JobSnapshot { job_id: job_id.to_string(), kind: record.kind.clone(), status: record.status, progress: record.progress, message: record.message.clone(), result: record.result.clone(), error: record.error.clone(), cancel_requested: record.cancel_requested }
+    JobSnapshot { job_id: job_id.to_string(), kind: record.kind.clone(), status: record.status, progress: record.progress, message: record.message.clone(), result: record.result.clone(), error: record.error.clone(), cancel_requested: record.cancel_requested, proposal_offered: record.proposal_offered, commit_admitted: record.commit_admitted }
 }
 
 static JOB_REGISTRY: OnceLock<JobRegistry> = OnceLock::new();
@@ -353,3 +381,79 @@ pub fn job_registry() -> &'static JobRegistry {
 }
 
 //#endregion 🔖️JobRegistry
+
+#[cfg(test)]
+mod cancellation_laws {
+    use super::*;
+
+    #[test]
+    fn cancel_preserves_worker_custody_and_prevents_late_offer_or_success() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("cancellation-cases.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let jobs = JobRegistry::new();
+            let id = if row["owned"].as_bool().unwrap() { jobs.begin_worker_owned("test") } else { jobs.begin("test") };
+            if row["progress"].as_bool().unwrap() { assert!(jobs.report_progress(&id, 0.1, None)); }
+            assert_eq!(jobs.snapshot(&id).unwrap().to_json()["status"], row["before"]);
+            let cancelled = jobs.request_cancel(&id).unwrap();
+            assert_eq!(cancelled.to_json()["status"], row["after"]);
+            assert_eq!(jobs.await_approval(&id, serde_json::json!({"proposal":"private"})), row["offer"].as_bool().unwrap());
+            if row["owned"].as_bool().unwrap() { assert!(!jobs.succeed(&id, serde_json::json!("must-not-publish"))); }
+            let final_state = jobs.snapshot(&id).unwrap();
+            assert_eq!(final_state.to_json()["status"], row["finish"]);
+            assert!(!final_state.proposal_offered && final_state.result.is_none());
+        }
+    }
+
+    #[test]
+    fn cancellation_and_approval_have_one_winner_and_admitted_commit_cannot_be_cancelled() {
+        let jobs = JobRegistry::new();
+        let id = jobs.begin_worker_owned("test");
+        assert!(jobs.await_approval(&id, serde_json::json!({"proposal":"p"})));
+        assert!(jobs.resume_approved(&id));
+        assert_eq!(jobs.request_cancel(&id).unwrap_err().code, GatewayErrorCode::PreconditionFailed);
+        assert!(jobs.succeed(&id, serde_json::json!("committed")));
+        assert_eq!(jobs.snapshot(&id).unwrap().status, JobStatus::Succeeded);
+    }
+
+    #[test]
+    fn cancellation_keeps_active_worker_and_retires_parked_hook() {
+        use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+        let rows: serde_json::Value = serde_json::from_str(include_str!("cancel-disposition-cases.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let jobs = JobRegistry::new();
+            let id = jobs.begin_worker_owned("test");
+            let fired = Arc::new(AtomicBool::new(false));
+            let hook = fired.clone();
+            jobs.bind_cancel(&id, move || { hook.store(true, Ordering::SeqCst); });
+            match row["phase"].as_str().unwrap() {
+                "running-worker" => assert!(jobs.report_progress(&id, 0.1, None)),
+                "parked" => assert!(jobs.await_approval(&id, serde_json::json!({"proposal":"p"}))),
+                "pending-worker" => (),
+                _ => unreachable!(),
+            }
+            let snapshot = jobs.request_cancel(&id).unwrap();
+            assert_eq!(snapshot.to_json()["status"], row["status"]);
+            assert_eq!(fired.load(Ordering::SeqCst), row["hook"].as_bool().unwrap());
+            if snapshot.status != JobStatus::Cancelled {
+                assert!(jobs.mark_cancelled(&id));
+                assert_eq!(jobs.snapshot(&id).unwrap().status, JobStatus::Cancelled);
+            }
+        }
+    }
+
+    #[test]
+    fn immediate_cancel_releases_request_binding_and_late_hook_observes_cancel() {
+        use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+        let id = serde_json::json!("wire-job-cancel-binding-law");
+        let _scope = crate::notify::enter_request_scope(Some(&id));
+        let jobs = JobRegistry::new();
+        let job = jobs.begin("test");
+        assert!(crate::notify::jobs_for_request(&id).contains(&job));
+        jobs.request_cancel(&job).unwrap();
+        assert!(!crate::notify::jobs_for_request(&id).contains(&job));
+        let fired = Arc::new(AtomicBool::new(false));
+        let notify = fired.clone();
+        jobs.bind_cancel(&job, move || { notify.store(true, Ordering::SeqCst); });
+        assert!(fired.load(Ordering::SeqCst));
+    }
+}

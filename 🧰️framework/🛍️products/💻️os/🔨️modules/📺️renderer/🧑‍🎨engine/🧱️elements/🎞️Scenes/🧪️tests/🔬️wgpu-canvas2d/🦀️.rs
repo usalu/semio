@@ -220,7 +220,7 @@ fn selected_shape_draws_the_amber_ring_and_glow_not_theme_accent() {
     let mut selects = HashMap::new();
     {
         let mut ctx = framework_widget_context(&mut draw, None, &mut atlas, None, &mut input, &theme, &mut scroll, &mut collapsed, &mut selects, None, 0.0);
-        render_canvas_2d(&node, Rect::new(0.0, 0.0, 400.0, 300.0), &mut ctx);
+        render_canvas_2d(&node, Rect::new(0.0, 0.0, 400.0, 300.0), &mut ctx, None);
     }
     let vertex_colors: Vec<[f32; 4]> = draw.layers.iter().flat_map(|layer| layer.vector_vertices.iter()).map(|v| v.color).collect();
     let ring = CANVAS2D_SELECTION_RING;
@@ -245,7 +245,7 @@ fn empty_layer_list_paints_the_react_empty_canvas_label() {
     let mut selects = HashMap::new();
     {
         let mut ctx = framework_widget_context(&mut draw, None, &mut atlas, None, &mut input, &theme, &mut scroll, &mut collapsed, &mut selects, None, 0.0);
-        render_canvas_2d(&canvas_scene("empty-canvas-label", "[]".to_string()), Rect::new(0.0, 0.0, 400.0, 300.0), &mut ctx);
+        render_canvas_2d(&canvas_scene("empty-canvas-label", "[]".to_string()), Rect::new(0.0, 0.0, 400.0, 300.0), &mut ctx, None);
     }
     let glyphs = draw.layers.iter().flat_map(|layer| layer.ui_instances.iter()).filter(|instance| instance.params[2] == semio_ui_draw_contract::KIND_GLYPH).count();
     assert_eq!(glyphs, CANVAS_2D_EMPTY_LABEL.chars().count(), "an empty canvas paints exactly the label React paints, got {glyphs} glyphs");
@@ -643,7 +643,7 @@ fn layout_path_records_paint_their_geometry_in_record_order() {
     let (mut scroll, mut collapsed, mut selects) = (HashMap::new(), HashMap::new(), HashMap::new());
     {
         let mut ctx = framework_widget_context(&mut draw, None, &mut atlas, None, &mut input, &theme, &mut scroll, &mut collapsed, &mut selects, None, 0.0);
-        render_canvas_2d(&node, Rect::new(0.0, 0.0, 400.0, 300.0), &mut ctx);
+        render_canvas_2d(&node, Rect::new(0.0, 0.0, 400.0, 300.0), &mut ctx, None);
     }
     let triangles = |color: [f64; 4]| -> Vec<(usize, Vec<semio_ui_draw_contract::VectorVertex>)> {
         let color = color.map(|channel| channel as f32);
@@ -658,3 +658,26 @@ fn layout_path_records_paint_their_geometry_in_record_order() {
     assert!(draw.layers.iter().filter(|layer| !layer.vector_vertices.is_empty() || !layer.ui_instances.is_empty()).all(|layer| layer.scissor.is_some()), "every painted layer sits under the canvas scissor");
 }
 //#endregion 🖊️ScenePath
+
+
+#[test]
+fn prepared_canvas_rasters_preserve_order_and_share_the_resident_key() {
+    let _camera_owner = camera_fixture_lease(camera_fixture_grant());
+    let fixture: Value = serde_json::from_str(include_str!("🔣️prepared-rasters.json")).unwrap();
+    let ready: Vec<(&str, &str)> = fixture["ready"].as_array().unwrap().iter().map(|row| (row[0].as_str().unwrap(), row[1].as_str().unwrap())).collect();
+    let lookup = |asset: &str| ready.iter().find(|(id, _)| *id == asset).map(|(_, key)| *key);
+    let layers: Vec<Value> = fixture["order"].as_array().unwrap().iter().enumerate().map(|(index, asset)| {
+        json!({ "kind": "image", "id": index.to_string(), "image": { "assetId": asset, "width": 8, "height": 4 } })
+    }).collect();
+    let node = canvas_scene("prepared-raster-paint", json!(layers).to_string());
+    let mut draw = semio_ui_draw_contract::DrawList::default();
+    let mut atlas = semio_ui_text::FontAtlas::builtin();
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    let theme = Theme::default();
+    let (mut scroll, mut collapsed, mut selects) = (HashMap::new(), HashMap::new(), HashMap::new());
+    let mut ctx = framework_widget_context(&mut draw, None, &mut atlas, None, &mut input, &theme, &mut scroll, &mut collapsed, &mut selects, None, 0.0);
+    render_canvas_2d(&node, Rect::new(0.0, 0.0, 400.0, 300.0), &mut ctx, Some(&lookup));
+    let painted: Vec<&str> = draw.layers.iter().flat_map(|layer| &layer.raster_instances).map(|(key, _)| key.as_str()).collect();
+    let expected: Vec<&str> = fixture["painted"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect();
+    assert_eq!(painted, expected);
+}

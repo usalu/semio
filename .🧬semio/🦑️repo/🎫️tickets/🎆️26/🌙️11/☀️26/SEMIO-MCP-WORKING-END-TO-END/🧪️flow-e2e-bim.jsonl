@@ -6,5 +6,6 @@
 {"name":"capabilities_search","as":"analysis","arguments":{"owner":"bim","query":"analyseModel","limit":1},"expect":"ok"}
 {"name":"action_prepare","as":"prepared","arguments":{"capabilityId":"${analysis.results.0.capabilityId}","target":{"artifactRef":"e2e-bim-${run}","pluginId":"bim","appId":"s.bim.model@1/*#editor"},"input":{},"context":{"locale":"en","terminology":"native"}},"expect":"ok"}
 {"name":"action_invoke","arguments":{"preparedActionHandle":"${prepared.preparedHandle}"},"expect":"ok"}
+{"name":"artifact_snapshot","arguments":{"artifactId":"e2e-bim-${run}"},"expect":"ok"}
 {"name":"capabilities_search","as":"destructive","arguments":{"owner":"bim","query":"clearConditions","limit":1},"expect":"ok"}
 {"name":"capabilities_describe","arguments":{"capabilityId":"${destructive.results.0.capabilityId}"},"expect":"ok"}

@@ -22,6 +22,7 @@ semio-s-artifact-raster-raster-viewer = { path = "../../../../../✏️s/🔌️
 semio-s-artifact-raster-raster-editor = { path = "../../../../../✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust" }
 semio-framework-pack = { path = "../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-s-artifact-raster-raster = { workspace = true }
+semio-s-artifact-raster-raster-io-formats = { path = "../../../../../✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-bmp = { workspace = true }
 semio-s-artifact-stdio-dwg = { workspace = true }
 semio-s-artifact-stdio-gif = { workspace = true }

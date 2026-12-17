@@ -41,7 +41,7 @@ use semio_plugin_interaction::interaction_topology::INTERACTION_ACTION_IDS;
 use semio_plugin_job::reserved_jobs::HISTORY_ACTION_IDS;
 use semio_framework::{ActionKind, ViewModel, REVERT_TO_COMMAND_ACTION_ID};
 use store::{MemberFactory, ReferenceSpaceMember, SpaceMember};
-use semio_plugin_decl_app::is_time_travel_action_id;
+use semio_plugin_decl_viewer_actions::is_time_travel_action_id;
 use semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority;
 
 use semio_plugin_instance_docs::docs_maintenance_ladder::item;

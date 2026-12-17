@@ -50,6 +50,8 @@ impl Progress for NullProgress {
 pub struct CancelHandle(Arc<AtomicU64>);
 
 impl CancelHandle {
+    pub(crate) fn generation(&self) -> u64 { self.0.load(Ordering::Acquire) }
+    pub(crate) fn supersede_generation(&self) -> u64 { self.0.fetch_add(1, Ordering::AcqRel).wrapping_add(1) }
     pub fn token(&self) -> CancelToken {
         CancelToken { current: self.0.clone(), generation: self.0.load(Ordering::Acquire) }
     }
@@ -59,8 +61,18 @@ impl CancelHandle {
     }
 
     pub fn supersede(&self) -> CancelToken {
-        self.cancel();
-        self.token()
+        let generation = self.0.fetch_add(1, Ordering::AcqRel).wrapping_add(1);
+        CancelToken { current: self.0.clone(), generation }
+    }
+
+    pub(crate) fn supersede_for(&self, caller: &CancelToken) -> (CancelToken, CancelToken) {
+        let owner = self.supersede();
+        let caller = if Arc::ptr_eq(&self.0, &caller.current) && caller.generation.wrapping_add(1) == owner.generation {
+            owner.clone()
+        } else {
+            caller.clone()
+        };
+        (owner, caller)
     }
 }
 

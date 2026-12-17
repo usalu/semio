@@ -28,7 +28,7 @@ for root in budget["roots"]:
                     paths += [recipe / (name + suffix) for suffix in ("", ".exe", ".pdb")]
                     paths.append(base / target["directory"] / profile / "incremental" / (ident + "-" + zero(policy["incrementalCrateCharacters"])) / ("s-" + zero(policy["incrementalTimestampCharacters"]) + "-" + zero(policy["codegenDisambiguatorCharacters"]) + "-" + zero(policy["incrementalSessionCharacters"])) / (zero(policy["codegenUnitCharacters"]) + ".o"))
                     temporary = [stem + "." + zero(policy["codegenUnitCharacters"]) + "." + zero(policy["codegenDisambiguatorCharacters"]) + ".rcgu.no-opt.bc", zero(16) + "-" + stem + "." + ident + "." + zero(policy["wholeCodegenHashCharacters"]) + "-cgu." + zero(policy["wholeCodegenIndexCharacters"]) + ".rcgu.thin-lto-after-rename.bc"]
-                    paths += [base / policy["temporaryDirectory"] / value[: policy["temporaryFileCharacters"]] for value in temporary]
+                    paths += [base / policy["temporaryDirectory"] / ("u" * policy["temporaryAttemptCharacters"]) / value[: policy["temporaryFileCharacters"]] for value in temporary]
                     length = max(len(str(path).encode("utf-16-le")) // 2 for path in paths)
                     if length > worst[0]:
                         worst = (length, package["name"])

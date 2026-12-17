@@ -1,0 +1,6 @@
+[
+  {"name":"managed compression near the recorded macOS exhaustion boundary","totalMiB":16384,"pageBytes":16384,"pages":644864,"ownedMiB":5200,"availableMiB":3814,"pressure":"warn","depth":2},
+  {"name":"historical healthy compression remains below the guard","totalMiB":16384,"pageBytes":16384,"pages":503316,"ownedMiB":5200,"availableMiB":6000,"pressure":"normal","depth":0},
+  {"name":"unowned compressed pages do not trigger this ceiling","totalMiB":16384,"pageBytes":16384,"pages":644864,"ownedMiB":1000,"availableMiB":3814,"pressure":"warn","depth":0},
+  {"name":"a larger worker can carry the same absolute compression","totalMiB":32768,"pageBytes":16384,"pages":644864,"ownedMiB":5200,"availableMiB":6000,"pressure":"normal","depth":0}
+]

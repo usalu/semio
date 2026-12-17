@@ -1,0 +1,20 @@
+[
+  {
+    "name": "ambient owner",
+    "ambient": true,
+    "strict": true,
+    "expected": "ambient"
+  },
+  {
+    "name": "strict owner",
+    "ambient": false,
+    "strict": true,
+    "expected": "strict"
+  },
+  {
+    "name": "absent owner",
+    "ambient": false,
+    "strict": false,
+    "expected": "refused"
+  }
+]

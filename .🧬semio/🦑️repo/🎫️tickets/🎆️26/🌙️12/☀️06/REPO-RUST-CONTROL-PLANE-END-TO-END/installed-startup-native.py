@@ -3,7 +3,6 @@ from hashlib import file_digest
 import json
 from pathlib import Path
 import os
-import shutil
 import sqlite3
 import subprocess
 import sys
@@ -16,6 +15,12 @@ compiler = Path(sys.argv[1]).resolve(strict=True)
 generated = ticket / "🗑️generated"
 generated.mkdir(exist_ok=True)
 installed = "--installed" in sys.argv[2:]
+launchers = [arg.partition("=")[2] for arg in sys.argv[2:] if arg.startswith("--launcher=")]
+if installed:
+    if len(launchers) != 1 or not Path(launchers[0]).is_absolute():
+        sys.exit("--installed requires one absolute --launcher")
+elif launchers:
+    sys.exit("--launcher requires --installed")
 qualified_budgets = [argument.partition("=")[2] for argument in sys.argv[2:] if argument.startswith("--qualify-p95-us=")]
 if qualified_budgets and (not installed or len(qualified_budgets) != 1
                           or not qualified_budgets[0].isdecimal() or int(qualified_budgets[0]) < 1):
@@ -27,11 +32,24 @@ def identity(path):
     with path.open("rb") as file:
         return facts.st_dev, facts.st_ino, facts.st_size, facts.st_mtime_ns, file_digest(file, "sha256").hexdigest()
 
+if installed:
+    stable = Path(launchers[0]).resolve(strict=True)
+    base = Path.home() / ".local/share/semio/repo"
+    active = base / "current.json"
+    dispatcher = base / "dispatch-native.json"
+    generation = json.loads(active.read_bytes())["generation"]
+    frontend = base / "g" / generation / f"repo{suffix}"
+    watched = (stable, active, dispatcher, frontend)
+    expected = {path: identity(path) for path in watched}
+    binding = json.loads(dispatcher.read_bytes())
+    if binding["generation"] != generation or binding["digest"] != expected[stable][-1]:
+        sys.exit("Launcher and generation must match the installed dispatch record")
+
 with sqlite3.connect(":memory:") as db:
     for line in source.with_name("quantiles.tsv").read_text().splitlines():
         case, samples, p50, p95 = line.split("\t")
         values = [int(value) for value in samples.split(",") if value]
-        expected = tuple(int(value) if value else None for value in (p50, p95))
+        expected_ranks = tuple(int(value) if value else None for value in (p50, p95))
         result = db.execute("""
             with ordered as (
                 select value, row_number() over (order by value) as rank,
@@ -41,7 +59,7 @@ with sqlite3.connect(":memory:") as db:
                    max(case when rank = (95 * size + 99) / 100 then value end)
             from ordered
         """, (json.dumps(values),)).fetchone()
-        assert result == expected, (case, result)
+        assert result == expected_ranks, (case, result)
 print("SQLite verified five startup quantile vectors.", flush=True)
 
 with tempfile.TemporaryDirectory(prefix="sp-", dir=generated) as work:
@@ -67,17 +85,10 @@ with tempfile.TemporaryDirectory(prefix="sp-", dir=generated) as work:
     print("Native startup probe refused nonzero and timed-out warmups.", flush=True)
     if not installed:
         sys.exit(0)
-    stable = Path(shutil.which("repo")).absolute()
-    base = Path.home() / ".local/share/semio/repo"
-    active = base / "current.json"
-    dispatcher = base / "dispatch-native.json"
-    generation = json.loads(active.read_bytes())["generation"]
-    frontend = base / "g" / generation / f"repo{suffix}"
-    watched = (stable, active, dispatcher, frontend)
-    expected = {path: identity(path) for path in watched}
-    assert json.loads(active.read_bytes())["generation"] == generation
     result = subprocess.run([probe, stable, "20", "2000"], cwd=repo, capture_output=True, check=False, timeout=90)
-    assert {path: identity(path) for path in watched} == expected, "Installed identity changed during sampling"
+    changed = [path for path in watched if identity(path) != expected[path]]
+    if changed:
+        sys.exit(f"Installed identity changed during sampling: {', '.join(map(str, changed))}")
     assert result.returncode == 0, (result.stderr, result.stdout)
     report = json.loads(result.stdout)
     assert report["version"] == 1 and report["mode"] == "installed-repeated-spawn"

@@ -382,6 +382,14 @@
     "generate": {
       "executor": "repo:script",
       "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "cargoToolchain",
+        "{workspaceRoot}/🧰️framework/Cargo.toml",
+        "{workspaceRoot}/🧰️framework/Cargo.lock",
+        "{workspaceRoot}/🧰️framework/🔨️modules/🧬️schema/📽️projection/**/*"
+      ],
       "options": {
         "cwd": "🧰️framework",
         "command": "repo ./🔨️modules/🏃️process/📜️script.ts command --config ./⚙️configuration/🏃️process/🔣️.json --cwd 📦️packages/🦀️rust --manifest 📦️packages/🦀️rust/Cargo.toml -- repo ./📜️script.ts generate",

@@ -46,6 +46,7 @@ After the restore, the g1-m05 replica started from worktree code again (02:28Z) 
 ## Open for the fleet operator (g1-server)
 
 - g1-m05 has been retired since 12-10 23:34Z without `autoLift`, so its publishes are held, including the 194 restores. Lift it with `sw-retire.ts g1-m05 undo` once it attests `publishCode` 2 with an inbound queue of at most 200. Under `probation` every restore differs from the fleet head, so receivers would drop it and retire g1-m05 again.
+- At 04:21Z g1-m05 attested `publishCode` 2 with inbound queue 0, so the undo condition holds. Its daemon, however, holds 3,155 local changes (mostly matrix output of this ticket, but the list cannot be inspected), so I did not lift it myself.
 - Alternatively, republish the 194 restores from a healthy origin. The list with the displaced heads (sha256, blob present) is `🗑️generated/revert-1213/still-reverted.json`; regenerate it with the audit script above if the generated folder is gone.
 - The 103 + 10 rows that "g1-m05 has not applied" clear on their own as g1-m05 drains.
 

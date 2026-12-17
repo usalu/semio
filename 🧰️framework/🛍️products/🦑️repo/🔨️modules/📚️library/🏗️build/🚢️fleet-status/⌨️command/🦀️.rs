@@ -62,9 +62,20 @@ fn run_readiness(root: &std::path::Path, argv: &[String], env: version::Environm
         .or_else(|| env("SEMIO_STORE_ROOT").filter(|root| !root.is_empty()).map(std::path::PathBuf::from));
     let Some(store) = store else { return readiness::emit(&[], Some("no-store"), worker, language, json); };
     let requested = worker.map(str::to_owned);
-    let workers = readers::native::store_gate::read_bounded(move || readiness::read(&store, requested.as_deref(), session_store::now()));
+    let workers = readers::native::store_gate::read_bounded(move || readiness::read(&store, requested.as_deref(), session_store::now));
     match workers {
-        Some(workers) => readiness::emit(&workers, None, worker, language, json),
+        Some(Ok(mut workers)) => {
+            readiness::observe_scheduler(&mut workers, || {
+                let base = readers::Base {
+                    root: root.to_path_buf(), language: language.unwrap_or_default().into(), now: session_store::now(),
+                    origin: None, worker_origin: None, environment: std::sync::Arc::new(std::env::vars().collect()), cancelled: std::sync::Arc::default(),
+                };
+                let context = readers::Context::new(&base, std::time::Instant::now() + readiness::scheduler_timeout());
+                readers::scheduler_roster(&context)
+            }, session_store::now);
+            readiness::emit(&workers, None, worker, language, json)
+        }
+        Some(Err(reason)) => readiness::emit(&[], Some(reason), worker, language, json),
         None => readiness::emit(&[], Some("store-unavailable"), worker, language, json),
     }
 }

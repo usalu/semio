@@ -1,11 +1,13 @@
 import {randomBytes} from "node:crypto";
-import {existsSync,mkdirSync} from "node:fs";
+import {existsSync,mkdirSync,statSync} from "node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {join} from "node:path";
 import {claimHeldV1,claimHolderV1,sleepV1,tryClaimV1} from "../../🔒️lock/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
 import {retainRemovedLaneV1} from "../📤️retention/🟦️.ts";
-import {sampleRepositoryHostFloorV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/🛡️floor/🟦️.ts";
+import swapSchema from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json" with {type:"json"};
+import {freeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
+import {repositoryHostFloorBytesV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/🛡️floor/🟦️.ts";
 import {pruneLaneUnitsV1} from "../../🧹️gc/🪦️lane-units/🟦️.ts";
 import {crateKeyV1,enterLaneV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRecentV1,laneRetainedV1,laneUsedMsV1,measureLaneBytesV1,readLaneSizeV1,readLaneV1,removeLaneV1,workspaceKeyV1,type LaneOwnerV1} from "../🟦️.ts";
 import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
@@ -157,14 +159,20 @@ export function reapOrphanLanesV1(root:string,nowMs:number,report?:PoolReportV1,
  return Object.freeze({removed:Object.freeze(removed),freedBytes});
 }
 
+/** 🪪️ A candidate can relieve a filesystem only when both device identities are known and equal. */
+export const samePoolFilesystemV1=(target:number|null,lane:number|null):boolean=>target!==null&&lane!==null&&target===lane;
+const poolDeviceV1=(path:string):number|null=>{try{return statSync(path).dev;}catch{return null;}};
+/** 📏️ The writable headroom must satisfy both measured filesystem and partition bounds. */
+export const poolWritableBytesV1=(logical:number|null,physical:number|null):number|null=>logical!==null&&physical!==null&&Number.isSafeInteger(logical)&&logical>=0&&Number.isSafeInteger(physical)&&physical>=0?Math.min(logical,physical):null;
+
 /** 🆘️ Evicts idle lanes before the host volume is refused for lack of free space: least recently used first (see `planSpaceEvictionV1`), one lane at a time under its own claim, measuring the free bytes of the host after each (`retire` returns the blocks of the lane's image to the host first) and stopping as soon as `gateBytes` are free. A lane a live process holds is never removed. Answers the lanes removed; the caller refuses only when the gate is still not met.
  * @see ../../🧹️gc/🧵️lanes/🟦️.ts */
-export async function evictIdleLanesForSpaceV1(root:string,gate:Readonly<{gateBytes:number;hostFreeBytes():number;requested?:readonly string[];retire?():Promise<unknown>;signal?:AbortSignal}>,nowMs:number,report?:PoolReportV1):Promise<readonly string[]>{
+export async function evictIdleLanesForSpaceV1(root:string,gate:Readonly<{gateBytes:number;hostFreeBytes():number;eligible(id:string):boolean;requested?:readonly string[];retire?():Promise<unknown>;signal?:AbortSignal}>,nowMs:number,report?:PoolReportV1):Promise<readonly string[]>{
  const removed:string[]=[];
  if(gate.hostFreeBytes()>=gate.gateBytes)return Object.freeze(removed);
  for(const id of planSpaceEvictionV1(readPoolV1(root,nowMs),gate.requested)){
   gate.signal?.throwIfAborted();
-  if(!removeIdleLaneV1(root,id,nowMs,report))continue;
+  if(!gate.eligible(id)||!removeIdleLaneV1(root,id,nowMs,report))continue;
   removed.push(id);
   try{await gate.retire?.();}catch{}
   if(gate.hostFreeBytes()>=gate.gateBytes)break;
@@ -197,8 +205,9 @@ export async function acquirePooledLaneV1(root:string,request:Readonly<{workspac
  const locks=join(root,layout.locks),bounds=poolBoundsV1(request.quotaBytes),key=crateKeyV1(request.crates),place=request.workspace===undefined?undefined:workspaceKeyV1(request.workspace),now=options.now??Date.now;
  const unavailable=new Set<string>(),enter=options.enter??enterLaneV1;
  const availableBytes=options.availableBytes??((id:string)=>{
-  const base=lanePathsV1(root,id).base,mount=nativeStatfsSyncV1(existsSync(base)?base:root);
-  return Number(mount.bavail)*mount.bsize;
+  const base=lanePathsV1(root,id).base,path=existsSync(base)?base:root,mount=nativeStatfsSyncV1(path),physical=freeSpaceSyncV1(path),bytes=poolWritableBytesV1(Number(mount.bavail)*Number(mount.bsize),physical?.availableBytes??null);
+  if(bytes===null)throw refuseCachingV1("failed","cargo.measured-headroom-required-for-a-minimum-reservation");
+  return bytes;
  });
  let firstFull:Error|undefined;
  mkdirSync(join(root,layout.lanes),{recursive:true});
@@ -210,7 +219,7 @@ export async function acquirePooledLaneV1(root:string,request:Readonly<{workspac
   let acquired:PooledLaneV1|undefined;
   try{acquired=await(async()=>{
   try{reapOrphanLanesV1(root,now(),options.report);}catch{}
-  try{const host=sampleRepositoryHostFloorV1(root);if(host!==undefined)await evictIdleLanesForSpaceV1(root,{gateBytes:host.floorBytes,hostFreeBytes:()=>sampleRepositoryHostFloorV1(root)?.freeBytes??Infinity,...options.signal===undefined?{}:{signal:options.signal}},now(),options.report);}catch(error){options.signal?.throwIfAborted();}
+  try{if(process.platform==="darwin")for(const path of swapSchema.definitions.Swap.const.darwin.volumes){const host=freeSpaceSyncV1(path),device=poolDeviceV1(path);if(host?.totalBytes===undefined||device===null)continue;await evictIdleLanesForSpaceV1(root,{gateBytes:repositoryHostFloorBytesV1(host.totalBytes),hostFreeBytes:()=>freeSpaceSyncV1(path)?.availableBytes??Infinity,eligible:id=>samePoolFilesystemV1(device,poolDeviceV1(lanePathsV1(root,id).base)),...options.signal===undefined?{}:{signal:options.signal}},now(),options.report);break;}}catch(error){options.signal?.throwIfAborted();}
   const pool=readPoolV1(root,now());
   const lanes=[...boundedPoolV1(readPoolV1(root,now())),...pool.filter(lane=>lane.held===true)],choice:PoolChoiceV1=request.fresh===true?{kind:"new"}:planPoolAcquireV1(lanes,{...place===undefined?{}:{workspace:place},crateKey:key,...request.owner===undefined?{}:{owner:poolOwnerKeyV1(request.owner)},...request.flavour===undefined?{}:{flavour:request.flavour},...request.origin===undefined?{}:{origin:request.origin},...request.share===true?{share:true}:{}},bounds,unavailable);
   if(choice.kind==="busy"){
@@ -249,7 +258,7 @@ export async function acquirePooledLaneV1(root:string,request:Readonly<{workspac
     if(!Number.isSafeInteger(minimumFreeBytes)||minimumFreeBytes<=0)throw refuseCachingV1("invalid","cargo.positive-bounded-recovery-headroom-required");
     options.signal?.throwIfAborted();
     if(availableBytes(id)>=minimumFreeBytes)return true;
-    await evictIdleLanesForSpaceV1(root,{gateBytes:minimumFreeBytes,hostFreeBytes:()=>availableBytes(id),requested:[id],...options.signal===undefined?{}:{signal:options.signal}},now(),options.report);
+    await evictIdleLanesForSpaceV1(root,{gateBytes:minimumFreeBytes,hostFreeBytes:()=>availableBytes(id),eligible:candidate=>samePoolFilesystemV1(poolDeviceV1(lanePathsV1(root,id).base),poolDeviceV1(lanePathsV1(root,candidate).base)),requested:[id],...options.signal===undefined?{}:{signal:options.signal}},now(),options.report);
     return availableBytes(id)>=minimumFreeBytes;
    },
    release(){close();}

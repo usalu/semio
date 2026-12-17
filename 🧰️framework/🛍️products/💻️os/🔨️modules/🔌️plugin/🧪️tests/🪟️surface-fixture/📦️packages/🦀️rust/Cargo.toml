@@ -71,6 +71,10 @@ semio-framework-value-derive = { workspace = true }
 semio-framework-schema-state = { path = "../../../../../../../../🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-plugin-decl-viewer-actions = { path = "../../../../📜️declaration/🧩️app/🛡️viewer-actions-and-transaction-outcomes/📦️packages/🦀️rust" }
+semio-plugin-decl-reserved-work = { path = "../../../../📜️declaration/👷️job/🎟️request/🏭️reserved/📦️packages/🦀️rust" }
+semio-plugin-decl-original-read = { path = "../../../../📜️declaration/👷️job/📖️original-read/📦️packages/🦀️rust" }
+semio-plugin-decl-tool-records = { path = "../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
 semio-framework-value-snapshot-read = { path = "../../../../../../../../🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-derive = { path = "../../../../../../../../🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }

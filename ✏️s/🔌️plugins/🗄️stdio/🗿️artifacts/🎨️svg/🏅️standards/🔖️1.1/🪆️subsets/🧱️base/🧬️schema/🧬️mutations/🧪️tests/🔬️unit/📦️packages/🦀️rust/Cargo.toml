@@ -38,7 +38,7 @@ semio-ui-locale = { path = "../../../../../../../../../../../../../../../🧰️
 semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-stdio-contract = { workspace = true }
-semio-s-artifact-stdio-svg-handcrafted-diff-codec-tests = { path = "../../../../../🔺️diff/🧪️tests/🔬️handcrafted-diff-codec/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-svg-handcrafted-diff-codec-tests = { package = "semio-s-artifact-stdio-svg-handcrafted-diff-codec-tests", path = "../../../../../🔺️diff/🧪️tests/🔬️handcrafted-diff-codec/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-svg-mutations = { path = "../../../../📦️packages/🦀️rust" }
 semio-s-artifact-stdio-svg-schema = { path = "../../../../../📦️packages/🦀️rust" }
 semio-s-artifact-stdio-svg-snapshot = { path = "../../../../../📸️snapshot/📦️packages/🦀️rust" }

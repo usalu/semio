@@ -25,11 +25,19 @@ impl Ui {
     /// The builder remains transaction-owned through `Pending`; only `Ready` permits publication.
     pub fn frame_into_step<H: SceneHost>(&mut self, window_id: &str, viewport: semio_ui_theme::geometry::Rect, owner: semio_ui_theme::Level, atlas: &mut FontAtlas, icons: Option<&IconAtlas>, scene_host: Option<&mut H>, target: &mut DrawList, grant: semio_framework_job::RetainedCloneGrant) -> (UiFrameStep, semio_framework_job::RetainedCloneProgress) {
         let mut progress = semio_framework_job::RetainedCloneProgress::default();
-        let step = self.frame_into_step_inner(window_id, viewport, owner, atlas, icons, scene_host, target, grant, &mut progress);
+        let step = self.frame_into_step_inner(window_id, viewport, owner, atlas, icons, scene_host, target, grant, &mut progress, None);
         (step, progress)
     }
 
-    fn frame_into_step_inner<H: SceneHost>(&mut self, window_id: &str, viewport: semio_ui_theme::geometry::Rect, owner: semio_ui_theme::Level, atlas: &mut FontAtlas, icons: Option<&IconAtlas>, mut scene_host: Option<&mut H>, target: &mut DrawList, grant: semio_framework_job::RetainedCloneGrant, progress: &mut semio_framework_job::RetainedCloneProgress) -> UiFrameStep {
+    /// 🎫️ Advances a retained frame with the original authority for scene preparation and resource paint.
+    pub fn frame_into_step_with_context<H: SceneHost>(&mut self, window_id: &str, viewport: semio_ui_theme::geometry::Rect, owner: semio_ui_theme::Level, atlas: &mut FontAtlas, icons: Option<&IconAtlas>, scene_host: Option<&mut H>, target: &mut DrawList, turn: &mut semio_framework_job::StepContext<'_>) -> (UiFrameStep, semio_framework_job::RetainedCloneProgress) {
+        let grant = turn.retained_grant();
+        let mut progress = semio_framework_job::RetainedCloneProgress::default();
+        let step = self.frame_into_step_inner(window_id, viewport, owner, atlas, icons, scene_host, target, grant, &mut progress, Some(turn));
+        (step, progress)
+    }
+
+    fn frame_into_step_inner<H: SceneHost>(&mut self, window_id: &str, viewport: semio_ui_theme::geometry::Rect, owner: semio_ui_theme::Level, atlas: &mut FontAtlas, icons: Option<&IconAtlas>, mut scene_host: Option<&mut H>, target: &mut DrawList, grant: semio_framework_job::RetainedCloneGrant, progress: &mut semio_framework_job::RetainedCloneProgress, mut scene_turn: Option<&mut semio_framework_job::StepContext<'_>>) -> UiFrameStep {
         let semio_ui_theme::geometry::Rect { x: offset_x, y: offset_y, w: viewport_width, h: viewport_height } = viewport;
         self.set_viewport(window_id, viewport_width, viewport_height);
         self.publish_overlay_origins(window_id);
@@ -67,6 +75,7 @@ impl Ui {
                 overlay_index: 0,
                 node_paint: RetainedNodePaintCursor::default(),
                 scene_node: None,
+                scene_prepared: false,
                 scene_paint: ScenePaintCursor::default(),
                 tooltip,
                 interaction_epoch: window.presented_interaction_epoch,
@@ -242,7 +251,38 @@ impl Ui {
                     return UiFrameStep::Fault;
                 };
                 let progress_before = frame.scene_paint.progress_witness();
-                match host.paint_slot_step(&slot, &mut frame.scene_paint, &mut frame.candidate, atlas, icons) {
+                if !frame.scene_prepared {
+                    if let Some(turn) = scene_turn.as_deref_mut() {
+                        let retained_before = turn.retained_progress();
+                        let work_before = turn.original_work_units_spent();
+                        match host.prepare_slot_step(&slot, &mut frame.scene_paint, turn) {
+                            Some(ScenePaintStep::Pending) => {
+                                if frame.scene_paint.progress_witness() != progress_before || turn.retained_progress() != retained_before || turn.original_work_units_spent() != work_before {
+                                    frame.note_progress();
+                                }
+                                return UiFrameStep::Pending;
+                            }
+                            Some(ScenePaintStep::Complete) => {
+                                frame.scene_prepared = true;
+                                frame.note_progress();
+                                return UiFrameStep::Pending;
+                            }
+                            Some(ScenePaintStep::Fault) => {
+                                frame.phase = RetainedPaintPhase::Fault;
+                                frame.fault_site = Some("scenes-prepare");
+                                frame.note_progress();
+                                return UiFrameStep::Fault;
+                            }
+                            None => {}
+                        }
+                    }
+                    frame.scene_prepared = true;
+                }
+                let paint = match scene_turn {
+                    Some(turn) => host.paint_slot_step_funded(&slot, &mut frame.scene_paint, &mut frame.candidate, atlas, icons, turn),
+                    None => host.paint_slot_step(&slot, &mut frame.scene_paint, &mut frame.candidate, atlas, icons),
+                };
+                match paint {
                     ScenePaintStep::Pending => {
                         if frame.scene_paint.progress_witness() != progress_before {
                             frame.note_progress();
@@ -251,6 +291,7 @@ impl Ui {
                     }
                     ScenePaintStep::Complete => {
                         frame.scene_node = None;
+                        frame.scene_prepared = false;
                         frame.note_progress();
                         return UiFrameStep::Pending;
                     }

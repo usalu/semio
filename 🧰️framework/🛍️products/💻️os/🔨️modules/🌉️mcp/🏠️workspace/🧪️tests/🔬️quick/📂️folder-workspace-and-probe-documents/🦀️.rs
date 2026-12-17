@@ -143,7 +143,7 @@ async fn folder_create_uses_owner_spr_schema_instead_of_requested_kind_alias() {
 
 fn folder_declared_kinds(row: &serde_json::Value) -> Vec<semio_os_mcp_routing::hub_relay::InstalledArtifactKind> {
     row["declarations"].as_array().expect("declarations").iter().map(|value| semio_os_mcp_routing::hub_relay::InstalledArtifactKind {
-        schema: value[0].as_str().unwrap().into(), plugin_id: value[1].as_str().unwrap().into(), app_id: value[2].as_str().unwrap().into(), artifact_kind: value[3].as_str().unwrap().into(), media_out_ports: Vec::new(), export_formats: Vec::new(),
+        schema: value[0].as_str().unwrap().into(), dialect: value[3].as_str().unwrap().into(), activation_conflict: false, plugin_id: value[1].as_str().unwrap().into(), app_id: value[2].as_str().unwrap().into(), artifact_kind: value[3].as_str().unwrap().into(), media_out_ports: Vec::new(), export_formats: Vec::new(),
     }).collect()
 }
 
@@ -201,4 +201,116 @@ fn a_consumed_kind_is_owned_only_by_the_app_whose_dialect_it_is() {
         assert_eq!(owners, expected, "{}", row["id"]);
         assert!(HeadlessWorkspace::declared_artifact_owner(schema, &kinds).expect("one owner").is_some(), "{}", row["id"]);
     }
+}
+
+#[test]
+fn exact_dialect_owner_vectors_and_real_text_descriptor() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/dialect-owners.json")).unwrap();
+    let rows: Vec<_> = fixture["owners"].as_array().unwrap().iter().map(|row| semio_os_mcp_routing::hub_relay::InstalledArtifactKind {
+        schema: row["schema"].as_str().unwrap().into(), artifact_kind: row["kind"].as_str().unwrap().into(), dialect: row["dialect"].as_str().unwrap().into(), activation_conflict: false, plugin_id: row["plugin"].as_str().unwrap().into(), app_id: row["app"].as_str().unwrap().into(), media_out_ports: Vec::new(), export_formats: Vec::new(),
+    }).collect();
+    for row in fixture["requests"].as_array().unwrap() {
+        let answer = HeadlessWorkspace::declared_artifact_owner(row["query"].as_str().unwrap(), &rows);
+        if row["error"].is_string() { assert!(answer.is_err()); } else { assert_eq!(answer.unwrap().map(|owner| owner.app_id), row["owner"].as_str().map(str::to_owned)); }
+    }
+    for row in fixture["histories"].as_array().unwrap() {
+        let dialect = row["dialect"].as_str().map(|dialect| { let (kind, rest) = dialect.split_once('@').unwrap(); let (standard, subset) = rest.split_once('/').unwrap(); (kind.to_owned(), standard.to_owned(), subset.to_owned()) });
+        let history = store::HistoryLog { doc_id: "document".into(), schema: row["schema"].as_str().unwrap().into(), composition: dialect.map(|dialect| store::HistoryComposition { owner: None, dialect: Some(dialect) }), ..Default::default() };
+        let spr = semio_framework_async::block_on(store::encode_history(&history, &store::EncodeOptions::default())).unwrap();
+        let answer = HeadlessWorkspace::canonical_artifact_owner(&spr, &rows);
+        if row["error"].is_string() { assert!(answer.is_err()); } else { assert_eq!(Some(answer.unwrap().app_id), row["owner"].as_str().map(str::to_owned)); }
+    }
+    let root = std::env::current_dir().unwrap().ancestors().find(|dir| dir.join("🌎️hub").is_dir()).unwrap().to_path_buf();
+    let descriptor = load_package_descriptor(&root.join("🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔤️text/🧩️component")).unwrap();
+    let kinds = HeadlessWorkspace::installed_kinds_of(&[descriptor]);
+    for dialect in ["s.stdio.json@rfc8259/*", "s.stdio.json@rfc8259/i-json", "s.stdio.xml@1.0/*", "s.stdio.xml@1.0/valid"] {
+        let owner = HeadlessWorkspace::declared_artifact_owner(dialect, &kinds).unwrap().unwrap();
+        assert_eq!(owner.dialect, dialect);
+        let schema = if dialect.contains("json") { "stdio.json" } else { "stdio.xml" };
+        let (kind, rest) = dialect.split_once('@').unwrap(); let (standard, subset) = rest.split_once('/').unwrap();
+        let history = store::HistoryLog { doc_id: "document".into(), schema: schema.into(), composition: Some(store::HistoryComposition { owner: None, dialect: Some((kind.into(), standard.into(), subset.into())) }), ..Default::default() };
+        let spr = semio_framework_async::block_on(store::encode_history(&history, &store::EncodeOptions::default())).unwrap();
+        assert_eq!(HeadlessWorkspace::canonical_artifact_owner(&spr, &kinds).unwrap().app_id, owner.app_id);
+    }
+    assert!(HeadlessWorkspace::declared_artifact_owner("stdio.json", &kinds).is_err());
+}
+
+#[test]
+fn composed_editor_requires_exact_activation_and_dependency_evidence() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/composed-publisher-owners.json")).unwrap();
+    let root = std::env::current_dir().unwrap().ancestors().find(|dir| dir.join("🌎️hub").is_dir()).unwrap().to_path_buf();
+    let host = load_package_descriptor(&root.join("🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component")).unwrap();
+    let registry: serde_json::Value = serde_json::from_slice(&std::fs::read(root.join("✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🦀️catalog.json")).unwrap()).unwrap();
+    for (plugin, path, kind, app) in [
+        ("sourcing", "🌎️hub/🧩️compositions/🪵️sourcing/🧩️component", "s.sourcing.curation", "s.sourcing.curation@1/*#editor"),
+        ("process", "🌎️hub/🧩️compositions/🏭️process/🧩️component", "s.process.process3d", "s.process.process3d@1/*#editor"),
+    ] {
+        let owner = load_package_descriptor(&root.join(path)).unwrap();
+        for row in rows.as_array().unwrap() {
+            let mut host = host.clone();
+            let mut owner = owner.clone();
+            if !row["dependency"].as_bool().unwrap() { host.manifest.dependencies.retain(|dependency| dependency.plugin_id != plugin); }
+            if !row["hosted"].as_bool().unwrap() { host.manifest.hosted_artifact_kinds.retain(|hosted| hosted.owner != plugin); }
+            let alias = if plugin == "sourcing" { "catalogue.sourcing" } else { "3d.process" };
+            if !row["appExact"].as_bool().unwrap() { owner.manifest.apps.retain(|candidate| candidate.id != app); }
+            if !row["declaredActivation"].as_bool().unwrap() { owner.activation_events.clear(); }
+            if !row["declaredKind"].as_bool().unwrap() { for candidate in &mut owner.manifest.apps { candidate.artifact_kinds.retain(|declared| declared.id != alias); } }
+            let mut descriptors = vec![host];
+            if row["ownerPresent"].as_bool().unwrap() { descriptors.push(owner); }
+            let publisher = registry["plugins"].as_array().unwrap().iter().find(|entry| entry["pluginId"] == plugin).unwrap();
+            let mut activations: Vec<(String, String)> = publisher["activationEvents"].as_array().unwrap().iter().filter_map(|event| event.as_str()?.strip_prefix("on-artifact-kind:").map(|kind| (kind.to_owned(), plugin.to_owned()))).collect();
+            assert!(activations.iter().any(|(claimed, _)| claimed == kind));
+            assert!(activations.iter().any(|(claimed, _)| claimed == alias));
+            if row["claims"].as_u64().unwrap() == 0 { activations.retain(|(claimed, _)| claimed != kind); }
+            if row["claims"].as_u64().unwrap() > 1 { activations.push((kind.to_owned(), "other".into())); }
+            if !row["aliasClaim"].as_bool().unwrap() { activations.retain(|(claimed, _)| claimed != alias); }
+            let selected = HeadlessWorkspace::installed_kinds_with_activation(&descriptors, &activations);
+            let host_remains = selected.iter().any(|candidate| candidate.plugin_id == "demonstrator" && candidate.app_id == app);
+            assert_eq!(!host_remains, row["suppressed"].as_bool().unwrap(), "{} {plugin}", row["id"]);
+            if row["suppressed"].as_bool().unwrap() {
+                assert_eq!(HeadlessWorkspace::declared_artifact_owner(app, &selected).unwrap().unwrap().plugin_id, plugin);
+            } else if row["id"] == "missing-publisher-and-activation" {
+                assert_eq!(HeadlessWorkspace::declared_artifact_owner(app, &selected).unwrap().unwrap().plugin_id, "demonstrator");
+            } else {
+                assert!(HeadlessWorkspace::declared_artifact_owner(app, &selected).is_err(), "{} {plugin}", row["id"]);
+            }
+        }
+    }
+}
+
+#[test]
+fn hosted_schema_alone_does_not_disqualify_a_standalone_editor() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/composed-hosted-identity.json")).unwrap();
+    let root = std::env::current_dir().unwrap().ancestors().find(|dir| dir.join("🌎️hub").is_dir()).unwrap().to_path_buf();
+    let host = load_package_descriptor(&root.join("🌎️hub/🧩️compositions/🎪️demonstrator/🧩️component")).unwrap();
+    let owner = load_package_descriptor(&root.join("🌎️hub/🧩️compositions/🏭️process/🧩️component")).unwrap();
+    let app = "s.process.process3d@1/*#editor";
+    for row in rows.as_array().unwrap() {
+        let mut candidate = if row["sameKind"].as_bool().unwrap() { host.clone() } else { owner.clone() };
+        let mut hosted = host.manifest.hosted_artifact_kinds.iter().find(|hosted| hosted.id == "3d.process").unwrap().clone();
+        let mut dependency = host.manifest.dependencies.iter().find(|dependency| dependency.plugin_id == "process").unwrap().clone();
+        if row["sameKind"].as_bool().unwrap() {
+            let declared = owner.manifest.apps.iter().find(|item| item.id == app).unwrap().artifact_kinds.iter().find(|kind| kind.id == "3d.process").unwrap().clone();
+            candidate.manifest.apps.iter_mut().find(|item| item.id == app).unwrap().artifact_kinds.push(declared);
+        } else {
+            hosted.id = "unrelated.foreign".into();
+            hosted.owner = "other".into();
+            dependency.plugin_id = "other".into();
+            candidate.manifest.hosted_artifact_kinds.push(hosted.clone());
+            candidate.manifest.dependencies.push(dependency);
+        }
+        let mut activations = Vec::new();
+        if row["aliasClaim"].as_bool().unwrap() { activations.push((hosted.id.clone(), hosted.owner.clone())); }
+        if row["canonicalClaim"].as_bool().unwrap() { activations.push(("s.process.process3d".into(), "other".into())); }
+        let selected = HeadlessWorkspace::installed_kinds_with_activation(&[candidate], &activations);
+        assert_eq!(HeadlessWorkspace::declared_artifact_owner(app, &selected).is_err(), row["conflict"].as_bool().unwrap(), "{}", row["id"]);
+    }
+}
+
+#[test]
+fn installed_text_editor_exposes_its_io_export_format() {
+    let root = std::env::current_dir().unwrap().ancestors().find(|dir| dir.join("🌎️hub").is_dir()).unwrap().to_path_buf();
+    let descriptor = load_package_descriptor(&root.join("🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔤️text/🧩️component")).unwrap();
+    let rows = HeadlessWorkspace::installed_kinds_of(&[descriptor]);
+    assert!(rows.iter().any(|row| row.export_formats.iter().any(|format| format == "s.stdio.txt@utf-8")));
 }

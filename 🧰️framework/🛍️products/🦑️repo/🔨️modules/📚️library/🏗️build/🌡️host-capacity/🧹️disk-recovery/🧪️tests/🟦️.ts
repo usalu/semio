@@ -44,10 +44,10 @@ test("the registry is closed: unique ids and priorities, a command and a bound i
  expect(rows.length).toBeGreaterThanOrEqual(12);
  const priority=(id:string)=>rows.find(item=>item.id===id)!.priority;
  expect(priority("cargo-incremental")).toBeLessThan(priority("leaked-staging"));
- expect(priority("leaked-images")).toBeLessThan(priority("cas-lru"));
+ expect(priority("leaked-staging")).toBeLessThan(priority("cas-lru"));
  expect(priority("cas-lru")).toBeLessThan(priority("replica-lost"));
- expect(priority("replica-lost")).toBeLessThan(priority("image-slack"));
- for(const item of rows)expect(item.command.startsWith("repo ")||item.command.startsWith("hdiutil ")||item.command.startsWith("cd ")).toBe(true);
+ expect(priority("replica-lost")).toBeLessThan(priority("bun-cache"));
+ for(const item of rows)expect(item.command.startsWith("repo ")||item.command.startsWith("cd ")).toBe(true);
  expect(()=>requireDiskWritersV1([row("a",1),row("a",2)])).toThrow();
  expect(()=>requireDiskWritersV1([row("a",1,{collector:"manual"}),row("b",2)])).toThrow();
  expect(()=>requireDiskWritersV1([row("a",1,{collector:"manual",relief:"none",class:"content"})])).toThrow();
@@ -58,12 +58,12 @@ test("the registry is closed: unique ids and priorities, a command and a bound i
  * @see ../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🦀️native/🟦️.ts */
 const NATIVE_CACHE_AREAS=["cargo-unit-hashes"] as const;
 
-test("every command the registry names is a command that exists: a cache area that is in the ledger, `repo cache gc`, `repo cache cas gc`, the doctor repair or the manual image removal",()=>{
+test("every command the registry names is a command that exists: a cache area that is in the ledger, `repo cache gc`, `repo cache cas gc`, the doctor repair or the manual command",()=>{
  const areas=new Set([...(ledgerPolicy as {areas:{id:string}[]}).areas.map(area=>area.id),...NATIVE_CACHE_AREAS]);
  for(const item of DISK_WRITERS_V1){
   const named=/--area=([a-z0-9,-]+)/u.exec(item.command)?.[1];
   if(named)for(const id of named.split(","))expect(areas.has(id)).toBe(true);
-  expect(["repo cache gc","repo cache cas gc","repo cache cas volume","repo doctor --fix --only=host","repo fleet collect"].some(command=>item.command.startsWith(command))||["manual","image-reset","store-compaction"].includes(item.collector)).toBe(true);
+  expect(["repo cache gc","repo cache cas gc","repo cache cas volume","repo doctor --fix --only=host","repo fleet collect"].some(command=>item.command.startsWith(command))||["manual","store-compaction"].includes(item.collector)).toBe(true);
  }
 });
 
@@ -112,7 +112,7 @@ test("the guard of the store judges by the derived budget: at 97.1% with 6.77 Gi
 
 test("law: a machine at 97.1% used with collectable artefacts admits the command after the collection, the derivable writers run first by priority, the least recently used cache objects only when they are needed, and the collection stops once the need fits with its reserve",async()=>{
  const volume=new Volume(Math.round(6.77*GIB/0.029),Math.round(6.77*GIB)),log:string[]=[],lines:string[]=[];
- const writers=[fake(volume,"cas-lru",70,10*GIB,log,{class:"content",collector:"cas-lru"}),fake(volume,"incremental",10,1*GIB,log,{relief:"host"}),fake(volume,"waves",40,2*GIB,log),fake(volume,"staging",60,3*GIB,log),fake(volume,"inside-image",20,9*GIB,log,{relief:"image"}),fake(volume,"slack",90,40*GIB,log,{collector:"manual"})];
+ const writers=[fake(volume,"cas-lru",70,10*GIB,log,{class:"content",collector:"cas-lru"}),fake(volume,"incremental",10,1*GIB,log,{relief:"host"}),fake(volume,"waves",40,2*GIB,log),fake(volume,"staging",60,3*GIB,log),fake(volume,"unreachable",20,9*GIB,log,{relief:"none"}),fake(volume,"slack",90,40*GIB,log,{collector:"manual"})];
  const outcome=await recoverDiskV1({facts:volume.facts,needBytes:0,writers,language:"en",report:line=>lines.push(line)});
  expect(outcome.verdict).toBe("admit");
  expect(log).toEqual(["incremental","waves","staging"]);
@@ -132,7 +132,7 @@ test("disk recovery names the current writer before awaiting it and stops report
  ) SELECT id FROM ordered WHERE (?2+prior)<?3 ORDER BY priority`)
   .all(JSON.stringify(writers),initialMiB,requiredMiB).map(value=>(value as {id:string}).id);
  oracle.close();
- expect(expected).toEqual(["leaked-images","compile-caches","cas-lru"]);
+ expect(expected).toEqual(["leaked-staging","compile-caches","cas-lru"]);
  for(const language of ["en","de"] as const){
   const volume=new Volume(238*GIB,initialMiB*MIB),lines:string[]=[],called:string[]=[],waiting=Promise.withResolvers<void>(),release=Promise.withResolvers<void>();
   const message=(id:string)=>starts[language].replace("{id}",id);
@@ -154,7 +154,7 @@ test("disk recovery names the current writer before awaiting it and stops report
   const cancelled=new AbortController();volume.free=initialMiB*MIB;called.length=0;
   const stopAtStart=recoverNeedV1({facts:volume.facts,needBytes:requiredMiB*MIB,writers:ports,language,report:line=>{if(line===message("compile-caches"))cancelled.abort();},signal:cancelled.signal});
   await expect(stopAtStart).rejects.toBeDefined();
-  expect(called).toEqual(["leaked-images"]);
+  expect(called).toEqual(["leaked-staging"]);
  }
 });
 
@@ -193,9 +193,9 @@ test("a Ready disk refusal bounds the post-collection census using the last phys
  expect(visited).toEqual(["small","slow"]);
 });
 
-test("law: the least recently used cache objects go last and only when the derivable writers did not free enough, image-internal writers never run for the host and manual ones are never run",async()=>{
+test("law: the least recently used cache objects go last and only when the derivable writers did not free enough, writers without host relief never run and manual ones are never run",async()=>{
  const volume=new Volume(Math.round(6.77*GIB/0.029),Math.round(6.77*GIB)),log:string[]=[];
- const writers=[fake(volume,"incremental",10,1*GIB,log),fake(volume,"cas-lru",70,10*GIB,log,{class:"content"}),fake(volume,"inside-image",20,9*GIB,log,{relief:"image"}),fake(volume,"slack",90,40*GIB,log,{collector:"manual"})];
+ const writers=[fake(volume,"incremental",10,1*GIB,log),fake(volume,"cas-lru",70,10*GIB,log,{class:"content"}),fake(volume,"unreachable",20,9*GIB,log,{relief:"none"}),fake(volume,"slack",90,40*GIB,log,{collector:"manual"})];
  const outcome=await recoverDiskV1({facts:volume.facts,needBytes:0,writers,language:"de"});
  expect(outcome.verdict).toBe("admit");expect(log).toEqual(["incremental","cas-lru"]);
 });
@@ -210,12 +210,12 @@ test("law: a command that declares its need is admitted only when need plus cush
 
 test("law: a machine with nothing collectable refuses with the largest remaining consumers by root with their sizes and the exact command to free each, in both languages",async()=>{
  const volume=new Volume(Math.round(238*GIB),Math.round(0.8*GIB)),log:string[]=[];
- const writers=[fake(volume,"cas-lru",70,0,log,{class:"content",command:"repo cache cas gc"}),{row:row("compile-caches",11,{command:"repo cache gc"}),root:"/cache",measure:()=>3*GIB,collect:async()=>0},{row:row("image-slack",90,{collector:"manual",class:"image",command:"hdiutil detach /w/.cache/b/r/m && rm -r /w/.cache/b/r"}),root:"/w/.cache/b",measure:()=>36*GIB},{row:row("stale-waves",40),root:"/waves",measure:()=>0.1*GIB,collect:async()=>0},{row:row("zero",41),root:"/zero",measure:()=>0,collect:async()=>0},{row:row("dead",42),root:"/dead",measure:()=>{throw Error("gone");},collect:async()=>0}];
+ const writers=[fake(volume,"cas-lru",70,0,log,{class:"content",command:"repo cache cas gc"}),{row:row("compile-caches",11,{command:"repo cache gc"}),root:"/cache",measure:()=>3*GIB,collect:async()=>0},{row:row("big-manual",90,{collector:"manual",class:"store",command:"rm -r /w/.cache/b/r"}),root:"/w/.cache/b",measure:()=>36*GIB},{row:row("stale-waves",40),root:"/waves",measure:()=>0.1*GIB,collect:async()=>0},{row:row("zero",41),root:"/zero",measure:()=>0,collect:async()=>0},{row:row("dead",42),root:"/dead",measure:()=>{throw Error("gone");},collect:async()=>0}];
  const outcome=await recoverDiskV1({facts:volume.facts,needBytes:0,writers,language:"en"});
  expect(outcome.verdict).toBe("refuse");
- expect(outcome.consumers.map(item=>item.id)).toEqual(["image-slack","compile-caches","stale-waves"]);
+ expect(outcome.consumers.map(item=>item.id)).toEqual(["big-manual","compile-caches","stale-waves"]);
  expect(outcome.consumers[0]!.bytes).toBe(36*GIB);
- for(const [language,text] of [["en","Largest consumers: /w/.cache/b (36 GiB): `hdiutil detach"],["de","Größte Verbraucher: /w/.cache/b (36 GiB): `hdiutil detach"]] as const){
+ for(const [language,text] of [["en","Largest consumers: /w/.cache/b (36 GiB): `rm -r /w/.cache/b/r"],["de","Größte Verbraucher: /w/.cache/b (36 GiB): `rm -r /w/.cache/b/r"]] as const){
   const failure=refuseDiskRecoveryV1(outcome,volume.facts());
   expect(isRepoErrorV1(failure)).toBe(true);expect(failure.code).toBe("refused");expect(failure.key).toBe("disk-recovery.low-space-consumers");
   const rendered=renderRepoErrorV1(failure,language);expect(rendered).toContain(text);expect(rendered).toContain("repo cache gc");expect(rendered).toContain("Partition /");
@@ -307,7 +307,7 @@ test("bounds on a real directory: only expired entries inside the root go, a lin
  expect(existsSync(join(outside,"precious"))).toBe(true);expect(escape.freedBytes).toBe(0);
 });
 
-test("the real writers bind the registry: every writer that gives bytes to the host and is not manual has a collector, the manual ones have none, and the image slack is measured as allocated minus used",async()=>{
+test("the real writers bind the registry: every writer that gives bytes to the host and is not manual has a collector, the manual ones have none",async()=>{
  const root=fresh(),writers=realDiskWritersV1({workspace:root,home:root,tmp:root,uid:501,environment:{},dryRun:true});
  expect(writers.length).toBe(DISK_WRITERS_V1.length);
  for(const writer of writers){
@@ -347,7 +347,7 @@ test("an inode sweep runs the dependency generations first, ranks are unique and
  calls.length=0;
  await sweepDiskV1({facts:()=>({partition:"v",totalBytes:100,freeBytes:50}),needBytes:1,writers,language:"en"});
  expect(calls[0]).toBe("cargo-unit-hashes");
- const spawnedAreas:(string|undefined)[]=[],real=realDiskWritersV1({workspace:fresh(),home:fresh(),tmp:fresh(),uid:501,environment:{},imageBacked:false,ledger:async(_signal,_need,only)=>{spawnedAreas.push(only);}});
+ const spawnedAreas:(string|undefined)[]=[],real=realDiskWritersV1({workspace:fresh(),home:fresh(),tmp:fresh(),uid:501,environment:{},ledger:async(_signal,_need,only)=>{spawnedAreas.push(only);}});
  for(const id of["dependency-generations","cargo-incremental"])await real.find(item=>item.row.id===id)!.collect!({needBytes:1});
  expect(spawnedAreas).toEqual(["dependencies","cargo-store"]);
 });
@@ -421,7 +421,7 @@ test("the run records and the ticket output are registered writers: old finished
  const earlier=now-31*86400000,reused=runIdV1(earlier,process.pid,"lost00");make(reused,{version:1,id:reused,command:"x",pid:process.pid,startedAtMs:earlier,state:"running"},old-86400);
  const tickets=join(workspace,".🧬semio","🦑️repo","🎫️tickets","🎆️26","🌙️11","☀️30"),oldTime=(now-30*86400000)/1000;
  for(const[name,status]of[["OPEN","open"],["DONE","closed"]]as const){const folder=join(tickets,name,"🗑️generated");mkdirSync(folder,{recursive:true});writeFileSync(join(folder,"a.bin"),"x".repeat(9000));writeFileSync(join(tickets,name,"🎫️ticket.json"),JSON.stringify({status}));for(const path of[join(folder,"a.bin"),folder,join(tickets,name)])utimesSync(path,oldTime,oldTime);}
- const real=realDiskWritersV1({workspace,home:fresh(),tmp:fresh(),uid:501,environment:{},imageBacked:false});
+ const real=realDiskWritersV1({workspace,home:fresh(),tmp:fresh(),uid:501,environment:{}});
  expect(await real.find(item=>item.row.id==="run-records")!.collect!({needBytes:1})).toBeGreaterThan(0);
  const left=readdirSync(runs);expect(left.length).toBe(count+2-9);expect(left).toContain(live);expect(left).not.toContain(reused);
  await real.find(item=>item.row.id==="ticket-output")!.collect!({needBytes:1});
@@ -467,13 +467,13 @@ test("inode reporting preserves the stop at the required floor and both language
 
 test("dependency writer forwards its dry-run intent to the owned ledger",async()=>{
  const root=fresh(),calls:boolean[]=[],row=DISK_WRITERS_V1.find(item=>item.id==="dependency-generations")!;
- for(const dryRun of[true,false]){const writer=realDiskWritersV1({workspace:root,home:root,tmp:root,uid:0,environment:{},imageBacked:false,dryRun,ledger:async(_signal,_need,area,dry)=>{expect(area).toBe("dependencies");calls.push(dry===true);}},[row])[0]!;await writer.collect!({needBytes:10});}
+ for(const dryRun of[true,false]){const writer=realDiskWritersV1({workspace:root,home:root,tmp:root,uid:0,environment:{},dryRun,ledger:async(_signal,_need,area,dry)=>{expect(area).toBe("dependencies");calls.push(dry===true);}},[row])[0]!;await writer.collect!({needBytes:10});}
  expect(calls).toEqual([true,false]);
 });
 
 test("the compile-cache inode child starts only for a fresh verified shortfall",async()=>{
  const root=fresh(),row=DISK_WRITERS_V1.find(item=>item.id==="compile-caches")!,target={path:root,device:"1",floor:10};
- for(const [free,expected] of [[null,0],[10,0],[9,1]] as const){let ordinary=0,pressure=0;const writer=realDiskWritersV1({workspace:root,home:root,tmp:root,uid:0,environment:{},imageBacked:false,ledger:async()=>{ordinary++;},inodeFacts:()=>free,inodeLedger:async actual=>{expect(actual).toEqual(target);pressure++;}},[row])[0]!;await writer.collect!({needBytes:0,inodePressure:target});expect(ordinary).toBe(1);expect(pressure).toBe(expected);}
+ for(const [free,expected] of [[null,0],[10,0],[9,1]] as const){let ordinary=0,pressure=0;const writer=realDiskWritersV1({workspace:root,home:root,tmp:root,uid:0,environment:{},ledger:async()=>{ordinary++;},inodeFacts:()=>free,inodeLedger:async actual=>{expect(actual).toEqual(target);pressure++;}},[row])[0]!;await writer.collect!({needBytes:0,inodePressure:target});expect(ordinary).toBe(1);expect(pressure).toBe(expected);}
 });
 
 test("the owned inode child receives the exact demand without a byte target",async()=>{
@@ -488,7 +488,7 @@ test("host disk recovery reclaims quiet same-volume snapshots and preserves the 
  const declaration=DISK_WRITERS_V1.find(row=>row.id==="source-snapshots");
  expect(declaration).toBeDefined();
  for(const input of snapshotPressure){
-  const root=fresh(),environment={SEMIO_LAND_CACHE:root,SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT:root},base=await snapshotBaseV1(root,environment),at=Date.now(),old=new Date(at-3600_000);
+  const root=fresh(),environment={SEMIO_LAND_CACHE:root,SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT:root},base=await snapshotBaseV1(root,environment,undefined,root),at=Date.now(),old=new Date(at-3600_000);
   for(const name of ["main","idle","held"]){const directory=join(base,name);mkdirSync(directory,{recursive:true});utimesSync(directory,old,old);}
   const held=await snapshotTakeLaneV1(base,"held");
   try{

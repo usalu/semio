@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use semio_framework_dispatch_macros::dyn_enum;
 pub use semio_framework::ViewModel;
+pub use semio_framework::manifest::{ExecutionClass, PreviewMode};
 use semio_framework_value::DslValue;
 use semio_framework_value::ValueError;
 use serde::Deserialize;
@@ -276,16 +277,114 @@ pub struct ActivationScope {
     pub cancel: semio_framework_async::CancelToken,
     pub report: Box<dyn Fn(ActivationPhase, f64) + Send + Sync>,
     pub deadline: Option<std::time::Instant>,
+    cancel_check: Option<fn() -> bool>,
+    command_work: Option<std::sync::Mutex<CommandWorkWatch>>,
+}
+
+struct CommandWorkWatch {
+    deadline: std::time::Instant,
+    last_work: std::time::Instant,
+    last_fuel: Option<u64>,
+    idle: std::time::Duration,
+}
+
+impl CommandWorkWatch {
+    fn observe(&mut self, now: std::time::Instant, fuel: Option<u64>) -> Result<(), Fault> {
+        if now >= self.deadline || now.saturating_duration_since(self.last_work) >= self.idle {
+            return Err(Fault { code: "budget.exceeded".to_string(), message: "interactive command exceeded its wall or unreceipted-work limit".to_string() });
+        }
+        if let Some(fuel) = fuel {
+            if self.last_fuel.is_some_and(|last| fuel > last) { self.last_work = now; }
+            if self.last_fuel.is_none_or(|last| fuel > last) { self.last_fuel = Some(fuel); }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod interactive_command_budget_tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn receipted_work_obeys_total_and_liveness_contract() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("interactive-command-budget-cases.json")).unwrap();
+        let origin = Instant::now();
+        for row in rows.as_array().unwrap() {
+            let mut watch = CommandWorkWatch {
+                deadline: origin + Duration::from_millis(row["wall"].as_u64().unwrap()),
+                last_work: origin,
+                last_fuel: None,
+                idle: Duration::from_millis(row["idle"].as_u64().unwrap()),
+            };
+            let mut allowed = true;
+            for sample in row["samples"].as_array().unwrap() {
+                if watch.observe(origin + Duration::from_millis(sample[0].as_u64().unwrap()), Some(sample[1].as_u64().unwrap())).is_err() { allowed = false; break; }
+            }
+            assert_eq!(allowed, row["allowed"].as_bool().unwrap(), "{}", row["name"]);
+        }
+    }
+
+    #[test]
+    fn caller_deadline_and_cancellation_remain_authoritative() {
+        let fallback = Instant::now() + Duration::from_secs(60);
+        assert_eq!(ActivationScope::detached().command_deadline(fallback), fallback);
+        let caller_deadline = Instant::now() + Duration::from_secs(5);
+        let cancel = semio_framework_async::CancelToken::root_now();
+        let scope = ActivationScope::new(cancel.clone(), |_, _| {}).with_deadline(caller_deadline).with_interactive_command_budget();
+        assert_eq!(scope.command_deadline(Instant::now() + Duration::from_secs(60)), caller_deadline);
+        assert!(scope.checkpoint().is_ok());
+        assert!(scope.observe_command_execution(Some(1)).is_ok());
+        cancel.cancel_now();
+        assert_eq!(scope.checkpoint().unwrap_err().code, ACTIVATION_CANCELLED_FAULT_CODE);
+        assert_eq!(scope.observe_command_execution(Some(1)).unwrap_err().code, ACTIVATION_CANCELLED_FAULT_CODE);
+    }
 }
 
 impl ActivationScope {
     pub fn new(cancel: semio_framework_async::CancelToken, report: impl Fn(ActivationPhase, f64) + Send + Sync + 'static) -> Self {
-        Self { cancel, report: Box::new(report), deadline: None }
+        Self { cancel, report: Box::new(report), deadline: None, cancel_check: None, command_work: None }
     }
 
     /// ⏳️ Bounds the whole activation by one wall-clock instant, so the sequential walls of its phases (guest open, document load, command exchange) cannot add up past the caller's own call budget.
     pub fn with_deadline(mut self, deadline: std::time::Instant) -> Self {
-        self.deadline = Some(deadline);
+        self.deadline = Some(self.deadline.map_or(deadline, |existing| existing.min(deadline)));
+        if let Some(watch) = &mut self.command_work { watch.get_mut().expect("command work watch poisoned").deadline = self.deadline.unwrap(); }
+        self
+    }
+
+    /// ⏱️ Applies the authored finite wall and execution-receipt liveness limits to a deferred interactive command.
+    pub fn with_interactive_command_budget(mut self) -> Self {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase", deny_unknown_fields)]
+        struct Policy { maximum_wall_milliseconds: u64, maximum_unreceipted_work_milliseconds: u64 }
+        let policy: Policy = serde_json::from_str(include_str!("interactive-command-budget.json")).expect("interactive command budget contract");
+        assert!(policy.maximum_wall_milliseconds > 0 && policy.maximum_unreceipted_work_milliseconds > 0, "interactive command budget must be positive");
+        let now = std::time::Instant::now();
+        let deadline = now.checked_add(std::time::Duration::from_millis(policy.maximum_wall_milliseconds)).expect("interactive command deadline fits the clock");
+        self.deadline = Some(self.deadline.map_or(deadline, |caller| caller.min(deadline)));
+        self.command_work = Some(std::sync::Mutex::new(CommandWorkWatch { deadline: self.deadline.unwrap(), last_work: now, last_fuel: None, idle: std::time::Duration::from_millis(policy.maximum_unreceipted_work_milliseconds) }));
+        self
+    }
+
+    /// ⏳️ Uses the explicit command ceiling only for a scope that carries this policy.
+    pub fn command_deadline(&self, fallback: std::time::Instant) -> std::time::Instant {
+        if self.command_work.is_some() { self.deadline.expect("command policy has a deadline") } else { self.clamp_before(fallback, std::time::Duration::ZERO) }
+    }
+
+    /// ⛽️ Observes committed guest fuel as liveness only; it is not semantic progress.
+    pub fn observe_command_execution(&self, fuel: Option<u64>) -> Result<(), Fault> {
+        if self.cancel.is_cancelled_now() || self.cancel_check.is_some_and(|check| check()) {
+            return Err(Fault { code: ACTIVATION_CANCELLED_FAULT_CODE.to_string(), message: "the caller cancelled while its plugin session was being activated".to_string() });
+        }
+        if let Some(watch) = &self.command_work {
+            watch.lock().expect("command work watch poisoned").observe(std::time::Instant::now(), fuel)?;
+        }
+        Ok(())
+    }
+
+    pub fn with_cancel_check(mut self, check: fn() -> bool) -> Self {
+        self.cancel_check = Some(check);
         self
     }
 
@@ -316,10 +415,7 @@ impl ActivationScope {
     }
 
     pub fn checkpoint(&self) -> Result<(), Fault> {
-        if self.cancel.is_cancelled_now() {
-            return Err(Fault { code: ACTIVATION_CANCELLED_FAULT_CODE.to_string(), message: "the caller cancelled while its plugin session was being activated".to_string() });
-        }
-        Ok(())
+        self.observe_command_execution(None)
     }
 }
 
@@ -396,7 +492,19 @@ pub trait ArtifactChannel: Send {
         Err(Fault { code: "plugin.unavailable".to_string(), message: "this channel has no target directory".to_string() })
     }
 
+    fn select_target_scoped(&mut self, instance: u32, capability_id: &str, target: &ActionTarget, scope: &ActivationScope) -> Result<ActionTarget, Fault> {
+        scope.checkpoint()?;
+        self.select_target(instance, capability_id, target)
+    }
+
     async fn exchange(&mut self, instance: u32, commands: Vec<AppCommand>) -> Result<Vec<AppFrame>, Fault>;
+
+    async fn exchange_scoped(&mut self, instance: u32, commands: Vec<AppCommand>, scope: &ActivationScope) -> Result<Vec<AppFrame>, Fault> {
+        scope.checkpoint()?;
+        let frames = self.exchange(instance, commands).await?;
+        scope.checkpoint()?;
+        Ok(frames)
+    }
 
     /// 🔌️ Brings `instance`'s session up to where its next exchange runs without opening anything:
     /// the component compiled, the guest open. Reports each phase to `scope` and stops at the next
@@ -408,6 +516,10 @@ pub trait ArtifactChannel: Send {
 /// functions, so the exchange future is driven here and nowhere inside a channel.
 pub fn exchange_blocking<C: ArtifactChannel>(channel: &mut C, instance: u32, commands: Vec<AppCommand>) -> Result<Vec<AppFrame>, Fault> {
     semio_framework_async::block_on(channel.exchange(instance, commands))
+}
+
+pub fn exchange_scoped_blocking<C: ArtifactChannel>(channel: &mut C, instance: u32, commands: Vec<AppCommand>, scope: &ActivationScope) -> Result<Vec<AppFrame>, Fault> {
+    semio_framework_async::block_on(channel.exchange_scoped(instance, commands, scope))
 }
 
 /// 📩️ Receives a single artifact response and preserves both channel and command refusal semantics.
@@ -436,6 +548,9 @@ pub const COMMAND_NO_EFFECT_FAULT_CODE: &str = "app.command.no-effect";
 /// ⏱️ The fault the same preview answers for a job still running past its preview budget; like
 /// [`AGENT_LANE_UNCARRIED_FAULT_CODE`] the verb runs only from the shell.
 pub const AGENT_LANE_PREVIEW_BUDGET_FAULT_CODE: &str = "interactive-job.preview-budget";
+
+/// 🪟️ Refuses an evaluation that requires a mounted preview window.
+pub const MOUNTED_PREVIEW_REQUIRED_FAULT_CODE: &str = "channel.mounted-preview-required";
 
 /// 🎯️ The fault a verb answers when it names no targets and the agent lane holds no selection to take them from — the
 /// agent must pass the ids the verb declares.
@@ -496,6 +611,8 @@ pub fn map_fault(fault: &Fault) -> GatewayError {
             .with_details(serde_json::json!({ "faultCode": fault.code, "remedy": { "en": VIEWER_READ_ONLY_REMEDY.0, "de": VIEWER_READ_ONLY_REMEDY.1 } })),
         "capability-denied" => GatewayError::new(GatewayErrorCode::PermissionDenied, fault.message.clone()),
         HUB_EDIT_UNBOUND_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone()),
+        MOUNTED_PREVIEW_REQUIRED_FAULT_CODE => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone())
+            .with_details(serde_json::json!({ "faultCode": fault.code, "requirement": "mounted-preview-window" })),
         HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone()).retryable(),
         "app.command.rejected" => GatewayError::new(GatewayErrorCode::SideEffectRejected, fault.message.clone()),
         "transaction.member-rejected" => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone()),
@@ -713,6 +830,8 @@ struct MockChannelState {
     pub guests: BTreeMap<String, (String, String)>,
     pub blocking_inference: bool,
     pub after_exchange: Option<Arc<dyn Fn(&AppCommand) + Send + Sync>>,
+    pub before_scoped_exchange: Option<Arc<dyn Fn(&AppCommand) + Send + Sync>>,
+    pub before_scoped_target: Option<Arc<dyn Fn() + Send + Sync>>,
 }
 
 /// 🧪️ A fully-scripted in-memory artifact store — every generation/revision/prepared-transaction [Design notes](README.md#source-notes-673).
@@ -725,11 +844,19 @@ pub struct MockArtifactChannel {
 #[cfg(any(test, feature = "testkit"))]
 impl MockArtifactChannel {
     pub fn new() -> Self {
-        Self { state: Arc::new(Mutex::new(MockChannelState { instances: BTreeMap::new(), log: Vec::new(), guests: BTreeMap::new(), blocking_inference: false, after_exchange: None })) }
+        Self { state: Arc::new(Mutex::new(MockChannelState { instances: BTreeMap::new(), log: Vec::new(), guests: BTreeMap::new(), blocking_inference: false, after_exchange: None, before_scoped_exchange: None, before_scoped_target: None })) }
     }
 
     pub fn after_exchange(&self, callback: impl Fn(&AppCommand) + Send + Sync + 'static) {
         self.state.lock().expect("mock channel lock poisoned").after_exchange = Some(Arc::new(callback));
+    }
+
+    pub fn before_scoped_target(&self, callback: impl Fn() + Send + Sync + 'static) {
+        self.state.lock().expect("mock channel lock poisoned").before_scoped_target = Some(Arc::new(callback));
+    }
+
+    pub fn before_scoped_exchange(&self, callback: impl Fn(&AppCommand) + Send + Sync + 'static) {
+        self.state.lock().expect("mock channel lock poisoned").before_scoped_exchange = Some(Arc::new(callback));
     }
 
     /// ⏳️ Every later inference runs until its cancel token fires, as a long guest run only the token can stop.
@@ -810,6 +937,13 @@ impl ArtifactChannel for MockArtifactChannel {
         Ok(ActionTarget { instance_id: None, plugin_id: Some(plugin_id), app_id: Some(app_id), artifact_ref: Some(artifact_ref), window_id: target.window_id.clone(), mode_id: target.mode_id.clone() })
     }
 
+    fn select_target_scoped(&mut self, instance: u32, capability_id: &str, target: &ActionTarget, scope: &ActivationScope) -> Result<ActionTarget, Fault> {
+        let callback = self.state.lock().expect("mock channel lock poisoned").before_scoped_target.clone();
+        if let Some(callback) = callback { callback(); }
+        scope.checkpoint()?;
+        self.select_target(instance, capability_id, target)
+    }
+
     async fn exchange(&mut self, instance: u32, commands: Vec<AppCommand>) -> Result<Vec<AppFrame>, Fault> {
         if let Some(AppCommand::Infer(command)) = commands.first() {
             if self.state.lock().expect("mock channel lock poisoned").blocking_inference {
@@ -832,6 +966,15 @@ impl ArtifactChannel for MockArtifactChannel {
         Ok(frames)
     }
 
+    async fn exchange_scoped(&mut self, instance: u32, commands: Vec<AppCommand>, scope: &ActivationScope) -> Result<Vec<AppFrame>, Fault> {
+        let callback = self.state.lock().expect("mock channel lock poisoned").before_scoped_exchange.clone();
+        if let (Some(callback), Some(command)) = (callback, commands.first()) { callback(command); }
+        scope.checkpoint()?;
+        let frames = self.exchange(instance, commands).await?;
+        scope.checkpoint()?;
+        Ok(frames)
+    }
+
     fn activate(&mut self, _instance: u32, scope: &ActivationScope) -> Result<(), Fault> {
         scope.checkpoint()
     }
@@ -851,9 +994,15 @@ pub struct PreparedActionRecord {
     pub instance: u32,
     pub baseline: RevisionStamp,
     pub ops: PreparedOps,
+    pub deferred: Option<DeferredAction>,
     pub principal_id: String,
     #[value(serialize_with = "json_value_to_dsl", deserialize_with = "dsl_to_json_value")]
     pub untrusted: serde_json::Value,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+pub struct DeferredAction {
+    pub context: Option<ViewModel>,
 }
 
 /// 🎫️ The `txn_` (saga) handle payload — an ordered list of already-prepared members bound together

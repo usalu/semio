@@ -1,0 +1,5 @@
+# Canonical Rust backend selection
+
+In current live source, the ordinary native platform opener calls `nativeStorageBackendForOpenV1(directory, selection, false)`. It discovers the backend from an existing unique backing filename before opening: canonical `fixed.dmg` selects `mounted-image`, even when the default preferred backend is `directory-partition`, unless an explicitly selected conflicting backend is present. Multiple backing types are refused. An explicit conflicting backend with `reuse=false` raises a mismatch; it does not authorize reopening with the wrong backend.
+
+On Darwin the supported explicit selection is `SEMIO_NATIVE_STORAGE_BACKEND=mounted-image`. Any incompatible explicit required capabilities can still cause refusal. The normal compiler path opens the declared canonical Rust partition under its issued storage control; after an authorized canonical republish it must still validate receipt, exact image/mount mapping, configured envelope and custody before use. This source trace is not a successful owner launch, receipt proof or confirmation of what an older already-loaded implementation will do. No storage or process action was performed.

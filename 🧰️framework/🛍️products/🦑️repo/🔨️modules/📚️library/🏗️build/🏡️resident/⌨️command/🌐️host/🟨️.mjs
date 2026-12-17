@@ -13,24 +13,24 @@ import {HOST_POLICY_V1,renderTextV1} from "../../📨️protocol/🎚️policy/�
 const sleep=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds));
 
 /** ⌨ Runs one host subcommand and returns the process exit code. `runForeground()` runs the service in this process; `command` is the argument vector that does so in a detached child. */
-export async function runHostCommandV1({services=liveServicesV1,kill=(pid,signal)=>process.kill(pid,signal),aliveService=pid=>{try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM";}},args,languages,implementation,runForeground,command,environment=process.env,platform=process.platform,cwd=process.cwd(),stdout=process.stdout,stderr=process.stderr,signal,policy,probe=probeConsentV1,launchctl=(program,list)=>{const result=spawnSync(program,list,{windowsHide:true,encoding:"utf8",timeout:10000});return{status:result.status??1,stdout:result.stdout??""};}}){
+export async function runHostCommandV1({services=liveServicesV1,kill=(pid,signal)=>process.kill(pid,signal),aliveService=pid=>{try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM";}},args,languages,implementation,runForeground,command,environment=process.env,platform=process.platform,cwd=process.cwd(),stdout=process.stdout,stderr=process.stderr,signal,policy,probe=probeConsentV1,connect=connectHostV1,requestStatus=requestHostStatusV1,spawn=spawnHostServiceV1,launchctl=(program,list)=>{const result=spawnSync(program,list,{windowsHide:true,encoding:"utf8",timeout:10000});return{status:result.status??1,stdout:result.stdout??""};}}){
  const say=(key,fields)=>{const text=renderTextV1(key,fields,languages);return text?Object.values(text).join("\n"):key;};
  const print=text=>stdout.write(text+"\n"),fail=text=>stderr.write(text+"\n"),sub=args[0];
  const listed=()=>{try{return services({directory:hostEndpointsV1(implementation,environment,platform).directory,root:cwd});}catch{return[];}};
  const statusLimit=policy?.statusReplyMilliseconds??HOST_POLICY_V1.statusReplyMilliseconds;
- const status=(timeoutMilliseconds=statusLimit)=>requestHostStatusV1({implementation,environment,platform,signal,timeoutMilliseconds});
+ const status=(timeoutMilliseconds=statusLimit)=>requestStatus({implementation,root:cwd,environment,platform,signal,timeoutMilliseconds});
  try{switch(sub){
   case"run":return runForeground();
   case"status":return await renderHostStatusV1({args,implementation,status,listed,print,say});
   case"start":{
    const access=await probe(cwd,{platform});
    if(access.state==="denied"||access.state==="waiting"){fail(say("consent-"+access.state,{folder:access.folder,root:cwd,place:access.place??cwd,identity:consentIdentityV1({platform,environment})?.path??"repo"}));return 4;}
+   let found;
    try{
-    const{socket}=await connectHostV1({implementation,environment,platform,spawnService:spawnHostServiceV1({command,environment,cwd}),signal,languages,...policy?{policy}:{}});
+    const{socket}=await connect({implementation,root:cwd,environment,platform,spawnService:spawn({command,environment,cwd}),signal,languages,fallback:false,confirm:async({runtime})=>{const current=await status();if(!current||current.t!=="service-status"||current.id!==1||typeof current.instance!=="string"||!current.instance||!Number.isSafeInteger(current.pid)||current.pid<=0||current.implementation!==implementation||current.identity?.implementation!==implementation||current.identity?.root!==runtime.identity.root||current.identity?.state!==runtime.identity.state||current.identity?.tag!==runtime.tag||current.identity?.endpoint!==runtime.endpoint||!Array.isArray(current.workspaces)||!Number.isFinite(current.rssMb))throw new HostUnavailableErrorV1("down");found=current;},...policy?{policy}:{}});
     socket.destroy();
    }catch(error){fail(say("host-unavailable",{reason:error instanceof HostUnavailableErrorV1?languages.map(language=>error.notice(language)).join("\n"):String(error?.message??error)}));return 1;}
-   const found=await status();
-   print(say("host-started",{pid:found?.pid??"?",workspaces:found?.workspaces.length??0,megabytes:found?.rssMb??0}));return 0;
+   print(say("host-started",{pid:found.pid,workspaces:found.workspaces.length,megabytes:found.rssMb}));return 0;
   }
   case"stop":{
    const verdict=stopVerdictV1({clients:listed().flatMap(row=>row.clients??[]),force:args.includes("--force")});

@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"ResetWindowSettings","type":"object","properties":{"windowId":{"type":"string","minLength":1}},"additionalProperties":false}

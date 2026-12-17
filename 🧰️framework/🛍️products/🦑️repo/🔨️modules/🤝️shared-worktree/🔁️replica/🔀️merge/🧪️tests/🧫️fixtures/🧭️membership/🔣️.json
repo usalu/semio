@@ -17,6 +17,11 @@
    "output": "[package]\nname = \"x\"\nmembers = [\n    \"a\",\n]\nexclude = [\n    \"a\",\n]\n"
   },
   {
+   "name": "workspace-shaped multiline text is untouched",
+   "input": "[package]\nname = \"x\"\ndescription = \"\"\"\n[workspace]\nmembers = [\n    \"a\",\n]\nexclude = [\n    \"a\",\n]\n\"\"\"\n",
+   "output": "[package]\nname = \"x\"\ndescription = \"\"\"\n[workspace]\nmembers = [\n    \"a\",\n]\nexclude = [\n    \"a\",\n]\n\"\"\"\n"
+  },
+  {
    "name": "other arrays that name the same entry are untouched",
    "input": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"🔨️modules/a/📦️packages/🦀️rust\",\n]\nexclude = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n]\nmember-manifests = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n]\n",
    "output": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"🔨️modules/a/📦️packages/🦀️rust\",\n]\nexclude = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n]\nmember-manifests = [\n    \"🔨️modules/🎠️kernel/📦️packages/🦀️rust\",\n]\n"

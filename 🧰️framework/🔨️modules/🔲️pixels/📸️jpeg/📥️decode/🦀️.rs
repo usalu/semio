@@ -22,13 +22,13 @@ impl Default for Huffman {fn default()->Self{Self{symbols:[0;256],minimum:[0;17]
 #[derive(semio_framework_value::RetireOwned)]
 pub struct JpegDecodeJob {
  #[doc(hidden)] pub input:JpegDecodeInput,#[doc(hidden)] pub phase:&'static str,#[doc(hidden)] pub at:usize,consumed:usize,#[doc(hidden)] pub work:u64,blocks:usize,#[doc(hidden)] pub pixels:usize,segments:usize,#[doc(hidden)] pub width:usize,#[doc(hidden)] pub height:usize,progressive:bool,framed:bool,scanned:bool,cancelled:bool,failure:Option<JpegDecodeError>,
- marker:u8,end:usize,table:Option<usize>,table_at:usize,table_count:usize,table_symbols:usize,table_code:i32,precision:u8,quant:[[u16;64];4],quant_valid:[bool;4],huffman:[Huffman;8],components:[Component;4],component_count:usize,hmax:usize,vmax:usize,mcus_x:usize,mcus_y:usize,allocate_at:usize,initialize_at:usize,working_bytes:usize,#[doc(hidden)] pub image:RasterImage,
+ last_items:usize,last_copy:usize,last_capacity:usize,marker:u8,end:usize,table:Option<usize>,table_at:usize,table_count:usize,table_symbols:usize,table_code:i32,precision:u8,quant:[[u16;64];4],quant_valid:[bool;4],huffman:[Huffman;8],components:[Component;4],component_count:usize,hmax:usize,vmax:usize,mcus_x:usize,mcus_y:usize,allocate_at:usize,initialize_at:usize,working_bytes:usize,#[doc(hidden)] pub image:RasterImage,
  scan:[usize;4],scan_count:usize,dc:[usize;4],ac:[usize;4],spectral_start:usize,spectral_end:usize,successive_high:u8,successive_low:u8,unit:usize,scan_component:usize,sub_block:usize,units:usize,bits:u8,bit_count:u8,eob_run:usize,restart_interval:usize,restart_index:u8,restart_units:usize,transform_component:usize,transform_block:usize,adobe:i8,jfif:bool,natural:[f64;64],temporary:[f64;64]
 }
 impl JpegDecodeJob {
  pub fn new(input:JpegDecodeInput)->Result<Self,(JpegDecodeError,JpegDecodeInput)>{
   if !(1..=16777216).contains(&input.max_pixels)||!(4..=67108864).contains(&input.max_bytes)||!(1..=65536).contains(&input.max_segments)||!(256..=536870912).contains(&input.max_working_bytes)||input.data.len()<4||input.data.len()>input.max_bytes||input.data[..2]!=[255,216]{return Err((invalid("Invalid JPEG input contract"),input));}
-  Ok(Self{input,phase:"markers",at:2,consumed:2,work:0,blocks:0,pixels:0,segments:0,width:0,height:0,progressive:false,framed:false,scanned:false,cancelled:false,failure:None,marker:0,end:0,table:None,table_at:0,table_count:0,table_symbols:0,table_code:0,precision:0,quant:[[0;64];4],quant_valid:[false;4],huffman:std::array::from_fn(|_|Huffman::default()),components:std::array::from_fn(|_|Component::default()),component_count:0,hmax:1,vmax:1,mcus_x:0,mcus_y:0,allocate_at:0,initialize_at:0,working_bytes:0,image:RasterImage::default(),scan:[0;4],scan_count:0,dc:[0;4],ac:[0;4],spectral_start:0,spectral_end:63,successive_high:0,successive_low:0,unit:0,scan_component:0,sub_block:0,units:0,bits:0,bit_count:0,eob_run:0,restart_interval:0,restart_index:0,restart_units:0,transform_component:0,transform_block:0,adobe:-1,jfif:false,natural:[0.;64],temporary:[0.;64]})
+  Ok(Self{input,phase:"markers",at:2,consumed:2,work:0,blocks:0,pixels:0,segments:0,width:0,height:0,progressive:false,framed:false,scanned:false,cancelled:false,failure:None,last_items:0,last_copy:0,last_capacity:0,marker:0,end:0,table:None,table_at:0,table_count:0,table_symbols:0,table_code:0,precision:0,quant:[[0;64];4],quant_valid:[false;4],huffman:std::array::from_fn(|_|Huffman::default()),components:std::array::from_fn(|_|Component::default()),component_count:0,hmax:1,vmax:1,mcus_x:0,mcus_y:0,allocate_at:0,initialize_at:0,working_bytes:0,image:RasterImage::default(),scan:[0;4],scan_count:0,dc:[0;4],ac:[0;4],spectral_start:0,spectral_end:63,successive_high:0,successive_low:0,unit:0,scan_component:0,sub_block:0,units:0,bits:0,bit_count:0,eob_run:0,restart_interval:0,restart_index:0,restart_units:0,transform_component:0,transform_block:0,adobe:-1,jfif:false,natural:[0.;64],temporary:[0.;64]})
  }
  pub fn source(&self)->&[u8]{&self.input.data}
  pub fn progress(&self)->JpegDecodeProgress{JpegDecodeProgress{phase:self.phase,bytes:self.consumed,total_bytes:self.input.data.len(),blocks:self.blocks,pixels:self.pixels,total_pixels:self.width*self.height,work:self.work,done:self.phase=="complete"}}
@@ -37,12 +37,34 @@ impl JpegDecodeJob {
  pub fn next_release_byte_demand(&self)->usize{0}
  pub fn next_depth_demand(&self)->usize{usize::from(self.phase!="complete"&&self.phase!="transferred")}
  fn check(&self)->Result<(),JpegDecodeError>{if self.cancelled{Err(JpegDecodeError::Cancelled)}else if let Some(error)=self.failure{Err(error)}else{Ok(())}}
- /// ⛽️ Runs funded actions and records the actions' honest work (source bytes read, samples produced, pixels converted) once per turn on the caller's effect.
+ /// 🧾️ Reports the physical allocation and conservative copy receipt of the latest turn, including refusals.
+ pub fn last_turn_progress(&self)->RetainedCloneProgress{RetainedCloneProgress{copied_items:self.last_items,copied_bytes:self.last_copy,retained_capacity_bytes:self.last_capacity,..Default::default()}}
+ fn retained_capacity_bytes(&self)->usize{self.components.iter().map(|component|component.coefficients.capacity()*size_of::<[i32;64]>()+component.samples.capacity()).sum::<usize>()+self.image.pixels.capacity()}
+ /// ⛽️ Quotes the next indivisible decoder action before it touches the retained original.
+ pub fn next_work_unit_demand(&self)->u64{
+  let remaining=self.input.data.len().saturating_sub(self.at);match self.phase{
+   "markers"=>{let source=&self.input.data[self.at.min(self.input.data.len())..];if source.len()<2{remaining.max(1)as u64}else if source[0]!=255{1}else if matches!(source[1],255|217|0|208..=216){2}else if source.len()<4{remaining.max(1)as u64}else{(usize::from(source[2])*256+usize::from(source[3])+2).max(4).min(remaining).max(1)as u64}},
+   "tables"=>remaining.min(2).max(1)as u64,
+   "entropy"=>remaining.min(516).max(1)as u64,
+   "initialize"=>{if self.initialize_at<self.component_count*2{let c=&self.components[self.initialize_at/2];if self.initialize_at%2==0{1}else{(c.cols*c.rows*64-c.samples.len()).min(64).max(1)as u64}}else{(self.width*self.height*4-self.image.pixels.len()).min(256).max(1)as u64}},
+   "transform"=>if self.transform_component==self.component_count{1}else{64},_=>1
+  }
+ }
+ /// ⛽️ Checks the bound before each action and records its actual work on the original receipt.
  pub fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(JpegDecodeProgress,RetainedCloneProgress),JpegDecodeError>{
-  let grant=effect.grant();self.check()?;let mut receipt=RetainedCloneProgress::default();let mut charged=0u64;let budget=effect.remaining_work_units().unwrap_or(0);
-  for _ in 0..grant.maximum_items{if matches!(self.phase,"complete"|"transferred")||charged>=budget{break;}let copy=self.next_copy_byte_demand();let capacity=self.next_capacity_byte_demand();if grant.maximum_depth<1||copy>grant.maximum_copy_bytes.saturating_sub(receipt.copied_bytes)||capacity>grant.maximum_capacity_bytes.saturating_sub(receipt.retained_capacity_bytes){break;}let work=match self.step(){Ok(work)=>work,Err(error)=>{self.failure=Some(error);let _=effect.performed(charged+1);return Err(error);}};charged+=work;self.work+=work;receipt.copied_items+=1;receipt.copied_bytes+=copy;receipt.retained_capacity_bytes+=capacity;}
-  if charged>0{if let Err(error)=Self::record(effect,charged){self.failure=Some(error);return Err(error);}}
-  Ok((self.progress(),receipt))
+  self.last_items=0;self.last_copy=0;self.last_capacity=0;self.check()?;let grant=effect.grant();
+  for _ in 0..grant.maximum_items{
+   if matches!(self.phase,"complete"|"transferred"){break;}let copy=self.next_copy_byte_demand();let capacity=self.next_capacity_byte_demand();let work=self.next_work_unit_demand();
+   if grant.maximum_depth<1||copy>grant.maximum_copy_bytes.saturating_sub(self.last_copy)||capacity>grant.maximum_capacity_bytes.saturating_sub(self.last_capacity){break;}
+   if effect.remaining_work_units().unwrap_or(0)<work{break;}
+   let before=self.retained_capacity_bytes();let at=self.at;let result=self.step();let actual=self.retained_capacity_bytes().saturating_sub(before);
+   self.last_items+=1;self.last_copy+=copy;self.last_capacity+=actual;if capacity>0||actual>0{*effect.actual()=Some(self.last_capacity);}
+   let performed=match result{Ok(units)=>units,Err(_)=>self.read_since(at)};self.work+=performed;
+   if let Err(error)=Self::record(effect,performed){self.failure=Some(error);return Err(error);}
+   if performed>work||self.last_capacity>grant.maximum_capacity_bytes{let error=invalid("JPEG action exceeded its original grant");self.failure=Some(error);return Err(error);}
+   if let Err(error)=result{self.failure=Some(error);return Err(error);}
+  }
+  Ok((self.progress(),self.last_turn_progress()))
  }
  pub fn cancel(&mut self){self.cancelled=true;}
  pub fn result(&self)->Result<&RasterImage,JpegDecodeError>{self.check()?;if self.phase!="complete"{return Err(JpegDecodeError::Incomplete);}Ok(&self.image)}

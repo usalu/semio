@@ -1,0 +1,7 @@
+{
+  "sourceCase": "point",
+  "destinationCase": "other",
+  "loadId": "l1",
+  "duplicateCode": "mutation.duplicate-id",
+  "sameCaseCode": "mutation.no-op"
+}

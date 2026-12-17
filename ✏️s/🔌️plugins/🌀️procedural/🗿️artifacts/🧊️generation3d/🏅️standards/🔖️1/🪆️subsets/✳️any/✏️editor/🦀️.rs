@@ -5,6 +5,12 @@
 //! `🎭️modes/*/🪟️windows/*`, panel trees in `📌️panels/*`, labels in `🦀️terminology.rs`, view state in
 //! `🦀️config.rs`, shared compute in the artifact's `⚙️engine`.
 #![allow(clippy::result_large_err)]
+#[path = "📤️stl-export/📥️source/🦀️.rs"]
+mod stl_export_source;
+#[path = "📤️stl-export/🧵️work/🦀️.rs"]
+mod stl_export_work;
+#[path = "📤️obj-export/🧵️work/🦀️.rs"]
+mod obj_export_work;
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
@@ -240,19 +246,7 @@ const CONTEXT_MENU_TRANSFER_CATEGORY: &str = "transfer";
 /// registered example document" — `🖨️raster` states the same rule for the same leaf, and `🧩️puzzle`
 /// mounts and tests three of them without registering any. Held by
 /// `the_example_picker_offers_the_flow_examples_and_never_the_command_session`.
-pub fn examples() -> Vec<ExampleSource> {
-    vec![
-        semio_s_artifact_procedural_3d_examples::art_generation3d_hexagonal_mushroom_column::source(),
-        semio_s_artifact_procedural_3d_examples::art_generation3d_mesh_workbench::source(),
-        semio_s_artifact_procedural_3d_examples::art_generation3d_rectangle_extrude_volume::source(),
-        semio_s_artifact_procedural_3d_examples::art_generation3d_sphere_cut_with_torus::source(),
-        semio_s_artifact_procedural_3d_examples::art_generation3d_box_fillet_preview::source(),
-        semio_s_artifact_procedural_3d_examples::art_generation3d_sphere_box_fuse::source(),
-        semio_s_artifact_procedural_3d_examples::art_generation3d_face_sweep_extrude::source(),
-        semio_s_artifact_procedural_3d_examples::art_generation3d_rectangle_wire_preview::source(),
-        semio_s_artifact_procedural_3d_examples::art_generation3d_box_shell_preview::source(),
-    ]
-}
+pub use semio_s_artifact_procedural_3d_examples::examples;
 //#endregion 🔖️Manifest
 
 //#region 🔖️ArtifactIo
@@ -260,50 +254,7 @@ pub fn examples() -> Vec<ExampleSource> {
 /// this app's typed media I/O surface (`AppDefinition.io`) — mirrors the `ArtifactKindSpec` literal
 /// `create_generation3d_app` declares via `.artifact_kind(...)`; `params:in`/`geometry:out` are the
 /// workflow-specific ports beyond the implicit document in/out ports.
-pub async fn generation3d_io() -> semio_plugin::AppIo {
-    semio_plugin::AppIo::from_artifact(
-        "generation.3d",
-        MediaType { class: MediaClass::ThreeD, form: MediaForm::Flow },
-        semio_plugin::ArtifactPresentation { id: "3d.generation".into(), name: "3D Generation".into(), dimension: "3d".into(), component_kind: "generation3d".into() },
-    )
-    .await
-    .with_ports([vec![
-        semio_plugin::MediaPortSpec {
-            id: "params:in".into(),
-            label: LocalizedLabel::native("Parameters", "Parameter"),
-            direction: semio_plugin::MediaPortDirection::In,
-            media_type: MediaType { class: MediaClass::Data, form: MediaForm::Value },
-            kind_id: None,
-            required: false,
-            multiplicity: semio_framework::PortMultiplicity::One,
-        },
-        semio_plugin::MediaPortSpec {
-            id: "geometry:out".into(),
-            label: LocalizedLabel::native("Geometry", "Geometrie"),
-            direction: semio_plugin::MediaPortDirection::Out,
-            media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Mesh },
-            kind_id: Some("3d.mesh".into()),
-            required: false,
-            multiplicity: semio_framework::PortMultiplicity::Many,
-        },
-    ], format_geometry_ports()].concat())
-    .await
-}
-/// 🔌️ One `geometry:<id>` OUT port per row of the single `document_io` export table: the id, both labels and the stdio representation come from the row, never restated here.
-fn format_geometry_ports() -> Vec<semio_plugin::MediaPortSpec> {
-    semio_s_artifact_procedural_3d_io::document_io::geometry_port_rows()
-        .into_iter()
-        .map(|row| semio_plugin::MediaPortSpec {
-            id: semio_s_artifact_procedural_3d_io::document_io::geometry_port_id(row),
-            label: LocalizedLabel::native(row.label_en, row.label_de),
-            direction: semio_plugin::MediaPortDirection::Out,
-            media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Mesh },
-            kind_id: Some(row.kind_id.into()),
-            required: false,
-            multiplicity: semio_framework::PortMultiplicity::One,
-        })
-        .collect()
-}
+pub use semio_s_artifact_procedural_3d_io::generation3d_io;
 //#endregion 🔖️ArtifactIo
 
 #[path = "."]

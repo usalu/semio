@@ -25,7 +25,7 @@ semio-framework-pack-json = { workspace = true }
 semio-framework-pixels = { workspace = true }
 semio-framework-schema = { workspace = true }
 semio-framework-value = { workspace = true }
-semio-os-host-media-raster = { workspace = true }
+semio-os-host-media-raster = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🖥️host/🖼️media-export-raster/📦️packages/🦀️rust" }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
 semio-s-artifact-raster-raster-diff = { workspace = true }

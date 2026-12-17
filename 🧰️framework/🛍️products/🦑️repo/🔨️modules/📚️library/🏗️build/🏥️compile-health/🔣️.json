@@ -17,7 +17,7 @@
     "jobWaitSeconds": 7200,
     "priority": 19
   },
-  "failures": {"blockAfter": 3, "initialPauseSeconds": 300, "factorBasisPoints": 20000, "maximumPauseSeconds": 7200, "blockedSeconds": 21600, "retryPauseSeconds": 300, "keyCharacters": 160, "retryable": ["admission-tempfail", "needs at least [0-9]+ MB of free memory", "not enough free memory", "\\[capacity\\]", "the check did not get going"]},
+  "failures": {"blockAfter": 3, "initialPauseSeconds": 300, "factorBasisPoints": 20000, "maximumPauseSeconds": 7200, "blockedSeconds": 21600, "retryPauseSeconds": 300, "keyCharacters": 160, "retryable": ["admission-tempfail", "needs at least [0-9]+ MB of free memory", "not enough free memory", "\\[capacity\\]", "the check did not get going", "Repository Cargo ingress unavailable"]},
   "limits": {"maximumRows": 2048, "maximumRecordBytes": 4194304, "messageCharacters": 400, "staleSeconds": 86400, "candidates": 3, "maximumLandings": 4000, "landingsTailBytes": 4194304, "maximumJobs": 4096, "unmatchedDistance": 50},
   "rustInputs": [".rs", "Cargo.toml", "Cargo.lock", "build.rs"],
   "tickets": {

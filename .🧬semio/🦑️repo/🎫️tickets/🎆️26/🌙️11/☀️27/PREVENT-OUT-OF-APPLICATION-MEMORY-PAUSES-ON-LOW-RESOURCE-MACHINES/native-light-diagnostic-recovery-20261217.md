@@ -1,0 +1,7 @@
+# Native Light Diagnostic Recovery
+
+An installed Repo with a changed checkout registry invoked automatic self-reinstall from an otherwise light tool probe. That path took the reinstall flight lock, fingerprinted the checkout and dispatched a full install. The preceding incident links this otherwise hidden work to scarce disk and memory capacity. [Observed reinstall](warden-ipc-handover-restore-20261217.md)
+
+A public `tools exec --light` without capture now takes a follow-only recovery path at that exact registry rejection. It can dispatch to an already active different installation under the existing handoff limit. Otherwise it returns the existing stale-registry refusal without creating the installation directory, acquiring the flight lock or invoking source discovery. Ordinary stale tools, explicit installs and the operator opt-out retain their existing selection.
+
+The compiled Rust probe exercised the actual recovery function and route with instrumented install ports. It verified five shared fixture decisions and three full recovery paths, including zero discovery and install-directory requests when a light diagnostic refuses or follows a replacement. Pinned Bun ran the independent SQLite decision and existing install-wait contract, with 70 passing assertions. The CLI integration is a source change. No full Rust launcher build, reinstall or deployment was attempted under the hard disk hold.

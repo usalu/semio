@@ -21,6 +21,7 @@ import { withMaterializedTrustedCatalogBundleV1, withRetainedMaterializedTrusted
 import { trustedBootstrapSelectPackages } from "../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/🧭️bootstrap-selection/🟦️.ts";
 import { withBuiltLocalHubHostV1, withLocalHubHostTaskV1 } from "../../../../../../../🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts";
 import { ensureInfiniteFontPublicationV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/🛠️preparation/🟦️.ts";
+import { pdfTicketOutputV1 } from "./connected-output.ts";
 
 /** 🧷️ Retains the canonical Hub and catalog throughout the isolated connected PDF journey. */
 class ConnectedPdfOwner extends BundleScript {
@@ -34,7 +35,7 @@ class ConnectedPdfOwner extends BundleScript {
     const mcpName = process.platform === "win32" ? `${MCP_BINARY_NAME}.exe` : MCP_BINARY_NAME;
     const phase = scriptCompilerAdmissionControlV1(this.invocation, "pdf:connected", 0);
     const selection = trustedBootstrapSelectPackages("stdio,stdio-pdf,gis,space");
-    const generated = join(import.meta.dir, "🗑️generated");
+    const generated = await pdfTicketOutputV1(this.invocation, import.meta.dir);
     await mkdir(generated, { recursive: true });
     let activationRoot: string | undefined;
     let mcpPublication: Awaited<ReturnType<typeof buildSnapshotMcpArtifact>> | undefined;
@@ -61,7 +62,7 @@ class ConnectedPdfOwner extends BundleScript {
         await withLocalHubHostTaskV1(host, actualPhase, async owned => {
           const run = async (control: typeof owned.control, binary?: string) => {
             const env = scriptResourceProcessEnvironmentV1(control, { ...process.env, ...owned.environment, PDF_CONNECTED_HUB_BIN: owned.binaryPath, PDF_CONNECTED_CATALOG_ROOT: owned.dataRoot, PDF_CONNECTED_ASSETS_ROOT: activationRoot, SEMIO_OS_MCP_BIN: binary });
-            await runOwnedCommand(process.execPath, [join(import.meta.dir, "run-connected-pdf-native.ts"), ...args], owned.workspace, "pdf:connected", 0, { env, control, deadline: control, signal: control.signal });
+            await runOwnedCommand(process.execPath, [join(import.meta.dir, "run-connected-pdf-native.ts"), ...args], readNativeCallerAuthorityV1(this.invocation.capabilities).codeRoot, "pdf:connected", 0, { env, control, deadline: control, signal: control.signal });
           };
           if (authOnly) return run(owned.control);
           if (!sourceRoot || !mcpPublication) {

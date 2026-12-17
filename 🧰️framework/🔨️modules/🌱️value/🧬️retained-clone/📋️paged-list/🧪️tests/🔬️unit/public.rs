@@ -272,7 +272,7 @@ fn retained_paged_list_copy_matches_vec_serde_and_closes_page_by_page() {
         assert!(step.progress().fits(g));assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));close_born+=heap.0;close_freed+=heap.1;
         if let RetainedCloneStep::Progress(crate::retained_clone::RetainedCloneProgress {copied_items:released_items,released_bytes,..}) = step {
             assert!(released_items <= 1);
-            assert!(released_bytes <= fixture.grant.maximum_capacity_bytes);
+            assert!(released_bytes <= fixture.grant.maximum_capacity_bytes,"released {released_bytes} of {}",fixture.grant.maximum_capacity_bytes);
         }
         assert!(close_turns < 100_000, "spent cursor close terminates");
     }
@@ -284,7 +284,7 @@ fn retained_paged_list_copy_matches_vec_serde_and_closes_page_by_page() {
         match retire_fixture(&mut retirement, 1, fixture.grant.maximum_capacity_bytes).expect("production paged retirement scheduler") {
             RetainedCloneStep::Progress(RetainedCloneProgress {copied_items:released_items,released_bytes,..}) => {
                 assert!(released_items <= 1);
-                assert!(released_bytes <= fixture.grant.maximum_capacity_bytes);
+                assert!(released_bytes <= fixture.grant.maximum_capacity_bytes,"released {released_bytes} of {}",fixture.grant.maximum_capacity_bytes);
             }
             RetainedCloneStep::Complete(progress) => {assert_eq!(progress,Default::default());assert!(retirement.terminal_is_empty());},
         }
@@ -421,12 +421,41 @@ fn retained_paged_list_cancellation_preserves_source_and_retires_partial_pages()
         let step = close_fixture(&mut cursor, 1, fixture.grant.maximum_capacity_bytes).expect("partial paged close");
         if let RetainedCloneStep::Progress(crate::retained_clone::RetainedCloneProgress {copied_items:released_items,released_bytes,..}) = step {
             assert!(released_items <= 1);
-            assert!(released_bytes <= fixture.grant.maximum_capacity_bytes);
+            assert!(released_bytes <= fixture.grant.maximum_capacity_bytes,"released {released_bytes} of {}",fixture.grant.maximum_capacity_bytes);
         }
         assert!(close_turns < 100_000, "partial paged close terminates");
     }
     assert!(close_turns > 1);
     assert_eq!(expected.len(), fixture.entry_count);
+}
+
+
+/// 🛑️ No close turn of a partial paged clone releases more than its capacity, from the page-sized minimum up, and every close terminates.
+#[test]
+fn retained_paged_list_partial_close_never_exceeds_capacity_and_terminates() {
+    let fixture = fixture();
+    let minimum = semio_framework_value_paged_list::PAGE_BYTES;
+    for capacity in (minimum..=minimum * 4).step_by(512).chain([minimum * 16, 1 << 20]) {
+        let source = source(&fixture);
+        let retained = crate::RetainedCloneSource::from_owner(source);
+        let mut cursor = PagedList::<String, 1024>::retained_clone_cursor();
+        let grant = grant(&fixture);
+        for _ in 0..fixture.cancellation_after_entries {
+            let demand=cursor.advance_demands(retained.borrow(),grant.maximum_copy_bytes,MAXIMUM_CLONE_WORK).unwrap();
+            let grant=RetainedCloneGrant {maximum_copy_bytes:grant.maximum_copy_bytes.max(demand.copy_bytes),..grant};
+            assert!(!matches!(effect::advance(&mut cursor,retained.borrow(),fixture.grant.maximum_copy_bytes,MAXIMUM_CLONE_WORK,grant).result.expect("paged retained prefix"), RetainedCloneStep::Complete(_)));
+        }
+        assert_eq!(effect::begin_close(&mut cursor),1);
+        drop(retained);
+        let mut turns = 0usize;
+        while !cursor.terminal_is_empty() {
+            turns += 1;
+            assert!(turns < 100_000, "partial paged close terminates at capacity {capacity}");
+            if let RetainedCloneStep::Progress(RetainedCloneProgress {released_bytes,..}) = close_fixture(&mut cursor, 1, capacity).expect("partial paged close") {
+                assert!(released_bytes <= capacity,"released {released_bytes} of {capacity}");
+            }
+        }
+    }
 }
 
 

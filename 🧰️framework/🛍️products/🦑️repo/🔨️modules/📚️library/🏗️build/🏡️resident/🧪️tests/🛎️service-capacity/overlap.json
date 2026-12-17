@@ -1,0 +1,38 @@
+[
+  {
+    "name": "overlap",
+    "starts": 2,
+    "finishes": 1,
+    "serve": 0
+  },
+  {
+    "name": "last",
+    "starts": 2,
+    "finishes": 2,
+    "serve": 1
+  },
+  {
+    "name": "cancel-one",
+    "starts": 2,
+    "finishes": 1,
+    "serve": 0
+  },
+  {
+    "name": "cancel-last",
+    "starts": 2,
+    "finishes": 2,
+    "serve": 1
+  },
+  {
+    "name": "cancel-pending-only",
+    "starts": 1,
+    "finishes": 1,
+    "serve": 1
+  },
+  {
+    "name": "cancel-pending-survivor",
+    "starts": 2,
+    "finishes": 1,
+    "serve": 0
+  }
+]

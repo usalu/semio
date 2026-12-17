@@ -200,12 +200,14 @@ function othersAttachedV1(path){
 }
 
 /** 🚀 Connects to the host service of `implementation`, starting it through `spawnService` when none answers. Resolves `{socket,runtime,started}`. `spawnService` may resolve a handle `{alive():boolean}` for the process it started: while that process lives the client keeps waiting (a cold start behind a loaded host is silent for minutes, up to `startCeilingMilliseconds`), when it died without a socket the start fails at once as `lost` with the reason from the exit log; without a handle, `startTimeoutMilliseconds` of log silence ends the wait. */
-export async function connectHostV1({implementation,identify,environment=process.env,platform=process.platform,spawnService,signal,onProgress=()=>{},languages=["en"],policy:given=HOST_POLICY_V1,ignorePids=[],fallback=true,equivalent,probe=probeServiceV1,live=liveServicesV1,root}){
+export async function connectHostV1({implementation,identify,environment=process.env,platform=process.platform,spawnService,signal,onProgress=()=>{},languages=["en"],policy:given=HOST_POLICY_V1,ignorePids=[],fallback=true,equivalent,probe=probeServiceV1,live=liveServicesV1,root,confirm}){
  const policy={...HOST_POLICY_V1,...given},runtime=hostEndpointsV1(implementation,environment,platform,undefined,root),say=(key,fields)=>{const rendered=renderTextV1(key,fields,languages);return rendered??{en:key};};
  const initial={implementation,runtime},attach=async(candidate,started)=>{
   signal?.throwIfAborted();const socket=await tryConnect(candidate.runtime.endpoint);
   if(signal?.aborted){socket?.destroy();signal.throwIfAborted();}
-  return socket?{socket,implementation:candidate.implementation,runtime:candidate.runtime,started}:undefined;
+  if(!socket)return;
+  try{if(confirm)await confirm({implementation:candidate.implementation,runtime:candidate.runtime,started});signal?.throwIfAborted();return{socket,implementation:candidate.implementation,runtime:candidate.runtime,started};}
+  catch(error){socket.destroy();throw error;}
  };
  const first=await attach(initial,false);
  if(first)return first;

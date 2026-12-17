@@ -1,0 +1,55 @@
+[
+  {
+    "id": "same",
+    "before": [
+      "mounted-image"
+    ],
+    "selected": "mounted-image",
+    "after": [
+      "mounted-image"
+    ],
+    "allow": true
+  },
+  {
+    "id": "missing",
+    "before": [],
+    "selected": "mounted-image",
+    "after": [],
+    "allow": false
+  },
+  {
+    "id": "ambiguous",
+    "before": [
+      "mounted-image",
+      "directory-partition"
+    ],
+    "selected": "mounted-image",
+    "after": [
+      "mounted-image",
+      "directory-partition"
+    ],
+    "allow": false
+  },
+  {
+    "id": "changed",
+    "before": [
+      "mounted-image"
+    ],
+    "selected": "mounted-image",
+    "after": [
+      "directory-partition"
+    ],
+    "allow": false
+  },
+  {
+    "id": "wrong-selection",
+    "before": [
+      "mounted-image"
+    ],
+    "selected": "directory-partition",
+    "after": [
+      "mounted-image"
+    ],
+    "allow": false
+  }
+]

@@ -1,4 +1,5 @@
 //! 🧪️ The actual decoder preserves a producer-owned reply and invoices work during unwind.
+use semio_framework_value_native_decoding::{NativeDecodePauseWithRetirement,NativeDecodeWithRetirement};
 use semio_framework_value_native_decoding::*;
 use std::sync::{Arc,atomic::{AtomicUsize,Ordering}};
 use semio_framework_value_control_contract::{OriginalWorkActionIdentity,OriginalWorkPerformedReceipt,OriginalWorkPartialOutcome,OriginalWorkActionProof};

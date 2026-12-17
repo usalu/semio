@@ -1,0 +1,26 @@
+[
+  {
+    "dof": "Tx",
+    "unit": "N"
+  },
+  {
+    "dof": "Ty",
+    "unit": "N"
+  },
+  {
+    "dof": "Tz",
+    "unit": "N"
+  },
+  {
+    "dof": "Rx",
+    "unit": "N·m"
+  },
+  {
+    "dof": "Ry",
+    "unit": "N·m"
+  },
+  {
+    "dof": "Rz",
+    "unit": "N·m"
+  }
+]

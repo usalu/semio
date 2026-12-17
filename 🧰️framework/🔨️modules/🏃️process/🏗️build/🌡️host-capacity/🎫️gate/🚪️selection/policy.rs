@@ -34,19 +34,25 @@ pub(super) fn with_warden_held(host: &Value, state: Option<&Value>, now: u64) ->
     host
 }
 
-pub(super) fn warden_holds(state: Option<&Value>, memory: u64, operation: &str, now: u64) -> Result<bool, Error> {
-    let Some(state) = state else { return Ok(false); };
+pub(super) fn warden_holds(state: Option<&Value>, memory: u64, operation: &str, now: u64, pressure: &str) -> Result<bool, Error> {
     let rules = &WARDEN["definitions"]["Policy"]["const"];
+    let monitored = memory >= integer(rules, "holdMinimumMegabytes")
+        || rules["holdOperations"].as_array().expect("warden operations").iter().any(|name| name == operation);
+    if !monitored { return Ok(false); }
+    let uncovered = WARDEN["definitions"]["UncoveredPressure"]["const"].as_array().expect("uncovered pressure")
+        .iter().any(|level| level == pressure);
+    let Some(state) = state else { return Ok(uncovered); };
     let at = state["atMs"].as_u64().ok_or(Error::InvalidObservation("warden timestamp"))?;
+    if at > now || now - at > integer(rules, "staleMilliseconds") { return Ok(uncovered); }
+    if uncovered && state["mode"] != "enforce" { return Ok(true); }
     let hold = state["hold"].as_bool().ok_or(Error::InvalidObservation("warden hold"))?;
-    if !hold || now.saturating_sub(at) > integer(rules, "staleMilliseconds") { return Ok(false); }
+    if !hold { return Ok(false); }
     let suspended = state.get("suspended").map(|list| list.as_array().ok_or(Error::InvalidObservation("warden suspension list"))).transpose()?;
     let fits = state["level"] == "guard"
         && suspended.is_none_or(Vec::is_empty)
         && state["host"]["availableMegabytes"].as_u64().zip(state["guardMegabytes"].as_u64())
             .is_some_and(|(available, guard)| available.checked_sub(memory).is_some_and(|left| left >= guard));
-    let monitored = rules["holdOperations"].as_array().expect("warden operations").iter().any(|name| name == operation);
-    Ok(!fits && (monitored || memory >= integer(rules, "holdMinimumMegabytes")))
+    Ok(!fits)
 }
 
 fn work(row: &Value) -> lanes::Work<'_> {

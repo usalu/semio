@@ -1,7 +1,7 @@
 import neutral from "../../🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
 import {randomHostCaseV1,randomRampCaseV1,seededRandomV1,sqliteHostOracleV1} from "../../🧪️tests/🔮️sqlite/🟦️.ts";
 import {expect, test} from "bun:test";
-import {evaluateHostCapacityV1,readHostCapacityPolicyV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../🟦️.ts";
+import {evaluateHostCapacityV1,isHostCapacityV1,readHostCapacityPolicyV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../🟦️.ts";
 import build from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
 import fixture from "./native-cases.json" with {type:"json"};
 
@@ -41,6 +41,31 @@ for(let slice=0;slice<SLICES;slice++)test(`host admission matches the independen
   if(at%SLICES!==slice)continue;
   const mine=corpus[corpus.length-sqlCases.length+at]!;
   expect(JSON.parse(JSON.stringify(evaluateHostCapacityV1(mine.policy,mine.host,mine.ledger,mine.waiters,mine.now))),row.name).toEqual(JSON.parse(JSON.stringify(sqliteHostOracleV1(neutralPolicy,row as never))));
+ }
+});
+
+test("the budget boundary distinguishes a fitting minimum from an impossible request",()=>{
+ const base=neutral.cases.find(row=>row.name==="foreign-pressure-never-creates-a-barrier")!;
+ const neutralPolicy=readHostCapacityPolicyV1(neutral.policy);
+ for(const [megabytes,verdict,reason] of [[26214,"admit","fits"],[26215,"admit","fits"],[26216,"wait","never"]] as const){
+  const item={...base,host:{...base.host,availableMegabytes:base.host.totalMegabytes},queue:[{...base.queue[0]!,request:{...base.queue[0]!.request,fixedMegabytes:megabytes}}]};
+  const actual=evaluateHostCapacityV1(neutralPolicy,item.host as HostSampleV1,item.ledger as HostGrantV1[],item.queue as HostWaiterV1[],item.nowMs);
+  expect(actual.decisions[0]).toMatchObject({verdict,reason});
+  expect(sqliteHostOracleV1(neutralPolicy,item as never)).toEqual(actual);
+ }
+});
+
+test("an idle memory override preserves the host floor after waiting",()=>{
+ const base=neutral.cases.find(row=>row.name==="foreign-pressure-never-creates-a-barrier")!,nowMs=3_000_000;
+ const neutralPolicy=readHostCapacityPolicyV1(neutral.policy);
+ for(const [megabytes,verdict,reason] of [[3447,"admit","fits"],[3448,"wait","memory"],[5200,"wait","memory"]] as const){
+  const item={...base,nowMs,host:{...base.host,atMs:nowMs,availableMegabytes:10000,load:0,openFiles:null,openFilesMaximum:null,attachedImages:null},queue:[{...base.queue[0]!,arrivedAtMs:0,request:{...base.queue[0]!.request,fixedMegabytes:megabytes}}]};
+  expect(isHostCapacityV1("Host",item.host)).toBe(true);
+  expect(isHostCapacityV1("Waiter",item.queue[0])).toBe(true);
+  const actual=evaluateHostCapacityV1(neutralPolicy,item.host as HostSampleV1,item.ledger as HostGrantV1[],item.queue as HostWaiterV1[],nowMs);
+  expect(actual.floorMegabytes).toBe(6553);
+  expect(actual.decisions[0]).toMatchObject({verdict,reason});
+  expect(sqliteHostOracleV1(neutralPolicy,item as never)).toEqual(actual);
  }
 });
 

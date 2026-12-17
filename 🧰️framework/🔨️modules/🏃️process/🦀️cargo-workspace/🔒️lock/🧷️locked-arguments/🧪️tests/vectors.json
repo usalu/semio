@@ -1,0 +1,510 @@
+[
+ {
+  "name": "reading build",
+  "args": [
+   "build"
+  ],
+  "locked": [
+   "build",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading b",
+  "args": [
+   "b"
+  ],
+  "locked": [
+   "b",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading check",
+  "args": [
+   "check"
+  ],
+  "locked": [
+   "check",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading c",
+  "args": [
+   "c"
+  ],
+  "locked": [
+   "c",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading test",
+  "args": [
+   "test"
+  ],
+  "locked": [
+   "test",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading t",
+  "args": [
+   "t"
+  ],
+  "locked": [
+   "t",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading bench",
+  "args": [
+   "bench"
+  ],
+  "locked": [
+   "bench",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading run",
+  "args": [
+   "run"
+  ],
+  "locked": [
+   "run",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading r",
+  "args": [
+   "r"
+  ],
+  "locked": [
+   "r",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading doc",
+  "args": [
+   "doc"
+  ],
+  "locked": [
+   "doc",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading d",
+  "args": [
+   "d"
+  ],
+  "locked": [
+   "d",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading clippy",
+  "args": [
+   "clippy"
+  ],
+  "locked": [
+   "clippy",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading rustc",
+  "args": [
+   "rustc"
+  ],
+  "locked": [
+   "rustc",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading rustdoc",
+  "args": [
+   "rustdoc"
+  ],
+  "locked": [
+   "rustdoc",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading metadata",
+  "args": [
+   "metadata"
+  ],
+  "locked": [
+   "metadata",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading tree",
+  "args": [
+   "tree"
+  ],
+  "locked": [
+   "tree",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading fetch",
+  "args": [
+   "fetch"
+  ],
+  "locked": [
+   "fetch",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading vendor",
+  "args": [
+   "vendor"
+  ],
+  "locked": [
+   "vendor",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading fix",
+  "args": [
+   "fix"
+  ],
+  "locked": [
+   "fix",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading pkgid",
+  "args": [
+   "pkgid"
+  ],
+  "locked": [
+   "pkgid",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading package",
+  "args": [
+   "package"
+  ],
+  "locked": [
+   "package",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading publish",
+  "args": [
+   "publish"
+  ],
+  "locked": [
+   "publish",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading nextest",
+  "args": [
+   "nextest"
+  ],
+  "locked": [
+   "nextest",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading llvm-cov",
+  "args": [
+   "llvm-cov"
+  ],
+  "locked": [
+   "llvm-cov",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "reading miri",
+  "args": [
+   "miri"
+  ],
+  "locked": [
+   "miri",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "manifest path value is not the subcommand",
+  "args": [
+   "--manifest-path",
+   "a/Cargo.toml",
+   "check"
+  ],
+  "locked": [
+   "--manifest-path",
+   "a/Cargo.toml",
+   "check",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "toolchain selector first",
+  "args": [
+   "+nightly",
+   "build",
+   "--release"
+  ],
+  "locked": [
+   "+nightly",
+   "build",
+   "--release",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "flag stands before the delimiter",
+  "args": [
+   "test",
+   "-p",
+   "x",
+   "--",
+   "--nocapture"
+  ],
+  "locked": [
+   "test",
+   "-p",
+   "x",
+   "--locked",
+   "--",
+   "--nocapture"
+  ],
+  "operation": false
+ },
+ {
+  "name": "run program arguments are untouched",
+  "args": [
+   "run",
+   "--bin",
+   "repo",
+   "--",
+   "--locked",
+   "x"
+  ],
+  "locked": [
+   "run",
+   "--bin",
+   "repo",
+   "--locked",
+   "--",
+   "--locked",
+   "x"
+  ],
+  "operation": false
+ },
+ {
+  "name": "clippy lint arguments are untouched",
+  "args": [
+   "clippy",
+   "--workspace",
+   "--",
+   "-D",
+   "warnings"
+  ],
+  "locked": [
+   "clippy",
+   "--workspace",
+   "--locked",
+   "--",
+   "-D",
+   "warnings"
+  ],
+  "operation": false
+ },
+ {
+  "name": "already locked",
+  "args": [
+   "build",
+   "--locked"
+  ],
+  "locked": [
+   "build",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "frozen implies locked",
+  "args": [
+   "metadata",
+   "--frozen",
+   "--format-version",
+   "1"
+  ],
+  "locked": [
+   "metadata",
+   "--frozen",
+   "--format-version",
+   "1"
+  ],
+  "operation": false
+ },
+ {
+  "name": "locked after the delimiter does not count",
+  "args": [
+   "test",
+   "--",
+   "--locked"
+  ],
+  "locked": [
+   "test",
+   "--locked",
+   "--",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "global value flag named like a subcommand",
+  "args": [
+   "--target-dir",
+   "build",
+   "check"
+  ],
+  "locked": [
+   "--target-dir",
+   "build",
+   "check",
+   "--locked"
+  ],
+  "operation": false
+ },
+ {
+  "name": "update is the lock operation",
+  "args": [
+   "update",
+   "--workspace"
+  ],
+  "locked": [
+   "update",
+   "--workspace"
+  ],
+  "operation": true
+ },
+ {
+  "name": "generate-lockfile is the lock operation",
+  "args": [
+   "generate-lockfile"
+  ],
+  "locked": [
+   "generate-lockfile"
+  ],
+  "operation": true
+ },
+ {
+  "name": "toolchain update is the lock operation",
+  "args": [
+   "+stable",
+   "update"
+  ],
+  "locked": [
+   "+stable",
+   "update"
+  ],
+  "operation": true
+ },
+ {
+  "name": "fmt does not read the lock",
+  "args": [
+   "fmt",
+   "--check"
+  ],
+  "locked": [
+   "fmt",
+   "--check"
+  ],
+  "operation": false
+ },
+ {
+  "name": "install uses its own lock",
+  "args": [
+   "install",
+   "trunk"
+  ],
+  "locked": [
+   "install",
+   "trunk"
+  ],
+  "operation": false
+ },
+ {
+  "name": "version query",
+  "args": [
+   "--version"
+  ],
+  "locked": [
+   "--version"
+  ],
+  "operation": false
+ },
+ {
+  "name": "empty",
+  "args": [],
+  "locked": [],
+  "operation": false
+ },
+ {
+  "name": "locate-project reads no lock",
+  "args": [
+   "locate-project",
+   "--workspace"
+  ],
+  "locked": [
+   "locate-project",
+   "--workspace"
+  ],
+  "operation": false
+ }
+]

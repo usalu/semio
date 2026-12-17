@@ -1,0 +1,9 @@
+# Cargo source streaming
+
+The Cargo source owner now exposes an asynchronous reader that yields each crate-relative filename with its SHA-256 digest. It preserves the original sorted depth-first ordering, nested crate exclusion and generated directory exclusions. The scheduler can use the same reader for mounted roots and for individual workspace and root files. It can keep its existing digest framing and each selection's existing source identity.
+
+The reader shares a 50,000-entry and 256 MiB budget across one fingerprint, limits the directory depth to 64 and hashes each file through a reusable 64 KiB buffer. These bounds follow the existing scheduler census, Rust affected-source envelope and native Cargo state depth policies. It checks cancellation between filesystem observations and between chunks. Files are observed through an open descriptor and checked again at the named path. Directory changes, cycles, unsupported file types and budget exhaustion stop a reusable fingerprint. A missing optional workspace or mounted path can still be represented as absent.
+
+The production reader's three portable Node tests passed with a 64 MiB runtime heap ceiling on Darwin. The JSON fixture exercises digest and order parity, shared limits, cancellation and directory churn. Python's independent hashlib oracle matched the framed crate stream and root manifest digest. Scoped diff whitespace checks passed. The verification used small private fixtures and started no Repo promotion or compiler build.
+
+The invocation scheduler owns the caller conversion and original digest framing. Its Rust graph acquisition still uses the existing synchronous manifest and mounted source discovery. The source stream covers the later selected-file enumeration and does not stand in for admission of that graph acquisition.

@@ -193,6 +193,18 @@ fn dialog_open_blocks_other_chrome_owned_click_handlers() {
     assert!(!(!chrome.dialog_open()));
 }
 
+#[test]
+fn dialog_collection_arguments_follow_the_browser_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/♿️action-argument-gate/🧫️fixtures/🔣️.json")).unwrap();
+    for case in fixture["collectionCases"].as_array().unwrap() {
+        let mut request = ChromeDialogRequest::confirm("collection", "Units", "evaluateUnits");
+        request.defs.push(semio_framework::ActionArgDef::text_list("units", semio_ui_locale::LocalizedLabel::native("Units", "Einheiten")));
+        request.staged.push(("units".into(), DslValue::String(case["text"].as_str().unwrap().into())));
+        assert_eq!(request.resolved(), !case["invalid"].as_bool().unwrap_or(false), "{}", case["id"]);
+        if request.resolved() { assert_eq!(serde_json::Value::from(&request.effective()).get("units"), case.get("units"), "{}", case["id"]); }
+    }
+}
+
 fn dialog_choices_fixture() -> serde_json::Value {
     serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🧫️dialog-choices/🔣️.json")).expect("dialog-choices fixture")
 }

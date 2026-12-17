@@ -12,6 +12,7 @@ fn label(error: &Error) -> &str {
         Error::NoCommand => "no-command",
         Error::Positive(flag) => flag.trim_start_matches('-'),
         Error::InteractiveMemory => "interactive-memory",
+        Error::ElasticSpeculativeMemory => "elastic-memory",
         Error::UnknownOperation(_) => "unknown-operation",
         Error::UnknownClass(_) => "unknown-class",
         Error::InvalidRequest(_) => "request-bounds",
@@ -290,6 +291,8 @@ fn class_and_pausable_flags_equal_the_shared_vectors() {
                 let wire: Value = serde_json::from_str(&prepared.request.wire().unwrap()).unwrap();
                 assert_eq!(row["expect"]["priority"], wire["priority"], "{name}");
                 assert_eq!(row["expect"]["pausable"].as_bool().unwrap(), wire["pausable"].as_bool().unwrap_or(false), "{name}");
+                assert_eq!(row["expect"]["elastic"].as_bool().unwrap_or(false), wire["elastic"].as_bool().unwrap_or(false), "{name}");
+                if wire["elastic"]==true { assert_eq!(wire["minimumMegabytes"], 2048); assert_eq!(wire["perJobMegabytes"], 2048); }
             }
         }
     }

@@ -47,3 +47,11 @@ fn the_identity_paths_and_reason_summaries_give_the_cases_of_their_fixture() {
         assert_eq!(reason_summary(&reasons), case["expected"].as_str().unwrap());
     }
 }
+
+#[test]
+fn the_self_heal_plan_for_stopped_processes_gives_the_cases_of_its_fixture() {
+    let (fixture, mut root, policy) = (serde_json::from_str::<Value>(include_str!("🧫️fixtures/🛟️paused.json")).unwrap(), ROOT.clone(), policy());
+    root["$ref"] = json!("#/definitions/PausedFixture");
+    OwnedJsonSchemaValidator::compile(&root.to_string()).unwrap().validate_json(&fixture.to_string()).unwrap();
+    for case in fixture["cases"].as_array().unwrap() { assert_eq!(paused_plan(case, policy), case["expected"], "{}", case["name"]); }
+}

@@ -464,7 +464,8 @@
             },
             "value": {},
             "at": {},
-            "style": {}
+            "style": {},
+            "metadata": {}
           },
           "required": [
             "kind",
@@ -548,6 +549,15 @@
         "value": {
           "type": "string"
         },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "family": {"type":"string","minLength":1,"pattern":"[^\\t\\n\\r ]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\ufffe\\uffff\\ud800-\\udfff]"}},
+        "size": { "anyOf": [{ "type": "number", "minimum": 0 }, {"type":"string","minLength":1,"pattern":"[^\\t\\n\\r ]","not":{"pattern":"[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\ufffe\\uffff\\ud800-\\udfff]"}}] },
+        "transform": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "type": "number" } }
+      }
+    },
         "at": {
           "$ref": "#/$defs/SemioPoint2"
         },

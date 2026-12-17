@@ -4,6 +4,14 @@
 
 use super::*;
 
+fn owns_spawned_window<'a>(window_id: &str, space_mode: bool, windows: impl Iterator<Item = &'a str>) -> bool {
+    space_mode && (window_id == "spawned" || windows.into_iter().any(|id| id == window_id))
+}
+
+fn exclusive_window_owner(primary: bool, spawned: bool) -> Option<bool> {
+    match (primary, spawned) { (true, false) => Some(false), (false, true) => Some(true), _ => None }
+}
+
 //#region ShellLifecycle
 impl DocumentState {
     pub fn chrome_dialog_request(&self, dialog_id: &str, args: Option<DslValue>, prefs: &PrefsState) -> Option<ChromeDialogRequest> {
@@ -35,7 +43,18 @@ impl DocumentState {
 
     /// 🪟️ The session whose exact retained document occupies this dock body.
     pub fn window_document_session(&self, window_id: &str, plugins: &PluginState) -> Option<&ActiveSession> {
-        if window_id == "spawned" { self.spawned_session.as_ref().filter(|_| plugins.space_mode) } else { self.session.as_ref() }
+        if let Some(spawned) = self.spawned_session.as_ref().filter(|session| owns_spawned_window(window_id, plugins.space_mode, session.view_state.window_instances.iter().map(|window| window.id.as_str()))) {
+            if self.session.as_ref().is_some_and(|session| session.view_state.window_instances.iter().any(|window| window.id == window_id)) { return None; }
+            return Some(spawned);
+        }
+        if window_id == "spawned" { None } else { self.session.as_ref() }
+    }
+
+    /// 🪪️ Resolves an agent route only when exactly one live session claims the committed ID.
+    pub fn agent_window_document_session(&self, window_id: &str, plugins: &PluginState, primary_owner: Option<&(String, u32, String)>) -> Option<&ActiveSession> {
+        let primary = self.session.as_ref().filter(|session| primary_owner.is_some_and(|(plugin, instance, app)| plugin == &session.plugin_id && *instance == session.instance_id && app == &session.app.id));
+        let spawned = self.spawned_session.as_ref().filter(|session| plugins.space_mode && session.view_state.window_instances.iter().any(|window| window.id == window_id));
+        match exclusive_window_owner(primary.is_some(), spawned.is_some())? { false => primary, true => spawned }
     }
 
     /// 🎯️ The app instance addressed by a retained action's controller and surface.
@@ -173,4 +192,20 @@ impl DocumentState {
 }
 
 //#endregion ShellLifecycle
+
+#[cfg(test)]
+mod agent_window_owner_tests {
+    use super::exclusive_window_owner;
+
+    #[test]
+    fn resolves_only_one_live_session_claim() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️.json")).unwrap();
+        for case in fixture["cases"].as_array().unwrap() {
+            let id = case["windowId"].as_str().unwrap();
+            let claims = |key: &str| case[key].as_array().unwrap().iter().any(|value| value.as_str() == Some(id));
+            let actual = exclusive_window_owner(claims("primary"), claims("spawned") && case["spaceMode"].as_bool().unwrap()).map(|spawned| if spawned { "spawned" } else { "primary" });
+            assert_eq!(actual, case["owner"].as_str(), "{}", case["id"]);
+        }
+    }
+}
 

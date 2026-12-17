@@ -7,6 +7,7 @@
 //! → `Generation2dCommand::dispatch`, `render` → body-key → node, and a `🔖️Manifest` region that calls
 //! one passthrough per node.
 #![allow(clippy::result_large_err)]
+use semio_s_artifact_procedural_retained_source::export_input;
 use semio_framework_job_publication::{RetainedJobPublication,JobPublicationKind};
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
@@ -136,9 +137,10 @@ pub use retained_commands::*;
 mod contributions_route;
 pub use contributions_route::*;
 
-#[path = "📬️store-preparation/🦀️.rs"]
-mod store_preparation;
-use store_preparation::*;
+use semio_s_artifact_procedural_2d_store_preparation::{Generation2dArtifactStorePreparationFactory, Generation2dConfigPreparationFactory};
+
+#[path = "📤️svg-file/🦀️.rs"]
+mod svg_file;
 
 #[path = "🎞️reserved-import/🦀️.rs"]
 mod reserved_import;
@@ -155,6 +157,8 @@ pub use graph_interaction_and_render::*;
 //#endregion 🔖️Constants
 
 //#region 🔖️Commands
+use text_preview::scan as text_scan;
+
 semio_plugin::app_commands! {
     /// 🎯️ `Generation2dPlayApp::Command` — the SOLE dispatch surface for generation2d's own behavior.
     /// Each row states BOTH the manifest action id (`command_id()`) and the `dsl` wire keyword
@@ -181,23 +185,16 @@ semio_plugin::app_commands! {
         "selectGeneration" as "select-generation" => select_generation::SelectGeneration,
         "flowEvalTick" as "flow-eval-tick" => flow_eval_tick::FlowEvalTick,
         "flowEvalResolve" as "flow-eval-resolve" => flow_eval_resolve::FlowEvalResolve,
+        "flowDrawTextResolve" as "flow-draw-text-resolve" => text_preview::FlowDrawTextResolve,
         "setContributions" as "set-contributions" => set_contributions::SetContributions,
         "setActiveExample" as "active-example" => set_active_example::SetActiveExample,
+        "flowDrawTextScan" as "flow-draw-text-scan" => text_scan::FlowDrawTextScan,
     }
 }
 
 // 🧷️ `app_commands!` addresses each payload module by a single identifier, so every `🎮️commands/*`
 // payload module is imported at file top under its own flat name.
 //#endregion 🔖️Commands
-
-//#region 📬️ConfigStorePreparation
-
-//#region 🧪️PreparationLaws
-#[cfg(test)]
-#[path = "🧪️tests/🔬️generation2d-config-preparation-laws/🦀️.rs"]
-mod generation2d_config_preparation_laws;
-//#endregion 🧪️PreparationLaws
-//#endregion 📬️ConfigStorePreparation
 
 //#region 🔖️Manifest
 /// 🧬️ Routes a generation command of the editor's command enum to the shared generation transition.
@@ -222,7 +219,7 @@ pub fn prepare_command(command: &Generation2dCommand, doc: &ArtifactView<'_, Gen
 }
 
 pub fn create_generation2d_app() -> semio_plugin::AppDefinition {
-    Editor::builder(GENERATION2D_DIALECT)
+    let mut definition = Editor::builder(GENERATION2D_DIALECT)
         .document(["semio", "procedural", "2d"])
         .artifact_kind(artifact_kind())
         .icon_id("generation2d")
@@ -290,8 +287,12 @@ pub fn create_generation2d_app() -> semio_plugin::AppDefinition {
         .action_interactive_job("selectGeneration", InteractiveJobClassification::Migrated)
         .command(migrated_command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("flowEvalTick", LocalizedLabel::native("Evaluate Flow Tick", "Flow-Auswertungsschritt"), "runtime", ActionKind::View) }))
         .command(migrated_command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("flowEvalResolve", LocalizedLabel::native("Resolve Flow Evaluation", "Flow-Auswertung aufnehmen"), "runtime", ActionKind::View) }))
+        .command(migrated_command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("flowDrawTextResolve", LocalizedLabel::native("Receive Drawing Text", "Zeichnungstext empfangen"), "runtime", ActionKind::View) }))
+        .command(migrated_command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("flowDrawTextScan", LocalizedLabel::native("Find Drawing Text", "Zeichnungstext suchen"), "runtime", ActionKind::View) }))
         .action_interactive_job("flowEvalTick", InteractiveJobClassification::Migrated)
         .action_interactive_job("flowEvalResolve", InteractiveJobClassification::Migrated)
+        .action_interactive_job("flowDrawTextResolve", InteractiveJobClassification::Migrated)
+        .action_interactive_job("flowDrawTextScan", InteractiveJobClassification::Migrated)
         .command(migrated_command(CommandDefinition {
             in_palette: false,
             ..CommandDefinition::bounded_catalog("setContributions", LocalizedLabel::native("Set Contributions", "Beiträge festlegen"), "host", ActionKind::View).with_args([
@@ -355,7 +356,9 @@ pub fn create_generation2d_app() -> semio_plugin::AppDefinition {
         .action_audience("nodeGraphEdit", semio_plugin::CapabilityAudience::Input)
         .action_audience("nodeGraphViewport", semio_plugin::CapabilityAudience::Chrome)
         .action_destructive("reorganize")
-        .build_definition()
+        .build_definition();
+    definition.commands.push(svg_file::command());
+    definition
 }
 //#endregion 🔖️Manifest
 

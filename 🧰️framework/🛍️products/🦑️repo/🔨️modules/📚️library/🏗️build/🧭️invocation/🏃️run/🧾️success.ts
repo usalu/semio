@@ -8,7 +8,7 @@ import {NATIVE_DIRECTORY_SHARED_READ_POLICY_V1,nativeDirectorySharedReadResource
 import {planOnlyInvocationV1} from "../../🧭️selection/📥️options/🟦️.ts";
 
 /** 🧾️ The commands whose success means every task of their plan ran: their tasks are recorded with the key the plan computed. */
-const TASK_RECORDING_COMMANDS_V1:readonly string[]=Object.freeze(["run","run-many","affected"]);
+export const TASK_RECORDING_COMMANDS_V1:readonly string[]=Object.freeze(["run","run-many","affected"]);
 
 /** 🧾️ Records the keys of the tasks of a plan whose command succeeded in the host content store, so the next plan of an unchanged task reports it up to date; dry runs record nothing. */
 export async function recordPlanSuccessV1(options:Readonly<{root:string;args:readonly string[];keys:Readonly<Record<string,string>>;cas?:import("../../🗄️cas/🗃️store/🟦️.ts").CasStoreV1}>):Promise<number>{

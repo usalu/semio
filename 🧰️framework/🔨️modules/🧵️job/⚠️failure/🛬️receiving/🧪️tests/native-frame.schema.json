@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "status",
+      "work",
+      "items",
+      "bytes"
+    ],
+    "properties": {
+      "status": {
+        "enum": [
+          "idle",
+          "pending",
+          "settled",
+          "childPending",
+          "unsupported",
+          "failed"
+        ]
+      },
+      "work": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "bytes": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  }
+}

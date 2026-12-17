@@ -22,6 +22,15 @@ impl NumberSpec {
         Self { field, min, max, min_open, max_open, step, default, whole }
     }
 
+    /// ✍️ The control range accepted by the portable editing command.
+    pub const fn authoring(self) -> Self {
+        if self.whole && self.max > u32::MAX as f64 {
+            Self { max: u32::MAX as f64, max_open: false, ..self }
+        } else {
+            self
+        }
+    }
+
     /// 🛡️ Whether the schema admits `value` in this row.
     pub fn admits(&self, value: f64) -> bool {
         value.is_finite() && (if self.min_open { value > self.min } else { value >= self.min }) && (if self.max_open { value < self.max } else { value <= self.max }) && (!self.whole || value.fract() == 0.0)
@@ -40,6 +49,15 @@ impl NumberSpec {
     /// 🏷️ The schema default as text, or `None` for a row that has no default value (an automatic size).
     pub fn default_text(&self) -> Option<String> {
         self.default.map(number_text)
+    }
+}
+
+/// 🔢️ Decodes an unsigned 32-bit count without rounding, clamping, or saturation.
+pub fn exact_u32(value: f64) -> Option<u32> {
+    if (0.0..=u32::MAX as f64).contains(&value) && value.fract() == 0.0 {
+        Some(value as u32)
+    } else {
+        None
     }
 }
 
@@ -74,6 +92,8 @@ pub const PASS_GROWTH: NumberSpec = NumberSpec::new("adaptive.passGrowth", 1.0, 
 pub const LOCAL_SIZE: NumberSpec = NumberSpec::new("size", 0.0, INF, true, true, 0.05, None, false);
 pub const LOCAL_RADIUS: NumberSpec = NumberSpec::new("radius", 0.0, INF, true, true, 0.1, None, false);
 
+pub const MODAL_COUNT: NumberSpec = NumberSpec::new("modalCount", 0.0, INF, false, true, 1.0, None, true);
+pub const BUCKLING_COUNT: NumberSpec = NumberSpec::new("bucklingCount", 0.0, INF, false, true, 1.0, None, true);
 pub const TOLERANCE: NumberSpec = NumberSpec::new("tolerance", 0.0, INF, true, true, 1.0e-9, Some(1.0e-8), false);
 pub const SOLVER_ITERATIONS: NumberSpec = NumberSpec::new("maxIterations", 1.0, INF, false, true, 100.0, Some(10000.0), true);
 pub const RESIDUAL_LIMIT: NumberSpec = NumberSpec::new("residualLimit", 0.0, INF, true, true, 1.0e-7, Some(1.0e-6), false);
@@ -113,3 +133,23 @@ fn range_violation(specs: &[NumberSpec], field: &str, value: f64) -> Option<Stri
     specs.iter().find(|spec| spec.field == field).filter(|spec| !spec.admits(value)).map(|spec| if spec.whole { format!("{} \u{2229} \u{2124}", spec.range_text()) } else { spec.range_text() })
 }
 //#endregion 🔖️Range
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn editable_counts_use_portable_command_bounds() {
+        let max = u32::MAX as f64;
+        for spec in [MAX_ELEMENTS, MODAL_COUNT, BUCKLING_COUNT, SOLVER_ITERATIONS, EIGEN_ITERATIONS] {
+            let authoring = spec.authoring();
+            assert!(authoring.admits(max), "{}", spec.field);
+            assert!(!authoring.admits(max + 1.0), "{}", spec.field);
+            assert!(!authoring.admits(2.5), "{}", spec.field);
+            assert!(spec.admits(max + 1.0), "{}", spec.field);
+        }
+        assert_eq!(ADAPTIVE_ITERATIONS.authoring(), ADAPTIVE_ITERATIONS);
+        assert_eq!(SMOOTHING_ITERATIONS.authoring(), SMOOTHING_ITERATIONS);
+        assert_eq!(EIGEN_TOLERANCE.authoring(), EIGEN_TOLERANCE);
+    }
+}

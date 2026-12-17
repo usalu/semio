@@ -1,0 +1,13 @@
+# Canvas Original worker ownership
+
+The Store worker had only one active slot and rejected an otherwise authorized other consumer; it also accepted a different private sink for an existing operation, reported direct failures before the Original loan settled, and could throw on failed sends. The worker now retains one bounded opposite-kind waiter on the same actor/socket and captured frontier. It opens that waiter only after the actual terminal frame and rechecks the same actor, socket, readiness and frontier; queued cancellation and disconnect settle without sending the waiter. The active sink identity is checked for read and cancel. Failures retain the active loan through close or socket loss, notify a private owner once, and close the socket if a send fails. Bounded progress is forwarded to the owner.
+
+The backbone request/response types and canvas schema now include the actual canvas messages and progress. A real encode/decode round trip validates the schema with Ajv. The ShellHost receiver ignores progress rather than consuming it as a pending open or page. The separate ShellHost queue and timeout lifecycle is addressed below.
+
+The Store canvas suite passed 19 tests, the existing upload suite four, and the real wire/schema test one. The focused ShellHost progress regression passed; twelve other ShellHost tests were not run in that filtered invocation. Five neutral handoff rows independently agree with SQLite. These are local test fixtures, not a live authenticated Hub or browser test; no heavy build was run.
+
+## ShellHost port lifecycle
+
+The ShellHost port now retains one active operation and at most one waiting open. Cancellation rejects the local waiter immediately but keeps the active owner until its exact worker terminal response; only then can the queued open start. A queued abort does not affect the current owner. Worker error or an unacknowledged retirement invalidates the port; listeners are detached after terminal retirement or invalidation. Opening and page waits and retirement each have a 30-second bound. Only increasing, same-total, safe-integer opening progress extends the opening deadline; foreign, duplicate, page-time and retirement progress cannot extend a deadline.
+
+The full ShellHost plus adjacent Canvas2d original-port, Store-bridge wire and frame-worker decoder suites passed 21 tests in five files. The Store worker, upload and actual backbone wire suites passed 24 tests in three files. The prior neutral handoff corpus passed its independent SQLite oracle. These are local fixtures, not a live window or authenticated Hub test; no full TypeScript build or heavy build was run.

@@ -1,11 +1,13 @@
 import { expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
+import diagnostic from "../🧬️schema/🔣️.json" with {type:"json"};
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildMcpComponentModelV1, mcpComponentProjectV1 } from "../🟦️.ts";
 import corpus from "./🔣️.json";
 
-const workspace = mkdtempSync(join(tmpdir(), "semio-model-child-"));
+const workspace = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "semio-model-child-"));
 for (const row of corpus.builds) {
   mkdirSync(join(workspace, row.cratePath), { recursive: true });
   writeFileSync(join(workspace, row.cratePath, "Cargo.toml"), `[package]\nname = "${row.package}"\nversion = "0.1.0"\n`);
@@ -54,3 +56,11 @@ test("model build child: the launcher builds in a child, never in its own proces
 });
 
 process.on("exit", () => rmSync(workspace, { recursive: true, force: true }));
+
+
+test("model child bounds a Unicode progress line and its failure tail",async()=>{
+ const row=corpus.builds[0]!,lines:string[]=[],db=new Database(":memory:");
+ try{let failure="";try{await buildMcpComponentModelV1(workspace,row,"prototype",line=>lines.push(line),new AbortController().signal,{},async(_cwd,_args,log)=>{log(corpus.oversizedLine.text.repeat(corpus.oversizedLine.repeat));return corpus.oversizedLine.status;});}catch(error){failure=String(error);}
+ const line=lines[1]!,oracle=db.query("select length(cast(?1 as blob)) <= ?2 as bounded").get(line,diagnostic.const.maximumLineBytes) as {bounded:number};expect(oracle.bounded).toBe(1);expect(line.endsWith(diagnostic.const.truncationMarker)).toBe(true);expect(line).not.toContain("�");expect(failure).toContain(line);expect(Buffer.byteLength(failure)).toBeLessThan(diagnostic.const.maximumLineBytes+512);
+ }finally{db.close();}
+});

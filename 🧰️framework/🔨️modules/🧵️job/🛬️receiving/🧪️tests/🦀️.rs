@@ -6,7 +6,9 @@ use semio_framework_value::{ValueError,ValueRefusalKind,RetainedWorkOutcome,reta
 use semio_framework_value::{RetainedAllocationEffect,RetainedWorkPoll};
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 use semio_framework_value_native_owned::{NativeReceive,NativeReceiver,OriginalReceivingPrimary};
-use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl,NativeRetirementDecodeControl,NativePreparedDecodeControl,NativeReceivingEffect,NativeReceivingEffectError,NativeReceivingEffectPoll,OriginalEffectReply,OriginalEffectReplyComplete};
+use semio_framework_value_native_decoding::NativeRetirementDecodeControl;
+use semio_framework_value_native_decoding_retirement::NativePreparedDecodeControl;
+use semio_framework_value_native_owned::native_decoding::{NativeDecodeControl,NativeReceivingEffect,NativeReceivingEffectError,NativeReceivingEffectPoll,OriginalEffectReply,OriginalEffectReplyComplete};
 use semio_framework_value_native_owned::owned::NativeAdvanceSelection;
 use semio_framework_test_fixtures::fixture_text;
 fn bank()->RetainedCloneGrant{let row:serde_json::Value=serde_json::from_str(include_str!("../♻️close/📐️.json")).unwrap();let s=&row["stock"];RetainedCloneGrant{maximum_items:s["items"].as_u64().unwrap()as usize,maximum_copy_bytes:s["copyBytes"].as_u64().unwrap()as usize,maximum_capacity_bytes:s["capacityBytes"].as_u64().unwrap()as usize,maximum_release_bytes:s["releaseBytes"].as_u64().unwrap()as usize,maximum_depth:s["depth"].as_u64().unwrap()as usize}}
@@ -98,7 +100,7 @@ fn retire_original_text(close:&mut ControlledRetirement<String>,frame:&mut Nativ
 fn original_context_retirement_after_cancel_keeps_ledger_deadline_fuel_and_exact_heap(){
  let corpus:serde_json::Value=serde_json::from_str(fixture_text!("../../../🛬️receiving/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
  for case in corpus["retirementCases"].as_array().unwrap(){
-  let stock=bank();let grant=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:262144,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:64};let mut caller=OriginalJobFixtureCaller::admit(OperationId(75),Generation(4),stock,logical_now_us,u64::MAX,10000);let mut owner=caller.admitted_decoder();warm(&mut caller,&mut owner,stock);let text=copy_native_text(&mut caller,&mut owner,stock,"π 🌿");let identity=owner.receiving_identity();assert_eq!(serde_json::to_value(&text).unwrap(),serde_json::json!("π 🌿"));let mut close=ControlledRetirement::retain(text);
+  let stock=bank();let grant=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:262144,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:64};let mut caller=OriginalJobFixtureCaller::admit(OperationId(75),Generation(4),stock,logical_now_us,u64::MAX,10000);let mut owner=caller.admitted_decoder();warm(&mut caller,&mut owner,stock);let text=copy_native_text(&mut caller,&mut owner,grant,"π 🌿");let identity=owner.receiving_identity();assert_eq!(serde_json::to_value(&text).unwrap(),serde_json::json!("π 🌿"));let mut close=ControlledRetirement::retain(text);
   if case["cancelled"].as_bool().unwrap(){caller.cancel().cancel_now()}
   let mut frame=NativeReceivingEffect::<semio_framework_value::OriginalRetirementFailure>::default();let visited=std::cell::Cell::new(false);let admitted=owner.owned_bytes();let mut initial=Default::default();
   caller.refreshed_turn_with_decoder(grant,&mut owner,|cx|{

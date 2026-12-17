@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/📈️analysis/🧬️schema/🧬️mutations/🧩️create-mesh-size",
+  "semanticKind": "create-mesh-size",
+  "displayName": "Create Mesh Size",
+  "emoji": "🧩",
+  "aggregateVariant": "CreateMeshSize",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "create-mesh-size",
+  "binaryTag": null,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

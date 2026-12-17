@@ -40,6 +40,11 @@ use interaction_goal_and_todo_schemas::*;
 mod ticket_and_contributor_schemas;
 use ticket_and_contributor_schemas::*;
 
+#[path = "🚧️blocker-schemas/🦀️.rs"]
+mod blocker_schemas;
+pub use blocker_schemas::blocker_selection;
+use blocker_schemas::*;
+
 #[path = "⌨️inputs-and-operations/🦀️.rs"]
 mod inputs_and_operations;
 use inputs_and_operations::*;

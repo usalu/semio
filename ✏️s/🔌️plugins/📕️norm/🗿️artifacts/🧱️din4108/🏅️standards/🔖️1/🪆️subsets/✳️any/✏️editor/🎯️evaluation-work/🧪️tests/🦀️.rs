@@ -1,0 +1,100 @@
+//! 🧪️ A real mounted DIN evaluation replaces only the selected committed-window memo.
+use super::*;
+use semio_plugin::{artifact_app_laws as laws, EditorApp, PluginApp, ViewModel, ViewWindowInstance};
+use semio_s_plugin_norm_app_surface::StandardWindow;
+use semio_s_plugin_norm_compliance::incremental_evaluation::{EvaluationSource, LiveRequest};
+
+async fn selected_evaluation_replaces_the_committed_window_memo(empty: bool) {
+    let case: serde_json::Value = serde_json::from_str(include_str!("case.json")).unwrap();
+    let window = case[if empty { "emptyWindow" } else { "window" }].as_str().unwrap();
+    let selected = case["selected"].as_str().unwrap();
+    let untouched = case["untouched"].as_str().unwrap();
+    let kind = windows::standard::standard().window_id(StandardWindow::Checks);
+    let owner = format!("window:{window}");
+    let live = semio_s_artifact_norm_din4108_inferences::live::retire;
+    live(&owner);
+    let scope = laws::OriginalFixtureScope::admit();
+    let mut scope = scope;
+    let mut app = laws::new_app_with_registry::<EditorApp<Din4108PlayApp>>(
+        || semio_plugin::App { definition: create_din4108_app(), examples: Vec::new() },
+        semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()),
+        semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,
+        &mut laws::fixture_identity(),
+    ).await;
+    let mut meta = laws::meta("local");
+    ::semio_framework_async::poll::resolve_ready(app.bind_instance_id(meta.instance_id));
+    let view = ViewModel {
+        window_id: Some(window.into()),
+        focused_window_id: Some(window.into()),
+        window_instances: vec![ViewWindowInstance { id: window.into(), window_kind_id: kind.into() }],
+        ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+    };
+    meta.view_state = Some(view.clone().into());
+    let zone_count = app.snapshot().expect("initial committed snapshot").zones.len();
+    assert_eq!(zone_count, case["initialZoneCount"].as_u64().unwrap() as usize);
+    if empty {
+        for index in (0..zone_count).rev() {
+            let command = Din4108Command::RemoveItem(crate::commands::remove_item::RemoveItem { path: "zones".into(), index: index as u32 });
+            laws::dispatch_original_fixture_command(&mut app, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), scope.cx()).await.expect("remove original zone");
+            laws::settle_registered_typed_operation(&mut app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), scope.cx()).await.expect("zone removal settles");
+        }
+        assert!(app.snapshot().expect("committed empty-zone snapshot").zones.is_empty());
+    }
+    let source = EvaluationSource { app_instance_id: meta.instance_id, generation: app.stores.store.generation_now(), canonical_revision: app.stores.store.content_revision_now() };
+    let body = windows::standard::standard().body_key(StandardWindow::Checks, false);
+    for _ in 0..10_000 {
+        laws::render_registered_fixture_app(&mut app, body, &view, scope.cx()).await.expect("committed checks paint");
+        if semio_s_artifact_norm_din4108_inferences::live::settled(&owner)
+            && semio_s_artifact_norm_din4108_inferences::live::test_memo(window, source, selected).is_some()
+            && semio_s_artifact_norm_din4108_inferences::live::test_memo(window, source, untouched).is_some() { break; }
+    }
+    assert!(semio_s_artifact_norm_din4108_inferences::live::settled(&owner));
+    let request = LiveRequest::painting(Some(window)).with_source(Some(source));
+    let selected_revision = |owner, source, report: &semio_s_plugin_norm_compliance::CheckReport| semio_s_artifact_norm_din4108_inferences::live::selected_revision(&LiveRequest::painting(Some(owner)).with_source(Some(source)), report);
+    let before_report = semio_s_artifact_norm_din4108_inferences::live::report(&app.snapshot().expect("committed snapshot"), &request);
+    let witness = &case["selectedWitness"];
+    assert_eq!(selected_revision(window, source, &before_report).is_some(), witness["before"].as_bool().unwrap());
+    let before = semio_s_artifact_norm_din4108_inferences::live::test_memo(window, source, selected).expect("selected committed memo");
+    let other = semio_s_artifact_norm_din4108_inferences::live::test_memo(window, source, untouched).expect("unrelated committed memo");
+    if empty {
+        assert_eq!(before.2.len(), 1);
+        assert_eq!(before.2[0].id, case["emptyResultId"].as_str().unwrap());
+    } else {
+        assert!(before.2.is_empty());
+    }
+    if empty { crate::evaluation_work::FIRST_RECEIVE.store(0, std::sync::atomic::Ordering::Relaxed); }
+    let command = Din4108Command::EvaluateUnits(semio_s_plugin_norm_app_surface::EvaluateUnitsArguments { units: Some(vec![selected.into()]), reason: case["reason"].as_str().unwrap().into() });
+    laws::dispatch_original_fixture_command(&mut app, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), scope.cx()).await.expect("funded evaluation dispatch");
+    laws::settle_registered_typed_operation(&mut app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|error| panic!("funded evaluation: {error:?}; first receive flags={}", crate::evaluation_work::FIRST_RECEIVE.load(std::sync::atomic::Ordering::Relaxed)));
+    if empty { assert_eq!(crate::evaluation_work::FIRST_RECEIVE.load(std::sync::atomic::Ordering::Relaxed), 63, "first receive flags: seen=32, confirmed=1, pending=2, witness=4, one-call=8, admit=16"); }
+    let after = semio_s_artifact_norm_din4108_inferences::live::test_memo(window, source, selected).expect("selected source remains bound");
+    let other_after = semio_s_artifact_norm_din4108_inferences::live::test_memo(window, source, untouched).expect("unrelated source remains bound");
+    assert_eq!(after.0, before.0 + case["revisionDelta"].as_u64().unwrap());
+    assert_eq!((after.1, &after.2), (before.1, &before.2));
+    assert_eq!((other_after.1, &other_after.2), (other.1, &other.2));
+    laws::render_registered_fixture_app(&mut app, body, &view, scope.cx()).await.expect("checks paint after the funded result");
+    let report = semio_s_artifact_norm_din4108_inferences::live::report(&app.snapshot().expect("same committed snapshot"), &request);
+    assert_eq!(selected_revision(window, source, &report) == Some(after.0), witness["matching"].as_bool().unwrap());
+    assert_eq!(selected_revision(window, source, &before_report).is_some(), witness["staleReport"].as_bool().unwrap());
+    assert_eq!(selected_revision("other-checks-window", source, &report).is_some(), witness["foreignWindow"].as_bool().unwrap());
+    let stale = EvaluationSource { canonical_revision: [0; 32], ..source };
+    assert_eq!(selected_revision(window, stale, &report).is_some(), witness["staleSource"].as_bool().unwrap());
+    assert_eq!(app.stores.store.generation_now(), source.generation);
+    assert_eq!(app.stores.store.content_revision_now(), source.canonical_revision);
+    let fallback = Din4108Command::EvaluateUnits(semio_s_plugin_norm_app_surface::EvaluateUnitsArguments { units: Some(vec!["fixture:unsupported".into()]), reason: case["reason"].as_str().unwrap().into() });
+    laws::dispatch_original_fixture_command(&mut app, &fallback, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), scope.cx()).await.expect("unsupported selection dispatch");
+    laws::settle_registered_typed_operation(&mut app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), scope.cx()).await.expect("fallback settles");
+    assert_eq!(semio_s_artifact_norm_din4108_inferences::live::test_memo(window, source, selected), Some(after));
+    laws::close_registered_fixture_app(&mut app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("paid fixture close");
+    live(&owner);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn funded_selected_evaluation_replaces_the_committed_window_memo() {
+    selected_evaluation_replaces_the_committed_window_memo(false).await;
+}
+
+#[semio_framework_async_macros::async_test]
+async fn funded_selected_empty_zone_evaluation_replaces_the_committed_window_memo() {
+    selected_evaluation_replaces_the_committed_window_memo(true).await;
+}

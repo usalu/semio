@@ -1,0 +1,9 @@
+[
+  {"id":"admission-refused","admission":"refused","binary":"unobserved","catalog":"unobserved","model":"unobserved","serverEligible":false,"modelEligible":false},
+  {"id":"binary-refused","admission":"admitted","binary":"refused","catalog":"unobserved","model":"unobserved","serverEligible":false,"modelEligible":false},
+  {"id":"catalog-refused","admission":"admitted","binary":"admitted","catalog":"refused","model":"unobserved","serverEligible":false,"modelEligible":false},
+  {"id":"no-model","admission":"admitted","binary":"admitted","catalog":"admitted","model":"absent","serverEligible":true,"modelEligible":false},
+  {"id":"model-refused","admission":"admitted","binary":"admitted","catalog":"admitted","model":"refused","serverEligible":true,"modelEligible":false},
+  {"id":"all-admitted","admission":"admitted","binary":"admitted","catalog":"admitted","model":"admitted","serverEligible":true,"modelEligible":true},
+  {"id":"unknown-model","admission":"admitted","binary":"admitted","catalog":"admitted","model":"unobserved","serverEligible":true,"modelEligible":false}
+]

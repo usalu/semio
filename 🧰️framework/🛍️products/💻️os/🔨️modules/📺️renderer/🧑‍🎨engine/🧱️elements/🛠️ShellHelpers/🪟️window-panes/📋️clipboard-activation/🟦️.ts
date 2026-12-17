@@ -15,6 +15,19 @@ export function workspacePasteKeybinding(action: string, windowId: string) {
   return action === "paste" ? { action, args: { windowId } } : undefined;
 }
 
+const claimedPasteShortcuts = new WeakSet<Event>();
+
+/** 🏷️ Claims a paste shortcut without preventing the browser's native clipboard event. */
+export function claimPasteShortcut(event: Event): void { claimedPasteShortcuts.add(event); }
+
+/** 🔎️ Identifies a shortcut already routed to a workspace paste. */
+export function isPasteShortcutClaimed(event: Event): boolean { return claimedPasteShortcuts.has(event); }
+
+/** ⌨️ Defers the command palette shortcut to the app's native clipboard capture. */
+export function deferPasteShortcutToApp(commandId: string, appOwnsCommand: boolean, matchesAppBinding: boolean): boolean {
+  return commandId === "paste" && appOwnsCommand && matchesAppBinding;
+}
+
 /** 🧷️ Identifies the framework workspace clipboard actions. */
 export function isWorkspaceClipboardAction(action: ClipboardActionDescriptor & { readonly commandAddress?: unknown }, target?: Readonly<{ pluginId: string; appId: string }>): boolean {
   const address = action.commandAddress as { readonly owner?: { readonly app?: { readonly pluginId?: unknown; readonly appId?: unknown } }; readonly commandId?: unknown } | undefined;

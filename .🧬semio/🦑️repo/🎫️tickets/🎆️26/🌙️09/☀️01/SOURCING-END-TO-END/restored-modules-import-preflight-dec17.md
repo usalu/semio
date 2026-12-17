@@ -1,0 +1,11 @@
+# Restored Modules Import Preflight
+
+The live directory fold, directory shared-read, and fleet event-budget files exist and expose the names their inspected production consumers request. The directory-partition publication consumes the fold tree guard; sidecar graph adoption consumes the shared reader through the process package; the fleet uploader and sidecar file-events module consume event-budget functions.
+
+A read-only textual relative-import traversal of directory-partition publication found 430 referenced files with no missing literal relative targets; the fleet uploader traversal found 357 with none. The much broader sidecar adoption traversal reached 3,743 paths and flagged four apparent missing literals. Two occur in generated-source or documentation text, one is a generated probe, and one is in shard-worker source. This textual scan includes dynamic imports and source strings; it does not prove execution, symbol binding, or an exact runtime closure.
+
+The attempted actual lightweight production import, `20261217T035613492Z-39242-6nxfhg`, entered an unrelated preflight promotion and was canceled after approximately 11 seconds. No actual import or injected test verdict was obtained. No fleet transport, image operation, production edit or owner change was performed.
+
+Later bounded repo MCP capacity runs used the authenticated managed Bun without promotion. The fleet uploader imported successfully in `20261217T042409082Z-65852-k89nak`. A fresh process imported the normal directory-partition parent first, then sidecar graph adoption, successfully in `20261217T042423923Z-66062-20pwyc`. These are import-only observations; no fleet request or storage operation ran.
+
+The direct subordinate `directory-partition/📤️publication/🟦️.ts` import fails in a fresh process with a temporal initialization error at the parent module's publication field (`20261217T042432182Z-66219-cijpyi`). The static cycle runs subordinate publication → envelope owner → fixed publication → fixed storage → platform state-child → platform → builtin backend → directory-partition parent. A bounded production source scan found the subordinate's exported operations referenced only by that parent, whose normal parent-first import passed. No current ordinary direct-consumer failure was established, so this active storage graph was not edited.

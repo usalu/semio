@@ -96,6 +96,15 @@ export function hostTaughtFixedMegabytesV1(policy:HostCapacityPolicyV1,store:Hos
  return measured!==undefined&&measured>fixedMegabytes?measured:fixedMegabytes;
 }
 
+/** 🧗️ The reservation of a fixed command that a run of it already outgrew: the largest peak any stored run of the class held plus the class margin, never below the flat default and never above `ceilingMegabytes`, so one run that outgrew its grant teaches the very next reservation (the quantile of `hostTaughtFixedMegabytesV1` waits for `minimumSamples` runs, which a command that is stopped at every attempt never delivers).
+ * @see ../🧪️tests/🎓️taught-command/🔣️.json */
+export function hostOutgrownFixedMegabytesV1(policy:HostCapacityPolicyV1,store:HostEstimateStoreV1,lineage:readonly string[],fixedMegabytes:number,ceilingMegabytes:number):number{
+ const peaks=(store.classes[lineage[lineage.length-1]!]?.samples??[]).flatMap(sample=>sample.peakMegabytes===undefined?[]:[sample.peakMegabytes]);
+ if(peaks.length===0)return fixedMegabytes;
+ const grown=round(Math.max(...peaks)*(DEFAULT_BASIS_POINTS+policy.estimates.marginBasisPoints)/DEFAULT_BASIS_POINTS);
+ return Math.max(fixedMegabytes,Math.min(grown,Math.max(fixedMegabytes,ceilingMegabytes)));
+}
+
 /** 🔝️ The most one run held while the warden ended it at a danger cancel above its grant: a lower bound of what the run needs, which the gate learns as a limit breach (`limited`) so a run the warden had to end can never leave its class sized below what it already held.
  * @see ../🧪️tests/🎓️taught-command/🔣️.json */
 export function hostOutgrownPeakV1(cancels:readonly Readonly<{reason:string;megabytes:number;grantMegabytes?:number}>[]):number{

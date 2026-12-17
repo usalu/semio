@@ -1,3 +1,4 @@
+import {laneGrowthRefusalKeyV1} from "./📐️physical-headroom.ts";
 import {rmSync} from "node:fs";
 import {resolve} from "node:path";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
@@ -74,7 +75,7 @@ export async function admitLaneGrowthV1(options:Readonly<{root:string;lane:strin
   now=state();plan=decide(now);
  }
  const parameters={lane:options.lane,image:options.root,incremental:options.incremental,projectedGib:gib((options.incremental==="on"?peak:settled)??0),laneGib:gib(size.bytes),growthGib:gib(plan.growthBytes),freeGib:gib(now.volume.freeBytes),volumeGib:gib(now.volume.volumeBytes),floorGib:gib(now.floorBytes),shortfallGib:gib(plan.shortfallBytes),reservedGib:gib(now.reserved.reservedBytes),peers:now.reserved.peers,marginPercent:(rules.marginBasisPoints/100).toString()};
- if(plan.verdict==="short")throw new LaneGrowthRefusedV1(laneMessageV1("laneGrowthRefused",parameters,options.language),options.lane,options.root,plan.shortfallBytes);
+ if(plan.verdict==="short")throw new LaneGrowthRefusedV1(laneMessageV1(laneGrowthRefusalKeyV1(now.reserved.hostBound),parameters,options.language),options.lane,options.root,plan.shortfallBytes);
  const reclaimedBytes=Math.max(0,now.volume.freeBytes-startFree-first.dropBytes);
  if(plan.growthBytes>0)options.report(laneMessageV1("laneGrowthReserved",{...parameters,growthGib:gib(plan.growthBytes)},options.language));
  if(first.dropBytes>0||reclaimedBytes>0)options.report(laneMessageV1("laneGrowthReclaimed",{...parameters,growthGib:gib(first.growthBytes),freeGib:gib(startFree),droppedGib:gib(first.dropBytes),reclaimedGib:gib(reclaimedBytes)},options.language));

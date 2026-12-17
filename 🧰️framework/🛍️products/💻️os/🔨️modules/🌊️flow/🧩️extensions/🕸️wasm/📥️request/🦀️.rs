@@ -8,7 +8,6 @@ use semio_plugin_extension::extension_runtime_lift::ExtensionInvokeStep;
 pub use original_context::EvaluationRequestContextInput;
 use original_context::EvaluationRequestContext;
 
-use super::evaluate_request_admission_and_drive::EvaluationRound;
 
 /// 🔎️ Key comparison borrows one stable registry slot under the unchanged caller authority.
 #[derive(Default)]

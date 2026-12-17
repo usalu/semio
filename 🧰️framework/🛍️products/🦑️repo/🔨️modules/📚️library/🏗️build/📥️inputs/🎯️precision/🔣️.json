@@ -3583,7 +3583,7 @@
   {
    "id": "actor-typegen",
    "evidence": "static",
-   "description": "The actor typegen exports through its Cargo exporter test, so it reads the crate, its test targets and the path-dependency closure its manifest names (never the TypeScript, CSS or other-product trees `^default` stands for), plus the command closure that the target lists itself; its own output (🤖️generated/🎭️actor/🟦️.ts) is written, not read.",
+   "description": "Actor type generation renders the versioned schema table through its dedicated source entrypoint. The native exporter test checks parity independently.",
    "select": {
     "project": "@semio-tech/framework-actor-rs",
     "targets": [
@@ -3596,11 +3596,14 @@
    ],
    "reads": [
     {
-     "cargo": {
-      "directories": [
-       "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust"
-      ]
+     "script": {
+      "source": "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust/🧬️typegen.ts"
      }
+    },
+    {
+     "globs": [
+      "{workspaceRoot}/🧰️framework/🔨️modules/🎭️actor/🧬️typegen/🧬️schema/🔣️.json"
+     ]
     }
    ]
   },

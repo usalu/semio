@@ -9,6 +9,7 @@ use semio_framework_repo_profile as profile;
 use std::{ffi::OsString,fs,io::{self,Read},path::Path,sync::LazyLock};
 
 mod graph_plan;
+mod fingerprint;
 
 static RELAY:LazyLock<Value>=LazyLock::new(||serde_json::from_str::<Value>(include_str!("../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧬️schema/📈️progress.json")).expect("progress protocol")["const"]["admissionWait"].clone());
 fn relay_policy(key:&str)->&'static str{RELAY[key].as_str().expect("admission wait protocol field")}
@@ -367,7 +368,7 @@ fn run(args:&[OsString])->Result<i32,String>{
         || !control.symlink_metadata().is_ok_and(|metadata|metadata.is_dir()) {return Err("Invalid scheduler handoff directory".into());}
     if !LedgerTransaction::recognizes(&directory).map_err(|e|format!("capacity store: {e}"))? {return Err("Unrecognized capacity ledger".into());}
     let executable=std::env::current_exe().and_then(fs::canonicalize).map_err(|e|e.to_string())?;
-    if std::env::var_os("SEMIO_TOOL_REPO").and_then(|p|fs::canonicalize(p).ok())!=Some(executable){return Err("Unbound repo executable".into());}
+    if std::env::var_os("SEMIO_TOOL_REPO").and_then(|p|fs::canonicalize(p).ok()).as_deref()!=Some(executable.as_path()){return Err("Unbound repo executable".into());}
     let record=dispatch_record(control).map_err(|e|format!("scheduler handoff: {e}"))?;
     let parent=record["parentPid"].as_u64().ok_or("Missing scheduler owner")?;
     let birth=semio_framework_process_identity::observe(parent).ok_or("Scheduler owner unavailable")?.start_ms;
@@ -408,9 +409,11 @@ fn run(args:&[OsString])->Result<i32,String>{
         let plan=setting("planEnvironment");
         return borrowed(&directory,&prepared,&gate,&parent_id,plan.as_deref(),&stop,&started);
     }
-    let execute=|job:Option<&str>,stopped:&(dyn Fn()->bool+Sync)|owned(&directory,&prepared,&gate,record["language"]=="de",Launch::Scheduled{session:&session,job},stopped,&started);
+    let german=record["language"]=="de";
+    let execute=|job:Option<&str>,stopped:&(dyn Fn()->bool+Sync)|owned(&directory,&prepared,&gate,german,Launch::Scheduled{session:&session,job},stopped,&started);
     if let Some(scheduling)=record.get("scheduler"){
-        return schedule::run(root,&directory,&prepared,&record,scheduling,&cancelled,&started,execute);
+        let observe=|ticket:&str|fingerprint::observe(&directory,&executable,&prepared,&gate,&session,german,ticket,&cancelled);
+        return schedule::run(root,&directory,&prepared,&record,scheduling,&cancelled,&started,observe,execute);
     }
     execute(None,&cancelled)
 }

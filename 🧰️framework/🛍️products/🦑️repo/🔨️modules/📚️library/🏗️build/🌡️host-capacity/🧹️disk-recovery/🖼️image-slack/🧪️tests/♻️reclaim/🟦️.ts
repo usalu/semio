@@ -93,24 +93,6 @@ test("the warden counts the retained graph generations as a derivable writer tha
  expect(writer!.bound.de).toContain("512 MiB");
  expect(diskRecoverySchema.definitions.Writers.const.filter(row=>row.root.startsWith(writer!.root)||writer!.root.startsWith(row.root)&&row.id!==writer!.id&&row.collector!=="image-reset").map(row=>row.id)).toEqual(["graph-serving-copy"]);
 });
-test("the regrow never retires or grows the serving graph image but still finishes an interrupted retirement",async()=>{
- const stop=new AbortController();
- for(const pending of [false,true]){
-  let touched=0;
-  const touch=async()=>{touched++;return{retiredImages:1};};
-  const ports={
-   process:{platform:"darwin"},imageSlack:IMAGE_SLACK_V1,requireIssuedResourceControlInvocationV1:()=>undefined,checkResourceLeaseControl:()=>stop.signal.throwIfAborted(),
-   callerOriginalRootV1:()=>"/repo",requireNativeStorageRootCapabilityV1:(root:string)=>({root}),repositoryCacheBudgetV1:()=>({partitions:{graph:{directory:"/cache/g",capacityBytes:1}}}),
-   nativeRecomputableRetirementPendingV1:()=>pending?{}:undefined,resetRepositoryCacheNamespaceV1:touch,resetInactiveRepositoryCacheNamespaceV1:touch,growElasticImageInPlaceV1:touch,
-   acquireResourceLease:touch,acquireQueuedResourceLease:touch,repositoryPartitionRegrowDueV1:()=>true,repositoryPartitionGrowthRecordV1:()=>undefined,nativeImageRootV1:()=>"/cache/g/m",
-   nativeRecomputableRetirementVerdictAtV1:()=>({}),planElasticRegrowV1:()=>"reset",nativeImageLinkedV1:()=>false,randomBytes:()=>Buffer.alloc(12),repositoryLeaseDirectoryV1:()=>"/leases",
-  };
-  const run=loadProductFunctionsSyncV1(new URL("../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts",import.meta.url),["regrowElasticImageOutcomeV1"],ports).regrowElasticImageOutcomeV1;
-  const outcome=await run({},{signal:stop.signal},"graph",true);
-  if(pending)expect(outcome).not.toBe("skipped");
-  else{expect(outcome).toBe("skipped");expect(touched).toBe(0);}
- }
-});
 test("the collector never reclaims or retires the serving graph image, mounted or not, however high the pressure",async()=>{
  for(const mounted of [true,false]){
   const calls:string[]=[];

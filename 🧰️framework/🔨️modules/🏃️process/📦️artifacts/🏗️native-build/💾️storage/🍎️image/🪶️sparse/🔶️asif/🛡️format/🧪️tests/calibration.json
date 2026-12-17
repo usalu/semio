@@ -1,0 +1,87 @@
+[
+  {
+    "id": "absent",
+    "calibration": null,
+    "host": {
+      "platform": "darwin",
+      "release": "27.2.0",
+      "filesystemBytes": 512000000
+    },
+    "expected": null
+  },
+  {
+    "id": "exact",
+    "calibration": {
+      "version": 1,
+      "darwinRelease": "27.2.0",
+      "filesystemBytes": 512000000,
+      "peakBirthBytes": 15000000,
+      "hostFloorBytes": 100000000,
+      "caseSensitive": true,
+      "probeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "host": {
+      "platform": "darwin",
+      "release": "27.2.0",
+      "filesystemBytes": 512000000
+    },
+    "expected": {
+      "peakBirthBytes": 15000000,
+      "hostFloorBytes": 100000000
+    }
+  },
+  {
+    "id": "changed-platform",
+    "calibration": {
+      "version": 1,
+      "darwinRelease": "27.2.0",
+      "filesystemBytes": 512000000,
+      "peakBirthBytes": 15000000,
+      "hostFloorBytes": 100000000,
+      "caseSensitive": true,
+      "probeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "host": {
+      "platform": "foreign",
+      "release": "27.2.0",
+      "filesystemBytes": 512000000
+    },
+    "expected": null
+  },
+  {
+    "id": "changed-release",
+    "calibration": {
+      "version": 1,
+      "darwinRelease": "27.2.0",
+      "filesystemBytes": 512000000,
+      "peakBirthBytes": 15000000,
+      "hostFloorBytes": 100000000,
+      "caseSensitive": true,
+      "probeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "host": {
+      "platform": "darwin",
+      "release": "foreign",
+      "filesystemBytes": 512000000
+    },
+    "expected": null
+  },
+  {
+    "id": "changed-filesystemBytes",
+    "calibration": {
+      "version": 1,
+      "darwinRelease": "27.2.0",
+      "filesystemBytes": 512000000,
+      "peakBirthBytes": 15000000,
+      "hostFloorBytes": 100000000,
+      "caseSensitive": true,
+      "probeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "host": {
+      "platform": "darwin",
+      "release": "27.2.0",
+      "filesystemBytes": 512000001
+    },
+    "expected": null
+  }
+]

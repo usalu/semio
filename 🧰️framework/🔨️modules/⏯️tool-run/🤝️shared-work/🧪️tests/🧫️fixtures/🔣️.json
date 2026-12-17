@@ -1,0 +1,1 @@
+{"cases":[{"id":"same-owner-and-revision","runInstance":7,"workerInstance":7,"runRevision":19,"workerRevision":19,"expected":true},{"id":"foreign-owner","runInstance":7,"workerInstance":8,"runRevision":19,"workerRevision":19,"expected":false},{"id":"stale-revision","runInstance":7,"workerInstance":7,"runRevision":19,"workerRevision":20,"expected":false}]}

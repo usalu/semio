@@ -62,7 +62,7 @@ function refreshPass(scope: UiDirtyScope, role: InteractionScopeRole): { readonl
  * (ticket 26/09/09/PROCEDURAL-3D-END-TO-END). */
 export function testGeneration3dInteractionScopeContract(): void {
   const here = fileURLToPath(new URL(".", import.meta.url));
-  const fixture = JSON.parse(readFileSync(`${here}/../../../🧫️fixtures/🕹️interaction-scope.json`, "utf8")) as InteractionScopeFixture;
+  const fixture = JSON.parse(readFileSync(`${here}/../../../🧪️tests/🧫️fixtures/🕹️interaction-scope.json`, "utf8")) as InteractionScopeFixture;
   assert.equal(fixture.format, "semio.generation3d.interaction-scope");
   assert.equal(fixture.version, 1);
   assert.deepEqual(

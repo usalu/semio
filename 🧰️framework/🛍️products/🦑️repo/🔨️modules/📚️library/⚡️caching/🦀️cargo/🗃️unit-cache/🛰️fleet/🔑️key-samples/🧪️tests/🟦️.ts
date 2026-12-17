@@ -134,3 +134,14 @@ test("key sample response chunks stop at the byte cap and cancellation interrupt
  expect(await waiting.catch(error=>(error as Error).name)).toBe("AbortError");
  expect(cancelled).toBe(true);
 });
+
+test("key sample publication honours cancellation before and during network work",async()=>{
+ const rows=(await import("./cancellation.json",{with:{type:"json"}})).default;
+ for(const row of rows){
+  const root=directory("cancel-root"),workspace=directory("cancel-work"),stop=new AbortController();let head=0,store=0;
+  recordLookupV1(root,{lane:"l",crate:"alpha",key:"k",outcome:"miss",slot:slot("alpha"),components:{source:"aaaa"}});
+  const client={settings:{upload:true},usable:()=>true,hasBlob:async(_hash:string,signal?:AbortSignal)=>{head++;expect(signal).toBe(stop.signal);if(row.stage==="head")stop.abort();return false;},storeBlob:async(_hash:string,_bytes:Uint8Array,signal?:AbortSignal)=>{store++;expect(signal).toBe(stop.signal);if(row.stage==="store")stop.abort();return "stored";}};
+  if(row.stage==="before")stop.abort();const result=await publishKeySamplesV1(client as never,{root,workspace,signal:stop.signal});
+  expect(head,row.stage).toBe(row.head);expect(store,row.stage).toBe(row.store);expect(result!==undefined,row.stage).toBe(row.reference);expect(readKeySamplesRefV1(workspace)!==undefined,row.stage).toBe(row.reference);
+ }
+});

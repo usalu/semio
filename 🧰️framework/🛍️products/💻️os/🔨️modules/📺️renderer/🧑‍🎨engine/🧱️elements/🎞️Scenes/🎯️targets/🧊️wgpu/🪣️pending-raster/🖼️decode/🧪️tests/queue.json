@@ -1,0 +1,73 @@
+{
+  "capacity": 2,
+  "actions": [
+    {
+      "op": "push",
+      "id": "a",
+      "ok": true
+    },
+    {
+      "op": "push",
+      "id": "b",
+      "ok": true
+    },
+    {
+      "op": "push",
+      "id": "c",
+      "ok": false
+    },
+    {
+      "op": "checkout",
+      "id": "a"
+    },
+    {
+      "op": "checkout",
+      "id": null
+    },
+    {
+      "op": "handback",
+      "ok": true
+    },
+    {
+      "op": "checkout",
+      "id": "a"
+    },
+    {
+      "op": "take",
+      "id": "a"
+    },
+    {
+      "op": "push",
+      "id": "c",
+      "ok": true
+    },
+    {
+      "op": "take-stale",
+      "id": null
+    },
+    {
+      "op": "checkout",
+      "id": "b"
+    },
+    {
+      "op": "take",
+      "id": "b"
+    },
+    {
+      "op": "checkout",
+      "id": "c"
+    },
+    {
+      "op": "take-stale",
+      "id": null
+    },
+    {
+      "op": "take",
+      "id": "c"
+    },
+    {
+      "op": "checkout",
+      "id": null
+    }
+  ]
+}

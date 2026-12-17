@@ -1,4 +1,5 @@
 //! ♻️ Closes the XLSX central owner through its original native retirement loan.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_framework_value::{OriginalRetirementFailure, OriginalRetirementPoll, RetainedAllocationEffect, ValueError, native_decoding::{NativeDecodeControl, NativeReceivingEffect, NativeReceivingEffectPoll}, retained_clone::{OriginalEffectAuthority, OriginalEffectProducer, OriginalEffectReply, OriginalEffectReplyComplete, OriginalSourceTurnIdentity, RetainedCloneGrant, RetainedCloneStep}};
 use semio_os_kernel::RetainedDiffOwner;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{diff::XlsxDiff, snapshot::XlsxSnapshot};

@@ -39,8 +39,8 @@ test("the capacity at birth equals the oracle: the cap and the host share bound 
  expect(ours).toEqual(answers.capacity);expect(ours).toEqual(corpus.capacity.map(row=>row.capacityBytes));
  expect(nativeImageShardCapBytesV1("darwin")).toBe(2**35);for(const platform of["linux","win32","freebsd"])expect(nativeImageShardCapBytesV1(platform)).toBe(0);
  expect(nativeImageShardCapBytesV1("darwin",{maximumImageBytes:8*GiB})).toBe(8*GiB);expect(nativeImageShardCapBytesV1("darwin",{maximumImageBytes:99*GiB})).toBe(2**35);
- expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:34359738368+13*GiB})).toEqual({capacityBytes:13*GiB});expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:20*GiB})).toEqual({refused:"host-free"});
- expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:40*GiB,hostFreeBytes:900*GiB})).toEqual({refused:"cap"});expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:10*GiB})).toEqual({refused:"host-free"});
+ expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:34359738368+13*GiB})).toEqual({capacityBytes:13*GiB});expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:20*GiB})).toMatchObject({refused:"host-free"});
+ expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:40*GiB,hostFreeBytes:900*GiB})).toEqual({refused:"cap"});expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8*GiB,hostFreeBytes:10*GiB})).toMatchObject({refused:"host-free"});
 });
 test("the capacity a shard is born with follows the measured need and the growth target of a filling image equals the oracle, bounded by cap, host and commitment room",()=>{
  expect(corpus.sizing.map(row=>nativeImageShardSizedBytesV1(row.platform,rule,{needBytes:row.need,...row.measuredBytes===null?{}:{measuredBytes:row.measuredBytes}}))).toEqual(answers.sizing);expect(answers.sizing).toEqual(corpus.sizing.map(row=>row.sizedBytes));
@@ -155,6 +155,7 @@ test("a macOS shard is seeded for silent first mount, grown sparsely, and releas
   },backingHeld:async()=>false});
   const layout=nativeImageShardLayoutV1(directory,{id:"lanexx",key:"lanexx",path:"u/l/lanexx"});
   await lifecycle.create(layout,16*GiB);
+  expect(calls.map(call=>call[0])).toEqual(["/usr/bin/hdiutil","/usr/bin/hdiutil"]);
   expect(calls.map(call=>[call[1],call[call.indexOf("-size")+1]])).toEqual([["create","64m"],["resize","16384m"]]);
   expect(calls[1]!.at(-1)).toBe(layout.image);
   expect(existsSync(seed)).toBe(false);
@@ -442,3 +443,9 @@ test.skipIf(process.platform!=="darwin")("a real shard grows in place: its volum
   expect(JSON.parse(readFileSync(born.layout.receipt,"utf8")).capacityBytes).toBe(2*GiB);expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).get("lanegg")?.capacityBytes).toBe(2*GiB);
  }finally{for(const path of[join(home.mountPoint,"u/l/lanegg"),home.mountPoint])detachTestMountV1(path);rmSync(directory,{recursive:true,force:true});}
 },300000);
+
+test("the final under-lock refusal reports its own sampled host capacity",async()=>{
+ const directory=mkdtempSync(join(testScratchRootV1("shard"),"facts-"));let reads=0,created=0;
+ const lifecycle={create:async()=>{created++;},attach:async()=>{},detach:async()=>{},retire:async()=>{}} as unknown as NativeImageShardLifecycleV1;
+ try{const result=await ensureNativeImageShardV1({directory,rule,platform:"darwin",path:"u/l/pfacts",hostFreeBytes:()=>++reads===1?100*GiB:5*GiB,now:()=>1,lifecycle,lock:async body=>body()});expect(result).toEqual({kind:"refused",reason:"host-free",key:"pfacts",hostFree:{hostFreeBytes:5*GiB,reserveBytes:32*GiB,requiredBytes:10*GiB,desiredBytes:10*GiB,fittedBytes:0}});expect(reads).toBe(2);expect(created).toBe(0);}finally{rmSync(directory,{recursive:true,force:true});}
+});

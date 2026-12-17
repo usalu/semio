@@ -74,28 +74,13 @@ fn selection_json_ids(selection_json: &str) -> Vec<String> {
     parsed.get("ids").and_then(serde_json::Value::as_array).cloned().unwrap_or_default().iter().filter_map(|id| id.as_str().map(str::to_string)).collect()
 }
 
-/// 🧹️ Retires a `FlowEvalSession`, which rejects a live drop — the same `begin_close` + granted
-/// `close_step` loop production's `FlowInstanceOperationOwner::maintenance_step` runs.
-fn retire_eval_session(mut session: semio_os_flow::FlowEvalSession) {
-    session.begin_close();
-    for _ in 0..1_000_000 {
-        let copy = session.next_close_copy_byte_demand().expect("the evaluation session quotes its next close copy").max(65_536);
-        let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: session.next_close_capacity_byte_demand(copy).expect("the evaluation session quotes its next close capacity"), maximum_release_bytes: session.next_close_release_byte_demand().expect("the evaluation session quotes its next close release"), maximum_depth: session.next_close_depth_demand().expect("the evaluation session quotes its next close depth").max(1) };
-        match session.close_step_cold(grant).expect("the evaluation session closes within its quoted grant") {
-            semio_framework_job::InteractiveJobCloseStep::Pending { .. } => continue,
-            semio_framework_job::InteractiveJobCloseStep::Complete { .. } => return,
-            semio_framework_job::InteractiveJobCloseStep::Blocked => panic!("a positive close grant must never block the evaluation session"),
-        }
-    }
-    panic!("the evaluation session did not reach terminal-empty under a positive close grant");
-}
-
 /// 🧩️ Resolves every painted geometry channel through the supplied Session's retained broker.
 fn resolve_preview_geometry(eval_json: &str, graph: &semio_framework_artifact_flow_flow::FlowHostSnapshot, lod_mode: &str, session: &mut semio_os_flow::FlowEvalSession) {
     use semio_s_artifact_procedural_3d_preview_eval::{pending_preview_tessellate_handles, preview_tolerance};
     let tolerance = preview_tolerance(lod_mode);
     let eval = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("preview evaluation parses");
     for handle in pending_preview_tessellate_handles(&eval, graph, session, tolerance) {
+        if session.preview_mesh_for_tolerance(&handle, tolerance).is_some() { continue; }
         preview_reply::deliver(geometry_owner(), session, ("example-preview", "preview"), &handle, tolerance, |_| {})
             .expect("painted handle resolves through its owning Session");
     }
@@ -174,7 +159,7 @@ fn run_delivery(dsl: &str, fixture: &ExampleGeometryFixture, lod_mode: &str) -> 
         selection_cleared_ids,
         view_selection_picked_ids,
     };
-    retire_eval_session(session);
+    session.retire_cold();
     retire_host(host);
     run
 }

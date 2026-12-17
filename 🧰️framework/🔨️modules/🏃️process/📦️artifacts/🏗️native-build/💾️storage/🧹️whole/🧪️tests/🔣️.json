@@ -181,7 +181,8 @@
           "directory"
         ]
       ],
-      "accepted": true
+      "accepted": true,
+      "backend": "directory-partition"
     },
     {
       "name": "arbitrary-payload-is-not-evidence",
@@ -196,7 +197,8 @@
           "file"
         ]
       ],
-      "accepted": false
+      "accepted": false,
+      "backend": "directory-partition"
     },
     {
       "name": "foreign-backing-is-not-evidence",
@@ -207,11 +209,12 @@
           "directory"
         ],
         [
-          "fixed.dir",
+          "fixed.dmg",
           "file"
         ]
       ],
-      "accepted": false
+      "accepted": false,
+      "backend": "directory-partition"
     },
     {
       "name": "evidence-directory-kind-required",
@@ -223,6 +226,51 @@
         ],
         [
           "v",
+          "file"
+        ]
+      ],
+      "accepted": false,
+      "backend": "directory-partition"
+    },
+    {
+      "name": "darwin-mounted-backing",
+      "platform": "darwin",
+      "backend": "mounted-image",
+      "rows": [
+        [
+          "",
+          "directory"
+        ],
+        [
+          "image.json",
+          "file"
+        ],
+        [
+          "m",
+          "directory"
+        ],
+        [
+          "fixed.dmg",
+          "file"
+        ]
+      ],
+      "accepted": true
+    },
+    {
+      "name": "darwin-mounted-rejects-directory-journal",
+      "platform": "darwin",
+      "backend": "mounted-image",
+      "rows": [
+        [
+          "",
+          "directory"
+        ],
+        [
+          "v",
+          "directory"
+        ],
+        [
+          "v/storage-events.jsonl",
           "file"
         ]
       ],
@@ -624,73 +672,92 @@
         "name": "linux-payload-directory",
         "platform": "linux",
         "path": "v/g",
-        "root": true
+        "root": true,
+        "backend": "directory-partition"
       },
       {
         "name": "linux-payload-file",
         "platform": "linux",
         "path": "v/blob.bin",
-        "root": true
+        "root": true,
+        "backend": "directory-partition"
       },
       {
         "name": "windows-payload-directory",
         "platform": "win32",
         "path": "v/m",
-        "root": true
+        "root": true,
+        "backend": "directory-partition"
       },
       {
         "name": "journal-is-evidence",
         "platform": "linux",
         "path": "v/storage-events.jsonl",
-        "root": false
+        "root": false,
+        "backend": "directory-partition"
       },
       {
         "name": "volume-itself-is-skeleton",
         "platform": "linux",
         "path": "v",
-        "root": false
+        "root": false,
+        "backend": "directory-partition"
       },
       {
         "name": "capsule-root-is-skeleton",
         "platform": "linux",
         "path": "",
-        "root": false
+        "root": false,
+        "backend": "directory-partition"
       },
       {
         "name": "receipt-is-skeleton",
         "platform": "win32",
         "path": "image.json",
-        "root": false
+        "root": false,
+        "backend": "directory-partition"
       },
       {
         "name": "anchor-is-skeleton",
         "platform": "linux",
         "path": "fixed.dir",
-        "root": false
+        "root": false,
+        "backend": "directory-partition"
       },
       {
         "name": "placeholder-is-skeleton",
         "platform": "linux",
         "path": "m",
-        "root": false
+        "root": false,
+        "backend": "directory-partition"
       },
       {
         "name": "below-a-payload-root-is-not-a-root",
         "platform": "linux",
         "path": "v/g/deep",
-        "root": false
+        "root": false,
+        "backend": "directory-partition"
       },
       {
         "name": "foreign-top-level-is-not-payload",
         "platform": "linux",
         "path": "w/g",
-        "root": false
+        "root": false,
+        "backend": "directory-partition"
       },
       {
         "name": "macos-image-holds-its-payload-inside",
         "platform": "darwin",
         "path": "v/g",
-        "root": false
+        "root": false,
+        "backend": "mounted-image"
+      },
+      {
+        "name": "darwin-directory-payload",
+        "platform": "darwin",
+        "backend": "directory-partition",
+        "path": "v/g",
+        "root": true
       }
     ]
   },
@@ -707,5 +774,123 @@
       "v/g",
       "v/f.bin"
     ]
-  }
+  },
+  "recordedBackings": [
+    {
+      "platform": "darwin",
+      "entries": [
+        [
+          "fixed.dir",
+          "file"
+        ]
+      ],
+      "backend": "directory-partition"
+    },
+    {
+      "platform": "darwin",
+      "entries": [
+        [
+          "fixed.dmg",
+          "file"
+        ]
+      ],
+      "backend": "mounted-image"
+    },
+    {
+      "platform": "linux",
+      "entries": [
+        [
+          "fixed.dmg",
+          "file"
+        ]
+      ],
+      "backend": null
+    },
+    {
+      "platform": "darwin",
+      "entries": [
+        [
+          "fixed.dir",
+          "file"
+        ],
+        [
+          "fixed.dmg",
+          "file"
+        ]
+      ],
+      "backend": null
+    },
+    {
+      "platform": "darwin",
+      "entries": [
+        [
+          "fixed.dir",
+          "directory"
+        ]
+      ],
+      "backend": null
+    },
+    {
+      "platform": "darwin",
+      "entries": [
+        [
+          "v/fixed.dir",
+          "file"
+        ]
+      ],
+      "backend": null
+    }
+  ],
+  "backingExpectations": [
+    {
+      "format": "raw",
+      "logicalBytes": 1048576,
+      "blocks": 4,
+      "allocatedBytes": 1048576
+    },
+    {
+      "format": "asif",
+      "logicalBytes": 1048576,
+      "blocks": 4,
+      "allocatedBytes": 2048
+    },
+    {
+      "format": "asif",
+      "logicalBytes": 2097152,
+      "blocks": 4,
+      "allocatedBytes": 2048
+    }
+  ],
+  "emptyDirectoryRetirement": [
+    {
+      "directoryBackend": true,
+      "payload": false,
+      "journal": "absent",
+      "verdict": "empty-directory"
+    },
+    {
+      "directoryBackend": false,
+      "payload": false,
+      "journal": "absent",
+      "verdict": "unreadable"
+    },
+    {
+      "directoryBackend": true,
+      "payload": true,
+      "journal": "absent",
+      "verdict": "unreadable"
+    },
+    {
+      "directoryBackend": true,
+      "payload": false,
+      "journal": "partial",
+      "verdict": "unreadable"
+    },
+    {
+      "directoryBackend": true,
+      "payload": false,
+      "journal": "complete",
+      "verdict": "empty"
+    }
+  ]
 }

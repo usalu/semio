@@ -8,7 +8,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 
 import { BundleScript, scriptInvocationBudget,createIssuedResourceControlV1,createRequestedIssuedResourceControlV1,scriptInvocationEnvironment } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 
-import {checkResourceLeaseControl} from "@semio-tech/process/leases";
+import {checkResourceLeaseControl} from "../../../🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { completeCargoPreparationObservationV1, observeCargoPreparationInputV1, observeCargoPreparationOutputV1 } from "../../../🏃️process/🦀️cargo-workspace/🟦️.ts";
 import { readGraphOutputCatalog } from "../📇️catalog/🟦️.ts";
 import { renderGraphArtifacts } from "../📽️projection/🟦️.ts";

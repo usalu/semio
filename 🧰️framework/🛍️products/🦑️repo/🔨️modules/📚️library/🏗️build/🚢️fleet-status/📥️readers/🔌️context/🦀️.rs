@@ -9,9 +9,12 @@ use semio_framework_repo_fleet_status::text::{fill, policy};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{channel, RecvTimeoutError};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
+
+mod collection;
+pub use collection::ReaderSlots;
+use collection::{Outcome, Slot, Task};
 
 #[path = "🧭️native/🦀️.rs"]
 pub mod native;
@@ -35,6 +38,7 @@ pub struct Context {
     run_cancelled: Arc<AtomicBool>,
     gate: Arc<Gate>,
     partial: Arc<Mutex<Option<Json>>>,
+    slot: Option<Arc<Slot>>,
 }
 
 impl Context {
@@ -42,17 +46,26 @@ impl Context {
     pub fn new(base: &Base, deadline: Instant) -> Self {
         Self {
             root: base.root.clone(), language: base.language.clone(), now: base.now, origin: base.origin.clone(), worker_origin: base.worker_origin.clone(),
-            deadline, environment: base.environment.clone(), cancelled: Arc::default(), run_cancelled: base.cancelled.clone(), gate: Arc::default(), partial: Arc::default(),
+            deadline, environment: base.environment.clone(), cancelled: Arc::default(), run_cancelled: base.cancelled.clone(), gate: Arc::default(), partial: Arc::default(), slot: None,
         }
     }
 
     pub fn env(&self, name: &str) -> Option<String> { self.environment.get(name).cloned() }
 
-    pub fn cancelled(&self) -> bool { self.cancelled.load(Ordering::Relaxed) || self.run_cancelled.load(Ordering::Relaxed) }
+    pub fn cancelled(&self) -> bool { self.cancelled.load(Ordering::Acquire) || self.run_cancelled.load(Ordering::Acquire) }
 
     pub fn remaining(&self) -> Duration { self.deadline.saturating_duration_since(Instant::now()) }
 
-    pub fn publish(&self, facts: Json) { if !self.cancelled() { *self.partial.lock().expect("partial facts") = Some(facts); } }
+    pub fn publish(&self, facts: Json) { if !self.cancelled() && !self.remaining().is_zero() { *self.partial.lock().expect("partial facts") = Some(facts); } }
+
+    /// 🧵️ Retains the physical reader slot until the child finishes its observation.
+    pub fn spawn_observation(&self, task: impl FnOnce() + Send + 'static) {
+        let slot = self.slot.clone();
+        std::thread::spawn(move || {
+            let _slot = slot;
+            task();
+        });
+    }
 
     pub fn timeout(&self) -> String { fill(&self.language, "error.timeout", &[("seconds", (policy()["readers"]["timeoutMilliseconds"].as_f64().unwrap_or(5000.0) / 1000.0).to_string())]) }
 
@@ -94,6 +107,7 @@ pub fn merge(into: &mut Vec<(String, Json)>, part: Json) {
 pub enum Event<'a> {
     Partial(&'a str, &'a Json),
     Done(&'a str, &'a Result<Json, String>),
+    Cancelled(&'a str),
 }
 
 /// 🧺️ Runs the given readers at once, each with its own budget (a summary gives the readers of the shared store only `interactiveMilliseconds`), and merges what they returned into the facts; a reader that fails, panics or misses its budget is a failed source, never a failed command.
@@ -101,64 +115,70 @@ pub fn collect(readers: &[(&'static str, Reader)], base: &Base, only: Option<&[&
 
 /// 🔭️ Like `collect`, telling `observe` about the facts a reader publishes and about every outcome as it happens, so a view fills in while the slower readers still run; setting `Base::cancelled` ends the readers early.
 pub fn collect_observed(readers: &[(&'static str, Reader)], base: &Base, only: Option<&[&str]>, interactive: bool, timeout: Duration, observe: &mut dyn FnMut(Event<'_>)) -> Json {
+    collect_in_slots(readers, base, only, interactive, timeout, &ReaderSlots::default(), observe)
+}
+
+/// 🪑️ Retains one physical slot per reader across refreshes of the same view.
+pub fn collect_in_slots(readers: &[(&'static str, Reader)], base: &Base, only: Option<&[&str]>, interactive: bool, timeout: Duration, slots: &ReaderSlots, observe: &mut dyn FnMut(Event<'_>)) -> Json {
     let settings = &policy()["readers"];
     let interactive_readers: Vec<&str> = settings["interactiveReaders"].as_array().map(|ids| ids.iter().filter_map(|id| id.as_str()).collect()).unwrap_or_default();
     let interactive_budget = Duration::from_millis(settings["interactiveMilliseconds"].as_u64().unwrap_or(400));
     let started = Instant::now();
     let gate: Arc<Gate> = Arc::default();
     let chosen: Vec<(&str, Reader)> = readers.iter().copied().filter(|(id, _)| only.is_none_or(|only| only.contains(id))).collect();
-    let (send, receive) = channel();
-    let mut running: Vec<(usize, Instant, Context, bool, Duration)> = Vec::new();
-    for (index, (id, reader)) in chosen.iter().enumerate() {
-        let budgeted = interactive && interactive_readers.contains(id) && interactive_budget < timeout;
+    let mut contexts = Vec::new();
+    let mut tasks = Vec::new();
+    for (id, reader) in chosen.iter().copied() {
+        let budgeted = interactive && interactive_readers.contains(&id) && interactive_budget < timeout;
         let limit = if budgeted { interactive_budget } else { timeout };
         let mut context = Context::new(base, started + limit);
         context.gate = gate.clone();
-        running.push((index, Instant::now(), context.clone(), budgeted, limit));
-        let (send, reader) = (send.clone(), *reader);
-        std::thread::spawn(move || {
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| reader(&context))).unwrap_or_else(|_| Err("reader panicked".to_owned()));
-            let _ = send.send((index, result));
+        contexts.push((context.partial.clone(), budgeted, limit));
+        tasks.push(Task {
+            id, deadline: context.deadline, stop: context.cancelled.clone(),
+            work: Some(Box::new(move |slot| {
+                context.slot = Some(slot);
+                reader(&context)
+            })),
         });
     }
-    drop(send);
-    let mut outcome: Vec<Option<(Result<Json, String>, u128)>> = chosen.iter().map(|_| None).collect();
-    let mut told: Vec<bool> = chosen.iter().map(|_| false).collect();
     let mut shown: Vec<Option<Json>> = chosen.iter().map(|_| None).collect();
     let tick = Duration::from_millis(settings["observeMilliseconds"].as_u64().unwrap_or(50));
-    while outcome.iter().any(Option::is_none) {
-        let next = running.iter().filter(|row| outcome[row.0].is_none()).map(|row| started + row.4).min().expect("a reader is pending");
-        let waited = receive.recv_timeout(next.saturating_duration_since(Instant::now()).min(tick));
-        match &waited {
-            Ok((index, result)) => { if outcome[*index].is_none() { outcome[*index] = Some((result.clone(), running[*index].1.elapsed().as_millis())); } }
-            Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => {
-                let (now, closed) = (Instant::now(), matches!(waited, Err(RecvTimeoutError::Disconnected)));
-                for (index, at, context, budgeted, limit) in &running {
-                    if outcome[*index].is_some() || started + *limit > now && !closed { continue; }
-                    context.cancelled.store(true, Ordering::Relaxed);
-                    let key = if *budgeted { "error.budget" } else { "error.timeout" };
-                    let message = fill(&base.language, key, &[("seconds", (limit.as_secs_f64()).to_string())]);
-                    outcome[*index] = Some((Err(message), at.elapsed().as_millis()));
-                }
+    let deadline_error = |index: usize| {
+        let (_, budgeted, limit) = &contexts[index];
+        let key = if *budgeted { "error.budget" } else { "error.timeout" };
+        fill(&base.language, key, &[("seconds", limit.as_secs_f64().to_string())])
+    };
+    let outcome = collection::run(tasks, slots, &base.cancelled, tick, |index, result| {
+        let id = chosen[index].0;
+        if matches!(result, Some(Outcome::Cancelled)) || base.cancelled.load(Ordering::Acquire) {
+            if result.is_some() { observe(Event::Cancelled(id)); }
+            return;
+        }
+        if !matches!(result, Some(Outcome::Read(Ok(_)))) {
+            let published = contexts[index].0.lock().expect("partial facts").clone();
+            if let Some(part) = published.filter(|part| shown[index].as_ref() != Some(part)) {
+                observe(Event::Partial(id, &part));
+                shown[index] = Some(part);
             }
         }
-        for (index, (id, _)) in chosen.iter().enumerate() {
-            if told[index] { continue; }
-            match &outcome[index] {
-                Some((result, _)) => { told[index] = true; observe(Event::Done(id, result)); }
-                None => {
-                    let published = running[index].2.partial.lock().expect("partial facts").clone();
-                    if let Some(part) = published.filter(|part| shown[index].as_ref() != Some(part)) { observe(Event::Partial(id, &part)); shown[index] = Some(part); }
-                }
-            }
+        match result {
+            Some(Outcome::Read(result)) => observe(Event::Done(id, result)),
+            Some(Outcome::Deadline) => observe(Event::Done(id, &Err(deadline_error(index)))),
+            _ => {}
         }
-    }
+    });
     let mut facts: Vec<(String, Json)> = Vec::new();
     let mut sources = Vec::new();
-    for (index, (id, _)) in chosen.iter().enumerate() {
-        let (result, milliseconds) = outcome[index].take().expect("reader outcome");
-        let published = running[index].2.partial.lock().expect("partial facts").take();
-        let mut source = Json::obj().with("id", Json::from(*id));
+    for (index, (outcome, milliseconds)) in outcome.into_iter().enumerate() {
+        let result = match outcome {
+            Outcome::Read(result) => result,
+            Outcome::Deadline => Err(deadline_error(index)),
+            Outcome::Cancelled => continue,
+        };
+        let id = chosen[index].0;
+        let published = contexts[index].0.lock().expect("partial facts").take();
+        let mut source = Json::obj().with("id", Json::from(id));
         match result {
             Ok(part) => { merge(&mut facts, part); source.set("ok", Json::Bool(true)); source.set("milliseconds", Json::from(milliseconds as u64)); }
             Err(error) => {

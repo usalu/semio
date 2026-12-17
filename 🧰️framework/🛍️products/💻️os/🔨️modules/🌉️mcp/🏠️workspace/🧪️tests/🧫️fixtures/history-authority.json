@@ -1,0 +1,5 @@
+[
+  { "kind": "probe", "expected": "applied" },
+  { "kind": "bound", "expected": "PLUGIN_UNAVAILABLE" },
+  { "kind": "missing", "expected": "NOT_FOUND" }
+]

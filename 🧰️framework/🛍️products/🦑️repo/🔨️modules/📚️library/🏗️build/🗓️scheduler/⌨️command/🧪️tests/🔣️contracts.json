@@ -1,0 +1,10 @@
+[
+  {"compiled":{"values":["a","b"],"title":"keep  spaces"},"authored":"{\n \"title\": \"keep  spaces\", \"values\" : [\"a\", \"b\"]\n}","expected":true},
+  {"compiled":{"values":["a","b"]},"authored":"{\"values\":[\"b\",\"a\"]}","expected":false},
+  {"compiled":{"title":"keep  spaces"},"authored":"{\"title\":\"keep spaces\"}","expected":false},
+  {"compiled":{"mode":"live"},"authored":"{\"mode\":\"sealed\",\"mode\":\"live\"}","expected":false},
+  {"compiled":{"mode":"live"},"authored":"{\"mode\":\"sealed\",\"\\u006dode\":\"live\"}","expected":false},
+  {"compiled":{"mode":"live"},"authored":"{\"mode\":\"live\"} {}","expected":false},
+  {"compiled":{"mode":"live"},"authored":"{\"mode\":\"live\",\"new\":true}","expected":false},
+  {"compiled":{"mode":"live"},"authored":"{\"mode\":\"live\",}","expected":false}
+]

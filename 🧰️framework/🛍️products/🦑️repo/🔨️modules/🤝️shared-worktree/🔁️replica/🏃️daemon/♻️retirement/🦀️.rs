@@ -1,4 +1,4 @@
-//! ♻️ The retirement watch of a daemon: it lifts the retirement of an origin that asks for it (`autoLift`) once the origin attests a drained queue on the current publish level, and it retires an origin again that breached its probation. The rules are those of the tiers schema (`RetirementWatchCase`, `ProbationPutCase`), the records are those of the attest schema; the TypeScript twin is `liftDrainedRetirementsV1` and `retireAfterProbationBreachV1`.
+//! ♻️ The retirement watch of a daemon: it lifts the retirement of an origin that asks for it (`autoLift`, or a probation breach after its strike cooldown) once the origin attests a drained queue on the current publish level, and it retires an origin again that breached its probation. The rules are those of the tiers schema (`RetirementWatchCase`, `ProbationPutCase`), the records are those of the attest schema; the TypeScript twin is `liftDrainedRetirementsV1` and `retireAfterProbationBreachV1`.
 //! @see ../../../🎣️tiers/🧬️schema/🔣️.json `RetirementPolicy`
 //! @see ../../../🩺️attest/🧬️schema/🔣️.json `Retirement`
 
@@ -21,13 +21,14 @@ const LIFT_STALL_MILLISECONDS: u64 = 120_000;
 pub fn lift_drained(store: &Path, me: &str, now: u64) -> Vec<String> {
     let mut lifted = Vec::new();
     for (origin, record) in read_retirements(store) {
-        if origin == me || record["retired"] != true || record["autoLift"] != true { continue; }
+        let breach = record["reason"].as_str().is_some_and(|text| text.starts_with("probation:"));
+        if origin == me || record["retired"] != true || (record["autoLift"] != true && !breach) { continue; }
         let stage = semio_framework_attest::record::read_activity(store, &origin).and_then(|activity| activity["stage"].as_str().map(str::to_owned));
         let attestation = read_attestation(store, &origin).map(|found| LiftEvidence { wall_ms: found["wallMs"].as_u64().unwrap_or(0), incoming: found["queue"]["incoming"].as_u64(), publish_code: found["publishCode"].as_u64(), sync: found["sync"].as_bool(), expected: found["expected"].as_u64(), daemon_digest: found["daemonDigest"].as_str().map(str::to_owned), stage });
         let own = read_attestation(store, me);
         let head = LiftHead { expected: own.as_ref().and_then(|found| found["expected"].as_u64()), daemon_digest: own.as_ref().and_then(|found| found["daemonDigest"].as_str().map(str::to_owned)) };
         if semio_framework_attest::record::read_activity(store, &origin).is_some_and(|activity| activity["wallMs"].as_u64().unwrap_or(0).saturating_sub(activity["sinceMs"].as_u64().unwrap_or(0).max(activity["progressMs"].as_u64().unwrap_or(0))) > LIFT_STALL_MILLISECONDS) { continue; }
-        if retirement_watch(true, true, record["wallMs"].as_u64().unwrap_or(0), attestation.as_ref(), &head, now).is_err() { continue; }
+        if retirement_watch(true, record["autoLift"] == true, breach, record["wallMs"].as_u64().unwrap_or(0), attestation.as_ref(), &head, now).is_err() { continue; }
         if !read_retirement(store, &origin).is_some_and(|current| current["retired"] == true && current["hlc"] == record["hlc"]) { continue; }
         let Some(hlc) = record["hlc"].as_str().and_then(|seen| superseding_hlc(me, now, &[seen])) else { continue };
         let wall = parse_hlc(&hlc).map_or(now, |parsed| parsed.ms);
@@ -40,7 +41,7 @@ pub fn lift_drained(store: &Path, me: &str, now: u64) -> Vec<String> {
 /// 🔁️ How long a breach retirement counts as a strike: an origin that breached its probation again within this window after the fleet lifted it stays retired for a person (the lift rebaselines the whole tree, so an endless lift and retire cycle must not start).
 const BREACH_STRIKE_MILLISECONDS: u64 = 21_600_000;
 
-/// 🚨️ Retires `origin` again because it published a put that differs from the head of its path while on probation: the record is in force with `autoLift` unless the origin already breached once within `BREACH_STRIKE_MILLISECONDS` and with the finding as reason, later than the put: once the origin attests a drained queue on the current publish level (`lift_drained`) the fleet lifts it onto a new probation and the lift rebaselines the origin receive-only, so a stale-base peer heals without an operator. Nothing is written when the origin is retired already. Returns whether a record was written.
+/// 🚨️ Retires `origin` again because it published a put that differs from the head of its path while on probation: the record is in force with `autoLift` unless the origin already breached once within `BREACH_STRIKE_MILLISECONDS` (a strike: lifted after `struckMinimumRetiredMilliseconds`, never kept for a person) and with the finding as reason, later than the put: once the origin attests a drained queue on the current publish level (`lift_drained`) the fleet lifts it onto a new probation and the lift rebaselines the origin receive-only, so a stale-base peer heals without an operator. Nothing is written when the origin is retired already. Returns whether a record was written.
 pub fn retire_after_breach(store: &Path, me: &str, origin: &str, path: &str, put_hlc: &str, now: u64) -> bool {
     let current: Option<Value> = read_retirement(store, origin);
     if current.as_ref().is_some_and(|record| record["retired"] == true) { return false; }
@@ -48,8 +49,9 @@ pub fn retire_after_breach(store: &Path, me: &str, origin: &str, path: &str, put
     let seen: Vec<&str> = previous.into_iter().chain(Some(put_hlc)).collect();
     let Some(hlc) = superseding_hlc(me, now, &seen) else { return false };
     let wall = parse_hlc(&hlc).map_or(now, |parsed| parsed.ms);
-    let reason: String = format!("probation: a put of {path} differs from the head of its path; the origin is lifted by the fleet once it drained and rebaselined").chars().take(500).collect();
     let struck = read_retirement_audit(store, origin).iter().any(|row| row["record"]["retired"] == true && row["record"]["reason"].as_str().is_some_and(|text| text.starts_with("probation:")) && row["atMs"].as_u64().unwrap_or(0) + BREACH_STRIKE_MILLISECONDS > now);
+    let later = if struck { " after the strike cooldown" } else { "" };
+    let reason: String = format!("probation: a put of {path} differs from the head of its path; the origin is lifted by the fleet{later} once it drained and rebaselined").chars().take(500).collect();
     let mut record = json!({"version": 1, "originId": origin, "by": me, "hlc": hlc, "wallMs": wall, "reason": reason, "retired": true});
     if !struck { record["autoLift"] = json!(true); }
     write_retirement(store, &record).is_ok()

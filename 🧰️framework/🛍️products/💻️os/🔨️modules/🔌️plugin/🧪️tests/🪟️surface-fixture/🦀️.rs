@@ -18,6 +18,7 @@ use semio_plugin_decl_views::presence_retirement::{no_presence_store_disposer,no
 use semio_plugin_decl_views::transient_retirement::{no_transient_store_disposer,no_transient_local_root_retirement_factory};
 mod app_contract {
  pub(crate) use semio_plugin_decl_app::*;
+ pub(crate) use semio_plugin_decl_viewer_actions::*;
  pub(crate) use semio_plugin_document_media::MediaArtifact;
 }
 mod surface_contract {
@@ -26,6 +27,9 @@ mod surface_contract {
 }
 mod tool_contract {
  pub(crate) use semio_plugin_decl_app::tool_contract::*;
+ pub(crate) use semio_plugin_decl_tool_records::*;
+ pub(crate) use semio_plugin_decl_original_read::*;
+ pub(crate) use semio_plugin_decl_reserved_work::*;
  pub(crate) use semio_plugin_decl_tool_contract::{ArtifactInstanceOperationOwner,ArtifactInstanceOperationOwnerHandle,EmptyArtifactInstanceOperationOwner};
 }
 mod app_emission {

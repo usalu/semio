@@ -33,6 +33,9 @@ export const generatedCargoComponentTargetV1=Object.freeze({
  output:storeReceiptOutputV1(table.componentTarget.name),
 });
 
+/** 🧩️ Model-only component target with its own store receipt. */
+export const generatedCargoComponentModelTargetV1=Object.freeze({name:table.componentModelTarget.name,output:storeReceiptOutputV1(table.componentModelTarget.name)});
+
 /** 🏷️ Whether Cargo declares its package as a plugin or extension component. */
 export function hasGeneratedCargoComponentV1(manifest){
  const metadata=manifest?.package?.metadata;

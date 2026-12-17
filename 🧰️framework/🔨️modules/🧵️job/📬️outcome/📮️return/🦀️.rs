@@ -101,6 +101,8 @@ impl<const N:usize> OriginalJobPageReturnRegistry<N>{
 /// 🪪️ This non-clone reservation returns its still-live source when publication is cancelled.
 pub struct OriginalJobPageReservation<const N:usize>{registry:&'static OriginalJobPageReturnRegistry<N>,index:usize,generation:u64,active:bool,ready:bool}
 impl<const N:usize> OriginalJobPageReservation<N>{
+ /// 🪪️ Checks the exact registry retained by this reservation.
+ pub fn belongs_to(&self,registry:&OriginalJobPageReturnRegistry<N>)->bool{std::ptr::eq(self.registry,registry)}
  pub fn ready(&self)->bool{self.active&&self.ready}
  /// 📦️ Moves one original page and ledger into a small carrier after checking the authentic source.
  pub fn publish_last(&mut self,payload:&mut RetainedJobPayload,output:&mut Option<OriginalSuppliedJobPage>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{

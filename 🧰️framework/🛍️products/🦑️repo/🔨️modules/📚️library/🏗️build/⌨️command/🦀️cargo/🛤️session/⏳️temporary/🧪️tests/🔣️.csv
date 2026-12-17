@@ -1,0 +1,7 @@
+platform,character,count,endpoint_bytes,fallback
+unix,a,79,99,false
+unix,a,80,100,true
+unix,é,40,100,true
+windows,a,79,99,false
+windows,a,80,100,false
+windows,é,80,180,false

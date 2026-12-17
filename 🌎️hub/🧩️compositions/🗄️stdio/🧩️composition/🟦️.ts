@@ -349,6 +349,10 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string, selec
     const owned = editors.filter(app => app.owner === owner.id), parts = Math.ceil(owned.length / LAW_CRATE_EDITORS), size = Math.ceil(owned.length / Math.max(parts, 1)), folder = basename(dirname(owner.root)), name = `editor_catalog_${owner.id.replaceAll("-", "_")}`;
     return Array.from({ length: parts }, (_, index) => ({ owner, name: parts > 1 ? `${name}_${index + 1}` : name, folder: parts > 1 ? `${folder}/🧩️${index + 1}` : folder, crates: [ownerCrate(owner)], editors: owned.slice(index * size, (index + 1) * size) }));
   });
+  if (selected?.main && allowed) {
+    allowed.add(resolve(hubRoot,"🤖️generated/🧪️editor-laws/🦀️.rs"));
+    for (const entry of lawOwners) allowed.add(resolve(hubRoot,`🤖️generated/🧪️editor-laws/${entry.folder}/🦀️.rs`));
+  }
   for (const owner of config) {
     publishingOwner = owner.id;
     const partitions = appPartitions(owner);
@@ -412,8 +416,10 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string, selec
   const aggregates = mutationDescriptors.map(entry => `    (${JSON.stringify(entry.name)}, descriptors::<${entry.snapshot}, ${entry.mutation}>),`).join("\n");
   const coordinates = rows.flatMap(row => row.mutationCoordinates).map(entry => `    (${[entry.artifact, entry.standard, entry.subset, entry.surface, entry.owner, entry.prefix].map(value => JSON.stringify(value)).join(", ")}),`).join("\n");
   publish("🤖️generated/🧩️mutations/🦀️.rs", `const AGGREGATES: &[(&str, fn() -> &'static [MutationLeafDescriptor])] = &[\n${aggregates}\n];\nconst COORDINATES: &[(&str, &str, &str, &str, &str, &str)] = &[\n${coordinates}\n];\n`);
+  publishingOwner = config.find(owner => owner.main)?.id;
   publish("🤖️generated/🧪️editor-laws/🦀️.rs", `const EDITOR_COUNT: usize = ${editors.length};\n`);
   for (const entry of lawOwners) publish(`🤖️generated/🧪️editor-laws/${entry.folder}/🦀️.rs`, `//! ${entry.folder.match(/^[^a-z0-9]+/u)?.[0] ?? "✏️"} Editor catalog laws of the ${entry.owner.id} composition owner: only its editors and packages, so its test unit fits the local unit ceiling.\n\n#![recursion_limit = \"256\"]\n\n#[macro_use]\n#[path = "${"../".repeat(entry.folder.split("/").length + 2)}🧪️tests/✏️editor-catalog/⚖️laws/🦀️.rs"]\nmod laws;\n\neditor_catalog_laws! {\n    [${entry.crates.join(", ")}]\n${entry.editors.map(app => `    (${app.laws!.editing}, ${app.laws!.sqliteSnapshot}, ${app.type}, ${app.factory}),`).join("\n")}\n}\n`);
+  publishingOwner = undefined;
   const receipts = selectedReceipts(rows);
   publish("🔌️plugin/📇️catalog/📜️native-codec-factories.json", JSON.stringify(receiptProjection(receipts), null, 2) + "\n");
   const payload = JSON.parse(read(hubRoot, "📇️publication/📜️native-catalog.json"));

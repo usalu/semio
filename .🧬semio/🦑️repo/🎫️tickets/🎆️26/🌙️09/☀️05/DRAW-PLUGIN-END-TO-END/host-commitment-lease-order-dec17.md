@@ -1,0 +1,9 @@
+# Host Commitment Lease Order Audit
+
+Fresh funded setup retains the parent target exclusive host-commitment lease while opening its Store and entering the child target exclusive host-commitment scope; each issuer briefly acquires the APFS container ledger exclusive lease inside its target lease. The child scope then acquires the original Rust image writer and creates the funded child, and binding reacquires the ledger while target and image custody remain live.
+
+Both `native-host-commitment:<container>` and `native-host-commitment:<container>:target:<digest>` are currently unclassified under the global lease order. Unclassified does not exempt blocking hold-and-wait: absent an edge, an exclusive holder waiting over the 15-second grace is refused, while cycle and self-deadlock rules also remain enforced. This is safe fail-closed under contention but may refuse a legitimate concurrent setup. Existing policy has no host-commitment-specific edge.
+
+The shared prefix includes the variable UUID before the target suffix, so the existing prefix classifier cannot distinguish ledger and target. A blanket unclassified or host-class edge would authorize unrelated nested waits. A durable exception needs distinct classes and a proven narrow parent-to-child binding; existing suffix and held-prefix binding forms do not establish the target-digest parent-child relation. Another option is a nonwaiting nested acquisition with owned release and retry. The long-lived target lock is neither inert nor ground merely because the ledger transaction is short. No source, lease, or setup was changed.
+
+The strict browser route and en/de parameters are recorded in `strict-browser-launch-audit-dec02.md` and `browser-macos-preflight.md`. Fresh source and component identity, actual served cores, and a strict report without stale override remain required.

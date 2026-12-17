@@ -35,6 +35,8 @@ impl<T:RetireOwned+Sync,C:PagedCloneElement<T>,const N:usize> PagedListCloneEngi
  fn check_source(&self,source:RetainedCloneRef<'_,PagedList<T,N>>,effect:&mut RetainedAllocationEffect<'_>)->Result<(),ValueError>{if source.check_binding_paid(&self.state.source,effect).result?!=Some(true){return Err(invalid())}Ok(())}
  fn record<'r>(reply:Reply<'r>,result:Result<Step,ValueError>)->Result<Complete<'r>,ValueError>{Ok(reply.complete(result.map_err(Into::into)))}
  fn local_performed(effect:&mut RetainedAllocationEffect<'_>)->Result<(),ValueError>{if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"paged clone exceeded its original Work"))}Ok(())}
+ /// 🔢️ Counts the entries already placed into the partial clone, however many turns each one cost.
+ pub fn placed_entries(&self)->usize{self.state.values.len()}
  pub fn output_ready(&self)->bool{!self.state.closing&&self.state.phase==1&&self.state.output.is_some()&&self.state.route.is_none()}
  pub fn close_started(&self)->bool{self.state.closing}
  pub fn terminal_is_empty(&self)->bool{self.state.closing&&self.empty()}

@@ -208,7 +208,7 @@
             assert!(!command_app.tools.test_registered_tool_keys().iter().any(|key| key.1 == "incrementViaCommand"));
             let address = CommandAddress { owner: CommandOwnerAddress::App { plugin_id: "test".into(), app_id: TestApp::<false>::APP_ID.into() }, command_id: "incrementViaCommand".into() };
             let (mut args, mut original_fault, mut command_meta) = (None, None, Some(meta()));
-            let command_error = command_app.handle_command(&address, &mut args, &mut original_fault, Some("edit"), &mut command_meta, &mut identity, cx).await.expect_err("non-migrated command must be rejected before its handler runs");
+            let command_error = command_app.handle_command(&address, &mut args, &mut original_fault, Some("edit"), false, &mut command_meta, &mut identity, cx).await.expect_err("non-migrated command must be rejected before its handler runs");
             assert!(command_error.diagnostic().starts_with("interactive-job.not-ui-safe"),"{}",command_error.diagnostic());
             assert_eq!(command_app.stores.test_snapshot().await.count, 0);
             artifact_app_laws::close_registered_fixture_app(&mut action_app, mounted_policy,cx).expect("original contract fixture paid terminal close");

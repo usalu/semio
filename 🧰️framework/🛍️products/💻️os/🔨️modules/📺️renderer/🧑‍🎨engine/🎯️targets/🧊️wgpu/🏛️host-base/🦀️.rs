@@ -10,6 +10,9 @@ use std::future::Future;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use semio_ui_theme::Theme;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🎯️native-selection/🦀️.rs"]
+pub mod native_selection;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::prelude::*;
 

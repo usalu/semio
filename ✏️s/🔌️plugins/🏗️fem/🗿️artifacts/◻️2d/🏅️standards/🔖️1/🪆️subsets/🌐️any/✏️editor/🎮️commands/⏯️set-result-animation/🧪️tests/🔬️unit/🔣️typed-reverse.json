@@ -1,0 +1,14 @@
+[
+  {
+    "phase": 0.5,
+    "reverse": true,
+    "step": 0.125,
+    "expected": 0.625
+  },
+  {
+    "phase": 0.625,
+    "reverse": false,
+    "step": -0.25,
+    "expected": 0.375
+  }
+]

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "empty",
+    "artifactId": "doc",
+    "pack": [],
+    "spr": [],
+    "digest": "98c14759c6c1ae2970527f271a979f7432c4a4116a907eecd1c18fbd71c66f94"
+  },
+  {
+    "id": "split-left",
+    "artifactId": "doc",
+    "pack": [
+      97
+    ],
+    "spr": [
+      98,
+      99
+    ],
+    "digest": "5f396bea5ee81706fbf54b8f6a915309a8903b8a53a9be16e91c3d1e3582cc49"
+  },
+  {
+    "id": "split-right",
+    "artifactId": "doc",
+    "pack": [
+      97,
+      98
+    ],
+    "spr": [
+      99
+    ],
+    "digest": "13e3520915ac1845af86e2ef41499e5708f168744182151011deb90f44898215"
+  },
+  {
+    "id": "unicode",
+    "artifactId": "doc",
+    "pack": [
+      0,
+      255,
+      42
+    ],
+    "spr": [
+      5,
+      6
+    ],
+    "digest": "cff7706456db8981f5db8af15c083ec2dbe0c5630a7f6f4b6cd1afd98f054d5e"
+  }
+]

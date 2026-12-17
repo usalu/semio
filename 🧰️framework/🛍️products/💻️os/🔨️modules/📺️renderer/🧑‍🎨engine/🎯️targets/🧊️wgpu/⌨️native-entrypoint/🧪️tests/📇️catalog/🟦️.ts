@@ -29,10 +29,12 @@ test("native publication and launch select the admitted variant and executable",
 
   const signal = new AbortController().signal;
   const publicationControl = {signal};
+  const runtimeControl = {signal};
   const rendererControl = {signal};
   const scopedProjection = () => readGeneratedCatalogProjection(join(root,scoped));
   let published: unknown[] = [], launched: unknown[] = [], renderer: unknown[] = [];
   let configuredHost: string | undefined;
+  const proofPin = "0123456789abcdef".repeat(4);
   const dependencies = {
     ...launch, nativeLaunchDeclaration, join, resolve, readFileSync, process, console,
     BundleScript: class { repoRoot = root; invocation = undefined; },
@@ -45,9 +47,11 @@ test("native publication and launch select the admitted variant and executable",
       const plugins = projection.entries.map((row: {pluginId:string}) => ({pluginId:row.pluginId}));
       return body({variant,plugins},projection,publicationControl);
     },
-    publishNativeRuntime: async (...args: unknown[]) => { published = args; },
-    withNativeRuntimeV1: async (_workspace: string, _invocation: unknown, _variant: string, control: unknown, body: Function) =>
-      body(join(root,"runtime"), {}, control),
+    publishNativePlaygroundRuntimeV1: async (...args: unknown[]) => { published = args; },
+    withNativeRuntimeV1: async (_workspace: string, _invocation: unknown, _variant: string, control: unknown, body: Function) => {
+      expect(control).toBe(publicationControl);
+      return body(join(root,"runtime"), {variant:corpus.variant,profile:corpus.renderer.mode,modules:[{pluginId:corpus.variant,wasmSha256:proofPin}]}, runtimeControl);
+    },
     playgroundNativeHostArtifactV1: () => configuredHost,
     withNativeRendererBinaryV1: async (packageRoot: string, mode: string, cwd: string, invocation: unknown, control: unknown, body: Function) => {
       renderer = [packageRoot, mode, cwd, invocation, control];
@@ -67,17 +71,17 @@ test("native publication and launch select the admitted variant and executable",
     return new Function(...Object.keys(dependencies),outputText + "\nreturn " + entry)(...Object.values(dependencies));
   };
   const Publish = load(join(native,"📦️modules/📜️script.ts"), ["PublishScript"],"PublishScript");
-  const run = load(join(native,"🟦️.ts"), ["BOOT_AXIS_FLAGS","selection","runRunScript"],"runRunScript");
+  const run = load(join(native,"🟦️.ts"), ["DRAW_RASTER_PROOF_FLAG","nativeDrawRosterProofPin","BOOT_AXIS_FLAGS","selection","runRunScript"],"runRunScript");
   await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"fixture:native-catalog",maximumElapsedMilliseconds:5000},{},Date.now()), async invocation => {
     const publish = new Publish();
     publish.invocation = invocation;
     await publish.run([corpus.variant, corpus.renderer.mode]);
-    const expected = require("lodash/find")([corpus.entry], {pluginId:corpus.entry.pluginId});
-    expect(published).toEqual([root, invocation, corpus.variant, [{pluginId:expected.pluginId,cratePath:expected.cratePath}], publicationControl]);
+    expect(published.slice(0, 3)).toEqual([root, invocation, corpus.variant]);
+    expect(published[3]).toBeInstanceOf(AbortSignal);
 
     const args = [corpus.variant, corpus.renderer.mode, ...corpus.nativeArgs];
     await run({root:native,repoRoot:root,invocation}, args);
-    expect(renderer).toEqual([resolve(native,"../📦️packages/🦀️rust"), corpus.renderer.mode, root, invocation, publicationControl]);
+    expect(renderer).toEqual([resolve(native,"../📦️packages/🦀️rust"), corpus.renderer.mode, root, invocation, runtimeControl]);
     expect(launched[0]).toBe(join(root,corpus.renderer.binary[process.platform === "win32" ? "windows" : "posix"]));
     expect(launched[5]).toBe(rendererControl);
     const environment = launched[2] as Record<string,string>;
@@ -90,6 +94,30 @@ test("native publication and launch select the admitted variant and executable",
     await run({root:native,repoRoot:root,invocation}, args);
     expect(renderer).toEqual([]);
     expect(launched[0]).toBe(configuredHost);
-    expect(launched[5]).toBe(publicationControl);
+    expect(launched[5]).toBe(runtimeControl);
+
+    const viewer = "s.draw.drawing@1/*#viewer";
+    await run({root:native,repoRoot:root,invocation}, [...args, "--draw-authored-raster", "--app", viewer]);
+    expect((launched[2] as Record<string,string>).SEMIO_DRAW_AUTHORED_RASTER_SHA256).toBe(proofPin);
+    expect(launched[1]).toEqual(["--plugin",corpus.variant,"--example","demo","--app",viewer,"--brand",corpus.playground.brand,"--smoke"]);
+    await expect(run({root:native,repoRoot:root,invocation}, [...args, "--draw-authored-raster", "--draw-authored-raster"])).rejects.toThrow("one explicit Draw selection");
+
   });
+});
+
+
+test("native Draw roster proof is bound to the held artifact", () => {
+  const ts = createRequire(import.meta.url)("typescript");
+  const file = resolve(import.meta.dir, "../../🟦️.ts");
+  const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
+  const production = source.statements.find((node: any) => node.name?.text === "nativeDrawRosterProofPin");
+  if (!production) throw Error("Native Draw roster proof owner required");
+  const code = ts.transpileModule(production.getText(source).replace(/^export /u, ""), {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  const pin = new Function(code + "\nreturn nativeDrawRosterProofPin")();
+  const cases = JSON.parse(readFileSync(join(import.meta.dir, "🔣️draw-roster-launch.json"), "utf8"));
+  for (const row of cases) {
+    const run = () => pin(row.requested, row.variant, row.profile, row.runtime);
+    if (row.outcome === "refused") expect(run).toThrow();
+    else expect(run() ?? null, row.case).toBe(row.outcome);
+  }
 });

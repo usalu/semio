@@ -1,0 +1,83 @@
+[
+  {
+    "id": "artifact",
+    "kind": "artifact",
+    "owner": true,
+    "attachment": true,
+    "expired": false,
+    "raw": false,
+    "expected": "ok"
+  },
+  {
+    "id": "guest",
+    "kind": "guest",
+    "owner": true,
+    "attachment": true,
+    "expired": false,
+    "raw": false,
+    "expected": "ok"
+  },
+  {
+    "id": "foreign",
+    "kind": "artifact",
+    "owner": false,
+    "attachment": true,
+    "expired": false,
+    "raw": false,
+    "expected": "PERMISSION_DENIED"
+  },
+  {
+    "id": "attachment",
+    "kind": "artifact",
+    "owner": true,
+    "attachment": false,
+    "expired": false,
+    "raw": false,
+    "expected": "INPUT_INVALID"
+  },
+  {
+    "id": "expired",
+    "kind": "artifact",
+    "owner": true,
+    "attachment": true,
+    "expired": true,
+    "raw": false,
+    "expected": "NOT_FOUND"
+  },
+  {
+    "id": "raw",
+    "kind": "artifact",
+    "owner": true,
+    "attachment": true,
+    "expired": false,
+    "raw": true,
+    "expected": "NOT_FOUND"
+  },
+  {
+    "id": "hub",
+    "kind": "hub",
+    "owner": true,
+    "attachment": true,
+    "expired": false,
+    "raw": false,
+    "expected": "PRECONDITION_FAILED"
+  },
+  {
+    "id": "conversation",
+    "kind": "conversation",
+    "owner": true,
+    "attachment": true,
+    "expired": false,
+    "raw": false,
+    "expected": "ok"
+  },
+  {
+    "id": "wrong-kind",
+    "kind": "wrong-kind",
+    "owner": true,
+    "attachment": true,
+    "expired": false,
+    "raw": false,
+    "expected": "INPUT_INVALID"
+  }
+]

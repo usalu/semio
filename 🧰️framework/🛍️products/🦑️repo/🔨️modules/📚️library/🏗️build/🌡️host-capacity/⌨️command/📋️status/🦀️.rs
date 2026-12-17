@@ -1,6 +1,6 @@
 //! 📋️ Presents the machine admission snapshot alongside its read-only publications.
 
-use crate::{host_capacity,session_store::{self,number,rows,text}};
+use crate::{host_capacity,session_store::{self,number,rows,text},status_arguments::Mode};
 use serde_json::{Value,json};
 use std::path::Path;
 
@@ -15,7 +15,7 @@ fn integer(value:&Value)->i64 { value.as_i64().unwrap_or_default() }
 fn seconds(now:u64,from:&Value)->i64 { (((now as f64-number(from) as f64)/1000.)+0.5).floor() as i64 }
 fn present(value:&Value,otherwise:&str)->Value { if value.is_null(){json!(otherwise)}else{value.clone()} }
 
-pub(super) fn model(observation:host_capacity::Observation,directory:&Path,workspace:&Path,policy:&Value,env:session_store::Environment<'_>,now:u64,cancelled:&dyn Fn()->bool)->Option<Value> {
+pub(super) fn model(observation:host_capacity::Observation,directory:&Path,workspace:&Path,policy:&Value,env:session_store::Environment<'_>,now:u64,mode:Mode,cancelled:&dyn Fn()->bool)->Option<Value> {
     let mut snapshot=observation.snapshot;
     let grants=rows(&snapshot["grants"]);
     let idle:Vec<_>=grants.iter().filter_map(|grant| {
@@ -39,7 +39,9 @@ pub(super) fn model(observation:host_capacity::Observation,directory:&Path,works
     snapshot["sealed"]=sealed::state(workspace,cancelled)?;
     snapshot["sessions"]=json!(sessions);
     snapshot["unitWaits"]=json!(unit_waits);
-    snapshot["estimates"]=sections::estimates(directory);
+    if let Some(estimates)=mode.estimate_store(|| sections::estimates(directory)){
+        snapshot["estimates"]=estimates;
+    }
     (!cancelled()).then_some(snapshot)
 }
 

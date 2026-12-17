@@ -13,6 +13,8 @@ use semio_ui_declaration::layout::ActionDescriptor;
 use semio_ui_theme::geometry::Rect;
 use semio_ui_theme::Theme;
 use semio_ui_declaration::ui::UiNode;
+#[path = "🖼️mounted-raster.rs"]
+mod mounted_raster;
 pub use semio_renderer_wgpu_ui_engine_focus::text_and_table_focus::{queue_text_input_verb_at, queue_text_selection_verb_at, text_editor_selection_at, text_input_selection_at, TextSelectionVerb};
 
 /// 🖱️ Applies the parked retained text-field verbs: each focuses its field and answers the verb's own chord, and the clipboard commands it leaves reach the host like a typed chord's. `true` when any ran.
@@ -456,9 +458,59 @@ pub struct FrameworkSceneHost<'ctx> {
     pub driver_drag: semio_ui_wgpu_layout::chrome::UiDriverDrag,
     pub document_generation: u64,
     pub window_generation: u64,
+    pub authored_raster_roster: bool,
 }
 
 impl semio_ui_wgpu_hosting::scene_slots::SceneHost for FrameworkSceneHost<'_> {
+    fn prepare_slot_step(
+        &mut self,
+        slot: &semio_ui_wgpu_hosting::scene_slots::SceneSlot<'_>,
+        cursor: &mut semio_ui_wgpu_hosting::scene_slots::ScenePaintCursor,
+        turn: &mut semio_framework_job::StepContext<'_>,
+    ) -> Option<semio_ui_wgpu_hosting::scene_slots::ScenePaintStep> {
+        use semio_ui_wgpu_hosting::scene_slots::{ScenePaintStep, SlotContent};
+        use semio_ui_declaration::ui::SurfaceKind;
+        let host_id = match &slot.content {
+            SlotContent::Scene(scene) if matches!(scene.component_kind, SurfaceKind::Canvas2d | SurfaceKind::InkCanvas) => scene.host_id.as_str(),
+            SlotContent::Image(image) if ui_contract::window_resource::WindowResourcePage::parse(&image.src).is_some() => self.window_id,
+            _ => return None,
+        };
+        if cursor.bind(slot.node).is_err() { return Some(ScenePaintStep::Fault); }
+        if cursor.item() == 0 {
+            match mounted_raster::ensure_surface(host_id, turn) {
+                Ok(true) => {}
+                Ok(false) => return Some(ScenePaintStep::Pending),
+                Err(_) => return Some(ScenePaintStep::Fault),
+            }
+            if matches!(&slot.content, SlotContent::Scene(scene) if scene.canvas_2d.is_some()) {
+                match turn.charge_retained_item(std::mem::size_of::<usize>(), 0, 0) {
+                    Ok(true) if cursor.advance_item().is_ok() => return Some(ScenePaintStep::Pending),
+                    Ok(false) => return Some(ScenePaintStep::Pending),
+                    _ => return Some(ScenePaintStep::Fault),
+                }
+            }
+        }
+        let SlotContent::Scene(scene) = &slot.content else { return None };
+        let canvas = scene.canvas_2d.as_ref()?;
+        let lane = canvas.raster_sources_json.as_ref();
+        semio_renderer_wgpu_scene_state::PENDING_RASTER_STATE.with(|surfaces| {
+            let mut surfaces = surfaces.borrow_mut();
+            let raster = surfaces.as_mut()?.get_mut(&scene.host_id)?;
+            let generation = slot.component_generation;
+            if self.authored_raster_roster {
+                if let Some(source) = lane {
+                    return Some(mounted_raster::prepare(raster, &scene.host_id, source, generation, cursor, turn).unwrap_or(ScenePaintStep::Fault));
+                }
+            }
+            match mounted_raster::retire(raster, turn) {
+                Ok(true) => {}
+                Ok(false) => return Some(ScenePaintStep::Pending),
+                Err(_) => return Some(ScenePaintStep::Fault),
+            }
+            mounted_raster::retire_stale_keys(raster, generation, lane, turn).unwrap_or(Some(ScenePaintStep::Fault))
+        })
+    }
+
     /// 🖌️ `draw`/`atlas`/`icons` are `Ui::frame`'s own per-tick parameters, reborrowed fresh by the
     /// engine for each slot (see `scene_slots::SceneHost::paint_slot`'s doc comment) — `draw` is the
     /// retained window's own `DrawList`, in that window's local `(0,0)`-origin space, the same space
@@ -472,6 +524,32 @@ impl semio_ui_wgpu_hosting::scene_slots::SceneHost for FrameworkSceneHost<'_> {
         draw: &mut semio_ui_draw_contract::DrawList,
         atlas: &mut semio_ui_text::FontAtlas,
         icons: Option<&semio_ui_draw_contract::IconAtlas>,
+    ) -> semio_ui_wgpu_hosting::scene_slots::ScenePaintStep {
+        self.paint_native_slot(slot, cursor, draw, atlas, icons, None)
+    }
+
+    fn paint_slot_step_funded(
+        &mut self,
+        slot: &semio_ui_wgpu_hosting::scene_slots::SceneSlot<'_>,
+        cursor: &mut semio_ui_wgpu_hosting::scene_slots::ScenePaintCursor,
+        draw: &mut semio_ui_draw_contract::DrawList,
+        atlas: &mut semio_ui_text::FontAtlas,
+        icons: Option<&semio_ui_draw_contract::IconAtlas>,
+        turn: &mut semio_framework_job::StepContext<'_>,
+    ) -> semio_ui_wgpu_hosting::scene_slots::ScenePaintStep {
+        self.paint_native_slot(slot, cursor, draw, atlas, icons, Some(turn))
+    }
+}
+
+impl FrameworkSceneHost<'_> {
+    fn paint_native_slot(
+        &mut self,
+        slot: &semio_ui_wgpu_hosting::scene_slots::SceneSlot<'_>,
+        cursor: &mut semio_ui_wgpu_hosting::scene_slots::ScenePaintCursor,
+        draw: &mut semio_ui_draw_contract::DrawList,
+        atlas: &mut semio_ui_text::FontAtlas,
+        icons: Option<&semio_ui_draw_contract::IconAtlas>,
+        turn: Option<&mut semio_framework_job::StepContext<'_>>,
     ) -> semio_ui_wgpu_hosting::scene_slots::ScenePaintStep {
         match cursor.bind(slot.node) {
             Ok(true) => {}
@@ -500,7 +578,23 @@ impl semio_ui_wgpu_hosting::scene_slots::SceneHost for FrameworkSceneHost<'_> {
                         return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
                     }
                 }
-                let step = render_component_scene_step(scene, slot.rect, &mut ctx, cursor, &mut hosts, self.driver_drag, self.window_generation);
+                let authored_lane = if self.authored_raster_roster && semio_renderer_wgpu_scene_render::canvas_raster_paint_phase(cursor) {
+                    scene.canvas_2d.as_ref().and_then(|canvas| canvas.raster_sources_json.as_ref())
+                } else { None };
+                let step = if let Some(source) = authored_lane {
+                    use semio_ui_wgpu_hosting::scene_slots::ScenePaintStep;
+                    let Some(turn) = turn else { return ScenePaintStep::Fault };
+                    match mounted_raster::with_ready_keys(&scene.host_id, source, slot.component_generation, turn, |keys| {
+                        let lookup = |asset: &str| keys.get(asset);
+                        render_component_scene_step(scene, slot.rect, &mut ctx, cursor, &mut hosts, self.driver_drag, self.window_generation, Some(&lookup))
+                    }) {
+                        Ok(Some(step)) => step,
+                        Ok(None) => ScenePaintStep::Pending,
+                        Err(_) => ScenePaintStep::Fault,
+                    }
+                } else {
+                    render_component_scene_step(scene, slot.rect, &mut ctx, cursor, &mut hosts, self.driver_drag, self.window_generation, None)
+                };
                 if scene.component_kind == semio_ui_declaration::ui::SurfaceKind::World3d {
                     stage_world3d_handle_drag_bindings(self.world3d_states, &scene.host_id, slot.intent);
                 }

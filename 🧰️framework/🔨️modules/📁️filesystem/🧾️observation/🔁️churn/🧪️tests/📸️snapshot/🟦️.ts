@@ -2,13 +2,14 @@
 import {afterAll,beforeAll,expect,test} from "bun:test";
 import {chmodSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,renameSync,rmSync,truncateSync,writeFileSync,appendFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {basename,dirname,join,relative} from "node:path";
+import {basename,dirname,join,relative,sep} from "node:path";
 import {fileURLToPath} from "node:url";
 import Ajv from "ajv";
 import schema from "../../🧬️schema/📸️snapshot.json";
 import batchCases from "./consumer-completion.json";
+import churningCases from "./churning-rosters.json";
 import {concurrentEditV1,ConcurrentEditErrorV1,churnProtocolV1} from "../../🟦️.ts";
-import {healDirectoryAccessV1,observeStableTreeV1,stableTreeProtocolV1,type StableTreeEventV1} from "../../📸️snapshot/🟦️.ts";
+import {healDirectoryAccessV1,observeChurningTreeV1,observeStableTreeV1,stableTreeProtocolV1,type StableTreeEventV1} from "../../📸️snapshot/🟦️.ts";
 import {testPythonV1} from "../../../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const python=testPythonV1(),protocol=stableTreeProtocolV1(),churn=churnProtocolV1();
@@ -19,6 +20,33 @@ const made=(name:string,files:Record<string,string>):string=>{const root=join(sa
 const reader=async(path:string):Promise<string>=>readFileSync(path,"utf8");
 const options={sleep:async()=>{},sleepSync:()=>{},environment:{SEMIO_LANGUAGE:"en"},onRetry:()=>{},onSettle:()=>{}};
 const aged={...options,modifiedAgeMs:()=>60_000,now:()=>Date.now()+60_000,settleMilliseconds:300};
+const pythonFiles=(root:string):Record<string,string>=>JSON.parse(Bun.spawnSync([python!,"-I","-c",
+ "import json,sys\nfrom pathlib import Path\nroot=Path(sys.argv[1])\nprint(json.dumps({p.relative_to(root).as_posix():p.read_text(encoding='utf-8') for p in root.rglob('*') if p.is_file()}))",
+ root]).stdout.toString()) as Record<string,string>;
+
+test.each(churningCases)("churning capture recovers from $name",async row=>{
+ const root=made("churning-"+row.scan,row.initial),removed=join(root,row.removed);
+ const name=(path:string):string=>relative(root,path).split(sep).join("/");
+ const consumed:string[]=[],retryPaths:string[]=[],prepared:Record<string,string>[]=[];
+ let scan=0;
+ const seen=await observeChurningTreeV1([root],async path=>{consumed.push(name(path));return reader(path);},{
+  ...aged,concurrency:1,
+  include:path=>{if(path===removed&&++scan===row.scan)rmSync(path);return true;},
+  onRetry:event=>retryPaths.push(name(event.path)),
+  prepareRetry:async roster=>{prepared.push(Object.fromEntries(await Promise.all(
+   [...roster.entries.keys()].map(async path=>[name(path),await reader(path)]))));},
+ });
+ expect(seen.settled).toBe(true);
+ expect(seen.attempts).toBe(2);
+ expect(seen.recaptured).toBe(0);
+ expect(seen.directories.map(name)).toEqual(["","nested"]);
+ const observed=Object.fromEntries([...seen.files].map(([path,value])=>[name(path),value]));
+ expect(observed).toEqual(row.final);
+ expect(observed).toEqual(pythonFiles(root));
+ expect(consumed).toEqual(row.consumed);
+ expect(retryPaths).toEqual([row.removed]);
+ expect(prepared).toEqual([row.final]);
+});
 
 test("the protocol is closed under its schema, the settle texts exist in every language with the same placeholders",()=>{
  const ajv=new Ajv({strict:false}),text=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/Text"});
@@ -35,8 +63,7 @@ test("a quiet tree is consumed once per file and the values equal an independent
  expect(calls).toBe(4);expect(seen.attempts).toBe(1);expect([...seen.files.keys()]).toEqual([...seen.files.keys()].sort());
  expect(seen.directories.map(path=>relative(root,path))).toEqual(["","a","b","b/c"]);
  const manifest=Object.fromEntries([...seen.files].map(([path,body])=>[relative(root,path),body]));
- const answer=JSON.parse(Bun.spawnSync([python!,"-I","-c","import json,os,sys\nroot=sys.argv[1]\nout={}\nfor base,_,names in os.walk(root):\n    for n in names:\n        p=os.path.join(base,n)\n        out[os.path.relpath(p,root)]=open(p).read()\nprint(json.dumps(out))",root]).stdout.toString()) as Record<string,string>;
- expect(manifest).toEqual(answer);
+ expect(manifest).toEqual(pythonFiles(root));
 });
 
 test("an edit of a consumed file during the observation is a concurrent edit: the whole observation runs again and returns the new state, never a mix",async()=>{

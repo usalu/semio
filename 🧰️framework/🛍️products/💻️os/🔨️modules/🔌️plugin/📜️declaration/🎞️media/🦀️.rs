@@ -1,4 +1,7 @@
 //! 🎞️ The media export contract an app producer writes into: output chunks, results, completions, credits and handles.
+#[path = "📤️original-download-custody/🦀️.rs"]
+mod original_download_custody;
+pub use original_download_custody::OriginalDownloadCustody;
 #[path = "📥️original-media/🦀️.rs"]
 pub mod original_media;
 #[path="⚠️turn/🦀️.rs"]
@@ -112,6 +115,20 @@ impl ArtifactOutputChunks {
     /// 📏️ The declared output budget one segmented download may be built with, or the bound it
     /// violated. Checked HERE, at construction, so an over-cap producer is refused before it opens a
     /// download handle the host would then drain into a fault.
+    /// 📏️ Returns the bounded output extent admitted by its owner.
+    pub fn maximum(&self) -> usize { self.inner.maximum }
+
+    /// 📖️ Borrows one sealed, undrained page under the caller’s original Source turn.
+    pub fn with_original_page_at<R>(&self, index: usize, cx: &mut semio_framework_job::StepContext<'_>, read: impl FnOnce(Option<&[u8]>, usize, &mut semio_framework_job::StepContext<'_>) -> Result<R, semio_framework_job::OriginalTurnFailure>) -> Result<Option<R>, semio_framework_job::OriginalTurnFailure> {
+        let _ = cx.original_source_parent()?;
+        if cx.is_cancelled() || cx.should_yield() || !cx.charge_work_unit() { return Ok(None); }
+        let state = match self.inner.state.try_lock() { Ok(state) => state, Err(_) => return Ok(None) };
+        let total = self.inner.bytes.load(std::sync::atomic::Ordering::Acquire);
+        if !self.inner.sealed.load(std::sync::atomic::Ordering::Acquire) || self.inner.bytes_remaining.load(std::sync::atomic::Ordering::Acquire) != total { return Err(ValueError::invariant("original output is unsealed or was drained").into()); }
+        let page = if index == state.chunks.len() { None } else { Some(state.chunks.get(index).ok_or_else(|| ValueError::invariant("original output page is missing"))?) };
+        read(page, total, cx).map(Some)
+    }
+
     pub fn admit_maximum(maximum: usize) -> Result<usize, Fault> {
         if maximum == 0 || maximum > ARTIFACT_SEGMENTED_DOWNLOAD_TOTAL_BYTES {
             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.segmented-download-total-over-cap"), "segmented download declares an empty or over-cap total byte budget"));

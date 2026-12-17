@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pin": "24.22.3",
+  "pin": "24.15.0",
   "home": "C:\\Users\\dev",
   "cases": [
     {
@@ -10,12 +10,12 @@
         "Path": "C:\\Windows\\System32"
       },
       "executables": {
-        "C:\\Program Files\\nodejs\\node.exe": "v24.22.3"
+        "C:\\Program Files\\nodejs\\node.exe": "v24.15.0"
       },
       "expected": {
         "status": "ok",
         "location": "C:\\Program Files\\nodejs\\node.exe",
-        "found": "24.22.3"
+        "found": "24.15.0"
       }
     },
     {
@@ -25,13 +25,13 @@
         "Path": "D:\\other-toolchain;C:\\Windows\\System32"
       },
       "executables": {
-        "C:\\Program Files\\nodejs\\node.exe": "v24.22.3",
+        "C:\\Program Files\\nodejs\\node.exe": "v24.15.0",
         "D:\\other-toolchain\\node.exe": "v0.0.0"
       },
       "expected": {
         "status": "ok",
         "location": "C:\\Program Files\\nodejs\\node.exe",
-        "found": "24.22.3"
+        "found": "24.15.0"
       }
     },
     {
@@ -42,7 +42,7 @@
       },
       "executables": {
         "C:\\Program Files\\nodejs\\node.exe": "v0.0.0",
-        "D:\\other-toolchain\\node.exe": "v24.22.3"
+        "D:\\other-toolchain\\node.exe": "v24.15.0"
       },
       "expected": {
         "status": "differs",
@@ -58,13 +58,13 @@
         "Path": "C:\\Windows\\System32"
       },
       "executables": {
-        "D:\\Managed Programs\\nodejs\\node.exe": "v24.22.3",
+        "D:\\Managed Programs\\nodejs\\node.exe": "v24.15.0",
         "C:\\Program Files\\nodejs\\node.exe": "v0.0.0"
       },
       "expected": {
         "status": "ok",
         "location": "D:\\Managed Programs\\nodejs\\node.exe",
-        "found": "24.22.3"
+        "found": "24.15.0"
       }
     },
     {
@@ -74,7 +74,7 @@
         "Path": "C:\\Windows\\System32"
       },
       "executables": {
-        "outside\\nodejs\\node.exe": "v24.22.3"
+        "outside\\nodejs\\node.exe": "v24.15.0"
       },
       "expected": {
         "status": "missing",
@@ -89,12 +89,12 @@
         "Path": "C:\\Windows\\System32;D:\\other-toolchain"
       },
       "executables": {
-        "D:\\other-toolchain\\node.exe": "v24.22.3"
+        "D:\\other-toolchain\\node.exe": "v24.15.0"
       },
       "expected": {
         "status": "ok",
         "location": "D:\\other-toolchain\\node.exe",
-        "found": "24.22.3"
+        "found": "24.15.0"
       }
     },
     {
@@ -105,13 +105,13 @@
         "Path": "C:\\Program Files\\nodejs"
       },
       "executables": {
-        "C:\\Users\\dev\\AppData\\Local\\semio\\node\\v24.22.3\\node.exe": "v24.22.3",
+        "C:\\Users\\dev\\AppData\\Local\\semio\\node\\v24.15.0\\node.exe": "v24.15.0",
         "C:\\Program Files\\nodejs\\node.exe": "v24.14.1"
       },
       "expected": {
         "status": "ok",
-        "location": "C:\\Users\\dev\\AppData\\Local\\semio\\node\\v24.22.3\\node.exe",
-        "found": "24.22.3"
+        "location": "C:\\Users\\dev\\AppData\\Local\\semio\\node\\v24.15.0\\node.exe",
+        "found": "24.15.0"
       }
     }
   ]

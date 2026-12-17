@@ -39,6 +39,10 @@
         "default",
         "renderer"
       ]
+    },
+    "sourceCutComponent": {
+      "const": "xlsx"
     }
-  }
+  },
+  "allOf": [{"if":{"required":["sourceCutComponent"]},"then":{"properties":{"engineFacet":{"const":"renderer"}}}}]
 }

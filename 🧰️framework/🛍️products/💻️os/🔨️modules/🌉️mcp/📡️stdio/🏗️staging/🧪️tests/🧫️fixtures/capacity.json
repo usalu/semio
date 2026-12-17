@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "warmInitialize": true,
+  "beforeGrant": {
+    "publication": 0,
+    "stage": 0
+  },
+  "afterGrant": {
+    "publication": 1,
+    "stage": 1
+  },
+  "eofExit": 0
+}

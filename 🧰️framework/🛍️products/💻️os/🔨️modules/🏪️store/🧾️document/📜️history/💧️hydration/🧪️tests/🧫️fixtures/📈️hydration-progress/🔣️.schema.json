@@ -1,11 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "type": "object",
- "required": [
-  "cases",
-  "ran",
-  "maximumItems"
- ],
+ "required": ["cases"],
  "additionalProperties": false,
  "properties": {
   "cases": {
@@ -13,101 +9,20 @@
    "minItems": 1,
    "items": {
     "type": "object",
-    "required": [
-     "name",
-     "highWater",
-     "fold",
-     "record",
-     "steps",
-     "history",
-     "openEnded",
-     "completed",
-     "total"
-    ],
+    "required": ["name", "highWater", "fold", "record", "steps", "history", "openEnded", "completed", "total"],
     "additionalProperties": false,
     "properties": {
-     "name": {
-      "type": "string",
-      "minLength": 1
-     },
-     "highWater": {
-      "type": "integer",
-      "minimum": 0
-     },
-     "fold": {
-      "type": "integer",
-      "minimum": 0
-     },
-     "record": {
-      "type": "integer",
-      "minimum": 0
-     },
-     "steps": {
-      "type": "integer",
-      "minimum": 0
-     },
-     "history": {
-      "type": "integer",
-      "minimum": 1
-     },
-     "openEnded": {
-      "type": "boolean"
-     },
-     "completed": {
-      "type": "integer",
-      "minimum": 0
-     },
-     "total": {
-      "type": "integer",
-      "minimum": 0
-     }
+     "name": { "type": "string", "minLength": 1 },
+     "highWater": { "type": "integer", "minimum": 0 },
+     "fold": { "type": "integer", "minimum": 0 },
+     "record": { "type": "integer", "minimum": 0 },
+     "steps": { "type": "integer", "minimum": 0 },
+     "history": { "type": "integer", "minimum": 1 },
+     "openEnded": { "type": "boolean" },
+     "completed": { "type": "integer", "minimum": 0 },
+     "total": { "type": "integer", "minimum": 0 }
     }
    }
-  },
-  "ran": {
-   "type": "array",
-   "minItems": 1,
-   "items": {
-    "type": "object",
-    "required": [
-     "name",
-     "itemsBefore",
-     "itemsAfter",
-     "fuelBefore",
-     "fuelAfter",
-     "ran"
-    ],
-    "additionalProperties": false,
-    "properties": {
-     "name": {
-      "type": "string",
-      "minLength": 1
-     },
-     "itemsBefore": {
-      "type": "integer",
-      "minimum": 0
-     },
-     "itemsAfter": {
-      "type": "integer",
-      "minimum": 0
-     },
-     "fuelBefore": {
-      "type": "integer",
-      "minimum": 0
-     },
-     "fuelAfter": {
-      "type": "integer",
-      "minimum": 0
-     },
-     "ran": {
-      "type": "boolean"
-     }
-    }
-   }
-  },
-  "maximumItems": {
-   "type": "integer",
-   "minimum": 1
   }
  }
 }

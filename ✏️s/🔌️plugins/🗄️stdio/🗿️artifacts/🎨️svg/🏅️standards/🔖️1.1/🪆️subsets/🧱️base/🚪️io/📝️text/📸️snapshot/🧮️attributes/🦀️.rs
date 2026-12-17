@@ -13,51 +13,56 @@ pub fn points_to_string(points: &[(f64, f64)]) -> String {
     points.iter().map(|(x, y)| format!("{},{}", fmt_num(*x), fmt_num(*y))).collect::<Vec<_>>().join(" ")
 }
 
-pub fn transform_list_to_string(ops: &[TransformOp]) -> String {
-    ops.iter()
-        .map(|op| match op {
-            TransformOp::Matrix { a, b, c, d, e, f } => format!("matrix({},{},{},{},{},{})", fmt_num(*a), fmt_num(*b), fmt_num(*c), fmt_num(*d), fmt_num(*e), fmt_num(*f)),
-            TransformOp::Translate { x, y: None } => format!("translate({})", fmt_num(*x)),
-            TransformOp::Translate { x, y: Some(y) } => format!("translate({},{})", fmt_num(*x), fmt_num(*y)),
-            TransformOp::Scale { x, y: None } => format!("scale({})", fmt_num(*x)),
-            TransformOp::Scale { x, y: Some(y) } => format!("scale({},{})", fmt_num(*x), fmt_num(*y)),
-            TransformOp::Rotate { angle, center: None } => format!("rotate({})", fmt_num(*angle)),
-            TransformOp::Rotate { angle, center: Some((cx, cy)) } => format!("rotate({},{},{})", fmt_num(*angle), fmt_num(*cx), fmt_num(*cy)),
-            TransformOp::SkewX { angle } => format!("skewX({})", fmt_num(*angle)),
-            TransformOp::SkewY { angle } => format!("skewY({})", fmt_num(*angle)),
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
+/// 🧭️ Writes one SVG transform operation in its canonical form to the caller's sink.
+pub fn write_transform_op(output: &mut impl std::fmt::Write, op: &TransformOp) -> std::fmt::Result {
+    match op {
+        TransformOp::Matrix { a, b, c, d, e, f } => write!(output, "matrix({a},{b},{c},{d},{e},{f})"),
+        TransformOp::Translate { x, y: None } => write!(output, "translate({x})"),
+        TransformOp::Translate { x, y: Some(y) } => write!(output, "translate({x},{y})"),
+        TransformOp::Scale { x, y: None } => write!(output, "scale({x})"),
+        TransformOp::Scale { x, y: Some(y) } => write!(output, "scale({x},{y})"),
+        TransformOp::Rotate { angle, center: None } => write!(output, "rotate({angle})"),
+        TransformOp::Rotate { angle, center: Some((cx, cy)) } => write!(output, "rotate({angle},{cx},{cy})"),
+        TransformOp::SkewX { angle } => write!(output, "skewX({angle})"),
+        TransformOp::SkewY { angle } => write!(output, "skewY({angle})"),
+    }
 }
 
-pub fn path_data_to_string(cmds: &[PathCommand]) -> String {
-    fn letter(base: char, relative: bool) -> char {
-        if relative {
-            base.to_ascii_lowercase()
-        } else {
-            base
+pub fn transform_list_to_string(ops: &[TransformOp]) -> String {
+    let mut output = String::new();
+    for (index, op) in ops.iter().enumerate() {
+        if index != 0 { output.push(' '); }
+        write_transform_op(&mut output, op).expect("formatting into a String is infallible");
+    }
+    output
+}
+
+/// 🛤️ Writes one SVG path command in its canonical form to the caller's sink.
+pub fn write_path_command(output: &mut impl std::fmt::Write, command: &PathCommand) -> std::fmt::Result {
+    let letter = |base: char, relative| if relative { base.to_ascii_lowercase() } else { base };
+    match command {
+        PathCommand::MoveTo { x, y, relative } => write!(output, "{} {x} {y}", letter('M', *relative)),
+        PathCommand::LineTo { x, y, relative } => write!(output, "{} {x} {y}", letter('L', *relative)),
+        PathCommand::HorizontalLineTo { x, relative } => write!(output, "{} {x}", letter('H', *relative)),
+        PathCommand::VerticalLineTo { y, relative } => write!(output, "{} {y}", letter('V', *relative)),
+        PathCommand::CurveTo { x1, y1, x2, y2, x, y, relative } => write!(output, "{} {x1} {y1} {x2} {y2} {x} {y}", letter('C', *relative)),
+        PathCommand::SmoothCurveTo { x2, y2, x, y, relative } => write!(output, "{} {x2} {y2} {x} {y}", letter('S', *relative)),
+        PathCommand::QuadraticCurveTo { x1, y1, x, y, relative } => write!(output, "{} {x1} {y1} {x} {y}", letter('Q', *relative)),
+        PathCommand::SmoothQuadraticCurveTo { x, y, relative } => write!(output, "{} {x} {y}", letter('T', *relative)),
+        PathCommand::Arc { rx, ry, x_axis_rotation, large_arc, sweep, x, y, relative } => {
+            write!(output, "{} {rx} {ry} {x_axis_rotation} {} {} {x} {y}", letter('A', *relative), *large_arc as u8, *sweep as u8)
         }
+        PathCommand::ClosePath => output.write_char('Z'),
     }
-    let mut parts = Vec::with_capacity(cmds.len());
-    for cmd in cmds {
-        parts.push(match cmd {
-            PathCommand::MoveTo { x, y, relative } => format!("{} {} {}", letter('M', *relative), fmt_num(*x), fmt_num(*y)),
-            PathCommand::LineTo { x, y, relative } => format!("{} {} {}", letter('L', *relative), fmt_num(*x), fmt_num(*y)),
-            PathCommand::HorizontalLineTo { x, relative } => format!("{} {}", letter('H', *relative), fmt_num(*x)),
-            PathCommand::VerticalLineTo { y, relative } => format!("{} {}", letter('V', *relative), fmt_num(*y)),
-            PathCommand::CurveTo { x1, y1, x2, y2, x, y, relative } => {
-                format!("{} {} {} {} {} {} {}", letter('C', *relative), fmt_num(*x1), fmt_num(*y1), fmt_num(*x2), fmt_num(*y2), fmt_num(*x), fmt_num(*y))
-            }
-            PathCommand::SmoothCurveTo { x2, y2, x, y, relative } => format!("{} {} {} {} {}", letter('S', *relative), fmt_num(*x2), fmt_num(*y2), fmt_num(*x), fmt_num(*y)),
-            PathCommand::QuadraticCurveTo { x1, y1, x, y, relative } => format!("{} {} {} {} {}", letter('Q', *relative), fmt_num(*x1), fmt_num(*y1), fmt_num(*x), fmt_num(*y)),
-            PathCommand::SmoothQuadraticCurveTo { x, y, relative } => format!("{} {} {}", letter('T', *relative), fmt_num(*x), fmt_num(*y)),
-            PathCommand::Arc { rx, ry, x_axis_rotation, large_arc, sweep, x, y, relative } => {
-                format!("{} {} {} {} {} {} {} {}", letter('A', *relative), fmt_num(*rx), fmt_num(*ry), fmt_num(*x_axis_rotation), *large_arc as u8, *sweep as u8, fmt_num(*x), fmt_num(*y))
-            }
-            PathCommand::ClosePath => "Z".to_string(),
-        });
+}
+
+pub fn path_data_to_string(commands: &[PathCommand]) -> String {
+    let mut output = String::new();
+    for (index, command) in commands.iter().enumerate() {
+        if index != 0 { output.push(' '); }
+        write_path_command(&mut output, command).expect("formatting into a String is infallible");
     }
-    parts.join(" ")
+    output
 }
 
 pub(crate) fn apply_presentation_attr(p: &mut PresentationAttrs, name: &str, value: &str) -> bool {

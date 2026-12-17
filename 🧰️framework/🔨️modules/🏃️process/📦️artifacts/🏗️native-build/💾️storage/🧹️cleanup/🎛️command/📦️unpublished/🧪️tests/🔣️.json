@@ -1,0 +1,512 @@
+[
+  {
+    "id": "exact",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": true,
+      "sameDevice": true,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": true,
+      "destinationAbsent": true,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/other/m"
+          ]
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": true
+    },
+    "expected": true
+  },
+  {
+    "id": "active-image",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": true,
+      "sameDevice": true,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": true,
+      "destinationAbsent": true,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/repo/.cache/b/r/fixed.dmg",
+          "mounts": []
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": true
+    },
+    "expected": false
+  },
+  {
+    "id": "root-mounted",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": true,
+      "sameDevice": true,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": true,
+      "destinationAbsent": true,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/repo/.cache/b/r/m"
+          ]
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": true
+    },
+    "expected": false
+  },
+  {
+    "id": "nested-mount",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": true,
+      "sameDevice": true,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": true,
+      "destinationAbsent": true,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/repo/.cache/b/r/m/child"
+          ]
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": true
+    },
+    "expected": false
+  },
+  {
+    "id": "prefix-sibling",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": true,
+      "sameDevice": true,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": true,
+      "destinationAbsent": true,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/repo/.cache/b/r/m-other"
+          ]
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": true
+    },
+    "expected": true
+  },
+  {
+    "id": "extra-entry",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "other"
+      ],
+      "rootEmpty": true,
+      "sameDevice": true,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": true,
+      "destinationAbsent": true,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/other/m"
+          ]
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": true
+    },
+    "expected": false
+  },
+  {
+    "id": "nonempty",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": false,
+      "sameDevice": true,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": true,
+      "destinationAbsent": true,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/other/m"
+          ]
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": true
+    },
+    "expected": false
+  },
+  {
+    "id": "different-device",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": true,
+      "sameDevice": false,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": true,
+      "destinationAbsent": true,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/other/m"
+          ]
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": true
+    },
+    "expected": false
+  },
+  {
+    "id": "hardlink",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": true,
+      "sameDevice": true,
+      "nlink": 2,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": true,
+      "destinationAbsent": true,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/other/m"
+          ]
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": true
+    },
+    "expected": false
+  },
+  {
+    "id": "receipt",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": true,
+      "sameDevice": true,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": false,
+      "publicationSettled": true,
+      "destinationAbsent": true,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/other/m"
+          ]
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": true
+    },
+    "expected": false
+  },
+  {
+    "id": "pending",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": true,
+      "sameDevice": true,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": false,
+      "destinationAbsent": true,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/other/m"
+          ]
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": true
+    },
+    "expected": false
+  },
+  {
+    "id": "collision",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": true,
+      "sameDevice": true,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": true,
+      "destinationAbsent": false,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/other/m"
+          ]
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": true
+    },
+    "expected": false
+  },
+  {
+    "id": "oversized",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": true,
+      "sameDevice": true,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": true,
+      "destinationAbsent": true,
+      "physicalBytes": 4097,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/other/m"
+          ]
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": true
+    },
+    "expected": false
+  },
+  {
+    "id": "relative-image",
+    "input": {
+      "version": 1,
+      "image": "relative",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": true,
+      "sameDevice": true,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": true,
+      "destinationAbsent": true,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/other/m"
+          ]
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": true
+    },
+    "expected": false
+  },
+  {
+    "id": "foreign-resource",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": true,
+      "sameDevice": true,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": true,
+      "destinationAbsent": true,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/other/m"
+          ]
+        }
+      ],
+      "authoredRust": false,
+      "calibrated": true
+    },
+    "expected": false
+  },
+  {
+    "id": "uncalibrated",
+    "input": {
+      "version": 1,
+      "image": "/repo/.cache/b/r/fixed.dmg",
+      "root": "/repo/.cache/b/r/m",
+      "names": [
+        "fixed.dmg",
+        "m"
+      ],
+      "rootEmpty": true,
+      "sameDevice": true,
+      "nlink": 1,
+      "format": "asif",
+      "receiptAbsent": true,
+      "publicationSettled": true,
+      "destinationAbsent": true,
+      "physicalBytes": 2048,
+      "maximumPhysicalBytes": 4096,
+      "rows": [
+        {
+          "image": "/other/image",
+          "mounts": [
+            "/other/m"
+          ]
+        }
+      ],
+      "authoredRust": true,
+      "calibrated": false
+    },
+    "expected": false
+  }
+]

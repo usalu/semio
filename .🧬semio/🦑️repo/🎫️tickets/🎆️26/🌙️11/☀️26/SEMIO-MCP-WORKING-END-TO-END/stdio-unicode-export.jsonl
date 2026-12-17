@@ -1,0 +1,9 @@
+{"name": "context_resolve", "arguments": {"locale": "en"}, "expect": "ok"}
+{"name": "artifact_create", "arguments": {"artifactId": "stdio-utf8-${run}", "kind": "s.stdio.txt@utf-8/*#editor"}, "expect": "ok"}
+{"name": "artifact_open", "arguments": {"artifactId": "stdio-utf8-${run}"}, "expect": "ok"}
+{"name": "artifact_export", "arguments": {"artifactId": "stdio-utf8-${run}", "format": "artifact:native"}, "expect": "ok"}
+{"name": "action_prepare", "as": "prepared", "arguments": {"capabilityId": "stdio-text.s.stdio.txt@utf-8/*#editor.cmd.insertSnapshotValue", "target": {"artifactRef": "stdio-utf8-${run}", "pluginId": "stdio-text", "appId": "s.stdio.txt@utf-8/*#editor"}, "input": {"path": "/lines/-", "value": "Grüße 世界 🌍"}, "context": {"locale": "en", "terminology": "native"}}, "expect": "ok"}
+{"name": "action_invoke", "arguments": {"preparedActionHandle": "${prepared.preparedHandle}"}, "expect": "ok"}
+{"name": "artifact_export", "arguments": {"artifactId": "stdio-utf8-${run}", "format": "artifact:native"}, "expect": "ok"}
+{"name": "artifact_export", "arguments": {"artifactId": "stdio-utf8-${run}", "format": "artifact:out"}, "expect": "ok"}
+{"name": "artifact_snapshot", "arguments": {"artifactId": "stdio-utf8-${run}"}, "expect": "ok"}

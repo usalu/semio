@@ -3,7 +3,7 @@
   "roots": {
     "repository": {
       "directory": ".🧬semio/🦑️repo/⚡️cache",
-      "maximumBytes": 25769803776,
+      "maximumBytes": 34359738368,
       "undeclaredUnusedAgeMs": 1209600000,
       "undeclaredQuietMs": 3600000,
       "ignored": [
@@ -1145,7 +1145,7 @@
       "kind": "tree",
       "directory": "implementation",
       "budget": {
-        "bytes": 536870912
+        "bytes": 2147483648
       },
       "managed": {
         "owner": "sealed"
@@ -1518,8 +1518,8 @@
         "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts"
       ],
       "purpose": {
-        "en": "Per-checkout source snapshots and `repo land` overlays below ~/.l (one folder per checkout root); a folder goes once unused, never while a live command holds a lane lease or while a volume is mounted inside it.",
-        "de": "Quell-Schnappschüsse je Checkout und `repo land`-Überlagerungen unter ~/.l (ein Ordner je Checkout-Wurzel); ein Ordner geht, sobald er ungenutzt ist, nie solange ein lebender Befehl eine Spur-Lease hält oder ein Volume darin eingehängt ist."
+        "en": "Per-checkout source snapshots and `repo land` overlays below ~/.l (one folder per checkout root); checkout namespaces are never collected as a whole; specialized collectors enforce custody on individual generations.",
+        "de": "Quell-Schnappschüsse je Checkout und `repo land`-Überlagerungen unter ~/.l (ein Ordner je Checkout-Wurzel); Checkout-Verzeichnisse werden nie als Ganzes entfernt; spezialisierte Sammler schützen einzelne Generationen."
       }
     }
   ],

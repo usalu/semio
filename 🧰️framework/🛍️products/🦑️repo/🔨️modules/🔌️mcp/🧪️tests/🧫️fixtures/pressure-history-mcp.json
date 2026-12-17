@@ -1,0 +1,15 @@
+{
+  "tool": "capacity_status",
+  "ordinary": {"host":{"availableMegabytes":1234}},
+  "unavailable": {"version":1,"state":"native-unavailable"},
+  "history": {
+    "version":1,
+    "observedAtMs":123456,
+    "checkpoints":[{
+      "version":1,"atMs":120001,"code":"proof","level":"danger","trigger":"critical","hold":true,
+      "host":{"totalMegabytes":16384,"availableMegabytes":200,"swapUsedMegabytes":3000,"swapOutMegabytesPerSecond":128,
+        "compressedMegabytes":4010,"pressure":"critical","swapFreeMegabytes":null,"swapVolumeFreeMegabytes":null},
+      "subjects":[],"omittedSubjects":0,"grants":[],"omittedGrants":0
+    }]
+  }
+}

@@ -1,5 +1,47 @@
 use super::*;
 
+#[test]
+fn viewer_frames_the_retained_raster_scene_from_its_publication() {
+    let row: serde_json::Value = serde_json::from_str(include_str!("raster-framing.json")).unwrap();
+    let dimensions: [f64; 2] = serde_json::from_value(row["publishedArtboard"].clone()).unwrap();
+    let bounds: [f64; 4] = serde_json::from_value(row["publishedBounds"].clone()).unwrap();
+    let next: [f64; 2] = serde_json::from_value(row["incomingArtboard"].clone()).unwrap();
+    let snapshot = |[width, height]| DrawingSnapshot { artboard: Some(DrawingArtboard { width, height }), ..Default::default() };
+    let config = config::DrawingViewerCanvasWindowConfig::default();
+    let plan = DocumentScenePlan::default();
+    let original = camera_scene(Some(&plan), Some(41), &snapshot(dimensions), &config, None).unwrap();
+    let retained = camera_scene(Some(&plan), Some(41), &snapshot(next), &config, Some(MountedFrame { dimensions, bounds })).unwrap();
+    let vector = camera_scene(Some(&plan), Some(41), &snapshot(next), &config, None).unwrap();
+    assert_eq!(retained.layers_json, original.layers_json);
+    assert_ne!(retained.layers_json, vector.layers_json);
+    assert_eq!(retained.framing.unwrap().bounds, bounds);
+    assert_eq!(vector.framing.unwrap().bounds, [0.0, 0.0, next[0], next[1]]);
+}
+
+#[test]
+fn viewer_rejects_unavailable_or_incomplete_raster_transport() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("raster-admission.json")).unwrap();
+    let document = DrawingSnapshot::default();
+    let empty = semio_framework_value::paged::PagedBytes::<{ usize::MAX }>::default();
+    for row in rows {
+        let mut view = semio_plugin::ViewModel::new(semio_plugin::Locale::En, semio_ui_locale::Terminology::Native);
+        view.window_id = Some("viewer".into());
+        if row["receiver"].as_bool().unwrap() {
+            view.tree_windows.push(semio_framework::TreeWindowRequest {
+                body_key: BODY_KEY.into(),
+                node_key: semio_ui_contract::window_resource::WINDOW_RESOURCE_SCENE_SUPPORT_KEY.into(),
+                open: None,
+                offset: 0,
+                rows: 0,
+            });
+        }
+        let lane = row["raster"].as_bool().unwrap().then_some(LaneView { lane: &empty, digest: 0, segments: &[] });
+        let frame = row["frame"].as_bool().unwrap().then_some(MountedFrame { dimensions: [1.0, 1.0], bounds: [0.0, 0.0, 1.0, 1.0] });
+        let result = render_mounted(None, 0, &document, &config::DrawingViewerCanvasWindowConfig::default(), &view, lane, frame);
+        assert_eq!(result.is_ok(), row["rendered"].as_bool().unwrap(), "{row}");
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn definition_declares_a_canvas2d_window() {
     let def = definition();

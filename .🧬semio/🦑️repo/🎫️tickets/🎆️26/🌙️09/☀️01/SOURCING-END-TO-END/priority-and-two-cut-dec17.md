@@ -1,0 +1,7 @@
+# Priority and two-cut preparation
+
+The shared process priority owner was absent. Its Class and Classes schema definitions were recovered unchanged from the authored HEAD sidecar schema, and the shared TypeScript owner exports them. Existing sidecar behavior retains platform-specific calls and refusal handling. The real sidecar priority test failed on the missing import in run `20261217T004257168Z-19754-xtaauo`; it passed 12 tests with 68 assertions in `20261217T004340211Z-20142-eped3y`, including an independent Python jsonschema oracle and real macOS child. The Windows-only real child was skipped on macOS.
+
+The prepared c121 wrapper verifies both held process IDs and both full snapshot-row hashes before launch. The supervisor forwards an explicit scheduler-cut alongside the product source-cut. Both holds and hashes passed read-only probe `20261217T004414923Z-20477-6z66yf`. No Hub was started; combined route preflight remains pending.
+
+The public Hub synopsis, English and German descriptions, and usage error now expose `--scheduler-cut=<digest>` and its exact-source prerequisite. The neutral `hub-scheduler-help.json` fixture is checked through SQLite JSON extraction in `hub-scheduler-help-test.py`: red run `20261217T004606445Z-21620-290jsb`, green `20261217T004628966Z-21816-ikqyja`. The real `repo dev hub --help` and `SEMIO_LANGUAGE=de repo dev hub --help` each returned exit 0 with the correct option and localized description.

@@ -1,6 +1,7 @@
 import{lstatSync,readFileSync,readdirSync}from"node:fs";
 import {nativeStatfsSyncV1} from "../../🌐️platform/📋️contract/📐️statfs/🟦️.ts";
-import{join}from"node:path";
+import {nativeDirectoryLayoutV1,observeNativeDirectoryStateV1,readNativeDirectoryAnchorFileV1} from "../../📁️directory/🟦️.ts";
+import{join,resolve}from"node:path";
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
 import{nativeImageShardCapBytesV1,nativeImageShardFoldV1,nativeImageShardLayoutsV1,readNativeImageShardLedgerV1}from"../🧩️shard/🟦️.ts";
 const protocol=schema.definitions.Protocol.const;
@@ -39,14 +40,44 @@ export function nativeImageCommitmentSumV1(host:Readonly<{hostCapacityBytes:numb
  return Object.freeze({...host,allocatedBytes:allocated,declaredBytes:declared,committedBytes:committed,ceilingBytes:ceiling,roomBytes:Math.max(0,ceiling-committed),rows:Object.freeze([...rows])});
 }
 const blocksOf=(path:string):number=>{try{return lstatSync(path).blocks*512;}catch{return 0;}};
-const receiptBytesOf=(directory:string):number=>{try{const size=(JSON.parse(readFileSync(join(directory,protocol.receiptName),"utf8")) as {maximumPhysicalBytes?:unknown}).maximumPhysicalBytes;return Number.isSafeInteger(size)&&(size as number)>0?size as number:0;}catch{return 0;}};
+type CommitmentReceipt = Readonly<{maximumPhysicalBytes:number;filesystemBytes?:number;dev?:number;ino?:number;size?:number}>;
+function commitmentReceipt(directory:string):CommitmentReceipt|undefined{
+ try{
+  const receipt=JSON.parse(readFileSync(join(directory,protocol.receiptName),"utf8")) as CommitmentReceipt;
+  if(Number.isSafeInteger(receipt.maximumPhysicalBytes)&&receipt.maximumPhysicalBytes>0)return receipt;
+ }catch{}
+}
+
+function homeImageCommitment(directory:string,id:string):NativeImageCommitmentRowV1|undefined{
+ const receipt=commitmentReceipt(directory);
+ if(!receipt)return undefined;
+ const home=join(directory,protocol.imageName),capacityBytes=receipt.maximumPhysicalBytes;
+ let allocatedBytes=0;
+ try{
+  const file=lstatSync(home,{throwIfNoEntry:false});
+  if(file)return {id,capacityBytes,allocatedBytes:file.blocks*512};
+  const path=nativeDirectoryLayoutV1(directory).anchor;
+  const matchesReceipt=(row:ReturnType<typeof lstatSync>)=>row?.isFile()&&row.dev===receipt.dev&&row.ino===receipt.ino&&row.size===receipt.size;
+  if(matchesReceipt(lstatSync(path))){
+   const anchor=readNativeDirectoryAnchorFileV1(directory);
+   if(anchor.maximumPhysicalBytes===capacityBytes&&anchor.filesystemBytes===receipt.filesystemBytes){
+    observeNativeDirectoryStateV1(directory);
+    const reappeared=lstatSync(home,{throwIfNoEntry:false});
+    if(reappeared)allocatedBytes=reappeared.blocks*512;
+    else if(matchesReceipt(lstatSync(path)))return undefined;
+   }
+  }
+ }catch{}
+ return {id,capacityBytes,allocatedBytes};
+}
 /** 🔭️ Measures every image below a cache base (`.cache/b`): the home image of each partition by the capacity its receipt pins and every live shard by its ledger, with the host blocks each holds, against the volume that holds the base. Reads receipts, ledgers and `stat` only. */
 export function measureNativeImageCommitmentV1(cacheBase:string):NativeImageCommitmentV1{
+ cacheBase=resolve(cacheBase);
  const row=nativeStatfsSyncV1(cacheBase),rows:NativeImageCommitmentRowV1[]=[];
  let names:string[]=[];try{names=readdirSync(cacheBase).sort();}catch{}
  for(const name of names){
-  const directory=join(cacheBase,name),home=join(directory,protocol.imageName),capacityBytes=receiptBytesOf(directory);
-  if(capacityBytes>0)rows.push({id:name,capacityBytes,allocatedBytes:blocksOf(home)});
+  const directory=join(cacheBase,name),home=homeImageCommitment(directory,name);
+  if(home)rows.push(home);
   try{const live=nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory));for(const layout of nativeImageShardLayoutsV1(directory,live).slice(1)){const record=live.get(layout.id);if(record!==undefined)rows.push({id:name+"/"+layout.id,capacityBytes:record.capacityBytes,allocatedBytes:blocksOf(layout.image)});}}catch{}
  }
  return nativeImageCommitmentSumV1({hostCapacityBytes:Number(row.blocks)*row.bsize,hostFreeBytes:Number(row.bavail)*row.bsize},rows);

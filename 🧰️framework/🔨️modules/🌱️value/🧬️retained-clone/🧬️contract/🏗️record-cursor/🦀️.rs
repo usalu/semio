@@ -1,5 +1,5 @@
 //! 🏗️ The record clone machine, once for every derived struct and enum: a derive emits only its row table, a variant selector, a constructor and two thin row dispatchers; every phase, route and close decision lives here.
-//! Row codes keep the derived layout: `4g` advance, `4g+1` take, `4g+2` begin close, `4g+3` close, `4n` done, `4n+1` output; close codes `100+2g`, `101+2g`, `200` (owner close), `201` (binding close).
+//! Row codes keep the derived layout: `4g` advance, `4g+1` take, `4g+2` begin close, `4g+3` close, `4n` done, `4n+1` output; close codes `100+2g`, `101+2g`, `100+2n` (owner close), `101+2n` (binding close).
 use super::*;
 use semio_framework_value_native_clone_engine::CloneBacking;
 use std::mem::{ManuallyDrop,size_of};
@@ -249,19 +249,19 @@ impl<O:RetainedClone,R:RetainedRecordRows<O>> RetainedRecordCursor<O,R>{
    self.selected=Some((demand,work));
    let mut child=None;
    for g in 0..n{if let Some(code)=query(&self.rows,g,None,|field|(!field.terminal()).then(||100+2*g+usize::from(field.closing())))?{child=Some(code);break}}
-   if let Some(code)=child{code}else if !self.close.is_empty(){200}else{
+   if let Some(code)=child{code}else if !self.close.is_empty(){100+2*n}else{
     for g in 0..n{if query(&self.rows,g,None,|field|field.present())?{let close=&mut self.close;let turn=drive(&mut self.rows,g,None,|field|Ok(field.begin_value_close(close,effect)))?;return Ok(reply.complete(turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Progress(Default::default()))).map_err(Into::into)))}}
     if self.output.is_some(){let turn=self.close.begin_granted(&mut self.output,effect);return Ok(reply.complete(turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Progress(Default::default()))).map_err(Into::into)))}
-    201
+    101+2*n
    }
   };
-  let key=self.key(effect,code)?;let reply=if code==201{reply}else{reply.progress()};let mut scope=reply.scope(&mut self.route,key)?;let child=OriginalEffectReplyScope::borrow(&mut scope)?;
+  let key=self.key(effect,code)?;let reply=if code==101+2*n{reply}else{reply.progress()};let mut scope=reply.scope(&mut self.route,key)?;let child=OriginalEffectReplyScope::borrow(&mut scope)?;
   if (100..100+2*n).contains(&code){
    let g=(code-100)/2;
    if code%2==0{drive(&mut self.rows,g,None,|field|field.begin_close(effect,child,recover))?}else{drive(&mut self.rows,g,None,|field|field.close(original,body,effect,child,recover))?}
-  }else if code==200{
+  }else if code==100+2*n{
    match original{Some(original)=>if recover{self.close.recover_step_original_into(original,body,effect,child)?;}else{self.close.step_original_into(original,body,effect,child)?;},None=>if recover{self.close.recover_step_into(body,effect,child)?;}else{self.close.step_into(body,effect,child)?;}}
-  }else if code==201{
+  }else if code==101+2*n{
    match original{Some(original)=>if recover{RetainedCloneBinding::recover_close_original_into(&mut self.source,original,body,effect,child)?;}else{RetainedCloneBinding::close_original_into(&mut self.source,original,body,effect,child)?;},None=>if recover{RetainedCloneBinding::recover_close_into(&mut self.source,body,effect,child)?;}else{RetainedCloneBinding::close_into(&mut self.source,body,effect,child)?;}}
   }else{return Err(ValueError::invariant("record original close route invalid"))}
   Ok(scope.forwarded())

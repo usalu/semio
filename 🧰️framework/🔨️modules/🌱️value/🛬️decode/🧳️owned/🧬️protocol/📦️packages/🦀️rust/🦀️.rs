@@ -15,6 +15,49 @@ pub trait NativeReceivingChildError:semio_framework_value_native_decoding::nativ
 impl NativeReceivingChildError for ValueError{fn into_native_failure(failure:NativeReceivingChildFailure<Self>)->NativeReceivingFailure{NativeReceivingFailure::ValueEffect(failure)}}
 impl NativeReceivingChildError for OriginalRetirementFailure{fn into_native_failure(failure:NativeReceivingChildFailure<Self>)->NativeReceivingFailure{NativeReceivingFailure::RetirementEffect(failure)}}
 impl NativeReceivingChildError for OriginalReceivingPrimary{fn into_native_failure(failure:NativeReceivingChildFailure<Self>)->NativeReceivingFailure{NativeReceivingFailure::ReceivingEffect(failure)}}
+/// 🪪️ A fresh Source invocation's single-use permit for one actual child poll.
+pub struct NativeReceivingInvocation{identity:usize}
+/// 🔐️ The Source keeps this key until its corresponding poll is posted.
+pub struct NativeReceivingInvocationKey{identity:usize}
+impl NativeReceivingInvocation{
+ /// 🌱️ Issues a fresh permit and its private matching key without allocating.
+ pub fn issue()->Result<(Self,NativeReceivingInvocationKey),ValueError>{
+  static NEXT:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(1);
+  let identity=NEXT.fetch_update(std::sync::atomic::Ordering::Relaxed,std::sync::atomic::Ordering::Relaxed,|n|n.checked_add(1)).map_err(|_|ValueError::invariant("native receiving invocation identities exhausted"))?;
+  Ok((Self{identity},NativeReceivingInvocationKey{identity}))
+ }
+}
+impl semio_framework_value_retirement::retirement::RetireOwned for NativeReceivingInvocation{
+ type RetirementCursor=<() as semio_framework_value_retirement::retirement::RetireOwned>::RetirementCursor;
+ fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value_retirement::retirement::RetireOwned::retirement_seed(())}
+ fn controlled_retirement_supported()->bool{<() as semio_framework_value_retirement::retirement::RetireOwned>::controlled_retirement_supported()}
+}
+impl semio_framework_value_retirement::retirement::RetireOwned for NativeReceivingInvocationKey{
+ type RetirementCursor=<() as semio_framework_value_retirement::retirement::RetireOwned>::RetirementCursor;
+ fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value_retirement::retirement::RetireOwned::retirement_seed(())}
+ fn controlled_retirement_supported()->bool{<() as semio_framework_value_retirement::retirement::RetireOwned>::controlled_retirement_supported()}
+}
+/// 🧳️ Owns the complete result and authenticated action of one permitted child poll.
+pub struct NativeReceivingObservedPoll{
+ identity:usize,pending:bool,work:u128,step:Option<RetainedCloneStep>,failure:Option<NativeReceivingFailure>,witness:Option<semio_framework_value_native_decoding::native_decoding::NativeReceivingPendingWitness>,observation_failure:Option<ValueError>,completed_in_invocation:bool,
+}
+impl NativeReceivingObservedPoll{
+ /// 🔎️ Checks the exact Source invocation without consuming either owner.
+ pub fn matches(&self,key:&NativeReceivingInvocationKey)->bool{self.identity==key.identity}
+ /// 🪪️ Borrows the authenticated started action, if observation succeeded.
+ pub fn witness(&self)->Option<&semio_framework_value_native_decoding::native_decoding::NativeReceivingPendingWitness>{self.witness.as_ref()}
+ /// 🏁️ Reports that this same poll started and completed the semantic child.
+ pub fn completed_in_invocation(&self)->bool{self.completed_in_invocation}
+ /// 📊️ Borrows the complete poll and its independent observation refusal.
+ pub fn observation(&self)->(bool,u128,Option<RetainedCloneStep>,Option<&NativeReceivingFailure>,Option<&ValueError>){(self.pending,self.work,self.step,self.failure.as_ref(),self.observation_failure.as_ref())}
+}
+impl semio_framework_value_retirement::retirement::RetireOwned for NativeReceivingObservedPoll{
+ type RetirementCursor=<(Option<NativeReceivingFailure>,Option<ValueError>) as semio_framework_value_retirement::retirement::RetireOwned>::RetirementCursor;
+ fn retirement_ready(&self)->bool{use semio_framework_value_retirement::retirement::RetireOwned;self.failure.retirement_ready()&&self.observation_failure.retirement_ready()}
+ fn retirement_seed(self)->Self::RetirementCursor{semio_framework_value_retirement::retirement::RetireOwned::retirement_seed((self.failure,self.observation_failure))}
+ fn controlled_retirement_supported()->bool{semio_framework_value_retirement::retirement::support::controlled_retirement_supported::<Self>()}
+ fn controlled_retirement_supported_in(path:&semio_framework_value_retirement::retirement::RetirementSupport<'_>)->bool{path.supports::<Option<NativeReceivingFailure>>()&&path.supports::<Option<ValueError>>()}
+}
 /// 📬️ Resident receiving action and its complete original failure remain owned until funded settlement.
 pub struct NativeReceivingChild<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError=ValueError>{
  pub effect:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffect<E>,
@@ -24,8 +67,211 @@ pub struct NativeReceivingChild<E:semio_framework_value_native_decoding::native_
  pub ceiling:Option<u64>,
  pub request:Option<(usize,u64)>,
  pub tag:u8,
+ recovery:Option<(OriginalWorkBindingIdentity,OriginalWorkActionIdentity)>,
+ fresh_binding:Option<OriginalWorkBindingIdentity>,
+ fresh_post:Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity>,
 }
-impl<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError> Default for NativeReceivingChild<E>{fn default()->Self{Self{effect:Default::default(),demand:None,grant:None,work:None,ceiling:None,request:None,tag:0}}}
+impl<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError> Default for NativeReceivingChild<E>{fn default()->Self{Self{effect:Default::default(),demand:None,grant:None,work:None,ceiling:None,request:None,tag:0,recovery:None,fresh_binding:None,fresh_post:None}}}
+/// 🔎️ Read-only custody phase of the original receiving handback.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub enum NativeReceivingRecoveryState { Idle, Ready, Admitted, Transferred, Taken, Invalid }
+/// 🪢️ Identifies an accepted reset Post and the exact handback Post it consumed.
+#[derive(Clone,Copy)]
+pub struct NativeReceivingResetAck{preceding:semio_framework_value_native_decoding::native_decoding::NativeReceivingConstructionBinding,post:semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity}
+impl NativeReceivingResetAck{
+ /// ✅️ Admits the exact handback and accepted reset Post.
+ pub fn accepts(&self,preceding:semio_framework_value_native_decoding::native_decoding::NativeReceivingConstructionBinding,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>)->bool{self.preceding==preceding&&self.post.accepts_post(proof)}
+ /// ✅️ Admits the reset Post that was actually produced with this acknowledgement.
+ pub fn accepted_reset(&self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>)->bool{self.post.accepts_post(proof)}
+}
+/// 🪪️ Decoder, recipient and Work identities borrowed from an actual native control.
+#[derive(Clone,Copy)]
+pub struct NativeReceivingDecoderBinding{ledger:NativeAllocationIdentity,recipient:Option<u64>,work:OriginalWorkBindingIdentity}
+impl NativeReceivingDecoderBinding{
+ /// 📍️ Captures the active decoder loan and its original Work.
+ pub fn capture(control:&mut NativeDecodeControl<'_>)->Result<Self,ValueError>{let work=control.original_work_borrow().binding_identity()?;Ok(Self{ledger:control.ledger_identity(),recipient:control.retirement_recipient_identity(),work})}
+ /// 📍️ Captures the active retirement decoder loan and its original Work.
+ pub fn capture_retirement(control:&mut semio_framework_value_native_decoding::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<Self,ValueError>{let work=control.with_original_work_and_construction(|work,_|work.binding_identity())?;Ok(Self{ledger:control.ledger_identity(),recipient:control.retirement_recipient_identity(),work})}
+ fn accepts(&self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,effect:&RetainedAllocationEffect<'_>)->bool{self.work==proof.work_binding()&&self.work.matches_effect(effect)}
+ fn same_retirement(&self,control:&mut semio_framework_value_native_decoding::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<bool,ValueError>{if self.ledger!=control.ledger_identity()||self.recipient!=control.retirement_recipient_identity(){return Ok(false)}control.with_original_work_and_construction(|work,_|Ok(work.binding_identity()?==self.work))}
+}
+/// 🧾️ Borrows the exact retained result and its authenticated original Post.
+pub struct NativeReceivingHandoffEvidence<'a,E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError>{outcome:&'a semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectOutcome<E>,semantic:(OriginalWorkBindingIdentity,OriginalWorkActionIdentity),proof:&'a semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'a>}
+impl<'a,E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError> NativeReceivingHandoffEvidence<'a,E>{
+ /// 📏️ Reads the actual retained semantic progress without consuming its outcome.
+ pub fn retained_progress(&self)->RetainedCloneProgress{match &self.outcome.result{Ok(step)=>step.progress(),Err(failure)=>failure.retained_progress()}}
+ /// ⛽️ Reads the actual retained result Work.
+ pub fn work(&self)->u128{self.outcome.work}
+ /// 🪪️ Reads the original semantic Work binding and action recorded by the receiving child.
+ pub fn semantic_identity(&self)->(OriginalWorkBindingIdentity,OriginalWorkActionIdentity){self.semantic}
+ /// 🪪️ Borrows the exact authenticated take Post.
+ pub fn proof(&self)->&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'a>{self.proof}
+}
+/// 🧳️ Owns one exact original typed outcome behind its accepted handback Post.
+pub struct NativeReceivingHandoff<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError>{post:semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity,semantic:(OriginalWorkBindingIdentity,OriginalWorkActionIdentity),reset_post:Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity>,decoder:Option<NativeReceivingDecoderBinding>,retirement:retained_clone::RetainedCloneClose,retiring:bool,outcome:std::mem::ManuallyDrop<Option<semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectOutcome<E>>>}
+impl<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError> NativeReceivingHandoff<E>{
+ /// 👁️ Borrows the complete unflattened outcome only under its accepted original take Post.
+ pub fn outcome<'a>(&'a self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>)->Option<&'a semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectOutcome<E>>{(!self.retiring&&self.post.accepts_post(proof)).then(||self.outcome.as_ref()).flatten()}
+ /// 🧾️ Checks whether this is the owner minted by the accepted take Post.
+ pub fn matches_take(&self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>)->bool{self.post.accepts_post(proof)}
+ /// 🧾️ Checks whether the original owned reset Post was accepted.
+ pub fn matches_reset(&self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>)->bool{self.reset_post.is_some_and(|post|post.accepts_post(proof))}
+ /// 🧾️ Issues borrowed evidence only for this owner's accepted original take.
+ pub fn evidence<'a>(&'a self,proof:&'a semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'a>)->Option<NativeReceivingHandoffEvidence<'a,E>>{self.outcome(proof).map(|outcome|NativeReceivingHandoffEvidence{outcome,semantic:self.semantic,proof})}
+ /// 📐️ Quotes the output move and its exact successor Post link.
+ pub fn transfer_demand()->Result<RetirementDemand,ValueError>{native_output_demand::<semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectOutcome<E>>(std::mem::size_of::<Option<NativeReceivingResetAck>>())}
+ /// 📤️ Moves the original typed result only under its accepted Post and same Work.
+ pub fn transfer<'a>(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,preceding:semio_framework_value_native_decoding::native_decoding::NativeReceivingConstructionBinding,output:&mut Option<semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectOutcome<E>>,ack:&mut Option<NativeReceivingResetAck>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if !self.post.accepts_post(proof)||preceding.action()!=proof.action_identity()||preceding.work()!=proof.work_binding()||preceding.work_action()!=proof.work_action()||!preceding.work().matches_effect(effect)||self.retiring||self.outcome.is_none()||output.is_some()||ack.is_some(){return Ok(reply.complete(Err(ValueError::invariant("receiving handoff requires its accepted original Post and empty owners").into())))}
+  let demand=Self::transfer_demand()?;if !retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+  let post=semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity::from_effect(effect)?;if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"receiving handoff exceeded original Work"))}
+  *ack=Some(NativeReceivingResetAck{preceding,post});*output=self.outcome.take();Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))))
+ }
+ /// 📐️ Quotes the paid transition into retirement.
+ pub fn begin_retirement_demand()->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<bool>(),depth:1,..Default::default()}}
+ /// 🛑️ Selects retirement only against the accepted take and captured Work.
+ pub fn begin_retirement<'a>(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if !self.post.accepts_post(proof)||!self.decoder.is_some_and(|decoder|decoder.accepts(proof,effect))||self.retiring||self.outcome.is_none()||!self.retirement.is_empty(){return Ok(reply.complete(Err(ValueError::invariant("receiving handoff retirement requires its bound original take").into())))}
+  let demand=Self::begin_retirement_demand();if !retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"receiving handoff retirement selection exceeded Work"))}self.retiring=true;Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))))
+ }
+ /// 📐️ Quotes the next controlled original-outcome retirement step.
+ pub fn retirement_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.retiring{return Err(ValueError::invariant("receiving handoff retirement is not selected"))}self.retirement.next_owner_demands::<semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectOutcome<E>>(self.outcome.is_some(),&None,body)}
+ /// ⛽️ Quotes the actual retirement Work frontier.
+ pub fn retirement_work(&self,body:usize)->Result<u64,ValueError>{if !self.retiring{return Err(ValueError::invariant("receiving handoff retirement is not selected"))}self.retirement.next_owner_work::<semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectOutcome<E>>(self.outcome.is_some(),&None,body)}
+ /// 👶️ Whether the selected original close requires its Birth loan.
+ pub fn retirement_requires_original_birth(&self)->bool{self.retiring&&self.retirement.requires_original_birth()}
+ /// 👶️ Advances only the selected Birth under the captured decoder and Work.
+ pub fn retirement_original_birth(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,original:&mut OriginalRetirementCloseLoan<'_>,grant:RetainedCloneGrant)->OriginalRetirementPoll{
+  let valid=self.decoder.is_some_and(|binding|binding.ledger==original.ledger_identity()&&binding.recipient==original.retirement_recipient_identity()&&binding.work==proof.work_binding()&&original.original_work().binding_identity().is_ok_and(|work|work==binding.work));
+  if !self.retiring||!self.post.accepts_post(proof)||!valid||!self.retirement.requires_original_birth(){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::invariant("receiving handoff Birth changed its original decoder").into()),work:0})}self.retirement.step_original_birth(original,grant)
+ }
+ /// ♻️ Retires one bounded outcome frontier under the captured decoder and original Work.
+ pub fn retirement_step(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,control:&mut semio_framework_value_native_decoding::native_decoding::NativeRetirementDecodeControl<'_, '_>,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
+  let valid=match self.decoder{Some(binding) if binding.accepts(proof,effect)=>match binding.same_retirement(control){Ok(valid)=>valid,Err(error)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})},_=>false};if !self.retiring||!self.post.accepts_post(proof)||!valid{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::invariant("receiving handoff retirement changed its original decoder").into()),work:0})}
+  if !self.retirement.is_empty(){return self.retirement.step_controlled(effect.grant().maximum_copy_bytes,effect,control)}if self.outcome.is_some(){let turn=self.retirement.begin_granted(&mut self.outcome,effect);return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Progress(Default::default()))).map_err(Into::into),work:turn.work})}RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:0})
+ }
+ /// 📐️ Quotes the linked terminal retirement Post.
+ pub fn finish_retirement_demand()->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<Option<NativeReceivingResetAck>>(),depth:1,..Default::default()}}
+ /// 🧾️ Records a terminal acknowledgement under the same settled Work and take Post.
+ pub fn finish_retirement<'a>(&self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,take:semio_framework_value_native_decoding::native_decoding::NativeReceivingConstructionBinding,ack:&mut Option<NativeReceivingResetAck>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if !self.retiring||!self.terminal_is_empty()||!self.post.accepts_post(proof)||!self.decoder.is_some_and(|binding|binding.accepts(proof,effect))||take.action()!=proof.action_identity()||take.work()!=proof.work_binding()||take.work_action()!=proof.work_action()||ack.is_some(){return Ok(reply.complete(Err(ValueError::invariant("receiving handoff retirement is not settled").into())))}let demand=Self::finish_retirement_demand();if !retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}let post=semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity::from_effect(effect)?;if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"receiving handoff retirement acknowledgement exceeded Work"))}*ack=Some(NativeReceivingResetAck{preceding:take,post});Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))))
+ }
+ /// 🧹️ Releases a fully retired handoff after its terminal Post was accepted.
+ pub fn clear_retired<'a>(owner:&mut Option<Self>,take:semio_framework_value_native_decoding::native_decoding::NativeReceivingConstructionBinding,take_proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,reset_proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if !owner.as_ref().is_some_and(|owner|owner.reset_post.is_some_and(|post|post.accepts_post(reset_proof))&&owner.retiring&&owner.terminal_is_empty()&&owner.post.accepts_post(take_proof)&&owner.decoder.is_some_and(|binding|binding.accepts(take_proof,effect)))||take.action()!=take_proof.action_identity()||take.work()!=take_proof.work_binding()||take.work_action()!=take_proof.work_action(){return Ok(reply.complete(Err(ValueError::invariant("receiving handoff retirement is not accepted").into())))}let demand=Self::clear_demand();if !retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"retired receiving handoff clear exceeded Work"))}*owner=None;Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))))
+ }
+ /// 📐️ Quotes release of the emptied proof-bound owner.
+ pub fn clear_demand()->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<Option<Self>>(),depth:1,..Default::default()}}
+ /// 🧹️ Clears only after the actual successor Post has been accepted.
+ pub fn clear<'a>(owner:&mut Option<Self>,take:semio_framework_value_native_decoding::native_decoding::NativeReceivingConstructionBinding,take_proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,reset_proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if !owner.as_ref().is_some_and(|owner|owner.reset_post.is_some_and(|post|post.accepts_post(reset_proof))&&owner.terminal_is_empty()&&owner.post.accepts_post(take_proof))||take.action()!=take_proof.action_identity()||take.work()!=take_proof.work_binding()||take.work_action()!=take_proof.work_action()||!take.work().matches_effect(effect){return Ok(reply.complete(Err(ValueError::invariant("receiving handoff clear requires its accepted successor").into())))}
+  let demand=Self::clear_demand();if !retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"receiving handoff clear exceeded original Work"))}*owner=None;Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))))
+ }
+ /// 🪹️ Confirms that this owner no longer contains a semantic result.
+ pub fn terminal_is_empty(&self)->bool{self.outcome.is_none()&&self.retirement.is_empty()}
+}
+impl<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError> Drop for NativeReceivingHandoff<E>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"native receiving handoff retains an original outcome");unsafe{std::mem::ManuallyDrop::drop(&mut self.outcome)}}}
+/// 📬️ Keeps an admitted original action and its typed outcome in caller-owned custody.
+pub struct NativeReceivingRecoverySlot<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError>{identity:Option<(OriginalWorkBindingIdentity,OriginalWorkActionIdentity)>,admission_post:Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity>,post:Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity>,take_post:Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity>,owned_take:bool,outcome:std::mem::ManuallyDrop<Option<semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectOutcome<E>>>}
+impl<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError> Default for NativeReceivingRecoverySlot<E>{fn default()->Self{Self{identity:None,admission_post:None,post:None,take_post:None,owned_take:false,outcome:std::mem::ManuallyDrop::new(None)}}}
+impl<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError> Drop for NativeReceivingRecoverySlot<E>{fn drop(&mut self){assert!(std::thread::panicking()||self.identity.is_none()&&self.admission_post.is_none()&&self.post.is_none()&&self.take_post.is_none()&&!self.owned_take&&self.outcome.is_none(),"native receiving recovery retains an original owner")}}
+impl<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError> NativeReceivingRecoverySlot<E>{
+ /// 🪹️ Reports whether the original recovery owner is empty.
+ pub fn terminal_is_empty(&self)->bool{self.identity.is_none()&&self.admission_post.is_none()&&self.post.is_none()&&self.take_post.is_none()&&!self.owned_take&&self.outcome.is_none()}
+ /// 🔎️ Reports retained metadata only; this grants no access to its Post.
+ pub fn state(&self,child:&NativeReceivingChild<E>)->NativeReceivingRecoveryState{
+  use NativeReceivingRecoveryState::*;
+  if self.owned_take&&self.take_post.is_none(){return Invalid}
+  match (self.identity,self.admission_post,self.post,self.take_post,self.outcome.is_some(),child.recovery){
+   (None,None,None,None,false,None)=>if child.effect.transfer_ready(){Ready}else{Idle},
+   (Some(identity),Some(_),None,None,false,Some(child_identity)) if identity==child_identity=>Admitted,
+   (Some(identity),Some(_),Some(_),None,true,Some(child_identity)) if identity==child_identity=>Transferred,
+   (Some(identity),Some(_),Some(_),Some(_),false,Some(child_identity)) if identity==child_identity=>Taken,
+   _=>Invalid,
+  }
+ }
+ /// 📐️ Quotes both copies of the original action identity.
+ pub fn admission_demand()->RetirementDemand{RetirementDemand{copy_bytes:2*std::mem::size_of::<Option<(OriginalWorkBindingIdentity,OriginalWorkActionIdentity)>>() + std::mem::size_of::<Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity>>(),depth:1,..Default::default()}}
+ /// 🪪️ Admits only the exact ready child and same Work before outcome transfer.
+ pub fn admit<'a>(&mut self,child:&mut NativeReceivingChild<E>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if self.identity.is_some()||self.outcome.is_some()||child.recovery.is_some(){return Ok(reply.complete(Err(ValueError::invariant("receiving recovery admission is occupied").into())))}
+  let Some(identity)=child.effect.transfer_identity(effect)else{return Ok(reply.complete(Err(ValueError::invariant("receiving recovery requires the original ready action").into())))};
+  if child.fresh_binding.is_some_and(|binding|binding!=identity.0){return Ok(reply.complete(Err(ValueError::invariant("receiving recovery changed the admitted Work").into())))}
+  let post=semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity::from_effect(effect)?;let demand=Self::admission_demand();if !retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+  if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"receiving recovery admission exceeded original Work"))}child.recovery=Some(identity);self.identity=Some(identity);self.admission_post=Some(post);Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))))
+ }
+ /// 📥️ Moves the exact ready outcome into this persistent slot under its original Work.
+ pub fn transfer_demand(&self,child:&NativeReceivingChild<E>)->Result<RetirementDemand,ValueError>{if self.identity.is_none()||self.identity!=child.recovery||self.post.is_some()||self.outcome.is_some(){return Err(ValueError::invariant("receiving recovery transfer is not ready"))}child.effect.tracked_transfer_demand()}
+ /// 🪪️ Moves the complete outcome and its exact original transfer Post together.
+ pub fn transfer<'a>(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,child:&mut NativeReceivingChild<E>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if self.identity.is_none()||self.identity!=child.recovery||child.effect.transfer_identity(effect)!=self.identity||!self.admission_post.is_some_and(|post|post.accepts_post(proof)){return Ok(reply.complete(Err(ValueError::invariant("receiving recovery requires its accepted admission Post").into())))}
+  child.effect.transfer_tracked_into(&mut self.outcome,&mut self.post,effect,reply)
+ }
+ /// 📤️ Moves the complete typed outcome to an empty caller-owned slot under its original Work.
+ pub fn take<'a>(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,output:&mut Option<semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectOutcome<E>>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if !self.identity.is_some_and(|(binding,_)|binding.matches_effect(effect)){return Ok(reply.complete(Err(ValueError::invariant("receiving recovery Work changed").into())))}
+  if !self.post.is_some_and(|post|post.accepts_post(proof)){return Ok(reply.complete(Err(ValueError::invariant("receiving recovery requires its accepted transfer Post").into())))}
+  if self.outcome.is_none()||self.take_post.is_some()||self.owned_take||output.is_some(){return Ok(reply.complete(Err(ValueError::invariant("receiving recovery output slots changed").into())))}
+  let post=semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity::from_effect(effect)?;let demand=Self::take_demand()?;if !retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+  if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"receiving recovery output exceeded original Work"))}self.take_post=Some(post);*output=self.outcome.take();Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))))
+ }
+ /// 📐️ Quotes a proof-bound owner containing the complete typed outcome.
+ pub fn take_owned_demand()->Result<RetirementDemand,ValueError>{let copy_bytes=std::mem::size_of::<Option<semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectOutcome<E>>>().checked_add(std::mem::size_of::<Option<NativeReceivingHandoff<E>>>()).and_then(|n|n.checked_add(std::mem::size_of::<Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity>>())).and_then(|n|n.checked_add(std::mem::size_of::<bool>())).ok_or_else(||ValueError::invariant("receiving owned handoff demand overflow"))?;Ok(RetirementDemand{copy_bytes,depth:1,..Default::default()})}
+ /// 📦️ Moves the exact outcome into an opaque owner tied to this take Post.
+ fn take_owned_inner<'a>(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,output:&mut Option<NativeReceivingHandoff<E>>,decoder:Option<NativeReceivingDecoderBinding>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if !self.identity.is_some_and(|(binding,_)|binding.matches_effect(effect))||!self.post.is_some_and(|post|post.accepts_post(proof))||decoder.is_some_and(|binding|!binding.accepts(proof,effect))||self.outcome.is_none()||self.take_post.is_some()||self.owned_take||output.is_some(){return Ok(reply.complete(Err(ValueError::invariant("receiving owned handoff requires its accepted transfer and empty owner").into())))}
+  let demand=Self::take_owned_demand()?;if !retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+  let post=semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity::from_effect(effect)?;if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"receiving owned handoff exceeded original Work"))}
+  self.take_post=Some(post);self.owned_take=true;*output=Some(NativeReceivingHandoff{post,semantic:self.identity.expect("validated original receiving identity"),reset_post:None,decoder,retirement:Default::default(),retiring:false,outcome:std::mem::ManuallyDrop::new(self.outcome.take())});Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))))
+ }
+ /// 📤️ Takes a transfer-only handoff without retirement authority.
+ pub fn take_owned<'a>(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,output:&mut Option<NativeReceivingHandoff<E>>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{self.take_owned_inner(proof,output,None,effect,reply)}
+ /// 📦️ Takes a handoff bound to the exact decoder and its retirement recipient.
+ pub fn take_owned_bound<'a>(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,output:&mut Option<NativeReceivingHandoff<E>>,decoder:NativeReceivingDecoderBinding,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{self.take_owned_inner(proof,output,Some(decoder),effect,reply)}
+ /// 📐️ Quotes the private outcome destination and its original handback Post.
+ pub fn take_demand()->Result<RetirementDemand,ValueError>{native_output_demand::<semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectOutcome<E>>(std::mem::size_of::<Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity>>())}
+ /// ✅️ Checks the exact accepted Post that admitted the retained child.
+ pub fn admission_accepted(&self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>)->bool{self.admission_post.is_some_and(|post|post.accepts_post(proof))}
+ /// ✅️ Checks the exact accepted Post that moved the retained child outcome.
+ pub fn transfer_accepted(&self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>)->bool{self.post.is_some_and(|post|post.accepts_post(proof))}
+ /// ✅️ Checks the accepted Post for the actual typed handback action.
+ pub fn handback_accepted(&self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>)->bool{self.take_post.is_some_and(|post|post.accepts_post(proof))}
+ /// 🪪️ Checks both the accepted handback and its original Work owner.
+ pub fn handback_matches(&self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,effect:&RetainedAllocationEffect<'_>)->bool{self.handback_accepted(proof)&&self.identity.is_some_and(|(binding,_)|binding.matches_effect(effect))}
+ /// 🪢️ Checks the original Work loan before a controlled retirement Birth.
+ pub fn handback_matches_work(&self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,binding:OriginalWorkBindingIdentity)->bool{self.handback_accepted(proof)&&self.identity.is_some_and(|(original,_)|original==binding)}
+ /// 📐️ Quotes clearing the exact child's frozen request and both admission identities.
+ pub fn reset_demand()->RetirementDemand{RetirementDemand{copy_bytes:2*(std::mem::size_of::<Option<RetirementDemand>>()+std::mem::size_of::<Option<RetainedCloneGrant>>()+2*std::mem::size_of::<Option<u64>>()+std::mem::size_of::<Option<(usize,u64)>>()+2*std::mem::size_of::<Option<(OriginalWorkBindingIdentity,OriginalWorkActionIdentity)>>()+std::mem::size_of::<Option<OriginalWorkBindingIdentity>>()+4*std::mem::size_of::<Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity>>()+std::mem::size_of::<u8>())+std::mem::size_of::<bool>(),depth:1,..Default::default()}}
+ /// 🧹️ Clears frozen metadata only after the outcome has left both child and slot.
+ pub fn reset<'a>(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,child:&mut NativeReceivingChild<E>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if self.owned_take||self.identity.is_none()||self.identity!=child.recovery||self.outcome.is_some()||!self.handback_accepted(proof)||!child.effect.has_no_retained_custody()||!self.identity.is_some_and(|(binding,_)|binding.matches_effect(effect)){return Ok(reply.complete(Err(ValueError::invariant("receiving recovery reset requires the original completed handback").into())))}
+  let demand=Self::reset_demand();if !retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+  if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"receiving recovery reset exceeded original Work"))}child.demand=None;child.grant=None;child.work=None;child.ceiling=None;child.request=None;child.tag=0;child.recovery=None;child.fresh_binding=None;child.fresh_post=None;self.identity=None;self.admission_post=None;self.post=None;self.take_post=None;Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))))
+ }
+ /// 🪢️ Resets and records the exact linked acknowledgement in the same original reply.
+ fn reset_linked_inner<'a>(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,preceding:semio_framework_value_native_decoding::native_decoding::NativeReceivingConstructionBinding,child:&mut NativeReceivingChild<E>,ack:&mut Option<NativeReceivingResetAck>,owned:bool,reset_post:Option<&mut Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity>>,arm:Option<(&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,semio_framework_value_native_decoding::native_decoding::NativeReceivingConstructionBinding,&mut Option<NativeReceivingResetAck>)>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  let arm_valid=match (child.fresh_post,arm.as_ref()){(None,None)=>true,(Some(post),Some((proof,binding,ack)))=>post.accepts_post(proof)&&binding.action()==proof.action_identity()&&binding.work()==proof.work_binding()&&binding.work_action()==proof.work_action()&&ack.is_none(),_=>false};
+  if !arm_valid||self.owned_take!=owned||reset_post.as_ref().is_some_and(|post|post.is_some())||owned!=reset_post.is_some()||ack.is_some()||self.identity.is_none()||self.identity!=child.recovery||self.outcome.is_some()||!self.handback_accepted(proof)||!child.effect.has_no_retained_custody()||!self.identity.is_some_and(|(binding,_)|binding.matches_effect(effect))||preceding.action()!=proof.action_identity()||preceding.work()!=proof.work_binding()||preceding.work_action()!=proof.work_action(){return Ok(reply.complete(Err(ValueError::invariant("receiving linked reset requires the original completed handback").into())))}
+  let mut demand=Self::reset_demand();demand.copy_bytes=demand.copy_bytes.checked_add(std::mem::size_of::<Option<NativeReceivingResetAck>>()).and_then(|n|n.checked_add(if owned{std::mem::size_of::<Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity>>()}else{0})).and_then(|n|n.checked_add(if arm.is_some(){std::mem::size_of::<Option<NativeReceivingResetAck>>()}else{0})).ok_or_else(||ValueError::invariant("receiving linked reset demand overflow"))?;
+  if !retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+  let post=semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity::from_effect(effect)?;
+  if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"receiving linked reset exceeded original Work"))}
+  *ack=Some(NativeReceivingResetAck{preceding,post});if let Some((_,arm_binding,arm_ack))=arm{*arm_ack=Some(NativeReceivingResetAck{preceding:arm_binding,post})}if let Some(reset_post)=reset_post{*reset_post=Some(post)}self.owned_take=false;child.demand=None;child.grant=None;child.work=None;child.ceiling=None;child.request=None;child.tag=0;child.recovery=None;child.fresh_binding=None;child.fresh_post=None;self.identity=None;self.admission_post=None;self.post=None;self.take_post=None;Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))))
+ }
+
+ /// 🧹️ Resets only the original private handback under its accepted take Post.
+ pub fn reset_linked<'a>(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,preceding:semio_framework_value_native_decoding::native_decoding::NativeReceivingConstructionBinding,child:&mut NativeReceivingChild<E>,ack:&mut Option<NativeReceivingResetAck>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{self.reset_linked_inner(proof,preceding,child,ack,false,None,None,effect,reply)}
+ /// 🪢️ Resets an owned handback only after its exact empty owner and consumer Post.
+ pub fn reset_linked_owned<'a>(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,preceding:semio_framework_value_native_decoding::native_decoding::NativeReceivingConstructionBinding,child:&mut NativeReceivingChild<E>,owner:&mut NativeReceivingHandoff<E>,consumer_ack:&NativeReceivingResetAck,consumer_proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,ack:&mut Option<NativeReceivingResetAck>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if !self.owned_take||!owner.matches_take(proof)||!owner.terminal_is_empty()||owner.reset_post.is_some()||!consumer_ack.accepts(preceding,consumer_proof){return Ok(reply.complete(Err(ValueError::invariant("receiving owned reset requires its accepted consumer Post").into())))}self.reset_linked_inner(proof,preceding,child,ack,true,Some(&mut owner.reset_post),None,effect,reply)
+ }
+
+ /// 🪢️ Resets an armed owned handback and links both take and arm to the actual reset Post.
+ pub fn reset_linked_owned_armed<'a>(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,preceding:semio_framework_value_native_decoding::native_decoding::NativeReceivingConstructionBinding,child:&mut NativeReceivingChild<E>,owner:&mut NativeReceivingHandoff<E>,consumer_ack:&NativeReceivingResetAck,consumer_proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,arm_proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,arm:semio_framework_value_native_decoding::native_decoding::NativeReceivingConstructionBinding,arm_ack:&mut Option<NativeReceivingResetAck>,ack:&mut Option<NativeReceivingResetAck>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if !self.owned_take||!owner.matches_take(proof)||!owner.terminal_is_empty()||owner.reset_post.is_some()||!consumer_ack.accepts(preceding,consumer_proof){return Ok(reply.complete(Err(ValueError::invariant("receiving armed reset requires its accepted consumer Post").into())))}self.reset_linked_inner(proof,preceding,child,ack,true,Some(&mut owner.reset_post),Some((arm_proof,arm,arm_ack)),effect,reply)
+ }
+
+}
 /// 🪢️ Where a receiving slot keeps its one resident original action: inline, or in the frame its owning record keeps once for every slot it ever uses.
 pub trait SlotFrame:Default+std::ops::DerefMut<Target=NativeReceivingChild<OriginalReceivingPrimary>>{
  /// ⏳️ Reports an unsettled resident action; an unanchored shared frame holds none.
@@ -53,12 +299,39 @@ impl std::ops::Deref for SharedFrame{type Target=NativeReceivingChild<OriginalRe
 impl std::ops::DerefMut for SharedFrame{fn deref_mut(&mut self)->&mut Self::Target{unsafe{&mut *self.target()}}}
 impl SlotFrame for SharedFrame{const BORROWED:bool=true;fn frame_pending(&self)->bool{self.anchored&&std::ops::Deref::deref(self).pending()}}
 impl<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectError> NativeReceivingChild<E>{
- pub fn pending(&self)->bool{self.request.is_some()||self.demand.is_some()||self.effect.phase()!=semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectPhase::Empty}
+ /// 🪪️ Reports a paid, issuer-bound fresh request.
+ pub fn fresh_request_armed(&self)->bool{self.fresh_binding.is_some()}
+ pub fn pending(&self)->bool{self.fresh_binding.is_some()||self.recovery.is_some()||self.request.is_some()||self.demand.is_some()||self.effect.phase()!=semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectPhase::Empty}
  pub fn terminal_is_empty(&self)->bool{!self.pending()}
+ /// 📐️ Quotes the frozen request fields and original Work binding.
+ pub fn fresh_request_demand()->RetirementDemand{RetirementDemand{copy_bytes:2*(std::mem::size_of::<Option<RetirementDemand>>()+std::mem::size_of::<Option<RetainedCloneGrant>>()+2*std::mem::size_of::<Option<u64>>()+std::mem::size_of::<Option<(usize,u64)>>()+std::mem::size_of::<Option<OriginalWorkBindingIdentity>>()+std::mem::size_of::<Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity>>()+std::mem::size_of::<u8>())+semio_framework_value_native_decoding::native_decoding::NativeReceivingEffect::<E>::empty_binding_release_demand().copy_bytes,depth:1,..Default::default()}}
+ /// 🪪️ Freezes a fresh request and its original Work in one funded action.
+ pub fn arm_fresh_request<'a>(&mut self,demand:RetirementDemand,grant:RetainedCloneGrant,work:u64,body:usize,maximum:u64,tag:u8,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if self.pending()||self.tag!=0||!self.effect.is_pristine(){return Ok(reply.complete(Err(ValueError::invariant("fresh receiving request is occupied").into())))}
+  if work>maximum||!retained_clone::retained_clone_grant_admits(grant,demand){return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+  let binding=OriginalWorkBindingIdentity::from_effect(effect);if binding.source_turn().is_none(){return Ok(reply.complete(Err(ValueError::invariant("fresh receiving request needs original Source").into())))}let post=semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity::from_effect(effect)?;
+  let quote=Self::fresh_request_demand();if !retained_clone::retained_clone_grant_admits(effect.grant(),quote)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+  if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"fresh receiving request exceeded original Work"))}self.demand=Some(demand);self.grant=Some(grant);self.work=Some(work);self.ceiling=Some(maximum);self.request=Some((body,maximum));self.tag=tag;self.fresh_binding=Some(binding);self.fresh_post=Some(post);Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:quote.copy_bytes,..Default::default()}))))
+ }
+ /// 🧹️ Clears an admitted request only while its frame has no original action or outcome.
+ pub fn cancel_fresh_request<'a>(&mut self,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if !self.fresh_binding.is_some_and(|binding|binding.matches_effect(effect))||self.recovery.is_some()||!self.effect.has_no_retained_custody()||self.request.is_none()||self.demand.is_none(){return Ok(reply.complete(Err(ValueError::invariant("fresh receiving cancellation requires its original empty request").into())))}
+  let quote=Self::fresh_request_demand();if !retained_clone::retained_clone_grant_admits(effect.grant(),quote)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}
+  if !self.effect.release_empty_binding(effect)?{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}self.demand=None;self.grant=None;self.work=None;self.ceiling=None;self.request=None;self.tag=0;self.fresh_binding=None;self.fresh_post=None;Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:quote.copy_bytes,..Default::default()}))))
+ }
+ /// 📐️ Quotes fresh-request cancellation and its linked successor Post.
+ pub fn cancel_fresh_request_linked_demand()->Result<RetirementDemand,ValueError>{let mut demand=Self::fresh_request_demand();demand.copy_bytes=demand.copy_bytes.checked_add(std::mem::size_of::<Option<NativeReceivingResetAck>>()).ok_or_else(||ValueError::invariant("fresh receiving cancellation demand overflow"))?;Ok(demand)}
+ /// 🛑️ Cancels only the original unstarted request under its accepted arm Post.
+ pub fn cancel_fresh_request_linked<'a>(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,arm:semio_framework_value_native_decoding::native_decoding::NativeReceivingConstructionBinding,ack:&mut Option<NativeReceivingResetAck>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'a,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'a,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
+  if !self.fresh_binding.is_some_and(|binding|binding.matches_effect(effect))||!self.fresh_post.is_some_and(|post|post.accepts_post(proof))||arm.action()!=proof.action_identity()||arm.work()!=proof.work_binding()||arm.work_action()!=proof.work_action()||self.recovery.is_some()||!self.effect.has_no_retained_custody()||self.request.is_none()||self.demand.is_none()||ack.is_some(){return Ok(reply.complete(Err(ValueError::invariant("fresh receiving cancellation requires its accepted original arm").into())))}
+  let demand=Self::cancel_fresh_request_linked_demand()?;if !retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}let post=semio_framework_value_native_decoding::native_decoding::OriginalEffectPostIdentity::from_effect(effect)?;
+  if !self.effect.release_empty_binding(effect)?{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}*ack=Some(NativeReceivingResetAck{preceding:arm,post});self.demand=None;self.grant=None;self.work=None;self.ceiling=None;self.request=None;self.tag=0;self.fresh_binding=None;self.fresh_post=None;Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))))
+ }
  /// 🚦️ Settles one exact original child effect and retains every independently owned refusal.
  /// 🪢️ Drives only the resident producer authority and retains its original action across Pending.
  pub fn poll<P>(&mut self,control:&mut NativeDecodeControl<'_>,demand:RetirementDemand,grant:retained_clone::RetainedCloneGrant,work:u64,maximum_work_units:u64,authority:&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut crate::RetainedAllocationEffect<'_>,&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,&mut Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectAction<RetainedCloneStep,E>>)->Result<bool,ValueError>)->crate::RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure> where E:NativeReceivingChildError,P:semio_framework_value_native_decoding::native_decoding::OriginalEffectProducer<Output=RetainedCloneStep,Failure=E>{
   use semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectPoll;
+  if self.recovery.is_some()||self.fresh_binding.is_some(){return crate::RetainedWorkPoll::Pending{work:0}}
   if self.ceiling.is_some_and(|old|maximum_work_units!=old)||self.ceiling.unwrap_or(maximum_work_units)<work||self.grant.is_some_and(|old|old!=grant){return if self.pending(){crate::RetainedWorkPoll::Pending{work:0}}else{crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0})}}let _=*self.ceiling.get_or_insert(maximum_work_units);let grant=*self.grant.get_or_insert(grant);let selected=*self.demand.get_or_insert(demand);let units=*self.work.get_or_insert(work);match control.receive_original_effect(selected,units,&mut self.effect,authority,|control,effect,authority,action|{let selected=grant.restricted_by(effect.grant());let units=units.min(effect.maximum_work_units());let mut child=effect.reborrow(selected,units)?;invoke(control,&mut child,authority,action)}){   Ok(NativeReceivingEffectPoll::Pending{work})=>crate::RetainedWorkPoll::Pending{work},
    Ok(NativeReceivingEffectPoll::Complete(turn))=>{self.demand=None;self.grant=None;self.work=None;self.ceiling=None;self.tag=0;match turn.result{Ok(step)=>crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(step),work:turn.work}),Err(failure)=>crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(E::into_native_failure(failure)),work:turn.work})}},
    Err(error)=>{if self.effect.has_no_retained_custody(){self.demand=None;self.grant=None;self.work=None;self.ceiling=None;self.request=None;self.tag=0}crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}
@@ -70,25 +343,56 @@ impl<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEf
 
  /// 🧳️ Keeps each local outcome in its original frame until a separately paid handback.
  pub fn poll_local_retained<P>(&mut self,control:&mut NativeDecodeControl<'_>,demand:RetirementDemand,grant:RetainedCloneGrant,work:u64,body:usize,maximum:u64,authority:&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut RetainedAllocationEffect<'_>,&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,&mut Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectAction<RetainedCloneStep,E>>)->Result<bool,ValueError>)->crate::RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure> where E:NativeReceivingChildError,P:semio_framework_value_native_decoding::native_decoding::OriginalEffectProducer<Output=RetainedCloneStep,Failure=E>{
+  self.poll_local_retained_inner(None,control,demand,grant,work,body,maximum,authority,&mut false,invoke)
+ }
+ /// 🧾️ Drives an armed request only while its exact accepted admission Post is borrowed.
+ pub fn poll_local_retained_proven<P>(&mut self,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,control:&mut NativeDecodeControl<'_>,demand:RetirementDemand,grant:RetainedCloneGrant,work:u64,body:usize,maximum:u64,authority:&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut RetainedAllocationEffect<'_>,&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,&mut Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectAction<RetainedCloneStep,E>>)->Result<bool,ValueError>)->crate::RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure> where E:NativeReceivingChildError,P:semio_framework_value_native_decoding::native_decoding::OriginalEffectProducer<Output=RetainedCloneStep,Failure=E>{
+  self.poll_local_retained_inner(Some(proof),control,demand,grant,work,body,maximum,authority,&mut false,invoke)
+ }
+ /// 🪪️ Consumes one Source permit in the actual retained child poll.
+ pub fn poll_local_retained_observed<P>(&mut self,permit:NativeReceivingInvocation,proof:&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>,control:&mut NativeDecodeControl<'_>,demand:RetirementDemand,grant:RetainedCloneGrant,work:u64,body:usize,maximum:u64,authority:&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut RetainedAllocationEffect<'_>,&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,&mut Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectAction<RetainedCloneStep,E>>)->Result<bool,ValueError>)->NativeReceivingObservedPoll where E:NativeReceivingChildError,P:semio_framework_value_native_decoding::native_decoding::OriginalEffectProducer<Output=RetainedCloneStep,Failure=E>{
+  let unstarted=self.effect.has_no_retained_custody();let mut entered=false;let poll=self.poll_local_retained_inner(Some(proof),control,demand,grant,work,body,maximum,authority,&mut entered,invoke);
+  let (pending,work,step,failure)=match poll{crate::RetainedWorkPoll::Pending{work}=>(true,work,None,None),crate::RetainedWorkPoll::Complete(turn)=>match turn.result{Ok(step)=>(false,turn.work,Some(step),None),Err(error)=>(false,turn.work,None,Some(error))}};
+  let (witness,observation_failure)=if entered{match self.effect.started_semantic_witness(control){Ok(witness)=>(witness,None),Err(error)=>(None,Some(error))}}else{(None,None)};
+  let completed_in_invocation=unstarted&&entered&&self.effect.transfer_ready()&&witness.is_some()&&observation_failure.is_none();
+  NativeReceivingObservedPoll{identity:permit.identity,pending,work,step,failure,witness,observation_failure,completed_in_invocation}
+ }
+ fn poll_local_retained_inner<P>(&mut self,proof:Option<&semio_framework_value_native_decoding::native_decoding::OriginalConstructionPostProof<'_>>,control:&mut NativeDecodeControl<'_>,demand:RetirementDemand,grant:RetainedCloneGrant,work:u64,body:usize,maximum:u64,authority:&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,entered:&mut bool,invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut RetainedAllocationEffect<'_>,&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,&mut Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectAction<RetainedCloneStep,E>>)->Result<bool,ValueError>)->crate::RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure> where E:NativeReceivingChildError,P:semio_framework_value_native_decoding::native_decoding::OriginalEffectProducer<Output=RetainedCloneStep,Failure=E>{
   use semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectState;
+  if self.recovery.is_some(){return crate::RetainedWorkPoll::Pending{work:0}}
+  if self.fresh_binding.is_some()&&!proof.is_some_and(|proof|self.fresh_post.is_some_and(|post|post.accepts_post(proof))){return crate::RetainedWorkPoll::Pending{work:0}}
+  if let Some(binding)=self.fresh_binding{match control.original_work_borrow().binding_identity(){Ok(current)if current==binding=>{},Ok(_)=>return crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::invariant("fresh receiving request changed Work").into()),work:0}),Err(error)=>return crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}}
+  if self.fresh_binding.is_some()&&(self.demand!=Some(demand)||self.work!=Some(work)){return crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::invariant("fresh receiving request changed its quote").into()),work:0})}
   if self.effect.transfer_ready(){return crate::RetainedWorkPoll::Pending{work:0}}
   if self.request.is_some_and(|request|request!=(body,maximum)){return crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::invariant("original local receiving request changed").into()),work:0})}
   if self.ceiling.is_some_and(|old|old!=maximum)||self.ceiling.unwrap_or(maximum)<work||self.grant.is_some_and(|old|old!=grant){return if self.pending(){crate::RetainedWorkPoll::Pending{work:0}}else{crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0})}}
   self.request=Some((body,maximum));let _=*self.ceiling.get_or_insert(maximum);let grant=*self.grant.get_or_insert(grant);let selected=*self.demand.get_or_insert(demand);let units=*self.work.get_or_insert(work);
-  match control.receive_original_effect_retained_with(selected,units,&mut self.effect,authority,|control,effect,authority,action|{let selected=grant.restricted_by(effect.grant());let units=units.min(effect.maximum_work_units());let mut child=effect.reborrow(selected,units)?;invoke(control,&mut child,authority,action)}){
+  *entered=true;match control.receive_original_effect_retained_with(selected,units,&mut self.effect,authority,|control,effect,authority,action|{let selected=grant.restricted_by(effect.grant());let units=units.min(effect.maximum_work_units());let mut child=effect.reborrow(selected,units)?;invoke(control,&mut child,authority,action)}){
    Ok(NativeReceivingEffectState::Pending{work})|Ok(NativeReceivingEffectState::Ready{work})=>crate::RetainedWorkPoll::Pending{work},
-   Err(error)=>{if self.effect.has_no_retained_custody(){self.demand=None;self.grant=None;self.work=None;self.ceiling=None;self.request=None;self.tag=0}crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}
+   Err(error)=>{if self.fresh_binding.is_none()&&self.effect.has_no_retained_custody(){self.demand=None;self.grant=None;self.work=None;self.ceiling=None;self.request=None;self.tag=0}crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}
   }
  }
  /// 🛟️ Resumes the exact pending action while its complete outcome stays resident.
  pub fn recover_original_retained<P>(&mut self,control:&mut semio_framework_value_native_decoding::native_decoding::NativeRetirementDecodeControl<'_, '_>,authority:&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut semio_framework_value_native_decoding::native_decoding::NativeRetirementDecodeControl<'_, '_>,&mut RetainedAllocationEffect<'_>,&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,&mut Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectAction<RetainedCloneStep,E>>)->Result<bool,ValueError>)->Result<semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectState,ValueError> where E:NativeReceivingChildError,P:semio_framework_value_native_decoding::native_decoding::OriginalEffectProducer<Output=RetainedCloneStep,Failure=E>{
   use semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectState;
+  if self.recovery.is_some(){return Ok(NativeReceivingEffectState::Pending{work:0})}
   if self.effect.transfer_ready(){return Ok(NativeReceivingEffectState::Ready{work:0})}
+  if self.effect.has_no_retained_custody(){return Ok(NativeReceivingEffectState::Pending{work:0})}
   let demand=self.demand.ok_or_else(||ValueError::invariant("native receiving recovery has no original demand"))?;
   let grant=self.grant.ok_or_else(||ValueError::invariant("native receiving recovery has no original grant"))?;
   let work=self.work.ok_or_else(||ValueError::invariant("native receiving recovery has no original work"))?;
-  let state=control.receive_original_effect_retained_with(demand,work,&mut self.effect,authority,|control,effect,authority,action|{let selected=grant.restricted_by(effect.grant());let units=work.min(effect.maximum_work_units());let mut child=effect.reborrow(selected,units)?;invoke(control,&mut child,authority,action)})?;
+  if control.cancel_unstarted_recovery(&mut self.effect)?==Some(false){return Ok(NativeReceivingEffectState::Pending{work:0})}
+  let state=control.receive_original_effect_retained_with(demand,work,&mut self.effect,authority,|control,effect,authority,action|{if action.is_none(){return Ok(false)}let selected=grant.restricted_by(effect.grant());let units=work.min(effect.maximum_work_units());let mut child=effect.reborrow(selected,units)?;invoke(control,&mut child,authority,action)})?;
   Ok(state)
+ }
+
+ /// 🛟️ Settles only the original non-retained action; the caller must not start a new producer action.
+ pub fn recover_original<P>(&mut self,control:&mut semio_framework_value_native_decoding::native_decoding::NativeRetirementDecodeControl<'_, '_>,authority:&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut semio_framework_value_native_decoding::native_decoding::NativeRetirementDecodeControl<'_, '_>,&mut RetainedAllocationEffect<'_>,&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,&mut Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectAction<RetainedCloneStep,E>>)->Result<bool,ValueError>)->crate::RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure> where E:NativeReceivingChildError,P:semio_framework_value_native_decoding::native_decoding::OriginalEffectProducer<Output=RetainedCloneStep,Failure=E>{
+  use semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectState;
+  match self.recover_original_retained(control,authority,invoke){
+   Ok(NativeReceivingEffectState::Pending{work})|Ok(NativeReceivingEffectState::Ready{work})=>crate::RetainedWorkPoll::Pending{work},
+   Err(error)=>crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0}),
+  }
  }
 
 }
@@ -125,6 +429,8 @@ pub trait NativeReceiver<I:?Sized,T>:Send+'static{
  fn advance_work_demand(&self,original:RetainedCloneRef<'_,I>,body:usize)->Result<u64,ValueError>{match self.select_advance(original,body,u64::MAX)?{NativeAdvanceSelection::Local{work}=>Ok(work),NativeAdvanceSelection::Nested=>Err(ValueError::literal(crate::ValueRefusalKind::UnsupportedOwner,"native receiver lacks its nested work quote"))}}
  /// 🪢️ Polls only the selected resident child without mutating parent metadata.
  fn advance_nested(&mut self,original:RetainedCloneRef<'_,I>,control:&mut NativeDecodeControl<'_>,witness:semio_framework_value_control_contract::OriginalSourceTurnWitness<'_>,body:usize,maximum_work_units:u64,grant:RetainedCloneGrant)->crate::RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>;
+ /// 🛟️ Recovers an already-pending nested action under its original retirement authority.
+ fn recover_pending_advance(&mut self,_original:RetainedCloneRef<'_,I>,_control:&mut semio_framework_value_native_decoding::native_decoding::NativeRetirementDecodeControl<'_, '_>)->crate::RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>{crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::literal(crate::ValueRefusalKind::UnsupportedOwner,"native nested receiver has no original recovery route").into()),work:0})}
  /// 📬️ Records one local action before its original borrowed reply can unwind.
  fn advance_local<'reply>(&mut self,original:RetainedCloneRef<'_,I>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'reply,RetainedCloneStep,OriginalReceivingPrimary>)->Result<OriginalEffectReplyComplete<'reply,RetainedCloneStep,OriginalReceivingPrimary>,ValueError>;
  /// 🔁️ Recovers only the same resident local producer action.

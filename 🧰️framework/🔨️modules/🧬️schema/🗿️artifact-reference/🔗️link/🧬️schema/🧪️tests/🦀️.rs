@@ -108,3 +108,22 @@ fn original_link_receiving_refuses_a_foreign_branch_without_consuming_the_source
     }
     assert!(<ArtifactLink as OwnedScalar>::take_source(&mut None).is_err());
 }
+
+#[test]
+fn owned_inline_link_moves_all_branches_and_preserves_malformed_source() {
+    use semio_os_store_link_schema::take_artifact_link;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    for row in fixture["valid"].as_array().unwrap() {
+        let expected = <ArtifactLink as FromValue>::from_value(serde_json::from_value(row.clone()).unwrap()).unwrap();
+        let mut source = Some(<ArtifactLink as DslField>::to_value(&expected));
+        assert_eq!(take_artifact_link(&mut source).unwrap(), expected);
+        assert!(source.is_some());
+        let mut malformed = Some(<ArtifactLink as DslField>::to_value(&expected));
+        let Some(FieldValue::Record(record)) = &mut malformed else { unreachable!() };
+        let Some(FieldValue::Record(pin)) = record.fields.get_mut(&1) else { unreachable!() };
+        pin.fields.insert(99, FieldValue::Text("unexpected".into()));
+        let before = format!("{malformed:?}");
+        assert!(take_artifact_link(&mut malformed).is_err());
+        assert_eq!(format!("{malformed:?}"), before);
+    }
+}

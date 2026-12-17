@@ -39,6 +39,7 @@ impl crate::pure::NativePureHost for Recorder {
     fn operation_clock_us(&self, _: u64) -> Option<u64> { None }
     fn actor_execution_clock_us(&self, _: u64) -> Option<u64> { None }
     fn trace_span(&self, _: &str) {}
+    fn original_query_actor(&self, _index: u32) -> i32 { -1 }
     fn operation_begin(&self) -> Result<u64, u32> { Err(6) }
     fn operation_progress(&self, _: u64, _: u64, _: u64) -> u32 { 6 }
     fn operation_allocation(&self, _: u64, _: u64, _: u64, _: u64) -> u32 { 6 }

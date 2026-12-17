@@ -22,9 +22,10 @@ const cut = await captureCheckoutSnapshotV1({
   workspace,
   entries,
   churn: "tolerant",
-  omitGeneratedOutputLinks: true,
+  omitGeneratedOutputs: true,
   omitGeneratedDependencyBindingLink: path => isJavascriptDependencyStageLinkV1(workspace, dependencyRoot, path),
   signal,
+  onEvent: message => console.log(JSON.stringify({ status: "settling", message })),
   onProgress: progress => {
     signal.throwIfAborted();
     const now = Date.now();

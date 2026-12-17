@@ -17,6 +17,20 @@ pub struct VerifiedNativeArtifactCodec {
 impl VerifiedNativeArtifactCodec {
     /// 🏛️ Returns the exact original codec-owner declaration, including for hosted aliases.
     pub fn owner_declaration(&self)->&ArtifactCatalogBinding{&self.owner_declaration}
+
+    /// 🧷️ Resolves the typed original through this identity's executable codec.
+    pub async fn query_original(&self, pair: ArtifactPair, document_id: &str, link_id: &str, context: &OperationContext<'_>) -> Result<Option<directory::os_store::serialization::ArtifactOriginalQueryResult>, AuthorityError> {
+        if self.requires_protected_original_query() { return Err(catalog("original query requires protected native authority")); }
+        let stage = ArtifactValidationStage::Input;
+        semio_hub_artifact_authority::validate_pair_budget(&pair, context.limits(), stage)?;
+        context.checkpoint()?;
+        if let Some(codec) = self.codec.as_ref().filter(|codec| codec.original_query.is_some()) {
+            let result = codec.query_original_from_pair(&pair.pack, &pair.spr, document_id, link_id, context.limits().max_pair_bytes).await;
+            context.checkpoint()?;
+            return result.map_err(|error| AuthorityError::Codec { stage, message: bounded_message(error) });
+        }
+        self.guest.query_original(pair, document_id, link_id, context).await
+    }
 }
 
 impl TrustedArtifactCodec for VerifiedNativeArtifactCodec {

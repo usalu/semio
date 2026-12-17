@@ -1,15 +1,28 @@
+import {createBrowserActorAppCommandRequestV1} from "../../../../../../../../🔨️modules/🌐️browser-bundle/🎯️action-handoff/🎛️command/🟦️.ts";
+import {WorkerWitnessReceiversV1} from "../../📥️commit-witness/🟦️.ts";
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import { decodeBackboneWorkerRequest, decodeBackboneWorkerResponse, encodeBackboneWorkerRequest, encodeBackboneWorkerResponse } from "@semio-tech/framework/backbone";
-import { parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import { browserActorActionOwnerMatchesV1, parseBrowserActorActionRequestV1, parseBrowserActorActionResultV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { BrowserActorActionMailboxV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
 import { ReservationActionDispatch } from "../🟦️.ts";
 import { ReservationPollLanes } from "../../🛤️poll-lanes/🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
 import schema from "../../../../../🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json" with { type: "json" };
+import {SignedOriginalMediaOwner} from "../../📥️original-media/🟦️.ts";
+import mediaLoan from "../../📥️original-media/🧬️schema/🧫️fixture.json" with {type:"json"};
 
 const packet = (actionSequence: number, operationId = fixture.operationId) => ({
   ...fixture.owner, actionSequence, kind: "browser-actor-action", payload: { kind: "segmented-download", operationId },
+});
+
+test("worker crosses the exact raw WIT media receipt and waits through pending cancellation",async()=>{
+ const child={},media=new SignedOriginalMediaOwner(mediaLoan.loan.documentId,()=>({child,bindingGeneration:1n,closed:false}));media.register(mediaLoan,4);media.open(mediaLoan);
+ const session={child,originalMedia:media,pendingUiPatch:null,viewRefresh:null,artifact:{docAbort:{signal:{aborted:true}}}};let current:any=null,polls=0;
+ const makeTurn=(phase:string,index:number|null,result:string)=>({status:{tag:"idle"},commandIngress:{kind:0,originalMediaAck:{loan:mediaLoan.loan,owner:0n,seq:4n,kind:mediaLoan.kind,extent:1,phase,pageIndex:index,result}}});
+ const hub={session,backbone:{assertDocumentOwnerCurrent(){}},lanes:{enqueueTurn:(f:any)=>f(),invokePoll:async(_child:any,events:any[])=>{if(events.length){current=events[0].val.control.tag;polls=0;}polls++;return makeTurn(current,null,current==="cancel"&&polls===1?"pending":"accepted");},invokeCommandPage:async(_child:any,page:any)=>makeTurn("page",page.cursor.pageIndex,"accepted")},patches:{driveTurnResult:async(result:any,_child:any,_current:any,_publication:any,_reply:any,observe:any)=>{observe(result);return 0;}},surfaces:{refreshDocumentSurfaces:async()=>{}},retirement:{close(){}}} as any;
+ const action=new ReservationActionDispatch(hub);await action.crossOriginalMedia(mediaLoan,{kind:"begin",name:"a.png",mediaType:"image/png",byteLength:1});await action.crossOriginalMedia(mediaLoan,{kind:"page",index:0,bytes:[7]});await action.cancelOriginalMedia(mediaLoan);await action.crossOriginalMedia(mediaLoan,{kind:"cancel"});expect(polls).toBe(2);expect(media.prepare(mediaLoan,{kind:"cancel"}).extent).toBe(1);
+ media.register(mediaLoan,5);media.open(mediaLoan);await action.cancelOriginalMedia(mediaLoan);hub.lanes.invokePoll=async()=>({status:{tag:"idle"},commandIngress:{kind:0,originalMediaAck:{loan:mediaLoan.loan,owner:0n,seq:5n,kind:mediaLoan.kind,extent:0,phase:"cancel",pageIndex:null,result:"stale"}}});await expect(action.crossOriginalMedia(mediaLoan,{kind:"cancel"})).rejects.toThrow();expect(()=>media.register(mediaLoan,6)).toThrow("signed-original-media.owner-unavailable");expect(media.prepare(mediaLoan,{kind:"cancel"}).extent).toBe(0);
 });
 
 function setup(retireAfter = false) {
@@ -100,4 +113,43 @@ test("a different export or a mutation receipt cannot settle a download read", a
   expect(mailbox.settle({ ...response, downloadChunk: { operationId: "1", bytes: null } })).toBe(false);
   expect(mailbox.settle(response)).toBe(true);
   expect(await pending).toEqual(Uint8Array.from(fixture.chunks[0]!));
+});
+
+
+test("operation start preserves the exact action owner through the worker wire", async () => {
+  const { dispatch } = setup();
+  const request = parseBrowserActorActionRequestV1(packet(1));
+  const response = await dispatch.dispatchAction(request);
+  const { downloadChunk, ...base } = response;
+  const started = {operationId: "7", generation: "2"};
+  const receipt = {...base, started};
+  const ajv = new Ajv({strict:true}); ajv.addSchema(schema);
+  expect(ajv.getSchema(schema.$id + "#/definitions/result")!(receipt)).toBe(true);
+  expect(parseBrowserActorActionResultV1(receipt).started).toEqual(started);
+  expect(browserActorActionOwnerMatchesV1(request, receipt)).toBe(true);
+  expect(browserActorActionOwnerMatchesV1(request, {...receipt, scope:{...receipt.scope, documentId:"foreign"}})).toBe(false);
+  expect(browserActorActionOwnerMatchesV1(request, {...receipt, actionSequence:request.actionSequence+1})).toBe(false);
+  const wire = decodeBackboneWorkerResponse(encodeBackboneWorkerResponse({...receipt, clientInstanceId:fixture.clientInstanceId}));
+  expect(wire.kind).toBe("browser-actor-action-result");
+  if(wire.kind !== "browser-actor-action-result") throw new Error("wrong result");
+  expect(wire.started).toEqual(started);
+  expect(()=>parseBrowserActorActionResultV1({...receipt, outcome:"rejected", reason:"refused"})).toThrow();
+  expect(()=>parseBrowserActorActionResultV1({...receipt, started:{...started,generation:"02"}})).toThrow();
+  expect((await dispatch.dispatchAction(request)).outcome).toBe("rejected");
+});
+
+test("worker emits witness metadata only for the exact negotiated child",async()=>{
+ const actionOwner={...fixture.owner,actionSequence:1};const invocation={address:{pluginId:"p",appId:"a",modeId:"edit",windowKindId:"terrain",windowInstanceId:"terrain",actionId:"draw"},arguments:{}};
+ const plain=createBrowserActorAppCommandRequestV1(actionOwner as any,invocation as any,{} as any);const make=(negotiated=true)=>{const child={},receiver=new WorkerWitnessReceiversV1(1),pages:any[]=[];let allocated=0;const session={child,pendingUiPatch:null,viewRefresh:null,lease:{fields:()=>({scope:fixture.owner.scope,surface:{surfaceId:fixture.owner.verifiedSurfaceId,windowKindId:"terrain",appId:"a"},package:{pluginId:"p"}}),browserActorCommitWitnessNegotiated:(candidate:object)=>negotiated&&candidate===child},generation:BigInt(fixture.owner.activationGeneration),windowKeys:new Set(["terrain"]),renderedSurfaceRevisions:new Map([["terrain",3]]),lastActionSequence:0,documentBinding:{},documentBackboneReady:true,coldApplied:{},coldTransfer:null,artifact:{artifactBootstrap:null,artifactRebootstrapRequired:false,requiredTailFrontier:null,actorRecovery:{losses:0,lastMountedAtMs:null,exhausted:false}},witnessReceivers:()=>{allocated++;return receiver;}};
+ const hub={session,backbone:{assertDocumentOwnerCurrent(){}},lanes:{enqueueTurn:(f:any)=>f(),invokeCommandPage:async(_child:any,page:any)=>{pages.push(page);return {status:{tag:"idle"},commandIngress:{kind:4}};}},patches:{driveTurnResult:async(_r:any,_c:any,_a:any,publication:any)=>{publication.frames=1;publication.started={operationId:"7",generation:"2"};return 0;}},surfaces:{refreshDocumentSurfaces:async()=>{}},retirement:{close(){}}} as any;return {dispatch:new ReservationActionDispatch(hub),pages,receiver,session,child,hub,allocated:()=>allocated};};
+ const ordinary=make();expect((await ordinary.dispatch.dispatchAction(plain)).outcome).toBe("guest-applied");expect(ordinary.allocated()).toBe(0);expect(ordinary.pages.every(page=>page.cursor.metadata===0)).toBe(true);
+ const request={...plain,commitWitness:{version:1 as const}};
+ const unsupported=make(false);const refused=await unsupported.dispatch.dispatchAction(request);expect(refused.outcome).toBe("rejected");expect(refused.reason).toBe("action-refused: action-witness-unavailable");expect(unsupported.allocated()).toBe(0);expect(unsupported.pages).toHaveLength(0);expect(unsupported.session.lastActionSequence).toBe(0);
+ const admitted=make();const result=await admitted.dispatch.dispatchAction(request);expect(result.outcome).toBe("guest-applied");expect(admitted.allocated()).toBe(1);expect(admitted.pages.every(page=>page.cursor.metadata===1)).toBe(true);expect(result.started).toEqual({operationId:"7",generation:"2"});admitted.receiver.close();
+ const foreign=make();expect((await foreign.dispatch.dispatchAction({...request,scope:{...request.scope,documentId:"foreign"}})).outcome).toBe("rejected");expect(foreign.allocated()).toBe(0);expect(foreign.pages).toHaveLength(0);
+ const queued=make();let release!:()=>void;(queued.session as any).pendingUiPatch={settled:new Promise<void>(resolve=>{release=resolve;})};const pending=queued.dispatch.dispatchAction(request);expect(queued.receiver.has(request,queued.child)).toBe(true);queued.receiver.cancel(request);(queued.session as any).pendingUiPatch=null;release();expect((await pending).outcome).toBe("guest-applied");expect(queued.receiver.has(request,queued.child)).toBe(false);expect(queued.pages.every(page=>page.cursor.metadata===0)).toBe(true);
+ const superseded=make();let ready!:()=>void;(superseded.session as any).pendingUiPatch={settled:new Promise<void>(resolve=>{ready=resolve;})};const waiting=superseded.dispatch.dispatchAction(request);expect(superseded.receiver.has(request,superseded.child)).toBe(true);superseded.session.lease.browserActorCommitWitnessNegotiated=()=>false;(superseded.session as any).pendingUiPatch=null;ready();expect((await waiting).outcome).toBe("rejected");expect(superseded.pages).toHaveLength(0);expect(superseded.receiver.has(request,superseded.child)).toBe(false);
+ const running=make();let finish!:()=>void;const original=running.hub.lanes.invokeCommandPage;running.hub.lanes.invokeCommandPage=async(...args:any[])=>{await new Promise<void>(resolve=>{finish=resolve;});return original(...args);};const inFlight=running.dispatch.dispatchAction(request);await Promise.resolve();await Promise.resolve();expect(running.receiver.has(request,running.child)).toBe(true);running.receiver.cancel(request);finish();expect((await inFlight).outcome).toBe("guest-applied");expect(running.receiver.has(request,running.child)).toBe(false);expect(running.receiver.retirementIdentity(request,running.child)).toEqual({birth:{operationId:"7",generation:"2"},token:null});
+ const refreshFault=make();(refreshFault.session.artifact as any).docAbort={signal:{aborted:true}};refreshFault.hub.surfaces.refreshDocumentSurfaces=async()=>{throw Error("refresh failed");};expect((await refreshFault.dispatch.dispatchAction(request)).outcome).toBe("rejected");expect(refreshFault.receiver.retirementIdentity(request,refreshFault.child)).toEqual({birth:{operationId:"7",generation:"2"},token:null});
+ const effectFault=make();(effectFault.session.artifact as any).docAbort={signal:{aborted:true}};effectFault.hub.patches.driveTurnResult=async(_r:any,_c:any,_a:any,publication:any)=>{publication.started={operationId:"7",generation:"2"};throw Error("effect failed");};expect((await effectFault.dispatch.dispatchAction(request)).outcome).toBe("rejected");expect(effectFault.receiver.retirementIdentity(request,effectFault.child)).toEqual({birth:{operationId:"7",generation:"2"},token:null});
 });

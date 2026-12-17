@@ -1,9 +1,11 @@
+import type {DarwinHostCommitmentV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️host/🧮️commitment/🟦️.ts";
 import{createIssuedResourceControlV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import schema from "../🧬️schema/🔣️.json";
-import policy from "../🔣️policy.json";
+import authoredPolicy from "../🔣️policy.json";
+import platformProjection from "./🧫️fixtures/platform-projection.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import {pinnedPartitionCapacityV1} from "../📌️receipt/🟦️.ts";
 import {essentialRepositoryCachePartitionsV1,readRepositoryCacheBudgetV1,repositoryCacheBudgetV1} from "../🟦️.ts";
@@ -12,15 +14,64 @@ import {tmpdir} from "node:os";
 import {repositoryStrictStorageV1} from "../../🟦️.ts";
 import {cleanProtectedPrefixes,cleanRemovalProtection} from "../../../../../🧼️workspace-cleanup/🛡️protection/🟦️.ts";
 import {cleanRemovePath} from "../../../../../🧼️workspace-cleanup/🗑️removal/🟦️.ts";
-import {resolve,join} from "node:path";
+import {dirname,resolve,join} from "node:path";
 import {withRepositoryCacheStoreV1} from "../📥️opening/🏪️store/🟦️.ts";
+import {openRepositoryCachePartitionAttemptV1} from "../📥️opening/🟦️.ts";
 import {runProbe} from "../../../../../🏃️process/🔍️probe/🟦️.ts";
 import {withBuildTestInvocationV1} from "@semio-tech/process/testing/invocation";
-import {lstatSync,readdirSync,readFileSync} from "node:fs";
+import {existsSync,lstatSync,readdirSync,readFileSync} from "node:fs";
 import{privateRepositoryWorkspaceV1}from"../../../../../🧪️testing/🧫️private-repository/🟦️.ts";
 import {declareLibraryBuildTestEnvelopeV1} from "../../../../../🧪️testing/🪪️native-birth/🟦️.ts";
 declareLibraryBuildTestEnvelopeV1({suite:"storage-budget"});
 const repository=await privateRepositoryWorkspaceV1();
+const {darwinCompilerParent,...corePartitions}=authoredPolicy.partitions;
+const policy={...authoredPolicy,partitions:corePartitions};
+
+test("compiler parent projection agrees with the shared platform matrix and SQLite",()=>{
+ const database=new Database(":memory:");
+ try{
+  const encoded=JSON.stringify(authoredPolicy.partitions);
+  for(const row of platformProjection){
+   const platform=row.platform==="macos"?"darwin":row.platform==="windows"?"win32":"linux";
+   const actual=readRepositoryCacheBudgetV1(authoredPolicy,platform);
+   const oracle=database.query("SELECT count(*) partitions,sum(json_extract(value,'$.capacityBytes')) bytes FROM json_each(?1) WHERE key<>'darwinCompilerParent' OR ?2").get(encoded,Number(row.includesParent)) as {partitions:number;bytes:number};
+   expect(Object.keys(actual.partitions).length).toBe(row.partitionCount);
+   expect(oracle.partitions).toBe(row.partitionCount);
+   expect(actual.partitionBytes).toBe(oracle.bytes);
+   expect(actual.partitionBytes-fixture.expectedPartitionBytes).toBe(row.extraBytes);
+   expect(actual.partitions.darwinCompilerParent?.capacityBytes).toBe(row.includesParent?darwinCompilerParent.capacityBytes:undefined);
+  }
+  expect(darwinCompilerParent.directory.startsWith(".cache/b/")).toBe(false);
+  expect(readRepositoryCacheBudgetV1(authoredPolicy,"darwin").headroomBytes).toBeGreaterThanOrEqual(0);
+ }finally{database.close();}
+});
+
+
+test("generic cleanup protects the dedicated compiler parent and funded sibling",()=>{
+ const parent=repositoryCacheBudgetV1(repository.root).partitions.darwinCompilerParent;
+ if(process.platform!=="darwin"){expect(parent).toBeUndefined();return;}
+ expect(parent).toBeDefined();
+ const fence=dirname(parent!.directory),child=parent!.directory+"-"+"ab".repeat(20);
+ const view={kind:()=>"missing" as const,children:()=>[],read:()=>undefined};
+ expect(cleanProtectedPrefixes(repository.root)).toContain(fence);
+ for(const target of [parent!.directory,child,join(child,"fixed.dmg"),join(child,"m","r")]){
+  expect(cleanRemovalProtection(repository.root,target,view)).toContain(target);
+ }
+});
+
+test("generic partition opener cannot birth the Darwin compiler parent without host funding",async()=>{
+ if(process.platform!=="darwin")return;
+ const directory=join(repository.root,darwinCompilerParent.directory);
+ expect(existsSync(directory)).toBe(false);
+ await withBuildTestInvocationV1(async original=>{
+  const control=createIssuedResourceControlV1(original,"cache:store-entry",0);
+  const run=openRepositoryCachePartitionAttemptV1(repository.root,"darwinCompilerParent",control,async()=>{throw Error("Unfunded lease opener ran");});
+  await expect(run).rejects.toThrow("requires a host-funded setup scope");
+  const forged=openRepositoryCachePartitionAttemptV1(repository.root,"darwinCompilerParent",control,async()=>{throw Error("Forged lease opener ran");},Object.freeze({}) as DarwinHostCommitmentV1);
+  await expect(forged).rejects.toThrow("Original scoped Darwin host commitment required");
+ });
+ expect(existsSync(directory)).toBe(false);
+});
 
 /** 🎚️ Keeps authored logical observation limits independent of every physical capacity charge. */
 test("closed repository publication logical observation policy leaves the physical ledger unchanged",()=>{
@@ -115,6 +166,23 @@ test("a partition published above its declared capacity keeps its exact envelope
   expect(budget.partitions.rust.capacityBytes).toBe(96*GiB);expect(strict.capacityBytes).toBe(96*GiB);expect(strict.filesystemBytes).toBe(96*GiB-unit);
   expect(()=>readRepositoryCacheBudgetV1({...structuredClone(policy),partitions:{...policy.partitions,dependencies:{...policy.partitions.dependencies,capacityBytes:36*GiB}}})).not.toThrow();
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("opposing pinned capacities survive when the repository maximum is unchanged",()=>{
+ const root=mkdtempSync(join(tmpdir(),"budget-opposing-")),step=2**30,database=new Database(":memory:");
+ try{
+  const deltas={tools:step,products:-step};
+  for(const id of ["rust","tools","products"] as const){
+   const part=policy.partitions[id],path=join(root,part.directory);
+   mkdirSync(path,{recursive:true});
+   const delta=id==="rust"?0:deltas[id];
+   writeFileSync(join(path,"image.json"),JSON.stringify({maximumPhysicalBytes:part.capacityBytes+delta}));
+  }
+  const budget=repositoryCacheBudgetV1(root),oracle=database.query("SELECT sum(value) AS delta FROM json_each(?)").get(JSON.stringify(deltas)) as {delta:number};
+  expect(budget.maximumBytes).toBe(policy.maximumBytes+oracle.delta);
+  expect(budget.partitions.tools.capacityBytes).toBe(policy.partitions.tools.capacityBytes+deltas.tools);
+  expect(budget.partitions.products.capacityBytes).toBe(policy.partitions.products.capacityBytes+deltas.products);
+ }finally{database.close();rmSync(root,{recursive:true,force:true});}
 });
 
 test("a tiny foreign receipt of one partition is ignored for that partition and never breaks the budget of the repository",()=>{

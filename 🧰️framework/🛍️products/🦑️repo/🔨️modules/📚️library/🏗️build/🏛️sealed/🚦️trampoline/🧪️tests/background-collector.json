@@ -1,0 +1,102 @@
+[
+  {
+    "argv": [
+      "cache",
+      "cas",
+      "gc"
+    ],
+    "background": true,
+    "storedOnly": true
+  },
+  {
+    "argv": [
+      "repo",
+      "cache",
+      "cas",
+      "gc",
+      "--dry-run"
+    ],
+    "background": true,
+    "storedOnly": true
+  },
+  {
+    "argv": [
+      "cache",
+      "cas",
+      "gc"
+    ],
+    "background": false,
+    "storedOnly": false
+  },
+  {
+    "argv": [
+      "cache",
+      "cas",
+      "status"
+    ],
+    "background": true,
+    "storedOnly": false
+  },
+  {
+    "argv": [
+      "cache",
+      "gc"
+    ],
+    "background": true,
+    "storedOnly": true
+  },
+  {
+    "argv": [
+      "cache",
+      "status"
+    ],
+    "background": true,
+    "storedOnly": false
+  },
+  {
+    "argv": [
+      "repo",
+      "cache",
+      "gc",
+      "--area=bun-cache"
+    ],
+    "background": true,
+    "storedOnly": true
+  },
+  {
+    "argv": [
+      "cache",
+      "gc",
+      "--area=graph-inference"
+    ],
+    "background": true,
+    "storedOnly": true
+  },
+  {
+    "argv": [
+      "repo",
+      "cache",
+      "gc"
+    ],
+    "background": false,
+    "storedOnly": false
+  },
+  {
+    "argv": [
+      "repo",
+      "cache",
+      "status"
+    ],
+    "background": true,
+    "storedOnly": false
+  },
+  {
+    "argv": [
+      "repo",
+      "run",
+      "cad:build"
+    ],
+    "background": true,
+    "storedOnly": false
+  }
+]

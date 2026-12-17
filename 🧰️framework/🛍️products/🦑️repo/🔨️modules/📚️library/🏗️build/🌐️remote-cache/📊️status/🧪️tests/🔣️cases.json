@@ -14,6 +14,13 @@
     {"free":3072,"reserve":2048,"en":"CAS free space is 3.00 KiB, leaving 1.00 KiB above its 2.00 KiB reserve.","de":"Im CAS sind 3.00 KiB frei. Oberhalb der Reserve von 2.00 KiB bleiben 1.00 KiB."}
   ],
   "unconfigured": {"version":1,"configured":false},
+  "sealedStatus": [
+    {"header":"server-key-unknown","status":503,"reason":"server-key-unknown","reachable":false},
+    {"header":"refused","status":503,"reason":"sealed-refused","reachable":true},
+    {"header":"arbitrary-detail","status":503,"reason":"failed","reachable":true},
+    {"header":"server-key-unknown","status":401,"reason":"denied","reachable":true},
+    {"header":null,"status":503,"reason":"failed","reachable":true}
+  ],
   "faults": [
     {"reason":"unreachable","status":null,"requestStatus":null},
     {"reason":"denied","status":401,"requestStatus":401},
@@ -21,6 +28,8 @@
     {"reason":"unsupported","status":404,"requestStatus":404},
     {"reason":"unsupported","status":405,"requestStatus":405},
     {"reason":"failed","status":503,"requestStatus":503},
+    {"reason":"server-key-unknown","status":503,"requestStatus":503},
+    {"reason":"sealed-refused","status":503,"requestStatus":503},
     {"reason":"malformed","status":200,"requestStatus":200}
   ],
   "utcHours": [

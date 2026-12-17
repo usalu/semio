@@ -65,14 +65,15 @@ test("the warm-up of the owner pool runs no child while a release build runs and
  expect(ownerPoolTargetV1(size,false)).toBe(sized);expect(sizings).toBe(1);
 });
 
-test("the upload sweep leaves every registration alone while a release build runs and judges them as before otherwise",()=>{
+test("the upload sweep leaves every registration alone while a release build runs and judges them as before otherwise",async()=>{
  const cas=mkdtempSync(join(tmpdir(),"release-yield-cas-"));scratch.push(cas);
  const environment={SEMIO_CAS_ROOT:cas},gone=join(cas,"vanished-root");
  registerSpoolV1(gone,environment,"identity");
  const registry=spoolRegistryDirectoryV1(environment);expect(existsSync(registry)).toBe(true);
- const held=sweepSpoolsV1(environment,true);
+ const scope={workspace:cas,signal:new AbortController().signal};
+ const held=await sweepSpoolsV1(environment,true,scope);
  expect(held).toEqual({roots:0,waiting:0,started:0,skipped:0,forgotten:0});
  expect(readSpoolRegistryV1(environment).length).toBe(1);
- const open=sweepSpoolsV1(environment,false);
+ const open=await sweepSpoolsV1(environment,false,scope);
  expect(open.roots).toBe(1);expect(open.forgotten).toBe(1);expect(readSpoolRegistryV1(environment).length).toBe(0);
 });

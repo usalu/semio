@@ -11,13 +11,17 @@ static SERIAL: AtomicU64 = AtomicU64::new(0);
 
 /// 💽️ Selects the declared native partition backend.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum GraphStoreBackend { Directory }
+pub enum GraphStoreBackend { Directory, Mounted }
 
 impl GraphStoreBackend {
     fn observe(self, grants: &crate::GraphImageReadLeases<'_>, filesystem: u64, capacity: u64,
-        _deadline: Instant, cancelled: &dyn Fn() -> bool) -> Result<crate::GraphAttachment, GraphReservationError> {
+        deadline: Instant, cancelled: &dyn Fn() -> bool) -> Result<crate::GraphAttachment, GraphReservationError> {
         match self {
             Self::Directory => grants.observe_directory(filesystem, capacity, cancelled),
+            #[cfg(target_os = "macos")]
+            Self::Mounted => grants.observe_mounted(filesystem, capacity, deadline, cancelled),
+            #[cfg(not(target_os = "macos"))]
+            Self::Mounted => { let _ = deadline; Err(GraphReservationError::Unsupported) }
         }
     }
 }
@@ -196,7 +200,18 @@ impl LeaseNamespaceRequest<'_> {
     /// 📂️ Keeps the image transaction alive and checks its mapping on each side of the callback.
     pub fn read<R>(&self, deadline: Instant, cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str),
         body: impl FnOnce(&Path) -> Result<R, GraphReservationError>) -> Result<R, GraphReservationError> {
-        let cancelled = || cancelled() || Instant::now() >= deadline;
+        self.read_controlled(Some(deadline), &|| Ok(deadline), false, cancelled, progress, body)
+    }
+
+    #[cfg(target_os = "macos")]
+    fn read_fresh<R>(&self, lifetime:Option<Instant>, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str),
+        body:impl FnOnce(&Path)->Result<R,GraphReservationError>)->Result<R,GraphReservationError>{
+        self.read_controlled(lifetime, &|| semio_framework_repo_cache_store::inventory_deadline(lifetime).ok_or(GraphReservationError::Cancelled), true, cancelled, progress, body)
+    }
+
+    fn read_controlled<R>(&self,lifetime:Option<Instant>,observation:&dyn Fn()->Result<Instant,GraphReservationError>,fresh:bool,cancelled:&dyn Fn()->bool,progress:&dyn Fn(&str),
+        body:impl FnOnce(&Path)->Result<R,GraphReservationError>)->Result<R,GraphReservationError>{
+        let cancelled = || cancelled() || lifetime.is_some_and(|deadline| Instant::now() >= deadline);
         if cancelled() { return Err(GraphReservationError::Cancelled); }
         if self.filesystem_bytes == 0 || self.filesystem_bytes > self.capacity_bytes { return Err(GraphReservationError::Invalid); }
         let keys = GraphStoreLeaseKeys::for_image(self.image)?;
@@ -207,7 +222,7 @@ impl LeaseNamespaceRequest<'_> {
             check_admission()?;
             let attachment = queue.with_read(keys.mapping(), |mapping| {
                 let grants = keys.bind(self.control_directory, image.reborrow(), mapping)?;
-                self.backend.observe(&grants, self.filesystem_bytes, self.capacity_bytes, deadline, &cancelled)
+                self.backend.observe(&grants, self.filesystem_bytes, self.capacity_bytes, observation()?, &cancelled)
             })?;
             let namespace = attachment.root().join("data");
             with_namespace_identity(&namespace, &cancelled, || {
@@ -215,7 +230,10 @@ impl LeaseNamespaceRequest<'_> {
                 if cancelled() { return Err(GraphReservationError::Cancelled); }
                 queue.with_read(keys.mapping(), |mapping| {
                     let grants = keys.bind(self.control_directory, image.reborrow(), mapping)?;
-                    attachment.recheck(&cancelled)?;
+                    #[cfg(target_os = "macos")]
+                    if fresh { attachment.recheck_at(observation()?,&cancelled)?; } else { attachment.recheck(&cancelled)?; }
+                    #[cfg(not(target_os = "macos"))]
+                    { let _=fresh; attachment.recheck(&cancelled)?; }
                     grants.recheck()?;
                     Ok(value)
                 })
@@ -252,9 +270,39 @@ pub(crate) fn read_compiler_partition<R>(budget_root:&Path,backend:GraphStoreBac
     cancelled:&dyn Fn()->bool,progress:&dyn Fn(&str),
     body:impl FnOnce(&semio_framework_filesystem_workspace::Workspace,&dyn Fn()->bool)->Result<R,GraphReservationError>
 )->Result<R,GraphReservationError>{
+    compiler_partition(budget_root,backend,deadline,Some(deadline),cancelled,progress,false,|anchor,_,stop|body(anchor,stop))
+}
+
+/// 🪪️ A compiler mount held only while its original image and mapping grants are borrowed.
+#[cfg(target_os = "macos")]
+pub struct CompilerMount<'a>{root:&'a Path}
+#[cfg(target_os = "macos")]
+impl CompilerMount<'_>{
+    /// 📍️ Borrows the exact case-sensitive mounted store under the enclosing custody.
+    pub fn root(&self)->&Path{self.root}
+}
+
+/// 🔒️ Holds the published compiler image and mapping while its callback runs.
+#[cfg(target_os = "macos")]
+pub fn with_mounted_compiler_partition<R>(budget_root:&Path,lifetime:Option<Instant>,cancelled:&dyn Fn()->bool,progress:&dyn Fn(&str),
+    body:impl FnOnce(&CompilerMount<'_>,&dyn Fn()->bool)->Result<R,GraphReservationError>
+)->Result<R,GraphReservationError>{
+    let deadline=semio_framework_repo_cache_store::inventory_deadline(lifetime).ok_or(GraphReservationError::Cancelled)?;
+    compiler_partition(budget_root,GraphStoreBackend::Mounted,deadline,lifetime,cancelled,progress,true,|_,root,stop|body(&CompilerMount{root},stop))
+}
+
+fn compiler_partition<R>(budget_root:&Path,backend:GraphStoreBackend,deadline:Instant,lifetime:Option<Instant>,
+    cancelled:&dyn Fn()->bool,progress:&dyn Fn(&str),case_sensitive:bool,
+    body:impl FnOnce(&semio_framework_filesystem_workspace::Workspace,&Path,&dyn Fn()->bool)->Result<R,GraphReservationError>
+)->Result<R,GraphReservationError>{
     use GraphReservationError::{Cancelled,Changed,Invalid,Unavailable};
     use semio_framework_filesystem_workspace::Workspace;
-    let cancelled=||cancelled()||Instant::now()>=deadline;
+    let cancelled=||cancelled()||lifetime.is_some_and(|end|Instant::now()>=end);
+    let observation=|| {
+        #[cfg(target_os = "macos")]
+        if case_sensitive { return semio_framework_repo_cache_store::inventory_deadline(lifetime).ok_or(Cancelled); }
+        Ok(deadline)
+    };
     let budget=Workspace::new(budget_root).map_err(observation_error)?;
     let partition=|selected:&str|{
         let (_,directory)=semio_framework_repo_cache_budget::RepositoryBudget::partition_directories().find(|(id,_)|*id==selected).ok_or(Invalid)?;
@@ -279,21 +327,36 @@ pub(crate) fn read_compiler_partition<R>(budget_root:&Path,backend:GraphStoreBac
         }
         Ok(())
     };
-    lease.read(deadline,&cancelled,progress,|namespace|{
+    let execute=|namespace:&Path|{
         let keys=GraphStoreLeaseKeys::for_image(&rust)?;
         let queue=Queue {directory:namespace,owner:format!("compiler-{}",SERIAL.fetch_add(1,Ordering::Relaxed)),cancelled:&cancelled,progress};
         with_namespace_identity(namespace,&cancelled,||queue.with_read(keys.image(),|image|queue.with_read(keys.mapping(),|mapping|{
             let grants=keys.bind(namespace,image,mapping)?;
             progress("compiler-held-mapping");
-            let attachment=backend.observe(&grants,rust_size,rust_ceiling,deadline,&cancelled)?;
+            let attachment=backend.observe(&grants,rust_size,rust_ceiling,observation()?,&cancelled)?;
             progress("compiler-attached-volume");
             checked()?;
+            if case_sensitive {
+                if rust_ceiling.checked_sub(rust_size)!=Some(1_048_576){return Err(Invalid);}
+                #[cfg(target_os = "macos")]
+                attachment.require_compiler_mount(observation()?,&cancelled)?;
+                #[cfg(not(target_os = "macos"))]
+                return Err(GraphReservationError::Unsupported);
+            }
             let anchor=Workspace::new(attachment.root()).map_err(observation_error)?;
-            let value=body(&anchor,&cancelled)?;
+            let value=body(&anchor,attachment.root(),&cancelled)?;
+            #[cfg(target_os = "macos")]
+            if case_sensitive { attachment.require_compiler_mount(observation()?,&cancelled)?; }
+            #[cfg(target_os = "macos")]
+            if case_sensitive { attachment.recheck_at(observation()?,&cancelled)?; } else { attachment.recheck(&cancelled)?; }
+            #[cfg(not(target_os = "macos"))]
             attachment.recheck(&cancelled)?;
             grants.recheck()?;
             checked()?;
             Ok(value)
         })))
-    })
+    };
+    #[cfg(target_os = "macos")]
+    if case_sensitive { return lease.read_fresh(lifetime,&cancelled,progress,execute); }
+    lease.read(deadline,&cancelled,progress,execute)
 }

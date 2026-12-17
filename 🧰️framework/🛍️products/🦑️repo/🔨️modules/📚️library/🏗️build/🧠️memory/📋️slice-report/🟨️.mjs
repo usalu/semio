@@ -257,7 +257,7 @@ export function writeSliceReportV1(root,options){
  }catch{}
 }
 
-/** ⏱️ Writes the report now and every `intervalMilliseconds` until the returned function is called (which writes the last one); the timer never keeps the process alive. A report never walks the heap (a heap snapshot of a 500 MB heap held 4 GB of resident pages for the rest of the process and made the plan guard see 10 GB): it reads the runtime counters, the process table and, through `footprint` (`{self,tree}`), the physical footprint of the process and of its tree.
+/** ⏱️ Writes the report now and every `intervalMilliseconds` until the returned function is called (which writes the last one); the timer never keeps the process alive. The optional heap callback may walk the heap; without it the report reads runtime counters, the process table and, through `footprint` (`{self,tree}`), the physical footprint of the process and its tree.
  * @see ./🧬️schema/🔣️.json */
 export function startSliceReportV1({root,heap,footprint,table,intervalMilliseconds=P.intervalMilliseconds}){
  let collected=false,reading=false,latest;

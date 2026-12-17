@@ -3,6 +3,7 @@
 import{expect,test}from"bun:test";
 import ts from"typescript";
 import{affectedFilesOfSnapshotV1,missingExportRowsOfSnapshotV1,schemaRowsOfSnapshotV1}from"../../📤️promotion/🟦️.ts";
+import onDemand from "./on-demand.json" with {type:"json"};
 import policy from"../../🔣️.json"with{type:"json"};
 
 const encode=(path:string,text:string)=>({path,base64:Buffer.from(text).toString("base64")});
@@ -73,4 +74,8 @@ test("checking only the files that changed and their importers finds exactly the
  }
  expect(affectedFilesOfSnapshotV1(rows(base),new Set(["a/x.ts"])).map(file=>file.path).sort()).toEqual(["a/x.ts","a/y.ts"]);
  expect(cut(base,["a/x.ts"]).length).toBe(1);
+});
+
+test("only checked importers and referenced export tables are decoded",()=>{
+ for(const row of onDemand){const reads:Record<string,number>=Object.fromEntries(Object.keys(row.files).map(path=>[path,0]));const input=Object.entries(row.files).map(([path,text])=>({path,get base64(){reads[path]++;return Buffer.from(text).toString("base64");}}));const got=missingExportRowsOfSnapshotV1(input,policy as never,row.checked.map(path=>({path}))).map(value=>value.path+" "+/\{name\}|`([^`]+)`/u.exec(value.message)?.[1]).sort();expect(got,row.name).toEqual(oracle(row.files));expect(reads,row.name).toEqual(row.reads);}
 });

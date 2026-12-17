@@ -37,6 +37,12 @@ export function ownershipWalkTickV1(state:OwnershipWalkStateV1,input:Readonly<{n
  * @see ./🧪️tests/🐍️.py */
 export const ownershipWalkAdvanceDueV1=(lastMs:number|null,nowMs:number,policy:typeof OWNERSHIP_WALK_POLICY_V1=OWNERSHIP_WALK_POLICY_V1):boolean=>lastMs===null||nowMs-lastMs>=policy.advanceMilliseconds;
 
+/** 📣️ Publishes the first actual count, subsequent interval counts and a changed final count. */
+export function createOwnershipProgressCadenceV1(now:()=>number):Readonly<{take(count:number,final?:boolean):number|undefined}>{
+ let lastMs:number|null=null,lastCount:number|undefined;
+ return Object.freeze({take(count:number,final=false){const current=now();if(lastMs!==null&&(final?count===lastCount:!ownershipWalkAdvanceDueV1(lastMs,current)))return undefined;lastMs=current;lastCount=count;return count;}});
+}
+
 /** 🗣️ The report as a human line in the language of the user. */
 export function ownershipWalkLineV1(report:OwnershipWalkReportV1,language:"en"|"de"):string{
  return OWNERSHIP_WALK_TEXTS_V1[language].report.replace("{count}",String(report.completedOperations)).replace("{seconds}",String(report.elapsedSeconds)).replace("{rate}",String(report.perSecond)).replace("{recent}",String(report.recentPerSecond)).replace("{operation}",report.operation);

@@ -29,14 +29,19 @@ enum StatusRequest<'a> {
 }
 
 /// 🧭️ Selects precisely the supported public arguments without claiming another cache operation.
-pub fn selects(arguments: &[String]) -> bool { request(arguments).is_some() }
+pub fn selects(arguments: &[String], inherited_tool: Option<&str>) -> bool { request(arguments, inherited_tool).is_some() }
 
 /// 🔁️ The script fallback accepts the usage request without its redundant JSON flag.
 pub fn translates_usage_json(arguments: &[String]) -> bool {
-    matches!(request(arguments), Some(StatusRequest::Usage)) && arguments.iter().any(|word| word == "--json")
+    matches!(request(arguments, None), Some(StatusRequest::Usage)) && arguments.iter().any(|word| word == "--json")
 }
 
-fn request(arguments: &[String]) -> Option<StatusRequest<'_>> {
+fn receipt_task_limit() -> Option<usize> {
+    let task = ENGINE_SCHEMA.pointer("/definitions/ActionReceiptRequest/properties/task/maxLength")?;
+    usize::try_from(task.as_u64()?).ok()
+}
+
+fn request<'a>(arguments: &'a [String], inherited_tool: Option<&str>) -> Option<StatusRequest<'a>> {
     if !arguments.iter().any(|word| word == "--tasks") { return None; }
     let flags = &PROTOCOL["flags"];
     let command = PROTOCOL["command"].as_array()?;
@@ -66,13 +71,11 @@ fn request(arguments: &[String]) -> Option<StatusRequest<'_>> {
             return None;
         }
     }
-    if !tool || !tasks || position != command.len() { return None; }
+    if !tasks || position != command.len() { return None; }
     match (task, key) {
-        (None, None) => Some(StatusRequest::Usage),
-        (Some(task), Some(key)) if json => {
-            let maximum = ENGINE_SCHEMA["definitions"]["ActionReceiptTask"]["maxLength"].as_u64()?;
-            ReceiptRequest::parse(task, key, usize::try_from(maximum).ok()?).map(StatusRequest::Receipt)
-        }
+        (None, None) if tool => Some(StatusRequest::Usage),
+        (Some(task), Some(key)) if json && (tool || inherited_tool == PROTOCOL["tool"].as_str()) =>
+            ReceiptRequest::parse(task, key, receipt_task_limit()?).map(StatusRequest::Receipt),
         _ => None,
     }
 }
@@ -120,7 +123,6 @@ fn storage_backend(platform: &str, environment: &dyn Fn(&str) -> Option<OsString
     };
     match selected["id"].as_str()? {
         "directory-partition" => Some(GraphStoreBackend::Directory),
-        "mounted-image" => Some(GraphStoreBackend::Mounted),
         _ => None,
     }
 }
@@ -147,7 +149,8 @@ struct ReceiptReport<'a> {
 /// 📊️ Answers from the current Products attachment and its exact checkout declarations.
 pub fn read(arguments: &[String], root: &Path, budget: &Path, environment: &dyn Fn(&str) -> Option<OsString>, cancelled: &dyn Fn() -> bool,
     progress: &dyn Fn(&str), scanned: &dyn Fn(u64)) -> Option<Vec<u8>> {
-    let request = request(arguments)?;
+    let inherited_tool = environment("SEMIO_BUILD_TOOL");
+    let request = request(arguments, inherited_tool.as_deref().and_then(std::ffi::OsStr::to_str))?;
     let deadline = Instant::now() + Duration::from_millis(PROTOCOL["timeoutMilliseconds"].as_u64()?);
     let stop = || cancelled() || Instant::now() >= deadline;
     let platform = if cfg!(target_os = "macos") { "darwin" } else if cfg!(target_os = "linux") { "linux" }
@@ -207,10 +210,14 @@ mod tests {
     #[test]
     fn public_arguments_match_the_neutral_task_status_cases() {
         let cases: Value = serde_json::from_str(include_str!("🧪️tests/🔣️.json")).unwrap();
-        for (index, case) in cases["arguments"].as_array().unwrap().iter().enumerate() {
+        for case in cases["arguments"].as_array().unwrap() {
             let argv: Vec<String> = serde_json::from_value(case["argv"].clone()).unwrap();
-            assert_eq!(selects(&argv), case["native"].as_bool().unwrap(), "{argv:?}");
-            assert_eq!(translates_usage_json(&argv), matches!(index, 1 | 2), "{argv:?}");
+            let inherited = case["inheritedTool"].as_str();
+            assert_eq!(selects(&argv, inherited), case["native"].as_bool().unwrap(), "{argv:?}");
+            assert_eq!(translates_usage_json(&argv), case["translateUsageJson"].as_bool().unwrap_or(false), "{argv:?}");
+            if let Some(expected) = case["expectedTask"].as_str() {
+                assert!(matches!(request(&argv, inherited), Some(StatusRequest::Receipt(ReceiptRequest { task, .. })) if task == expected));
+            }
         }
     }
 
@@ -219,7 +226,7 @@ mod tests {
         let cases: Value = serde_json::from_str(include_str!("../../../🔧️tools/🐙️semio/🧪️tests/action-receipt.json")).unwrap();
         let query = &cases["query"];
         let definitions = &ENGINE_SCHEMA["definitions"];
-        let maximum = definitions["ActionReceiptTask"]["maxLength"].as_u64().unwrap() as usize;
+        let maximum = receipt_task_limit().unwrap();
         let request = ReceiptRequest::parse(query["task"].as_str().unwrap(), query["key"].as_str().unwrap(), maximum).unwrap();
         let digest = definitions["ActionReceiptPolicy"]["const"]["emptyOutputsDigest"].as_str().unwrap();
         for case in cases["cases"].as_array().unwrap() {
@@ -245,7 +252,6 @@ mod tests {
             };
             let observed = storage_backend(selection["platform"].as_str().unwrap_or_default(), &env).map(|backend| match backend {
                 GraphStoreBackend::Directory => "directory-partition",
-                GraphStoreBackend::Mounted => "mounted-image",
             });
             assert_eq!(observed, case["expect"].as_str(), "{}", case["id"]);
         }

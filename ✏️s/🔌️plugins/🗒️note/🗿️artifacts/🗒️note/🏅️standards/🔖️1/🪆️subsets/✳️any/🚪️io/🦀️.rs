@@ -148,7 +148,7 @@ fn draw_node_from_note_block(block: &NoteBlockNode, document: &NoteSnapshot, sty
         NoteBlockNode::Text { content, font_size, .. } => {
             let paragraphs = crate::note_block_text(content);
             let text = paragraphs.iter().map(|paragraph| paragraph.runs.iter().map(|run| run.text.as_str()).collect::<Vec<_>>().join("")).collect::<Vec<_>>().join("\n");
-            DrawNode::Text { value: text, at: SemioPoint2 { x: 0.0, y: *font_size }, style: None }
+            DrawNode::Text { value: text, at: SemioPoint2 { x: 0.0, y: *font_size }, style: None, metadata: Some(semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawingSourceTextMetadata { family: None, size: Some(semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawingSourceTextSize::unitless(*font_size).ok()?), transform: None }) }
         }
         NoteBlockNode::Image { image_key, width, height, .. } => match document.assets.get(image_key) {
             Some(asset) => DrawNode::Image { at: SemioPoint2::default(), width: *width, height: *height, mime: asset.mime.clone(), bytes: note_asset_data_uri_bytes(&asset.data) },

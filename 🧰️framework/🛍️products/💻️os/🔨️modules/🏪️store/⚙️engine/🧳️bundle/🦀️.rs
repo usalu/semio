@@ -2,6 +2,7 @@
 //!
 //! 🧭️ Spill valve D3 of `PLAN-OS-KERNEL-CRATES.md` (sections 5.3, 7.5 and 13): the bodies are the composer's, over the six component borrows; `ArtifactStore` in `os-store-engine` keeps delegates with the old signatures.
 
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use semio_os_spr::ActorId;
 use semio_os_spr::ArtifactId;
 use semio_os_spr::Edit;

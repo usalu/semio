@@ -31,7 +31,7 @@
 //! the mutation unobservable (ticket `26/08/23/END-TO-END-TESTING-REFACTOR`, subject scenario
 //! `mutate-set-object` of `📐️mutate-obj-3-0`; pinned by
 //! `an_object_run_that_ends_is_closed_with_a_bare_o`).
-pub use semio_s_artifact_stdio_obj_inferences::natural_file::{decode_obj, encode_obj};
+pub use semio_s_artifact_stdio_obj_inferences::natural_file::{decode_obj, encode_obj, obj_record_size, write_obj_record, ObjRecord, ObjRecordMeasure, ObjRecordStream, ObjRecordWriter};
 use crate::schema::snapshot::{ObjFace, ObjFaceVertex, ObjGroup, ObjNormal, ObjObject, ObjSmoothingRange, ObjTexCoord, ObjUnknownStatement, ObjUsemtlRange, ObjVertex};
 use crate::{ObjSnapshot, STDIO_OBJ_DOCUMENT_SCHEMA};
 

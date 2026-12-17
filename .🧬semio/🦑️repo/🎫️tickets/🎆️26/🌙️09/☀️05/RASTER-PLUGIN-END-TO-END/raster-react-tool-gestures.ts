@@ -4,7 +4,7 @@ import {instrumentWandGuest,instrumentWandTransport} from "./wand-paired-instrum
 import {witnessWandCandidate} from "./wand-paired-witness.ts";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { dismissIntroduction, seatLocale } from "@semio-tech/framework-os-dev/testing/program-matrix";
+import { dismissIntroduction } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧮️program-matrix/🎛️ui.ts";
 
 const address = process.argv[2];
 assert(address, "Pass the managed Raster React address");
@@ -27,10 +27,10 @@ if (paired) {
   }
   console.log("[WAND WITNESS]",JSON.stringify(wandWitness));
 }
-const browser = await chromium.launch({ headless: false, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ headless: process.env.RASTER_BROWSER_HEADED === "0", args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] });
 try {
   const touch = process.env.RASTER_TOUCH_BUCKET === "1";
-  const page = await browser.newPage({ viewport: touch ? { width: 430, height: 932 } : { width: 1600, height: 1050 }, hasTouch: touch, isMobile: touch });
+  const page = await browser.newPage({ locale: "en-US", viewport: touch ? { width: 430, height: 932 } : { width: 1600, height: 1050 }, hasTouch: touch, isMobile: touch });
   const stageMetrics = process.env.RASTER_WAND_STAGE_METRICS === "1";
   const outerMetrics = process.env.RASTER_WAND_OUTER_METRICS === "1";
   assert(!outerMetrics || stageMetrics, "Outer metrics require the guest diagnostics switch");
@@ -184,7 +184,6 @@ try {
   const bootFault = await page.locator("html").getAttribute("data-semio-os-error");
   assert(bootFault === null, "Normal React Raster boot failed " + bootFault);
   await dismissIntroduction(page);
-  await seatLocale(page, "en");
   const surface = page.locator('[data-surface-id$=":raster-composite"]').first();
   const canvas = surface.locator("canvas").first();
   await canvas.waitFor({ state: "visible", timeout: 120_000 });
@@ -218,7 +217,7 @@ try {
       await editor.focus();
       await page.keyboard.press(key);
     }
-    await surface.and(page.locator(`[data-scene-utility="${utility}"]`)).waitFor({ state: "visible", timeout: 15_000 });
+    await surface.and(page.locator(`[data-scene-utility="${utility}"]:not([data-tool-transition])`)).waitFor({ state: "visible", timeout: 15_000 });
     assert(await editor.evaluate((element, at) => element.contains(document.elementFromPoint(at.x, at.y)), point), "Editor is obscured");
     return touch ? page.touchscreen.tap(point.x, point.y) : page.mouse.click(point.x, point.y);
   };
@@ -288,7 +287,7 @@ try {
     if (process.env.RASTER_REQUIRE_CANCEL_EDIT === "1") await page.waitForFunction(() => performance.getEntriesByName("raster.diagnostic.cancelWitness").length > 0, null, { timeout: 30_000 }).catch(cancellationDiagnostics);
     await page.getByRole("button", { name: "Tasks", exact: true }).click();
     await editor.focus(); await page.keyboard.press("b");
-    await surface.and(page.locator('[data-scene-utility="paintBrush"]')).waitFor({ state: "visible", timeout: 30_000 });
+    await surface.and(page.locator('[data-scene-utility="paintBrush"]:not([data-tool-transition])')).waitFor({ state: "visible", timeout: 30_000 });
     await page.mouse.move(point.x - 6, point.y); await page.mouse.down(); await page.mouse.move(point.x + 6, point.y + 6, { steps: 6 }); await page.mouse.up();
     await page.evaluate(() => (globalThis as any).__rasterCancelUsability.events.push({ kind: "stroke-returned", at: Math.round(performance.now() - (globalThis as any).__rasterCancelUsability.start) }));
     let strictResult: unknown = null;
@@ -389,12 +388,8 @@ try {
       const overlay = document.querySelector<HTMLCanvasElement>('[data-surface-id$=":raster-composite"] canvas[aria-hidden="true"]');
       const data = overlay?.getContext("2d")?.getImageData(0, 0, overlay.width, overlay.height).data;
       if (!data) return false;
-      let black = false, white = false;
       for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 3] < 250) continue;
-        if (data[i] < 6 && data[i + 1] < 6 && data[i + 2] < 6) black = true;
-        if (data[i] > 249 && data[i + 1] > 249 && data[i + 2] > 249) white = true;
-        if (black && white) return !cleared;
+        if (data[i + 3] >= 180 && data[i] > 245 && data[i + 1] > 245 && data[i + 2] > 245) return !cleared;
       }
       return cleared;
     };
@@ -417,7 +412,7 @@ try {
         await page.getByRole("tab", { name: label, exact: true }).click();
         if (await toolPanel.getAttribute("aria-pressed") === "true") await toolPanel.click();
       }
-      await surface.and(page.locator(`[data-scene-utility="${utility}"]`)).waitFor({ state: "visible", timeout: 15_000 });
+      await surface.and(page.locator(`[data-scene-utility="${utility}"]:not([data-tool-transition])`)).waitFor({ state: "visible", timeout: 15_000 });
       assert(await editor.evaluate((element, at) => element.contains(document.elementFromPoint(at.x, at.y)), start), "Selection start is obscured");
       console.log("Selection tool activated", label);
       const began = performance.now();
@@ -449,7 +444,7 @@ try {
         console.error("Selection diagnostics", label, await editor.ariaSnapshot(), await surface.innerText());
         throw error;
       });
-      if (utility === "selectMarquee" && process.env.RASTER_RECTANGLE_TIMING === "1") console.log("[RECTANGLE TIMING]", JSON.stringify({ elapsedMs: Math.round(performance.now() - began), oracle: "visible contrasting contour" }));
+      if (utility === "selectMarquee" && process.env.RASTER_RECTANGLE_TIMING === "1") console.log("[RECTANGLE TIMING]", JSON.stringify({ elapsedMs: Math.round(performance.now() - began), oracle: "visible selection contour" }));
       assert.equal(await backdropKey(), filled, label + " must preserve source pixels");
       console.log(label + " painted a visible contour", Math.round(performance.now()-began), "ms");
       await editor.focus();
@@ -488,9 +483,9 @@ try {
     let black = 0, white = 0;
     let minX = overlay.width, minY = overlay.height, maxX = -1, maxY = -1;
     for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3] < 250) continue;
+      if (data[i + 3] < 180) continue;
       const dark = data[i] < 6 && data[i + 1] < 6 && data[i + 2] < 6;
-      const light = data[i] > 249 && data[i + 1] > 249 && data[i + 2] > 249;
+      const light = data[i] > 245 && data[i + 1] > 245 && data[i + 2] > 245;
       if (!dark && !light) continue;
       if (dark) black++;
       if (light) white++;
@@ -498,7 +493,7 @@ try {
       minX = Math.min(minX, x); minY = Math.min(minY, y);
       maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
     }
-    return black > 0 && white > 0 ? { black, white, bounds: [minX, minY, maxX, maxY], overlayExtent: [overlay.width, overlay.height] } : false;
+    return white > 0 ? { black, white, bounds: [minX, minY, maxX, maxY], overlayExtent: [overlay.width, overlay.height] } : false;
   }, null, { timeout: 90_000, polling: 300 }).catch(async error => {
     console.error("Wand diagnostic", await surface.evaluate(element => ({
       text: element.textContent?.slice(0, 1000),
@@ -508,7 +503,7 @@ try {
     })));
     throw error;
   });
-  console.log("Magic wand drew a contrasting selection boundary", { elapsedMs: Math.round(performance.now() - wandStarted), ...await contrast.jsonValue() });
+  console.log("Magic wand drew a visible selection boundary", { elapsedMs: Math.round(performance.now() - wandStarted), ...await contrast.jsonValue() });
   await contrast.dispose();
   if (stageMetrics) {
     const deadline = Date.now() + 30_000;

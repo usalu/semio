@@ -1,0 +1,8 @@
+[
+  {"case":"caught_up_followers","idleSessions":128,"mode":"idle","bytes":0,"turns":100,"expected":[12800,0,0,0,0]},
+  {"case":"one_live_after_idle_followers","idleSessions":127,"mode":"hot","bytes":32,"turns":1,"expected":[128,0,32,1,32]},
+  {"case":"wrapped_hot_ring","idleSessions":0,"mode":"wrapped","bytes":64,"turns":2,"expected":[2,0,64,1,64]},
+  {"case":"unavailable_archive_then_current","idleSessions":0,"mode":"lost","bytes":64,"turns":2,"expected":[2,0,0,0,0]},
+  {"case":"short_archive_then_current","idleSessions":0,"mode":"archive","bytes":96,"turns":2,"expected":[2,0,96,1,96]},
+  {"case":"chunk_and_small_tail","idleSessions":0,"mode":"hot","bytes":32800,"turns":2,"expected":[2,0,32800,2,32800]}
+]

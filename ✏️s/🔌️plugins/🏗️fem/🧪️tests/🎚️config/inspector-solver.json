@@ -1,0 +1,10 @@
+[
+  { "control": "solver", "field": "solver", "component": "select" },
+  { "control": "tolerance", "field": "tolerance", "component": "input", "iterative": true },
+  { "control": "solver-iterations", "field": "maxIterations", "component": "input", "iterative": true },
+  { "control": "preconditioner", "field": "preconditioner", "component": "select", "iterative": true },
+  { "control": "residual-limit", "field": "residualLimit", "component": "input" },
+  { "control": "eigen-tolerance", "field": "eigenTolerance", "component": "input" },
+  { "control": "eigen-iterations", "field": "eigenMaxIterations", "component": "input" },
+  { "control": "formulation", "field": "formulation", "component": "select", "planar": true }
+]

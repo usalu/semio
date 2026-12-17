@@ -2,7 +2,6 @@
 import { type CanvasSceneNode } from "../🎨️paint/🟦️.ts";
 import { currentStylingAppearanceName, STYLING_BOARD_PALETTES, STYLING_METRICS, STYLING_STROKES } from "@semio-tech/ui-styling";
 import type { CanvasCamera } from "../📷️camera-math/🟦️.ts";
-import type { Canvas2dGumballGhostShape } from "../🧭️gumball/🟦️.tsx";
 
 //#region 🔖️Canvas2dHost
 //#region JsonLayersCanvasSession
@@ -17,6 +16,7 @@ export type CanvasLayerRecord = CanvasSceneNode & {
   readonly releaseAfterMove?: boolean;
   /** 🧲️ The utility's left drag is previewed by the host alone (its shape): no press and no move reach the app, the one release carries the whole path. */
   readonly localDrag?: "rectangle" | "lasso";
+  readonly localSelect?: boolean;
   readonly name?: string;
   readonly color?: string;
   readonly selected?: boolean;
@@ -172,6 +172,11 @@ export function drawInfiniteCanvasGrid(ctx: CanvasRenderingContext2D, camera: Ca
 }
 //#endregion JsonLayersCanvasSession
 //#endregion 🔖️Canvas2dHost
+
+export type Canvas2dGumballGhostShape =
+  | { readonly kind: "line"; readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number; readonly dash?: boolean }
+  | { readonly kind: "ring"; readonly cx: number; readonly cy: number; readonly r: number; readonly dash?: boolean }
+  | { readonly kind: "dot"; readonly cx: number; readonly cy: number; readonly r: number };
 
 /** 👻️ Paints the gumball gesture feedback in host screen pixels (the caller resets the transform to `dpr`): dashed or solid segments, rings and dots in the warning colour. */
 export function drawGumballGhost(ctx: CanvasRenderingContext2D, shapes: readonly Canvas2dGumballGhostShape[], stroke: string): void {

@@ -176,7 +176,8 @@ impl Ui {
         });
         for window_id in visible_windows {
             let Some(window) = self.windows.get_mut(window_id).filter(|window| window.closing.is_none()) else { continue };
-            if !window.candidate_ready || window.scene_resource_visibility_hold {
+            let resource_ready = window.candidate_scene_resources_ready();
+            if !window.candidate_ready || window.scene_resource_visibility_hold || !resource_ready {
                 continue;
             }
             if window.presented_ready {

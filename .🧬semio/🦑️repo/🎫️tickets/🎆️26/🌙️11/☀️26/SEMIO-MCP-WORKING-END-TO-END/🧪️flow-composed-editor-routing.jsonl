@@ -1,0 +1,2 @@
+{"name":"artifact_create","arguments":{"artifactId":"sourcing-owner-${run}","kind":"s.sourcing.curation@1/*#editor"},"expect":"PLUGIN_UNAVAILABLE"}
+{"name":"artifact_create","arguments":{"artifactId":"process-owner-${run}","kind":"s.process.process3d@1/*#editor"},"expect":"PLUGIN_UNAVAILABLE"}

@@ -634,7 +634,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             return Ok(());
     }
     fn advance_mounted_genesis_replacement(&mut self,mounted:&mut MountedTypedCommandFullOperation<A>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
-        use semio_plugin_decl_tool_records::ArtifactBoundedToolFault;
+        use semio_plugin_decl_app::tool_contract::ArtifactBoundedToolFault;
         use semio_plugin_instance_docs::docs_ingress::{ArtifactEnvelopeDecodeOperationHandle as Handle, ArtifactEnvelopeDecodeOperationPoll as Poll};
         let Some(ArtifactToolCompletionValue::Genesis(None,Some((operation,generation))))=mounted.publication.as_ref() else {
             return Err(plugin_sdk_fault("mounted genesis replacement lost its exact handle").into());

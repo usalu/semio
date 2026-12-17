@@ -44,8 +44,17 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
     if folder_archive && prior_port_retired {
         semio_plugin_runtime_ops::ops_raw_media::drive_folder_archive(runtime, events, &mut effects, budget.max_effects as usize, cx)?;
     }
-    let selected_event = if prior_port_retired && !folder_archive { select_turn_event(runtime, events, cx)? } else { None };
-    dispatch_turn_event(runtime, selected_event, &mut dirty, &mut effects, identity, cx).await?;
+    let selected_event = if prior_port_retired && !folder_archive { select_turn_event(runtime, state, events, cx)? } else { None };
+    dispatch_turn_event(runtime, state, selected_event, &mut dirty, &mut effects, identity, cx).await?;
+    if control_response::ENABLED {
+        control_response::dispatch_pending(runtime, state, cx).await?;
+        state.advance_control_event(cx)?;
+        if events.is_none() && state.control_event_empty() {
+            let releasing = state.control_response()?.release_requested();
+            if releasing { state.close_control_response(cx)?; }
+            else { state.prepare_control_frame(cx)?; state.advance_control_frame(cx)?; state.publish_control_frame(&mut effects, budget.max_effects as usize, cx)?; }
+        }
+    }
     let extension_retirement_work = drive_extension_turn(runtime, &mut effects, cx).await?;
     let close_cleanup_work = close_cleanup_work || extension_retirement_work;
     let cold_pair_ingress = drive_cold_pair_ingress(runtime, cold_pair_page, identity, cx).await;
@@ -77,7 +86,7 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
         }
         None => drive_command_ingress(runtime, state, command_page, close_instances, &mut effects, identity, cx).await?,
     };
-    advance_original_receiving(runtime, &mut dirty, &mut effects, identity, cx).await?;
+    advance_original_receiving(runtime, &mut dirty, &mut effects, budget.max_effects as usize, identity, cx).await?;
     step_pending_patch_close(cx)?;
 
     let atomic_document_work = if prior_port_retired {

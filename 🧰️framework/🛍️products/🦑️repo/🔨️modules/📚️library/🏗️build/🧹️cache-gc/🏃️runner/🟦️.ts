@@ -440,7 +440,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
     deferred.push({slot:notes.length,owner:area.managed.owner,id:area.id,...area.partition===undefined?{}:{partition:area.partition}});seconds[area.id]=(Date.now()-began)/1000;notes.push("");
     continue;
    }
-   if(!area.collect)continue;
+   if(!area.collect||area.id==="source-snapshots")continue;
    const directory=cacheAreaDirectoryV1(workspace,ledger,area,partitions);let names:string[]=[],base:string,lease:Readonly<{release():void}>|undefined,heldBy:string|undefined,units:CacheUnitV1[];
    const matcher=area.collect.units===undefined?undefined:new RegExp(area.collect.units,"u");
    try{

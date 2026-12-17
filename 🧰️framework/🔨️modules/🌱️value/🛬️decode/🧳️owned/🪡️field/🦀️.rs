@@ -58,7 +58,7 @@ impl<T:RetainedClone+Send+Sync+'static> NativeIntrinsicSharedField<T>{
   if self.action.pending()&&!self.action.effect.transfer_ready()&&!self.action.effect.has_no_retained_custody(){self.action.demand}else if self.slots.advance_pending(){self.slots.pending_original_advance_demand()}else{None}
  }
  /// 🛟️ Resumes only the original field or shared action under its authenticated retirement loan.
- pub fn recover_original_advance(&mut self,original:RetainedCloneRef<'_,T>,control:&mut crate::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<crate::native_decoding::NativeReceivingEffectState,ValueError>{
+ pub fn recover_original_advance(&mut self,original:RetainedCloneRef<'_,T>,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<crate::native_decoding::NativeReceivingEffectState,ValueError>{
   if self.action.pending()&&!self.action.effect.transfer_ready()&&!self.action.effect.has_no_retained_custody(){
    let tag=self.action.tag;
    let(body,maximum)=self.action.request.ok_or_else(invalid)?;

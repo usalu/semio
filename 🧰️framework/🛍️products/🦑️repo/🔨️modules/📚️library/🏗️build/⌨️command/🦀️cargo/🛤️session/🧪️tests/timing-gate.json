@@ -1,0 +1,7 @@
+[
+  {"observation":"ok","admitted":true},
+  {"observation":"missing","admitted":true},
+  {"observation":"timeout","admitted":false},
+  {"observation":"interrupted","admitted":false},
+  {"observation":"denied","admitted":false}
+]

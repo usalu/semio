@@ -1,0 +1,8 @@
+{
+  "dialog": "addMemberUdlOnElement",
+  "load": {
+    "wx": 100,
+    "wy": -200,
+    "wz": -300
+  }
+}

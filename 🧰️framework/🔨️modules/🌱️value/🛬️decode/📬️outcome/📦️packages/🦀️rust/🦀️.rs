@@ -14,7 +14,7 @@ pub use receiving::{OriginalReceivingPrimary,OriginalReceivingRetryWitness};
 
 #[path="../../🛬️receiving/📦️effect/🦀️.rs"]
 mod effect;
-pub use effect::{NativeReceivingEffectError,NativeReceivingEffectFailure,OriginalConstructionAcceptedProof,OriginalConstructionPostIdentity,OriginalConstructionPostProof,OriginalConstructionPublishedProof};
+pub use effect::{NativeReceivingEffectError,NativeReceivingEffectFailure,OriginalConstructionAcceptedProof,OriginalConstructionPostIdentity,OriginalConstructionPostProof,OriginalConstructionPublishedProof,OriginalEffectPostIdentity};
 
 #[path="../../🏭️construction/🦀️.rs"]
 mod construction;

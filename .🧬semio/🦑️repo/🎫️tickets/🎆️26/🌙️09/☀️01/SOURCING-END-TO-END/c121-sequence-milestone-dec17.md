@@ -1,0 +1,5 @@
+# C121 artifact milestone comparison
+
+At 01:08:51 UTC on 17 December, the active paired owner log contained 425 parseable Cargo compiler-artifact frames, all marked `fresh: false`; the last was `semio_os_identity`. No actor input decoder, PDF, GIS or IFC artifact frame was present in that stream. These are emitted Cargo frames, not a count of the complete planned graph or a percentage of completion.
+
+The earlier ordinary c121 owner had 491 frames at 18:02:18 UTC on 16 December and published the actor input decoder at 18:24:06 UTC, following a bounded 15-minute growth wait. Decoder publication is a useful first heavy milestone to watch; these timestamps do not predict when the current build will reach it because the former had local semantic replay, current frames are nonfresh, scheduling order may differ, and memory admission depends on live headroom. The earlier owner later reached 1,707 frames before source-drift cancellation while waiting for IFC4.3 partition 08. That count was an interrupted observation, not the total number of planned units or evidence of Hub completion. Earlier time-stamped details are in `local-owner-source-replay-dec16.md`.

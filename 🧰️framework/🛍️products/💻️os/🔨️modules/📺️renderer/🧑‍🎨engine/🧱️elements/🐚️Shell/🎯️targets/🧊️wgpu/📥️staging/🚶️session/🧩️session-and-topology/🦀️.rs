@@ -199,6 +199,11 @@ impl<'ctx> SessionCtx<'ctx> {
             let source_changed = owner_changed || self.dock.dock_input_identity.as_ref().is_none_or(|input| input.source.as_ref() != incoming_layout);
             let mode_layout = incoming_layout.map(dock_mode_layout_identity);
             let input_changed = owner_changed || self.dock.dock_input_identity.as_ref().is_none_or(|input| input.mode_layout != mode_layout || input.roster != roster);
+            let before = self.dock.dock.collect_window_ids();
+            let rebuilt = source_changed || (incoming_layout.is_none() && input_changed);
+            if owner_changed || rebuilt {
+                for id in self.dock.dock.collect_window_ids() { self.chrome.chrome_build.agent.retire_window_reads(&id); }
+            }
             if source_changed || (incoming_layout.is_none() && input_changed) {
                 let maximized = self.dock.dock.maximized_stack.clone();
                 if let Some(layout) = &self.dock.layout_override {
@@ -218,6 +223,8 @@ impl<'ctx> SessionCtx<'ctx> {
             if source_changed || input_changed {
                 self.dock.dock.reconcile_app_windows(&session.app);
             }
+            let committed = self.dock.dock.collect_window_ids();
+            semio_renderer_wgpu_shell_dock::reconcile_agent_window_owners(&mut self.dock.agent_window_owners, &before, &committed, &owner, owner_changed || rebuilt);
             if input_changed {
                 self.dock.dock.maximized_stack = None;
             }
@@ -256,11 +263,13 @@ impl<'ctx> SessionCtx<'ctx> {
             }
             self.dock.dock_instance_owner = Some(owner);
         } else {
+            for id in self.dock.dock.collect_window_ids() { self.chrome.chrome_build.agent.retire_window_reads(&id); }
             self.dock.tree_windows.retain_resource_windows(|_| false);
             self.windows.world_projection_template.clear();
             self.windows.window_icon_overrides.clear();
             self.windows.window_title_overrides.clear();
             self.dock.dock_instance_owner = None;
+            self.dock.agent_window_owners.clear();
             self.dock.dock_input_identity = None;
         }
     }

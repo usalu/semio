@@ -1,4 +1,5 @@
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import Ajv from "ajv";
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -11,6 +12,59 @@ import platformCases from "./platforms.json" with {type:"json"};
 import receiptCases from "./test-file-receipts.json" with {type:"json"};
 import nativeArguments from "./native-arguments.json" with {type:"json"};
 import nativeArgumentsLaw from "../🧬️native-arguments.json" with {type:"json"};
+import processSource from "./process-source.json" with {type:"json"};
+import matrixFixture from "../../🧾️process-matrix/🧪️tests/🔣️.json" with {type:"json"};
+import matrixSchema from "../../🧾️process-matrix/🔣️.json" with {type:"json"};
+
+test("local Process fallback carries the cut and accepts only complete local evidence",async()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"proc-local-")),digest=processSource.digest,calls:readonly string[][]=[],lines:string[]=[];
+ const evidence={version:1,nonce:"2".repeat(32),worker:"local",sourceDigest:digest,runId:"3".repeat(32),profileId:"process",generation:"4".repeat(64),bundleSha256:"5".repeat(64),componentSha256:"6".repeat(64),cases:matrixFixture.journeys.flatMap(journey=>matrixFixture.locales.map(locale=>({journey,locale,reportSha256:"7".repeat(64)})))};
+ const terminal={version:1,kind:"retained-process-matrix",authentication:"none-local",output:"/tmp/process",evidence};
+ expect(new Ajv({strict:true}).validate({definitions:matrixSchema.definitions,$ref:"#/definitions/Terminal"},terminal)).toBe(true);
+ const base:RemoteRunCommandPortsV1={scratch:root,registry:join(root,"registry"),progress:()=>{},ports:{replica:{origin:"requester",cut:async()=>({requester:{segment:1,bytes:1}}),ready:async()=>({ready:true,detail:"ready"}),digest:()=>"cut"},candidates:async()=>[],openSession:async()=>({endpoint:"http://fixture.invalid",content:{} as never,instance:"main",token:undefined,executionToken:undefined,workspace:undefined})}};
+ try{
+  for(const [output,expected] of [[terminal,0],[{...terminal,evidence:{...evidence,sourceDigest:"b".repeat(64)}},1],[{...terminal,authentication:"signed"},1]] as const){
+   lines.length=0;const actual=await runFleetRunCliV1(root,["run","--on=any","dev","process-matrix","--source-cut="+digest],{SEMIO_LANGUAGE:"en",SEMIO_FLEET_RUN_WIRE:"1"},line=>lines.push(line),{...base,local:async argv=>{(calls as string[][]).push([...argv]);return {exitCode:0,stdout:JSON.stringify(output),stderr:""};}});
+   expect(actual).toBe(0);const result=JSON.parse(lines[0]!);expect(result.worker).toBe("local");expect(result.result.exitCode).toBe(expected);expect(result.result.signature).toBeUndefined();
+  }
+  expect(calls).toEqual(Array(3).fill(["./📜️script.ts","dev","process-matrix","--source-cut="+digest]));
+  const stop=new AbortController();lines.length=0;
+  expect(await runFleetRunCliV1(root,["run","--on=any","dev","process-matrix","--source-cut="+digest],{SEMIO_LANGUAGE:"en",SEMIO_FLEET_RUN_WIRE:"1"},line=>lines.push(line),{...base,signal:stop.signal,local:async(_argv,signal)=>{stop.abort();expect(signal.aborted).toBe(true);throw Error("cancelled");}})).toBe(2);
+  expect(JSON.parse(lines[0]!).fault.code).toBe("cancelled");
+  using db=new Database(":memory:");expect((db.query("select count(distinct json_extract(value,'$.journey') || ':' || json_extract(value,'$.locale')) as n from json_each(?)").get(JSON.stringify(evidence.cases)) as {n:number}).n).toBe(8);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("fleet Process command supplies the exact source cut as closed wire authority",async()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"proc-wire-")),requests:Record<string,unknown>[]=[],lines:string[]=[];
+ const own:RemoteRunCommandPortsV1={scratch:root,registry:join(root,"registry"),progress:()=>{},ports:{
+  replica:{origin:"requester",cut:async()=>({requester:{segment:1,bytes:1}}),ready:async()=>({ready:true,detail:"ready"}),digest:()=>"cut"},
+  candidates:async()=>[{origin:"g1-m04",capabilities:["process-matrix"],headroomMegabytes:8192}],
+  openSession:async()=>({endpoint:"http://fixture.invalid",content:{} as never,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),
+  ship:async({spec})=>{const file=spec.files.values().next().value;if(!file)throw Error("Missing fixture wire request");requests.push(JSON.parse(readFileSync(file,"utf8")));return {declined:"infrastructure",detail:"fixture"} as const;},
+ }};
+ const env={SEMIO_LANGUAGE:"en",SEMIO_FLEET_RUN_WIRE:"1"},reference={version:1,digest:processSource.digest};
+ try{
+  using db=new Database(":memory:");
+  const oracle=db.query<{accepted:number},[string,string]>(`SELECT ?1='dev process-matrix' AND json_array_length(?2)=1 AND
+   substr(json_extract(?2,'$[0]'),1,13)='--source-cut=' AND length(substr(json_extract(?2,'$[0]'),14))=64
+   AND substr(json_extract(?2,'$[0]'),14) NOT GLOB '*[^0-9a-f]*' AS accepted`);
+  const validate=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/RetainedSourceRequest"});
+  for(const row of processSource.cases){
+   const tail=row.tail.map(option=>option.replace("<digest>",processSource.digest).replace("<uppercase>",processSource.digest.toUpperCase()));
+   const args=["run","--on=g1-m04","--platform=linux-x64",...row.operation,...tail];
+   expect(Boolean(oracle.get(row.operation.join(" "),JSON.stringify(tail))?.accepted),row.name).toBe(row.accepted);
+   if(!row.accepted){expect(()=>remoteRunArgumentsV1(args),row.name).toThrow();continue;}
+   expect(remoteRunArgumentsV1(args)).toMatchObject({retainedSource:reference,arguments:{}});
+   expect(await runFleetRunCliV1(root,args,env,line=>lines.push(line),own)).toBe(2);
+   expect(JSON.parse(lines.pop()!).fault.code).toBe("unavailable");
+  }
+  expect(requests).toHaveLength(1);
+  expect(requests[0]?.operation).toEqual({id:"dev process-matrix",arguments:{}});
+  expect(requests[0]?.retainedSource).toEqual(reference);
+  expect(validate(requests[0]?.retainedSource)).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
 
 test("dashboard native vectors match the retained catalogue parser",()=>{
  const valid=new Ajv({strict:false}).compile(nativeArgumentsLaw.result);

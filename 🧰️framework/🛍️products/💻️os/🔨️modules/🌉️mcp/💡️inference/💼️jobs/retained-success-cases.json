@@ -1,0 +1,16 @@
+[
+  {
+    "id": "success",
+    "cancel": false,
+    "accepted": true,
+    "retained": "new",
+    "status": "SUCCEEDED"
+  },
+  {
+    "id": "cancel-wins",
+    "cancel": true,
+    "accepted": false,
+    "retained": "old",
+    "status": "CANCELLED"
+  }
+]

@@ -25,6 +25,7 @@ pub enum Error {
     NoCommand,
     Positive(&'static str),
     InteractiveMemory,
+    ElasticSpeculativeMemory,
     InvalidUnit,
     UnknownOperation(String),
     UnknownClass(String),
@@ -46,6 +47,7 @@ impl Error {
             Self::NoCommand=>("command", ""),
             Self::Positive(flag)=>("positive", *flag),
             Self::InteractiveMemory=>("interactive", ""),
+            Self::ElasticSpeculativeMemory=>("elastic", ""),
             Self::InvalidUnit=>("unit", ""),
             Self::UnknownOperation(operation)=>("operation", operation.as_str()),
             Self::UnknownClass(class)=>("class", class.as_str()),
@@ -60,7 +62,7 @@ impl fmt::Display for Error {
         match self {
             Self::Deferred => formatter.write_str("Capacity run requires its retained request owner"),
             Self::Cancelled => formatter.write_str("Capacity unit history cancelled"),
-            Self::NoCommand | Self::Positive(_) | Self::InteractiveMemory | Self::InvalidUnit | Self::UnknownOperation(_) | Self::UnknownClass(_) =>
+            Self::NoCommand | Self::Positive(_) | Self::InteractiveMemory | Self::ElasticSpeculativeMemory | Self::InvalidUnit | Self::UnknownOperation(_) | Self::UnknownClass(_) =>
                 formatter.write_str(&self.usage_message("en").expect("capacity request diagnostic")),
             Self::InvalidPolicy(detail) => write!(formatter, "Closed host capacity policy required: {detail}"),
             Self::InvalidRequest(detail) => write!(formatter, "Closed host capacity request required: {detail}"),
@@ -113,16 +115,18 @@ struct Flags<'a> {
     queued_since: Option<&'a str>,
     class: Option<&'a str>,
     pausable: bool,
+    elastic: bool,
 }
 
 impl<'a> Flags<'a> {
     fn parse(head: &'a [OsString]) -> Result<Self, Error> {
-        let mut out = Self { memory: None, cpu: None, jobs: None, operation: None, unit: None, queued_since: None, class: None, pausable: false };
+        let mut out = Self { memory: None, cpu: None, jobs: None, operation: None, unit: None, queued_since: None, class: None, pausable: false, elastic: false };
         let mut words = head.iter();
         while let Some(argument) = words.next() {
             let argument = argument.to_str().ok_or(Error::Deferred)?;
             let (flag, inline) = argument.split_once('=').map_or((argument, None), |(key, value)| (key, Some(value)));
             if argument == word("pausable") { out.pausable = true; continue; }
+            if argument == word("elastic") { out.elastic = true; continue; }
             let destination = if flag == word("memory") { &mut out.memory }
                 else if flag == word("cpu") { &mut out.cpu }
                 else if flag == word("jobs") { &mut out.jobs }
@@ -187,6 +191,7 @@ pub struct RunArguments<'a> {
     queued_since: Option<u64>,
     class: Option<Priority>,
     pausable: bool,
+    elastic: bool,
 }
 
 impl<'a> RunArguments<'a> {
@@ -204,7 +209,10 @@ impl<'a> RunArguments<'a> {
         let class=flags.class.map(|name|Priority::named(name).ok_or_else(||Error::UnknownClass(name.into()))).transpose()?;
         let operation=flags.operation.unwrap_or_else(||word("defaultOperation"));
         if operation==word("interactiveService") && asked.is_none(){return Err(Error::InteractiveMemory);}
-        Ok(Self{argv,operation,asked,cpu,jobs,unit,queued_since,class,pausable:flags.pausable})
+        if flags.elastic&&(class!=Some(Priority::Speculative)||operation!=word("defaultOperation")||asked.is_none()||unit.is_some()){
+            return Err(Error::ElasticSpeculativeMemory);
+        }
+        Ok(Self{argv,operation,asked,cpu,jobs,unit,queued_since,class,pausable:flags.pausable,elastic:flags.elastic})
     }
 
     /// 🧮 Sizes the parsed request with the selected policy and any observed compiler peak.
@@ -225,7 +233,7 @@ impl<'a> RunArguments<'a> {
             }
             None=>(policy.request(id,self.operation,priority,self.jobs)?,ReservationMode::Policy),
         };
-        let request=request.queued_since(self.queued_since).pausable(self.pausable);
+        let request=request.queued_since(self.queued_since).pausable(self.pausable).elastic(self.elastic);
         request.verify()?;
         Ok(Prepared{request,reservation,unit_sized:unit.is_some(),argv:self.argv.to_vec(),cwd:cwd.to_owned()})
     }

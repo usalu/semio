@@ -3,7 +3,8 @@
   "definitions": {
     "Policy": {
       "const": {
-        "maximumAttempts": 3
+        "maximumAttempts": 3,
+        "identityMaximumMilliseconds": 30000
       }
     },
     "Case": {

@@ -7,6 +7,9 @@
     { "id": "session-start-with-a-message", "hookEventName": "SessionStart", "allowed": true, "message": "agent.started acknowledged" },
     { "id": "stop-without-a-message", "hookEventName": "Stop", "allowed": true, "message": "" },
     { "id": "user-prompt-submit-with-a-message", "hookEventName": "UserPromptSubmit", "allowed": true, "message": " keep the plan in the ticket " },
+    { "id": "post-tool-use-failure-with-a-nudge", "hookEventName": "PostToolUseFailure", "allowed": true, "message": " Tool call failed: Bash. Call blocker_report. " },
+    { "id": "post-tool-use-failure-without-a-message", "hookEventName": "PostToolUseFailure", "allowed": true, "message": "" },
+    { "id": "post-tool-use-with-a-nudge", "hookEventName": "PostToolUse", "allowed": true, "message": "Tool call failed: mcp. Call blocker_report." },
     { "id": "no-hook-event-name-at-all", "hookEventName": "", "allowed": true, "message": "" },
     { "id": "no-hook-event-name-with-a-message", "hookEventName": "", "allowed": false, "message": "refused" }
   ],
@@ -35,6 +38,7 @@
     "agent.tool.build.ended",
     "agent.tool.terminal.starting",
     "agent.tool.terminal.ended",
+    "agent.tool.failed",
     "agent.thinking.starting",
     "agent.thinking.ended"
   ],
@@ -53,6 +57,8 @@
     { "event": "sessionStart", "toolKind": "generic" },
     { "event": "preToolUse", "toolKind": "plan" },
     { "event": "postToolUse", "toolKind": "code-search" },
+    { "event": "PostToolUseFailure", "toolKind": "terminal" },
+    { "event": "postToolUseFailure", "toolKind": "code-edit" },
     { "event": "pre_user_prompt", "toolKind": "generic" },
     { "event": "pre_write_code", "toolKind": "generic" },
     { "event": "post_run_command", "toolKind": "generic" },

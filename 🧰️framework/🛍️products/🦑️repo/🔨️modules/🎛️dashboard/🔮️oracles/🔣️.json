@@ -594,6 +594,12 @@
     },
     {
       "implementation": "rust",
+      "package": "semio-dashboard-journey-driver-journeys",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🧭️journeys/📦️packages/🦀️rust",
+      "rationale": "🧭️ The journeys crate holds the scenarios of the journey driver, one pseudo-terminal session each, split from the driver so that neither crosses the source boundary."
+    },
+    {
+      "implementation": "rust",
       "package": "semio-framework-repo-dashboard-repo-domain",
       "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🏛️repo-domain/📦️packages/🦀️rust",
       "rationale": "🏛️ The repo-domain crate owns the repo actions the registry offers as commands; the dashboard cases drive it directly."

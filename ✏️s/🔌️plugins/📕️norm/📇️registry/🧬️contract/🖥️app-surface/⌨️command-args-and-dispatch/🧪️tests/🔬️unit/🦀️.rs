@@ -107,6 +107,32 @@ fn the_move_command_parses_exactly_one_target_and_is_refused_otherwise() {
 }
 
 #[test]
+fn entity_positions_follow_the_json_integer_contract() {
+    let fixture = include_str!("../../../positions.json");
+    let oracle: serde_json::Value = serde_json::from_str(fixture).unwrap();
+    let cases: DslValue = semio_framework_pack_json::from_json_str(fixture, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for (case, expected) in cases.as_array().unwrap().iter().zip(oracle.as_array().unwrap()) {
+        let value = case.get("value").unwrap().clone();
+        let valid = expected["valid"].as_bool().unwrap();
+        let position = expected["position"].as_u64().map(|n| n as usize);
+        let oracle_position = expected["value"].as_f64().filter(|n| n.is_finite() && n.fract() == 0.0 && (0.0..=u32::MAX as f64).contains(n)).map(|n| n as usize);
+        assert_eq!(oracle_position, position, "oracle: {expected}");
+        assert_eq!(oracle_position.is_some(), valid, "oracle: {expected}");
+        let moved = args(vec![("path", DslValue::String("members".into())), ("id", DslValue::String("a".into())), ("to", value.clone())]);
+        let pasted = args(vec![("clip", args(vec![])), ("at", value)]);
+        let move_result = LiveCommand::parse("moveEntity", Some(&moved));
+        let paste_result = LiveCommand::parse("pasteEntities", Some(&pasted));
+        assert_eq!(move_result.is_ok(), valid, "move: {expected}");
+        assert_eq!(paste_result.is_ok(), valid, "paste: {expected}");
+        assert_eq!(position_arg(Some(&pasted), "at").is_ok(), valid);
+        if let Some(position) = position {
+            assert!(matches!(move_result, Ok(LiveCommand::MoveEntity { target: MoveTarget::To(n), .. }) if n == position));
+            assert!(matches!(paste_result, Ok(LiveCommand::PasteEntities { at: Some(n), .. }) if n == position));
+        }
+    }
+}
+
+#[test]
 fn a_remedy_preview_is_the_ghost_apply_remedy_would_write() {
     let subject = SubjectRef::new("m1", "resistanceKn", LocalizedCopy::new("Member", "Bauteil"));
     let mut report = CheckReport::default();
@@ -141,4 +167,23 @@ fn the_insert_ghost_command_parses_with_an_optional_spec_and_position() {
     assert_eq!(LiveCommand::parse("previewRemedy", Some(&armed)), Ok(LiveCommand::PreviewInsert { spec: Some("bar".into()), at: None, free: false }));
     let moved = args(vec![("insert", args(vec![("at", DslValue::Array(vec![DslValue::uint(1), DslValue::uint(2)]))]))]);
     assert!(LiveCommand::parse("previewRemedy", Some(&moved)).is_err());
+}
+
+#[test]
+fn evaluation_arguments_preserve_explicit_selection() {
+    let fixture = include_str!("../../../evaluation-args.json");
+    let values = semio_framework_pack_json::from_json_str(fixture, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let oracle: Vec<serde_json::Value> = serde_json::from_str(fixture).unwrap();
+    for (case, expected) in values.as_array().unwrap().iter().zip(oracle) {
+        let parsed = LiveCommand::parse("evaluateUnits", case.get("args").filter(|args| !args.is_null()));
+        let mut expected = expected["result"].clone();
+        if expected.is_null() {
+            assert!(parsed.is_err(), "{case:?}");
+            continue;
+        }
+        let Ok(LiveCommand::EvaluateUnits { units, reason }) = parsed else { panic!("{case:?}: {parsed:?}") };
+        assert_eq!(evaluation_has_units(units.as_deref()), expected["units"].as_array().is_none_or(|items| !items.is_empty()));
+        assert_eq!(units, serde_json::from_value::<Option<Vec<String>>>(expected["units"].take()).unwrap());
+        assert_eq!(Some(reason), EvalReason::parse(expected["reason"].as_str().unwrap()));
+    }
 }

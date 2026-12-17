@@ -1,0 +1,10 @@
+[
+  {"operation":"baseline","expected":[]},
+  {"operation":"commit","id":"first","expected":["first"]},
+  {"operation":"commit","id":"second","expected":["first","second"]},
+  {"operation":"undo","expected":["first"]},
+  {"operation":"redo","expected":["first","second"]},
+  {"operation":"undo","expected":["first"]},
+  {"operation":"commit","id":"branch","expected":["first","branch"]},
+  {"operation":"restart","expected":["first","branch"]}
+]

@@ -51,6 +51,10 @@ impl<const N:usize> NaturalBlobIngest<N> {
         let binding=OriginalSourceBinding::borrow(cx);
         Ok(run(cx,|effect|{let demand=copy_demand::<(Option<NaturalPagedRead<N>>,Option<Self>)>();if !paid(effect,demand,1)?{return Ok((false,Default::default()))}*output=Some(Self{binding,reader:input.take().expect("funded original reader"),hash:Hasher::new(),expected:None,scratch:[0;NATURAL_READ_CHUNK],used:0,stage:Stage::HashRead,sink_touched:false,sink_closed:false,failed:false});Ok((true,moved(demand)))})?.unwrap_or(false))
     }
+    fn state_demand() -> RetirementDemand {
+        copy_demand::<(Stage, usize, Option<NaturalBlobReceipt>, bool, bool)>()
+    }
+
     /// 📏️ Quotes the next funded source, hash or host action and its state transition.
     pub fn demand(&self,sink:&impl NaturalBlobSink)->Result<(RetirementDemand,u64),ValueError>{
         let(other,work)=match self.stage{
@@ -58,13 +62,13 @@ impl<const N:usize> NaturalBlobIngest<N> {
             Stage::HashRead|Stage::WriteRead=>self.reader.demand(NATURAL_READ_CHUNK)?,Stage::Rewind=>(copy_demand::<usize>(),1),
             Stage::Begin=>sink.demand(NaturalBlobAction::Begin)?,Stage::Write=>sink.demand(NaturalBlobAction::Append(self.used))?,Stage::Commit=>sink.demand(NaturalBlobAction::Commit)?,Stage::Done=>(RetirementDemand::default(),0),
         };
-        let header=copy_demand::<Self>();
+        let header=Self::state_demand();
         Ok((RetirementDemand{copy_bytes:header.copy_bytes.checked_add(other.copy_bytes).ok_or_else(||ValueError::invariant("natural blob copy quote overflow"))?,capacity_bytes:other.capacity_bytes,release_bytes:other.release_bytes,depth:header.depth.max(other.depth)},work.checked_add(1).ok_or_else(||ValueError::invariant("natural blob work quote overflow"))?.max(2)))
     }
     fn pay_state(&self,sink:&impl NaturalBlobSink,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         let(demand,work)=self.demand(sink)?;
         if cx.fuel_remaining()<work||cx.retained_grant().maximum_items<2||!cx.retained_work_can_enter(demand){return Ok(false)}
-        Ok(run(cx,|effect|{let demand=copy_demand::<Self>();if !paid(effect,demand,1)?{return Ok((false,Default::default()))}Ok((true,moved(demand)))})?.unwrap_or(false))
+        Ok(run(cx,|effect|{let demand=Self::state_demand();if !paid(effect,demand,1)?{return Ok((false,Default::default()))}Ok((true,moved(demand)))})?.unwrap_or(false))
     }
     /// ⏩️ Scans the full source before requesting staged writes and a verified host commit.
     pub fn advance(&mut self,sink:&mut impl NaturalBlobSink,cx:&mut StepContext<'_>)->Result<Option<NaturalBlobReceipt>,OriginalTurnFailure>{

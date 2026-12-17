@@ -16,7 +16,7 @@ fn sample() -> SemioDrawingSnapshot {
                 transform: SemioTransform::identity(),
                 children: vec![
                     DrawNode::Path { segments: vec![PathSegment::MoveTo { to: SemioPoint2 { x: 0.0, y: 0.0 } }, PathSegment::LineTo { to: SemioPoint2 { x: 10.0, y: 10.0 } }, PathSegment::Close], style: Some("s1".into()) },
-                    DrawNode::Text { value: "hi".into(), at: SemioPoint2 { x: 5.0, y: 5.0 }, style: None },
+                    DrawNode::Text { metadata: None, value: "hi".into(), at: SemioPoint2 { x: 5.0, y: 5.0 }, style: None },
                     DrawNode::Image { at: SemioPoint2 { x: 0.0, y: 0.0 }, width: 8.0, height: 8.0, mime: "image/png".into(), bytes: vec![1, 2, 3] },
                 ],
             },

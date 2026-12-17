@@ -13,6 +13,19 @@
         "rebirth": {"event": "backing-format-rebirth", "trigger": "format-differs-from-policy", "at": "quiescence", "contents": "empty"}
       }
     },
+    "Identity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["dev", "ino", "format"],
+      "properties": {"dev": {"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}, "ino": {"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}, "format": {"$ref": "#/definitions/Format"}, "size": {"type": "string", "pattern": "^(0|[1-9][0-9]*)$"}},
+      "oneOf": [
+        {"type": "object", "properties": {"format": {"const": "raw"}, "size": {}}, "required": ["format", "size"]},
+        {"type": "object", "properties": {"format": {"const": "asif"}}, "required": ["format"], "not": {"type": "object", "properties": {"size": {}}, "required": ["size"]}}
+      ]
+    },
+    "IdentityCase": {
+      "type": "object", "additionalProperties": false, "required": ["id", "before", "after", "same"],
+      "properties": {"id": {"type": "string", "minLength": 1}, "before": {"$ref": "#/definitions/Identity"}, "after": {"$ref": "#/definitions/Identity"}, "same": {"type": "boolean"}}
+    },
     "Format": {"enum": ["raw", "asif"]},
     "Case": {
       "type": "object",

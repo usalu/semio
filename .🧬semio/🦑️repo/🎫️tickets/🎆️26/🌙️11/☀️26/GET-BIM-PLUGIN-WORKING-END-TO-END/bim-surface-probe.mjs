@@ -13,7 +13,7 @@ export function instrumentSurfaceProbeV1(source) {
 }
 
 export function instrumentSurfaceContinuationV1(source) {
-  const needle = 'if (stop === "sliced" && owed && pending.size > 0';
+  const needle = '              if (stop === "sliced" && owed && pending.size > 0';
   if (source.split(needle).length !== 2) throw new Error("Surface continuation probe site mismatch");
   return source.replace(needle, '              { const rows = globalThis.__bimSurfaceProbe ??= []; rows.push({kind:"refresh", instanceId, stop, owed, unfinished, pending:[...pending], missing:[...missingAtSubmission()], continuations, patches, handoffs, effects:effects.length}); if (rows.length > 512) rows.shift(); }\n' + needle);
 }

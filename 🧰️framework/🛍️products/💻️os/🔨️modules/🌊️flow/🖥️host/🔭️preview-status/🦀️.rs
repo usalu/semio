@@ -1,6 +1,6 @@
 //! 🔭️ Preview tessellation and evaluation phases, progress, status and outcome values.
 
-use super::*;
+use neural_engine as neural;
 
 /// ⏱️ Where one preview tessellation currently is — the wire-stable mirror of the kernel's own
 /// `TessellationPhase`, widened by the two boundary-only outcomes (`invalid`, `failed`).
@@ -209,7 +209,7 @@ impl PreviewEvalStatus {
 }
 
 /// ⛓️ The whole preview evaluation chain's state, as the status object reports it when no finer
-/// ledger has anything to say — see [`FlowEvalSession::preview_chain_status`] for why the finer two
+/// ledger has anything to say — see `FlowEvalSession::preview_chain_status` for why the finer two
 /// are structurally silent at every hop boundary.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PreviewChainStatus {

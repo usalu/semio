@@ -20,9 +20,9 @@ export type CargoPreparationResolutionV1 = Readonly<{source:string;specifier:str
 export type CargoPreparationObservationV1 = Readonly<{version:1;root:string;sourceRoot:string;script:string;command:readonly string[];sources:readonly CargoPreparationInputV1[];resolverInputs:readonly CargoPreparationInputV1[];inputs:readonly CargoPreparationInputV1[];outputs:readonly CargoPreparationInputV1[];resolutions:readonly CargoPreparationResolutionV1[]}>;
 declare const retainedBridgeBrand:unique symbol;
 /** 🔌️ The retained playground overlay custody the cut owner binds once, so preparation custody never imports the cut owner back. */
-export type RetainedPlaygroundPreparationOverlayPortV1=Readonly<{require:(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl)=>RetainedPlaygroundPreparationOverlayV1;recheck:(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl)=>Promise<RetainedPlaygroundPreparationOverlayV1>}>;
+export type RetainedPlaygroundPreparationOverlayPortV1=Readonly<{require:(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl)=>RetainedPlaygroundPreparationOverlayV1;recheck:(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl)=>Promise<RetainedPlaygroundPreparationOverlayV1>;selection:(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl,selections:readonly Readonly<{manifest:string;packages:readonly string[]}>[])=>void}>;
 let overlayPort:RetainedPlaygroundPreparationOverlayPortV1|undefined;
-export function bindRetainedPlaygroundPreparationOverlayPortV1(port:RetainedPlaygroundPreparationOverlayPortV1):void{if(overlayPort&&overlayPort!==port&&(overlayPort.require!==port.require||overlayPort.recheck!==port.recheck))throw Error("Retained playground preparation overlay port is already bound");overlayPort=port}
+export function bindRetainedPlaygroundPreparationOverlayPortV1(port:RetainedPlaygroundPreparationOverlayPortV1):void{if(overlayPort&&overlayPort!==port&&(overlayPort.require!==port.require||overlayPort.recheck!==port.recheck||overlayPort.selection!==port.selection))throw Error("Retained playground preparation overlay port is already bound");overlayPort=port}
 const boundOverlayPortV1=():RetainedPlaygroundPreparationOverlayPortV1=>{if(!overlayPort)throw Error("Retained playground preparation overlay port required");return overlayPort};
 /** 🔏️ Delegates to the authority the cut bound. */
 export const requireRetainedPlaygroundPreparationOverlayV1:RetainedPlaygroundPreparationOverlayPortV1["require"]=(invocation,cut,overlay,control)=>boundOverlayPortV1().require(invocation,cut,overlay,control);
@@ -47,6 +47,7 @@ export function requireRetainedCargoPreparationBridgeV1(bridge:RetainedCargoPrep
  const {owner,facts}=requireRetainedBridgeOwnerV1(bridge,control);
  return Object.freeze({...facts,
   recheck:async()=>{await recheckRetainedPlaygroundPreparationOverlayV1(owner.invocation,owner.cut,owner.overlay,control);},
+   selection:(selections:readonly Readonly<{manifest:string;packages:readonly string[]}>[])=>boundOverlayPortV1().selection(owner.invocation,owner.cut,owner.overlay,control,selections),
   releaseRecipes:async()=>{const {releaseRetainedCargoRecipeReplayV1}=await import("./📸️replay/🟦️.ts");releaseRetainedCargoRecipeReplayV1(owner.overlay);},
   verifyRecipes:async(recipes:readonly CargoPreparationObservationV1[])=>{
    const {verifyRetainedCargoRecipeReplayV1}=await import("./📸️replay/🟦️.ts");

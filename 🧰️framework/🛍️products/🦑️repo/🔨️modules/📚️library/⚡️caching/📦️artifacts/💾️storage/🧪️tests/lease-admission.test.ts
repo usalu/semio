@@ -7,7 +7,7 @@ import {acquireQueuedResourceLease,acquireResourceLease,captureResourceLeaseWrit
 import {applyResourceLeaseNamespaceFenceV1,ResourceLeaseNamespacePendingErrorV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/📦️namespace/🚧️fence/🟦️.ts";
 import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope,withScriptInvocationSignalV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {repositoryCacheControlDirectoryV1,repositoryPartitionBaseDirectoryV1} from "../../../💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
-import {repositoryLeaseDirectoryV1,withRepositoryCommandLeaseScopeV1} from "../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
+import {repositoryLeaseDirectoryV1,withRepositoryCompilerLeaseScopeV1} from "../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import {buildArtifactTypeScriptPackageV1,checkArtifactTypeScriptSourceV1} from "../../🟦️typescript/🟦️.ts";
 import {repositoryCheckoutRootV1} from "../../../💾️storage/🔒️enforcement/📦️budget/🧭️root/🟦️.ts";
 import {withRepositoryCompilerRuntimeEntriesV1} from "../../../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts";
@@ -22,11 +22,6 @@ for(const row of cases)test("artifact compiler fence "+row.route+" "+row.phase,a
  const root=realpathSync(mkdtempSync(join(tmpdir(),"af-"))),previous={SEMIO_WORKSPACE_ROOT:process.env.SEMIO_WORKSPACE_ROOT,SEMIO_BUILD_MODE:process.env.SEMIO_BUILD_MODE,SEMIO_COMPILER_CAPACITY_HELD:process.env.SEMIO_COMPILER_CAPACITY_HELD},
   packageRoot=join(root,"package"),source=join(packageRoot,"index.ts"),manifest=join(packageRoot,"package.json");
  const paths={directory:repositoryCacheControlDirectoryV1(root),partition:repositoryPartitionBaseDirectoryV1(root,"leases")},data=repositoryLeaseDirectoryV1(root);
- if(row.phase==="pending"){
-  mkdirSync(data,{recursive:true});
-  mkdirSync(paths.directory,{recursive:true});
-  mkdirSync(join(paths.partition,"fixed.dir"));
- }
  mkdirSync(packageRoot);
  writeFileSync(source,"export const fixture=1;");
  writeFileSync(manifest,JSON.stringify({name:"fixture"}));
@@ -49,12 +44,13 @@ for(const row of cases)test("artifact compiler fence "+row.route+" "+row.phase,a
    const control=createIssuedResourceControlV1(original,"fixture:writer",0),signal=control.signal;
    const run=async()=>{
     if(row.phase==="pending"){
+     await withRepositoryCommandLeaseScopeV1(root,original,control,async()=>{});
      const writer=await acquireQueuedResourceLease({directory:paths.directory,resource,mode:"exclusive",owner:"fence-fixture",control,signal});
      try{applyResourceLeaseNamespaceFenceV1(paths,{version:1,kind:"begin",expectedRevision:0,transition:"2".repeat(32)},captureResourceLeaseWriterProofV1(writer,paths.directory,resource,control),control);}
      finally{writer.release();}
-    }else await withRepositoryCommandLeaseScopeV1(root,original,control,async directory=>{
+    }else await withRepositoryCompilerLeaseScopeV1(root,original,control,async directory=>{
      mkdirSync(directory,{recursive:true});
-     await withRepositoryCommandLeaseScopeV1(root,original,control,async nested=>{expect(nested).toBe(directory);});
+     await withRepositoryCompilerLeaseScopeV1(root,original,control,async nested=>{expect(nested).toBe(directory);});
     });
     const blocker=await acquireQueuedResourceLease({directory:data,resource:compiler,mode:"exclusive",owner:"capacity-fixture",control,signal});
     const queued=Promise.withResolvers<"compiler queued">();
@@ -75,10 +71,9 @@ for(const row of cases)test("artifact compiler fence "+row.route+" "+row.phase,a
     after.release();
     drained=true;
    };
-   if(row.phase==="open")await withRepositoryCompilerRuntimeEntriesV1(codeRoot,original,control,run);
-   else await run();
+   await withRepositoryCompilerRuntimeEntriesV1(codeRoot,original,control,run);
   });
- }catch(error){if(error!==expectedCancellation||!drained||row.phase!=="open")throw error;}
+ }catch(error){if(!drained||!(row.phase==="open"&&error===expectedCancellation||row.phase==="pending"&&error instanceof ResourceLeaseNamespacePendingErrorV1))throw error;}
  finally{
   for(const [key,value] of Object.entries(previous))if(value===undefined)delete process.env[key];else process.env[key]=value;
   rmSync(root,{recursive:true,force:true});

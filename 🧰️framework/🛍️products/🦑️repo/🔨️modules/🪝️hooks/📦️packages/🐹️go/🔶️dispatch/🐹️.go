@@ -297,6 +297,13 @@ func DispatchHook(ctx HookContext, environment HookEnvironment, tests TestFileRe
 		}
 		result = result.With("stdout", outcome.Stdout)
 		return result.With("stderr", outcome.Stderr)
+	case model.HookAgentToolFailed:
+		tool := FirstNonEmpty(ctx.ToolName, ExtractToolName(input))
+		message := ""
+		if failure, _ := ExtractToolFailure(input); !IsTrivialToolFailure(tool, ExtractTerminalCommand(input, ctx.ToolArgs), failure) {
+			message = ToolFailureNudge(tool, ctx.Extra["language"])
+		}
+		return insertWhenPresent(HookResult{Allowed: true, Message: message, Extra: base.Extra, Order: base.Order, MessageShadowed: base.MessageShadowed}, "name", tool)
 	case model.HookAgentThinkingStarting, model.HookAgentThinkingEnded:
 		return HookResult{Allowed: base.Allowed, Message: FindNestedString(input, "text"), Extra: base.Extra, Order: base.Order, MessageShadowed: base.MessageShadowed}
 	default:
@@ -503,6 +510,18 @@ func RenderHookOutput(client string, event model.HookEvent, parentInfo string, n
 			hookEventName = provider.NativeEventFromHookEvent(event, parentInfo)
 		}
 		return HookOutput{Stdout: provider.FormatHookOutput(hookEventName, result)}
+	}
+	if event == model.HookAgentToolFailed {
+		if provider := providers.GetAgentClientProvider(client); provider != nil && providers.IsClaudeCompatible(provider.Kind()) {
+			hookEventName := nativeEventName
+			if hookEventName == "" {
+				hookEventName = "PostToolUseFailure"
+			}
+			if strings.TrimSpace(result.Message) == "" {
+				return HookOutput{}
+			}
+			return HookOutput{Stdout: provider.FormatHookOutput(hookEventName, result)}
+		}
 	}
 	if jsonMode {
 		return HookOutput{Stdout: FormatPlainHookOutput(result)}

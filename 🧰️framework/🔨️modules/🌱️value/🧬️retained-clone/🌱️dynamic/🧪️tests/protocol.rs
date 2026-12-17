@@ -2,7 +2,6 @@ const MAXIMUM_CLONE_WORK:u64=4096;
 use semio_framework_test_fixtures::fixture_text;
 use super::*;
 use crate::{Number,observe_retirement_allocations as observe};
-use crate::retained_clone::effect;
 use semio_framework_value_clone_source_testing::{FixtureSource,FixtureSourceBirth,FixtureCloseStep,observe_fixture_source_allocations};
 #[path="../../🧬️contract/🔤️string-cursor/🧪️tests/producer.rs"] mod producer;
 pub(super) use producer::{Harness,Op};
@@ -62,7 +61,7 @@ pub(super) fn advance_original(source:&mut FixtureSource<DslValue>,cursor:&mut H
  let root=source.borrow().get()as*const DslValue as usize;let mut actual=Advanced{complete:false,turns:0,born:0,freed:0};
  for _ in 0..100000{if cancelled==Some(actual.turns){break}let maximum=source.wallet().remaining_work().min(MAXIMUM_CLONE_WORK);let(demand,heap)=observe(||cursor.quote(source,Op::Advance,64,maximum));assert_eq!(heap,(0,0));let demand=demand.0;let admitted=grant(demand,64);
   for denied in denied(admitted,demand){cursor.inspect_cursor(|c|binding(c,true));let before=source.wallet().remaining_work();let(_,work)=cursor.quote(source,Op::Advance,64,maximum);let(step,heap)=cursor.drive(source,Op::Advance,64,maximum,denied,work);assert_eq!(heap,(0,0));assert_eq!(step.progress(),Default::default());assert_eq!(source.wallet().remaining_work(),before);cursor.inspect_cursor(|c|binding(c,false));assert_eq!(cursor.quote(source,Op::Advance,64,maximum).0,demand);assert_eq!(source.borrow().get()as*const DslValue as usize,root);}
-  let(_,work)=cursor.quote(source,Op::Advance,64,maximum);let before=source.wallet().remaining_work();let(step,heap)=cursor.drive(source,Op::Advance,64,maximum,admitted,work);let progress=check(step,heap,admitted);assert!(source.wallet().remaining_work()<before,"dynamic paid turn stalled: variant={:?}, turn={}, quotedWork={}, before={}, ready={}, phase={}, child={:?}",std::mem::discriminant(source.borrow().get()),actual.turns,work,before,cursor.ready(),cursor.inspect_cursor(|c|c.state.phase),cursor.inspect_cursor(|c|c.state.child.as_ref().map(|v|(v.ready(),v.has_value()))));assert_eq!(progress.copied_items,1);actual.born+=heap.0;actual.freed+=heap.1;actual.turns+=1;if matches!(step,RetainedCloneStep::Complete(_)){actual.complete=true;break}
+  let(_,work)=cursor.quote(source,Op::Advance,64,maximum);let before=source.wallet().remaining_work();let(step,heap)=cursor.drive(source,Op::Advance,64,maximum,admitted,work);let progress=check(step,heap,admitted);assert!(source.wallet().remaining_work()<before,"dynamic paid turn stalled: variant={:?}, turn={}, quotedWork={}, before={}, ready={}",std::mem::discriminant(source.borrow().get()),actual.turns,work,before,cursor.ready());assert_eq!(progress.copied_items,1);actual.born+=heap.0;actual.freed+=heap.1;actual.turns+=1;if matches!(step,RetainedCloneStep::Complete(_)){actual.complete=true;break}
  }actual
 }
 pub(super) fn drive(source:&mut FixtureSource<DslValue>,cursor:&mut Harness<DslValue>,op:Op,body:usize,g:RetainedCloneGrant)->(RetainedCloneStep,(usize,usize)){run(source,cursor,op,body,g)}

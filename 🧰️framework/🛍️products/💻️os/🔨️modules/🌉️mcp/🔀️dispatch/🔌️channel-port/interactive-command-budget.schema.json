@@ -1,0 +1,10 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["maximumWallMilliseconds","maximumUnreceiptedWorkMilliseconds"],
+  "properties":{
+    "maximumWallMilliseconds":{"type":"integer","minimum":1,"maximum":9007199254740991},
+    "maximumUnreceiptedWorkMilliseconds":{"type":"integer","minimum":1,"maximum":9007199254740991}
+  }
+}

@@ -1,0 +1,7 @@
+[
+  {"case":"owner","held":false,"settled":false,"cancel":"none","snapshots":1,"installs":1,"outcome":"installed"},
+  {"case":"follower","held":true,"settled":false,"cancel":"none","snapshots":0,"installs":0,"outcome":"installed"},
+  {"case":"settled","held":false,"settled":true,"cancel":"none","snapshots":0,"installs":0,"outcome":"installed"},
+  {"case":"cancel-before","held":false,"settled":false,"cancel":"before","snapshots":0,"installs":0,"outcome":"cancelled"},
+  {"case":"cancel-during-snapshot","held":false,"settled":false,"cancel":"snapshot","snapshots":1,"installs":0,"outcome":"cancelled"}
+]

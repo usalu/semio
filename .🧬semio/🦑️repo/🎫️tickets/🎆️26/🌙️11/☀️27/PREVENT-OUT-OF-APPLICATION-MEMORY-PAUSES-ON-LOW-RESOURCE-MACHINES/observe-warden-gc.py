@@ -34,6 +34,14 @@ def belongs_to(pid, ancestor, rows):
     return False
 
 
+def read_record(path):
+    """📖 Read a Warden record that may disappear across ownership changes."""
+    try:
+        return json.loads(path.read_text())
+    except FileNotFoundError:
+        return {}
+
+
 def main():
     """📊 Record transitions, pressure samples and periodic calm checkpoints."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -44,26 +52,40 @@ def main():
     if not 0 < args.seconds <= 86400 or args.owner is not None and args.owner <= 0:
         parser.error("Use a positive sample duration of at most 24 hours and a positive owner PID.")
     base = Path.home() / "Library/Caches/semio/host-capacity/warden"
+    policy_path = Path(__file__).resolve().parents[7] / "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json"
+    stale_ms = read_record(policy_path)["definitions"]["Policy"]["const"]["staleMilliseconds"]
     deadline = time.monotonic() + args.seconds
     last_key, last_checkpoint = None, float("-inf")
     while time.monotonic() < deadline:
         try:
-            state = json.loads((base / "state.json").read_text())
-            disk = json.loads((base / "disk-watermark.json").read_text())
+            state = read_record(base / "state.json")
+            disk = read_record(base / "disk-watermark.json")
+            lock = read_record(base / "lock.json")
+            at_ms = time.time() * 1000
+            age = round(at_ms - state.get("atMs", 0))
+            warden = state.get("pid")
+            fresh = warden is not None and warden == lock.get("pid") and 0 <= age <= stale_ms
+            disk_fresh = fresh and disk.get("pid") == warden and 0 <= at_ms - disk.get("atMs", 0) <= stale_ms
+            if not disk_fresh:
+                disk = {}
             collector = disk.get("gc") or {}
             collector_pid = collector.get("pid")
-            level = state.get("level")
-            key = level, collector.get("state"), collector_pid
+            level = state.get("level") if fresh else "unavailable"
+            key = warden, level, collector.get("state"), collector_pid
             now = time.monotonic()
-            if args.every_sample or key != last_key or level != "calm" or now - last_checkpoint >= 60:
+            if args.every_sample or key != last_key or level in ("guard", "danger") or now - last_checkpoint >= 60:
                 rows = process_rows()
                 if args.owner is not None and args.owner not in rows:
                     return
-                sample = {"at": datetime.now(timezone.utc).isoformat(), "level": level, "host": state.get("host"),
-                          "counters": state.get("counters"), "collector": collector, "last": disk.get("last")}
+                fresh = fresh and warden in rows
+                level = level if fresh else "unavailable"
+                sample = {"at": datetime.now(timezone.utc).isoformat(), "level": level, "wardenPid": warden,
+                          "sampleAgeMs": age, "host": state.get("host") if fresh else None,
+                          "counters": state.get("counters") if fresh else None,
+                          "collector": collector if fresh else {}, "last": disk.get("last") if fresh else None}
                 if collector_pid is not None:
                     sample["collectorTree"] = [row for pid, row in rows.items() if belongs_to(pid, collector_pid, rows)]
-                if level != "calm":
+                if level in ("guard", "danger"):
                     sample["topProcesses"] = sorted(rows.values(), key=lambda row: row["rssKiB"], reverse=True)[:12]
                 print(json.dumps(sample), flush=True)
                 last_key, last_checkpoint = key, now

@@ -1,4 +1,5 @@
 //! 🧪️ Original natural-input frontiers quote physical work before accepting any source byte.
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use super::*;
 use semio_framework_value::ValueRefusalKind;
 use semio_framework_value_native_owned::native_decoding::NativeDecodeRetirementRecipient;

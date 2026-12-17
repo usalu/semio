@@ -12,7 +12,8 @@
       "properties": {
         "kind": {"const": "http"},
         "status": {"type": "integer", "minimum": 100, "maximum": 599},
-        "retryAfterSeconds": {"type": "integer", "minimum": 1, "maximum": 2}
+        "retryAfterSeconds": {"type": "integer", "minimum": 1, "maximum": 2},
+        "sealedFailure": {"enum": ["server-key-unknown", "refused", "reply-refused"]}
       }
     },
     "StoreWriteRefusal": {
@@ -46,6 +47,10 @@
         "unmapped-path.environment",
         "unmapped-path.manifest",
         "unmapped-path.argument",
+        "path-mapped",
+        "path-mapped.module-dir",
+        "path-mapped.working-dir",
+        "path-mapped.environment",
         "inputs-too-large",
         "unreadable-input",
         "no-idle-machine",
@@ -143,7 +148,9 @@
             "queueThresholdMilliseconds",
             "fanOutJobs",
             "roundTripMilliseconds",
+            "overheadHalfLifeMilliseconds",
             "unmeasuredWaitMilliseconds",
+            "fleetIdleOverheadPercent",
             "maximumInputFiles",
             "maximumInputBytes",
             "maximumUploadBytes",
@@ -161,6 +168,7 @@
             "storeFullMemoMilliseconds",
             "contentRetries",
             "contentRetryAfterCapMilliseconds",
+            "cacheHealthMaximumBytes",
             "repairRounds"
           ],
           "properties": {
@@ -168,9 +176,19 @@
               "type": "integer",
               "minimum": 0
             },
+            "overheadHalfLifeMilliseconds": {
+              "type": "integer",
+              "minimum": 1
+            },
             "unmeasuredWaitMilliseconds": {
               "type": "integer",
               "minimum": 0
+            },
+            "fleetIdleOverheadPercent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "EN: While an idle machine of the fleet is available, a unit is worth a round trip when its recorded compile time reaches this percent of the measured round trip overhead (100 keeps the plain rule, 0 offloads every measured unit); the measured overhead itself stays the base. DE: Solange eine freie Maschine der Flotte verfuegbar ist, ist eine Einheit einen Hin und Zurueck wert, wenn ihre aufgezeichnete Compile-Zeit diesen Prozentsatz des gemessenen Hin-und-Zurueck-Aufwands erreicht (100 behaelt die einfache Regel, 0 gibt jede gemessene Einheit ab); die gemessene Aufwandsgroesse bleibt die Basis."
             },
             "fanOutJobs": {
               "type": "integer",
@@ -249,6 +267,11 @@
             "contentRetryAfterCapMilliseconds": {
               "type": "integer",
               "minimum": 0
+            },
+            "cacheHealthMaximumBytes": {
+              "description": "Largest authenticated response a requester may decrypt for a cache health probe.",
+              "type": "integer",
+              "minimum": 1
             },
             "repairRounds": {
               "description": "How many times the requester sends the blobs a worker or the scheduler named as missing (the store collected them between the existence check and the fetch) and runs the same action again before the unit compiles here.",
@@ -448,7 +471,9 @@
             "generated",
             "external",
             "native",
-            "root"
+            "root",
+            "stableModule",
+            "stableWorking"
           ],
           "properties": {
             "base": {
@@ -474,6 +499,12 @@
             },
             "root": {
               "type": "string"
+            },
+            "stableModule": {
+              "type": "string"
+            },
+            "stableWorking": {
+              "type": "string"
             }
           }
         },
@@ -492,6 +523,7 @@
             "peak",
             "queueValue",
             "pin",
+            "avoid",
             "sdk",
             "linker"
           ],
@@ -527,6 +559,9 @@
               "type": "string"
             },
             "pin": {
+              "type": "string"
+            },
+            "avoid": {
               "type": "string"
             },
             "sdk": {
@@ -823,7 +858,8 @@
             "offload-declined",
             "offload-failed",
             "offload-local-fallback",
-            "offload-reuploaded"
+            "offload-reuploaded",
+            "offload-retried"
           ]
         },
         "crate": {
@@ -987,7 +1023,9 @@
     "limits": {
       "fanOutJobs": 12,
       "roundTripMilliseconds": 8000,
+      "overheadHalfLifeMilliseconds": 600000,
       "unmeasuredWaitMilliseconds": 15000,
+      "fleetIdleOverheadPercent": 40,
       "queueThresholdMilliseconds": 1500,
       "maximumInputFiles": 8192,
       "maximumInputBytes": 4294967296,
@@ -1006,6 +1044,7 @@
       "storeFullMemoMilliseconds": 30000,
       "contentRetries": 3,
       "contentRetryAfterCapMilliseconds": 2000,
+      "cacheHealthMaximumBytes": 65536,
       "repairRounds": 3
     },
     "timeouts": {
@@ -1051,7 +1090,9 @@
       "generated": ".semio-offload/g",
       "external": ".semio-offload/x",
       "native": ".semio-offload/n",
-      "root": ".semio-offload/root"
+      "root": ".semio-offload/root",
+      "stableModule": "/semio/module",
+      "stableWorking": "/semio/work"
     },
     "property": {
       "offload": "semio-offload",
@@ -1065,6 +1106,7 @@
       "peak": "semio-peak-mb",
       "queueValue": "queue",
       "pin": "semio-pin",
+      "avoid": "semio-avoid",
       "sdk": "semio-sdk",
       "linker": "semio-linker"
     },
@@ -1295,6 +1337,7 @@
       "declined": "Unit {crate} stays here: {reason}.",
       "fallback": "Unit {crate} compiles here after the offload failed: {reason}.",
       "reuploaded": "Unit {crate}: {blobs} input blobs ({bytes} bytes) were lost in the store and sent again (round {round}).",
+      "retried": "Unit {crate}: {cause} on {worker}; offered to another worker (round {round}).",
       "stage.queued": "Unit {crate} waits for a machine.",
       "stage.executing": "Unit {crate} is compiling on another machine.",
       "reason.not-portable": "its kind cannot be compiled elsewhere",
@@ -1307,6 +1350,10 @@
       "reason.unmapped-path.environment": "an environment variable carries a path of this machine",
       "reason.unmapped-path.manifest": "the package manifest path is not absolute or not its own",
       "reason.unmapped-path.argument": "a compiler argument carries a path of this machine",
+      "reason.path-mapped": "a path of this machine was mapped to a stable virtual root and the unit went out",
+      "reason.path-mapped.module-dir": "the directory of its module was mapped to a stable virtual root",
+      "reason.path-mapped.working-dir": "its working directory was mapped to a stable virtual root",
+      "reason.path-mapped.environment": "an environment variable that carries a path of the package was mapped to a virtual path",
       "reason.inputs-too-large": "its inputs are too large to ship",
       "reason.unreadable-input": "an input could not be read",
       "reason.no-idle-machine": "no other machine has headroom",
@@ -1316,6 +1363,9 @@
       "cache-health.connection": "could not connect to the cache health endpoint",
       "cache-health.timeout": "the cache health check timed out",
       "cache-health.http": "the cache health endpoint returned HTTP {status}",
+      "cache-health.sealed.server-key-unknown": "the fleet cache server key is unknown",
+      "cache-health.sealed.refused": "the sealed transport rejected the exchange",
+      "cache-health.sealed.reply-refused": "the sealed reply could not be opened",
       "cache-health.retry": "retry after {seconds} s",
       "reason.toolchain-missing": "the compiler identity is unknown",
       "reason.path-dependent-output": "the result depends on the path of the other machine",
@@ -1352,6 +1402,7 @@
       "declined": "Einheit {crate} bleibt hier: {reason}.",
       "fallback": "Einheit {crate} wird hier kompiliert, nachdem das Auslagern fehlschlug: {reason}.",
       "reuploaded": "Einheit {crate}: {blobs} Eingabe-Blobs ({bytes} Bytes) gingen im Speicher verloren und wurden erneut gesendet (Runde {round}).",
+      "retried": "Einheit {crate}: {cause} auf {worker}; einem anderen Worker angeboten (Runde {round}).",
       "stage.queued": "Einheit {crate} wartet auf eine Maschine.",
       "stage.executing": "Einheit {crate} wird auf einer anderen Maschine kompiliert.",
       "reason.not-portable": "ihre Art lässt sich nicht anderswo kompilieren",
@@ -1364,6 +1415,10 @@
       "reason.unmapped-path.environment": "eine Umgebungsvariable traegt einen Pfad dieser Maschine",
       "reason.unmapped-path.manifest": "der Pfad des Paketmanifests ist nicht absolut oder nicht der eigene",
       "reason.unmapped-path.argument": "ein Compiler-Argument traegt einen Pfad dieser Maschine",
+      "reason.path-mapped": "ein Pfad dieser Maschine wurde auf eine stabile virtuelle Wurzel abgebildet und die Einheit ging hinaus",
+      "reason.path-mapped.module-dir": "das Verzeichnis ihres Moduls wurde auf eine stabile virtuelle Wurzel abgebildet",
+      "reason.path-mapped.working-dir": "ihr Arbeitsverzeichnis wurde auf eine stabile virtuelle Wurzel abgebildet",
+      "reason.path-mapped.environment": "eine Umgebungsvariable mit einem Pfad des Pakets wurde auf einen virtuellen Pfad abgebildet",
       "reason.inputs-too-large": "ihre Eingaben sind zu groß zum Versenden",
       "reason.unreadable-input": "eine Eingabe war nicht lesbar",
       "reason.no-idle-machine": "keine andere Maschine hat Luft",
@@ -1373,6 +1428,9 @@
       "cache-health.connection": "die Verbindung zur Cache-Zustandsprüfung ist fehlgeschlagen",
       "cache-health.timeout": "die Cache-Zustandsprüfung hat das Zeitlimit erreicht",
       "cache-health.http": "die Cache-Zustandsprüfung hat HTTP {status} gemeldet",
+      "cache-health.sealed.server-key-unknown": "der Serverschlüssel des Flotten-Caches ist unbekannt",
+      "cache-health.sealed.refused": "der versiegelte Transport hat den Austausch verweigert",
+      "cache-health.sealed.reply-refused": "die versiegelte Antwort konnte nicht geöffnet werden",
       "cache-health.retry": "nach {seconds} s erneut versuchen",
       "reason.toolchain-missing": "die Identität des Compilers ist unbekannt",
       "reason.path-dependent-output": "das Ergebnis hängt vom Pfad der anderen Maschine ab",

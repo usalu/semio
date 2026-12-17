@@ -180,3 +180,48 @@ fn listing_selections_are_answered_from_the_ticket_index_exactly_as_the_full_rea
     let slugs = executor.execute("{ tickets { slug } }", &variables).unwrap();
     assert!(slugs["tickets"].as_array().unwrap().iter().any(|row| row["slug"] == "ZZ-NEW"));
 }
+
+#[test]
+fn blocker_tickets_normalize_to_the_dated_slug_and_refuse_anything_else() {
+    for (given, wanted) in [("🎆️26/🌙️12/☀️17/SLUG-ONE", "26/12/17/SLUG-ONE"), ("26/12/17/SLUG", "26/12/17/SLUG"), ("🎆️26\\🌙️12\\☀️17\\A", "26/12/17/A"), ("26/12/17/PARENT/CHILD", "26/12/17/PARENT/CHILD"), ("26/2/3/A", "26/02/03/A")] {
+        assert_eq!(FsRepoContext::ticket_reference(given).as_deref().ok(), Some(wanted), "{given}");
+    }
+    for given in ["", "SLUG", "26/12/SLUG", "2026/12/17/X", "26/13/17/X", "26/12/32/X", "26/12/17/A B", "26/12/17/"] {
+        let refused = FsRepoContext::ticket_reference(given).expect_err(given);
+        assert!(refused.message.contains(" / "), "{}", refused.message);
+    }
+}
+
+#[test]
+fn the_ticket_directory_environment_yields_the_normalized_ticket() {
+    assert_eq!(FsRepoContext::ticket_of_directory("/work/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️17/FIX-IT/").as_deref(), Some("26/12/17/FIX-IT"));
+    assert_eq!(FsRepoContext::ticket_of_directory("C:\\work\\.🧬semio\\🦑️repo\\🎫️tickets\\🎆️26\\🌙️12\\☀️17\\FIX-IT").as_deref(), Some("26/12/17/FIX-IT"));
+    assert_eq!(FsRepoContext::ticket_of_directory("/work/elsewhere"), None);
+    assert_eq!(FsRepoContext::ticket_of_directory("/work/🎫️tickets/not-dated"), None);
+}
+
+#[test]
+fn production_blocker_rows_are_the_schema_rows_and_invalid_lines_surface_as_warnings() {
+    use semio_framework_repo_blockers::{Blocker, Blockers, Uninterrupted};
+    use semio_framework_repo_graphql::Executor;
+    use serde_json::Map;
+    let root = std::env::temp_dir().join(format!("semio-blockers-fs-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    let context = FsRepoContext::open(&root);
+    let executor = Executor::new(&context);
+    let input = json!({"summary": "Cargo is refused by a stale binary", "category": "TOOLING", "severity": "BLOCKING", "agent": "g1-test", "ticket": "🎆️26/🌙️12/☀️17/FIX-IT", "suggestion": {"summary": "Self-heal the binary", "kind": "FEATURE", "scope": "FLEET"}, "evidence": []});
+    let selection = semio_framework_repo_graphql::blocker_selection("Blocker");
+    let reported = executor.execute(&format!("mutation R($input: BlockerReportInput!) {{ blockerReport(input: $input) {{ blocker {{ {selection} }} }} }}"), json!({"input": input}).as_object().unwrap()).unwrap();
+    let object = &reported["blockerReport"]["blocker"];
+    assert!(object["firstAt"].is_u64() && object["lastAt"].is_u64() && object["score"].is_f64(), "{object}");
+    assert_eq!(object["ticket"], "26/12/17/FIX-IT");
+    let row = Blocker::from_graphql(object).unwrap();
+    assert_eq!(row.ticket.as_deref(), Some("26/12/17/FIX-IT"));
+    assert!(json!(row).as_object().unwrap().values().all(|value| !value.is_null()));
+    let origin = semio_framework_repo_blockers::origin(&root, &|name| std::env::var(name).ok());
+    Blockers::open(&root, &origin).unwrap().append_raw("blocker.confirm", &json!({"at": 1, "origin": origin, "agent": "hand", "blocker": "Not An Id"}), &Uninterrupted).unwrap();
+    let warned = executor.execute("query { blockerWarnings { origin sequence kind key message } }", &Map::new()).unwrap();
+    assert_eq!(warned["blockerWarnings"][0]["key"], "invalid-id");
+    assert!(warned["blockerWarnings"][0]["message"].as_str().unwrap().contains(" / "));
+    let _ = std::fs::remove_dir_all(&root);
+}

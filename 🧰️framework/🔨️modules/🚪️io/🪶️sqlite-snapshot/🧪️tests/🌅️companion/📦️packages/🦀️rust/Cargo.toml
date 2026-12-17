@@ -23,6 +23,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-value-native-decoding = { path = "../../../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-io-control = { path = "../../../../../⏱️control/📦️packages/🦀️rust" }
 semio-framework-io-sqlite-snapshot = { path = "../../../../📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-diagnostic = { path = "../../../../../../⚠️diagnostic/📦️packages/🦀️rust" }

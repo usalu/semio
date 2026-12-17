@@ -57,6 +57,7 @@ Accepts neutral repo events or native client events (inlet adapter resolves to n
   agent.tool.build.ended       Build completed
   agent.tool.terminal.starting Terminal command starting (supports blocking)
   agent.tool.terminal.ended    Terminal command completed
+  agent.tool.failed            Tool call failed (nudges the agent to report a blocker)
   agent.thinking.starting      Agent thinking started
   agent.thinking.ended         Agent thinking completed (cursor: afterAgentThought)
 

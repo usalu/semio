@@ -22,7 +22,7 @@
         "redo",
         "reload-convergence"
       ],
-      "witness": "process",
+      "witness": "edit",
       "required": [
         "A creates + opens",
         "B opens via Space index",
@@ -43,7 +43,7 @@
         "U2",
         "cross-client-undo"
       ],
-      "witness": null,
+      "witness": "cross-undo",
       "required": [
         "A creates + opens",
         "B opens via Space index",
@@ -65,13 +65,13 @@
         "U1",
         "concurrent-edit-convergence"
       ],
-      "witness": "ticket",
+      "witness": "journeys",
       "required": [
         "A creates + opens",
         "B opens via Space index",
         "presence 2/2",
         "every window accepts interaction",
-        "Both start from an empty timeline",
+        "Both share a split baseline",
         "Both author at once",
         "Concurrent edits converge",
         "Hub commits both edits"
@@ -83,7 +83,7 @@
         "U1",
         "short-partition-reconnect"
       ],
-      "witness": "process",
+      "witness": "journeys",
       "required": [
         "A creates + opens",
         "B opens via Space index",
@@ -98,8 +98,9 @@
     }
   ],
   "witnesses": {
-    "process": "✏️s/🔌️plugins/🏭️process/🧪️tests/👥️two-human/🟦️.ts",
-    "ticket": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/process-two-peer-journeys.ts"
+    "journeys": "✏️s/🔌️plugins/🏭️process/🧪️tests/👥️two-human/process-two-peer-journeys.ts",
+    "edit": "✏️s/🔌️plugins/🏭️process/🧪️tests/👥️two-human/process-two-peer-edit.ts",
+    "cross-undo": "✏️s/🔌️plugins/🏭️process/🧪️tests/👥️two-human/process-two-peer-cross-undo.ts"
   },
   "concurrentWindowMs": 3000
 }

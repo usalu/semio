@@ -11,9 +11,13 @@ import observation from "./🧬️schema/🔣️.json" with {type:"json"};
 import {checkoutPeerEligibilityV1,checkoutPeerWhyV1,peerPollsFromMachinesV1,type PeerExpectationV1,type PeerPollV1,type PeerWhyRowV1} from "./🪪️eligibility/🟦️.ts";
 import {CHECKOUT_TEST_POLICY_V1,checkoutReadyPlatformV1,checkoutTestCoversV1,type CheckoutTestCutV1,type CheckoutExecutionPlatformV1} from "../📐️policy/🟦️.ts";
 import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
+import {readySilencePolicyV1} from "../../../🛰️sidecar/🚦️ready/💔️silence/🟦️.ts";
+import {readyCapabilityAdmittedV1} from "../../../🛰️sidecar/🚦️ready/🩹️degraded/🟦️.ts";
 
 /** 🧭️ What this machine knows about its own place in the fleet: who it is, which replica cut it has applied (`undefined` while it has published none), whether it is Ready, the digest of a checkout file (`undefined` when it has none) and the other machines of its platform that are Ready now (`peers`, in the order to try them; absent where the fleet is not asked, then the scheduler picks). The one seam of the checkout test offload that touches the replica and the readiness records, so tests replace it. */
-export type CheckoutTestReplicaV1=Readonly<{origin:string;cut(signal?:AbortSignal):Promise<CheckoutTestCutV1|undefined>;ready(signal?:AbortSignal):Promise<Readonly<{ready:boolean;detail:string}>>;digest(file:string):string|undefined;peers?(platform?:CheckoutExecutionPlatformV1,signal?:AbortSignal,origin?:string):Promise<readonly string[]>;refused?(platform?:CheckoutExecutionPlatformV1,signal?:AbortSignal,origin?:string):Promise<Readonly<{en:string;de:string}>>}>;
+type ReplicaReadinessV1=Readonly<{ready:boolean;detail:string}>;
+
+export type CheckoutTestReplicaV1=Readonly<{origin:string;cut(signal?:AbortSignal):Promise<CheckoutTestCutV1|undefined>;ready(signal?:AbortSignal):Promise<ReplicaReadinessV1>;namedSetup?(identity:Readonly<{origin:string;capability:string;platform?:CheckoutExecutionPlatformV1}>,signal:AbortSignal):Promise<ReplicaReadinessV1>;digest(file:string):string|undefined;peers?(platform?:CheckoutExecutionPlatformV1,signal?:AbortSignal,origin?:string,capability?:string):Promise<readonly string[]>;refused?(platform?:CheckoutExecutionPlatformV1,signal?:AbortSignal,origin?:string,capability?:string):Promise<Readonly<{en:string;de:string}>>}>;
 
 /** 📡️ Reads the live polls of the workers at the scheduler (by origin) and what this machine itself runs: the sealed code digest and the platform key of its own poll. `undefined` when the scheduler does not answer; a worker is then eligible by a fresh readiness record only. */
 export type CheckoutPollReadV1=(signal:AbortSignal,origin:string)=>Promise<Readonly<{own:PeerExpectationV1;polls:ReadonlyMap<string,PeerPollV1>}>|undefined>;
@@ -100,13 +104,13 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reade
    }
   }
  };
-const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal|undefined,selected:string|undefined)=>observe(async signal=>{
+const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal|undefined,selected:string|undefined,capability?:string)=>observe(async signal=>{
   const own=platform===undefined?(await readAttestationV1(store,origin,signal))?.platform:undefined;
   signal.throwIfAborted();
   const listed=await workers(signal,selected),live=pollRead===undefined?undefined:await pollRead(signal,origin).catch(()=>undefined);
   signal.throwIfAborted();
   const eligible:ReadyWorkerRowV1[]=[],refused:ReadyWorkerRowV1[]=[];
-  for(const row of listed.filter(item=>item.origin!==origin&&(platform===undefined?(own===undefined||item.platform===null||item.platform===own):checkoutReadyPlatformV1(platform,item.platform))))(checkoutPeerEligibilityV1({origin:row.origin,record:{liveness:row.liveness,platform:row.platform,refusal:row.refusal?.code??null},...live?.polls.get(row.origin)===undefined?{}:{poll:live.polls.get(row.origin)!}},live?.own??{code:null,platform:null}).eligible?eligible:refused).push(row);
+  for(const row of listed.filter(item=>item.origin!==origin&&(platform===undefined?(own===undefined||item.platform===null||item.platform===own):checkoutReadyPlatformV1(platform,item.platform))))(checkoutPeerEligibilityV1({origin:row.origin,record:{liveness:row.liveness,platform:row.platform,refusal:row.refusal?.code??null},...live?.polls.get(row.origin)===undefined?{}:{poll:live.polls.get(row.origin)!}},live?.own??{code:null,platform:null}).eligible&&(capability===undefined||readyCapabilityAdmittedV1(row.degraded?.capabilitiesWithheld,capability))?eligible:refused).push(row);
   return{eligible,refused};
  },caller);
  return Object.freeze({
@@ -118,14 +122,27 @@ const inspect=(platform:CheckoutExecutionPlatformV1|undefined,caller:AbortSignal
     return row===undefined?{ready:false,detail:"no readiness record"}:{ready:row.liveness==="ready",detail:row.liveness};
    }catch(error){caller?.throwIfAborted();return{ready:false,detail:String(error instanceof Error?error.message:error)};}
   },
-  digest:file=>checkoutTestFileDigestV1(root,file),
-  async peers(platform?:CheckoutExecutionPlatformV1,caller?:AbortSignal,selected?:string){
-   const rows=(await inspect(platform,caller,selected)).eligible.map(row=>row.origin);
+   async namedSetup(identity,caller){
+    try{
+     return await observe(async signal=>{
+      const row=(await workers(signal,identity.origin)).find(item=>item.origin===identity.origin);
+      const updated=row?.recordUpdatedMs,observed=now();
+      if(row===undefined||updated===undefined||updated>observed||observed-updated>=readySilencePolicyV1.offlineMilliseconds)return{ready:false,detail:"setup record is missing or stale / Einrichtungsstand fehlt oder ist veraltet"};
+      if(row.recorded!=="ready"||row.refusal?.code==="status-invalid"||!checkoutPeerEligibilityV1({origin:row.origin,record:{liveness:row.liveness,platform:row.platform,refusal:row.refusal?.code??null}},{code:null,platform:null}).eligible)return{ready:false,detail:row.refusal?.code??row.liveness};
+      if(identity.platform!==undefined&&!checkoutReadyPlatformV1(identity.platform,row.platform))return{ready:false,detail:"setup platform differs / Einrichtungsplattform weicht ab"};
+      if(!readyCapabilityAdmittedV1(row.degraded?.capabilitiesWithheld,identity.capability))return{ready:false,detail:identity.capability};
+      return{ready:true,detail:"ready"};
+     },caller);
+    }catch(error){caller.throwIfAborted();return{ready:false,detail:String(error instanceof Error?error.message:error)};}
+   },
+   digest:file=>checkoutTestFileDigestV1(root,file),
+  async peers(platform?:CheckoutExecutionPlatformV1,caller?:AbortSignal,selected?:string,capability?:string){
+   const rows=(await inspect(platform,caller,selected,capability)).eligible.map(row=>row.origin);
    for(let at=rows.length-1;at>0;at--){const other=Math.floor(Math.random()*(at+1));[rows[at],rows[other]]=[rows[other]!,rows[at]!];}
    return rows;
   },
-  async refused(platform?:CheckoutExecutionPlatformV1,caller?:AbortSignal,selected?:string){
-   const rows=(await inspect(platform,caller,selected)).refused.map((row):PeerWhyRowV1=>({origin:row.origin,liveness:row.liveness==="absent"?null:row.liveness,stage:row.stage,stageIndex:row.stageIndex,stageCount:row.stageCount,fault:row.fault,lastFault:row.lastFault}));
+  async refused(platform?:CheckoutExecutionPlatformV1,caller?:AbortSignal,selected?:string,capability?:string){
+   const rows=(await inspect(platform,caller,selected,capability)).refused.map((row):PeerWhyRowV1=>({origin:row.origin,liveness:row.liveness==="absent"?null:row.liveness,stage:row.stage,stageIndex:row.stageIndex,stageCount:row.stageCount,fault:row.fault,lastFault:row.lastFault,...row.degraded!==undefined&&row.degraded!==null&&capability!==undefined&&!readyCapabilityAdmittedV1(row.degraded.capabilitiesWithheld,capability)?{withheld:row.degraded.capabilitiesWithheld}:{}}));
    return{en:checkoutPeerWhyV1(rows,"en"),de:checkoutPeerWhyV1(rows,"de")};
   },
  });

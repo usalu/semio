@@ -3,6 +3,16 @@
 extern crate semio_os_kernel as store;
 extern crate semio_os_kernel as protocol;
 
+#[path = "🔐️original-query-actor.rs"]
+mod original_query_actor;
+use original_query_actor::OriginalQueryActorReceiver;
+#[path = "🔐️edge-context.rs"]
+mod edge_context;
+pub use edge_context::OriginalEdgeContextReceiver;
+#[path = "🧬️original-query-job.rs"]
+mod original_query_job;
+pub use original_query_job::{OriginalQueryFactory, admit_original_query_factory, original_query_factory_demands};
+
 #[path = "📥️atomic-receive.rs"]
 mod atomic_receive;
 pub use atomic_receive::{advance_atomic_document_backbone, prepare_atomic_document_turn, retains_atomic_document_backbone, retire_atomic_document_backbone};

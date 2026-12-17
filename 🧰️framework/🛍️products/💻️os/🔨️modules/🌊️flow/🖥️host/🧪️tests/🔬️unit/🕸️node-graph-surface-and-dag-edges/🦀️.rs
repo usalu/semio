@@ -178,7 +178,7 @@ fn output_export_widget_catalogue_descriptor_and_payload() {
     assert_eq!(exports.len(), 4);
     assert!(exports.iter().any(|item| item.format.as_deref() == Some("svg")));
     let id = host.add_widget(r#"{"kind":"outputExport","format":"png"}"#, 120.0, 80.0).unwrap();
-    host.connect_ports("add", "sum", &id, "").unwrap();
+    let connection = host.connect_ports("add", "sum", &id, "").unwrap();
     host.set_slider_value("slider", 4.0);
     host.evaluate_internal();
     settle_baseline(&mut host);
@@ -187,6 +187,11 @@ fn output_export_widget_catalogue_descriptor_and_payload() {
     assert!(payload_json.contains("4") || payload_json.contains("value") || payload_json.contains("sum"));
     let node = host.dag.graph.host_snapshot.nodes.iter().find(|node| node.id == id).expect("export node");
     assert!(matches!(node.kind, DagNodeKind::Export { .. }));
+    host.disconnect(&connection).unwrap();
+    host.evaluate_internal();
+    settle_baseline(&mut host);
+    let disconnected = host.export_payload_json(&id).expect("disconnected payload");
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&disconnected).unwrap(), serde_json::json!({}));
     host.retire_cold();
 }
 

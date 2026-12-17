@@ -1,3 +1,6 @@
+import {Database} from "bun:sqlite";
+import serviceDemand from "./service-demand.json" with {type:"json"};
+import serviceDemandSchema from "./service-demand.schema.json" with {type:"json"};
 /** 🛰️ Contract: a resident interactive server (a stdio protocol server above all) answers its handshake at once, whatever the host memory pressure: the capacity grant of its root command is requested in the background and only delays the grant, never the body. A command that is no resident server still waits for its grant before it starts.
  * @see ../🔣️.json
  * @see ./🐍️oracle/🐍️.py */
@@ -85,7 +88,7 @@ test("a stdio server books its measured footprint as a retained interactive serv
  let row:Record<string,unknown>|undefined;
  for(let tries=0;tries<100&&row===undefined;tries++){row=grants(directory)[0];if(row===undefined)await Bun.sleep(20);}
  expect(row?.operation).toBe("interactive-service");
- expect(row?.reservedMegabytes).toBe(320);
+ expect(row?.reservedMegabytes).toBe(1024);
  expect(row?.retainReservation).toBe(true);
  open.write(JSON.stringify({jsonrpc:"2.0",method:"shutdown"})+"\n");
  await server;
@@ -120,21 +123,21 @@ test("without pressure a resident server still holds a labelled grant of this pr
  expect(grants(directory)).toEqual([]);
 });
 
-test("a resident stdio service learns the resident memory it held and the next start books that, never the flat prior and never under the idle floor of services",async()=>{
+test("a resident stdio service keeps the conservative prior when measured memory is lower",async()=>{
  const directory=fresh(),stdio=["dev","mcp","stdio","os"],calm=async()=>({host:{...host(9000),pressure:"normal" as const},swappedOutMegabytes:0});
- expect(residentServiceReservationV1(stdio,policy,{version:1,classes:{}},Date.now())).toBe(320);
+ expect(residentServiceReservationV1(stdio,policy,{version:1,classes:{}},Date.now())).toBe(1024);
  expect(residentServiceReservationV1(["dev","hub"],policy,{version:1,classes:{}},Date.now())).toBeUndefined();
  for(let run=0;run<5;run++){
   const server=withRootCommandCapacityV1("root:dev mcp stdio",async(_environment,pending)=>{
    await pending;let row:Record<string,unknown>|undefined;
    for(let tries=0;tries<100&&row===undefined;tries++){row=grants(directory)[0];if(row===undefined)await Bun.sleep(20);}
    writeFileSync(join(directory,"grants",`${row!.id}.json`),JSON.stringify({...row,observedMegabytes:36}));
-  },{environment:{SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"} as NodeJS.ProcessEnv,directory,policy,write:()=>undefined,sample:calm,service:true,megabytes:320,retainReservation:true});
+  },{environment:{SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"} as NodeJS.ProcessEnv,directory,policy,write:()=>undefined,sample:calm,service:true,megabytes:1024,retainReservation:true});
   await server;
  }
  const store=readHostEstimateStoreV1(directory),learned=residentServiceReservationV1(stdio,policy,store,Date.now());
  expect(Object.keys(store.classes)).toContain(residentServiceLineageV1(stdio).at(-1)!);
- expect(learned).toBeLessThan(320);
+ expect(learned).toBe(1024);
  expect(learned).toBeGreaterThanOrEqual(policy.memory.idle!.serviceKeepMegabytes!);
  expect(residentServiceReservationV1(["dev","mcp","stdio"],policy,store,Date.now())).toBe(learned);
 });
@@ -145,4 +148,23 @@ test("the playground root books a declared grant for itself (root and Vite worke
  const rows:ResidentServerTableV1={version:1,rows:[{segments:["dev","x"],grantMegabytes:300}],messages:{en:{background:"{label}"},de:{background:"{label}"}}};
  expect(residentGrantMegabytesV1(["dev","x","y"],rows)).toBe(300);
  expect(new Ajv({strict:false}).validate(tableSchema,table),"the closed schema knows grantMegabytes").toBe(true);
+});
+
+test("the five WFC playground roots reserve enough for the measured warm publication peak",()=>{
+ const database=new Database(":memory:");
+ try{
+  const {reserved}=database.query("select cast((?1 + 1023) / 1024 as integer) * 1024 as reserved").get(1729) as {reserved:number};
+  for(const variant of ["bitmap","grid2d","wfc2d","grid3d","wfc3d"])expect(residentGrantMegabytesV1(["dev","playground",variant,"react","prototype"])).toBe(reserved);
+ }finally{database.close();}
+});
+
+test("service demand never falls below the prior or a larger measured peak",()=>{
+ expect(new Ajv({strict:true}).validate(serviceDemandSchema,serviceDemand)).toBe(true);
+ const db=new Database(":memory:"),now=Date.now(),args=["dev","mcp","stdio","os"],key=residentServiceLineageV1(args).at(-1)!;
+ try{for(const row of serviceDemand){
+  const oracle=db.query("select max(1024,cast(?1*1.25+0.5 as integer)) booked").get(row.peak) as {booked:number};expect(oracle.booked,row.id).toBe(row.booked);
+  const samples=row.peak===0?[]:Array.from({length:5},()=>({atMs:now,ratioBasisPoints:Math.round(row.peak*10000/1024),activeMilliseconds:1000,peakAtMilliseconds:1000,peakMegabytes:row.peak}));
+  const store={version:1 as const,classes:{[key]:{samples}}},actual=residentServiceReservationV1(args,policy,store,now);
+  expect(actual,row.id).toBe(row.booked);
+ }}finally{db.close();}
 });

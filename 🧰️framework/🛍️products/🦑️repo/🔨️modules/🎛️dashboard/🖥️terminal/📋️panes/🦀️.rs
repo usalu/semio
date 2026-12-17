@@ -348,7 +348,7 @@ impl Dashboard {
         let text = self.text();
         match session.status {
             SessionStatus::Pending => ("pending", text.status_pending),
-            SessionStatus::Running if session.ready_url.is_some() => ("ready", text.status_ready),
+            SessionStatus::Running if dashboard_cli::browser::ready_url(session.status, session.ready_url.as_deref()).is_some() => ("ready", text.status_ready),
             SessionStatus::Running => ("running", text.status_running),
             SessionStatus::Stopping => ("stopping", text.status_stopping),
             SessionStatus::Exited => ("exited", text.status_exited),

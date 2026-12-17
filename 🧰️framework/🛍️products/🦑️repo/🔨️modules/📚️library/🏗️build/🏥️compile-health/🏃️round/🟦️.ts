@@ -11,6 +11,7 @@ import {healthDigestV1,healthFailureHeldV1,healthFailureLatestV1,healthFailureNe
 import {healthTextV1} from "../📖️texts/🟦️.ts";
 import {healthDetailsOfCargoV1,healthTicketFactsV1,healthTicketFindV1,healthTicketPlanV1,healthTicketSyncV1,type HealthDetailV1,type HealthTicketFactV1,type HealthTicketResultV1} from "../🎫️tickets/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import {HOST_WARDEN_POLICY_V1,hostWardenHoldsV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 
 const rules=policy as HealthPolicyV1,rust=readRustPolicyV1(),AGENT="compile-health";
 
@@ -50,11 +51,43 @@ export type HealthRoundRequestV1=Readonly<{root:string;origin:string;store:strin
 /** 🧾️ What a round did: `idle` (nothing left for this revision), `limited` (the last round began too recently), `waiting` (the machine is busy), `ran` (every job of this machine finished), `cancelled`. */
 export type HealthRoundResultV1=Readonly<{state:"idle"|"limited"|"waiting"|"ran"|"cancelled";revision:HealthRevisionV1;ran:number;left:number;record?:HealthRecordV1}>;
 
-/** 🚦️ Whether other work needs the machine: the scheduler has queued jobs, or a running job that is not background work of this schedule (the interactive and the agent bands). */
-export async function healthBusyV1(environment:NodeJS.ProcessEnv=process.env):Promise<boolean>{
+type HealthBusyPortsV1=Readonly<{
+ now?:()=>number;
+ state?:(now:number)=>Parameters<typeof hostWardenHoldsV1>[1];
+ scheduler?:()=>Promise<boolean>;
+ root?:string;
+ fleet?:()=>Promise<number|undefined>;
+}>;
+
+async function healthWardenStateV1(environment:NodeJS.ProcessEnv,now:number){
+ const [{hostCapacityDirectoryV1},{readHostWardenStateV1}]=await Promise.all([
+  import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts"),
+  import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),
+ ]);
+ return readHostWardenStateV1(hostCapacityDirectoryV1(environment),now);
+}
+
+/** 🚦️ Checks physical pressure first, then whether scheduled work needs the machine and no other worker of the fleet has an idle slot to take the compiles. */
+export async function healthBusyV1(environment:NodeJS.ProcessEnv=process.env,ports:HealthBusyPortsV1={}):Promise<boolean>{
+ const now=(ports.now??Date.now)(),policy=HOST_WARDEN_POLICY_V1;
+ const state=ports.state===undefined?await healthWardenStateV1(environment,now):ports.state(now);
+ if(hostWardenHoldsV1(policy,state,policy.holdMinimumMegabytes,now))return true;
+ const local=ports.scheduler!==undefined?await ports.scheduler():await healthSchedulerBusyV1(environment);
+ if(!local)return false;
+ return ((await (ports.fleet??(()=>healthFleetIdleSlotsV1(environment,ports.root??environment.REPO_ROOT??process.cwd())))())??0)===0;
+}
+
+async function healthSchedulerBusyV1(environment:NodeJS.ProcessEnv):Promise<boolean>{
  const [{fleetFactOfSnapshotV1,SCHEDULER_POLICY_V1},{createFileSchedulerStoreV1,schedulerDirectoryV1}]=await Promise.all([import("../../🗓️scheduler/🟦️.ts"),import("../../🗓️scheduler/💾️store/🟦️.ts")]);
  const fact=fleetFactOfSnapshotV1(await createFileSchedulerStoreV1(schedulerDirectoryV1(environment),SCHEDULER_POLICY_V1).snapshot());
  return fact.queued.length>0||fact.running.some(job=>job.priority!=="background"&&!job.agents.includes(AGENT));
+}
+
+/** 🛰️ The idle compile slots of the other workers the scheduler lists, so the schedule gates on fleet capacity: the compiles of a job run on those workers, not on this machine; `undefined` when no scheduler answers.
+ * @see ../../🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts `fleetWorkersV1` */
+export async function healthFleetIdleSlotsV1(environment:NodeJS.ProcessEnv,root:string):Promise<number|undefined>{
+ const [{fleetWorkersV1},{offloadCountersDirectoryV1}]=await Promise.all([import("../../🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts"),import("../../🌐️remote-execution/🚀️offload/📊️counters/🟦️.ts")]),fleet=await fleetWorkersV1(environment,offloadCountersDirectoryV1(root)).catch(()=>undefined);
+ return fleet===undefined?undefined:fleet.workers.filter(worker=>worker.origin!==fleet.own&&!worker.draining).reduce((sum,worker)=>sum+Math.max(0,worker.concurrency-worker.running),0);
 }
 
 /** 👁️ Watches a running job: every `yieldPollSeconds` it asks whether other work needs the machine and aborts the job after `yieldPolls` busy answers in a row (a single busy moment does not stop an expensive compile); `stop` ends the watch, `yielded` tells whether it aborted. */
@@ -86,7 +119,7 @@ export async function healthRoundV1(request:HealthRoundRequestV1,ports:HealthRou
  const latestStart=Math.max(0,...records.map(record=>record.startedAtMs));
  if(current.length>0&&done.size>=planned){say("round.idle",{revision:revision.id});return {state:"idle",revision,ran:0,left:0};}
  if(request.demand!==true&&current.length===0&&latestStart>0&&began-latestStart<limits.schedule.minimumRoundMinutes*60_000){say("round.limited",{minutes:Math.round((began-latestStart)/60_000),wait:Math.max(1,Math.round((limits.schedule.minimumRoundMinutes*60_000-(began-latestStart))/60_000))});return {state:"limited",revision,ran:0,left:0};}
- const startedAtMs=current.length>0?Math.min(...current.map(record=>record.startedAtMs)):began,busy=request.demand===true?async()=>false:ports.busy??(()=>healthBusyV1(environment)),sleep=ports.sleep??sleeper(ports.signal);
+ const startedAtMs=current.length>0?Math.min(...current.map(record=>record.startedAtMs)):began,busy=request.demand===true?async()=>false:ports.busy??(()=>healthBusyV1(environment,{root:request.root})),sleep=ports.sleep??sleeper(ports.signal);
  if(await busy()){say("round.waiting",{left:planned===0?0:planned-done.size});return {state:"waiting",revision,ran:0,left:planned===0?0:planned-done.size};}
  const graph=(ports.graph??rustGraphV1)(request.root),readSource=(ports.source??((root,value)=>{const port=rustSourcePortV1(root,value,rust,false);return crate=>port.text(crate);}))(request.root,graph),sourceDigests=new Map<string,string>(),sourceOf=(crate:string):string=>{const text=readSource(crate);if(!sourceDigests.has(crate))sourceDigests.set(crate,createHash("sha256").update(text).digest("hex"));return text;},sourceDigest=(crate:string):string=>sourceDigests.get(crate)??(sourceOf(crate),sourceDigests.get(crate)!),plan=planOf(request.root+"\0"+revision.id,()=>healthPlanV1(graph,sourceOf,limits,rust));
  const digestOf=(job:HealthJobV1):string=>healthDigestV1(["source-sha256",environment.SEMIO_REPO_BINARY??"",...job.crates.map(crate=>crate+"\0"+sourceDigest(crate))]),latest=healthFailureLatestV1(current),held=new Set(plan.filter(job=>healthFailureHeldV1(latest.get(job.id),began,()=>digestOf(job))).map(job=>job.id));
@@ -152,7 +185,7 @@ export async function healthRoundV1(request:HealthRoundRequestV1,ports:HealthRou
 export async function healthWatchV1(request:HealthRoundRequestV1,ports:HealthRoundPortsV1={},limits:HealthPolicyV1=rules):Promise<void>{
  const sleep=ports.sleep??sleeper(ports.signal);
  while(!ports.signal?.aborted){
-  try{await healthRoundV1(request,ports,limits);}catch(error){(ports.notice??(()=>{}))(healthTextV1("en","job.failed",{id:"-",reason:String((error as Error).message??error).slice(0,200)}));}
+  try{await healthRoundV1(request,ports,limits);}catch(error){(ports.notice??(()=>{}))(healthTextV1("en","job.failed",{id:"-",names:"-",reason:String((error as Error).message??error).slice(0,200)}));}
   await sleep(limits.schedule.pollSeconds*1000);
  }
 }

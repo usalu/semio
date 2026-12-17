@@ -485,7 +485,7 @@ for(const row of fixture.absentHeads)test(`absent head vector: ${row.name}`,()=>
 });
 
 for(const row of fixture.releaseVerdicts)test(`release vector: ${row.name}`,()=>{
- expect(heldReleaseVerdictV1(row.ring,row.head,row.sha256,row.base)).toBe((row.verdict) as never);
+ expect(heldReleaseVerdictV1(row.ring,row.head,row.sha256,row.base,row.chain)).toBe((row.verdict) as never);
 });
 
 test("the ring is bounded by the schema policy and pushes newest last",()=>{
@@ -528,7 +528,7 @@ for(const row of fixture.unprovenReverts)test(`unproven revert vector: ${row.nam
 });
 
 for(const row of fixture.probationPuts)test(`probation put vector: ${row.name}`,()=>{
- expect(probationPutVerdictV1(row.retirement,row.nowMs,row.hlc,row.head,row.sha256,row.base,row.baseHeld)).toEqual({admit:row.admit,reason:row.reason as never});
+ expect(probationPutVerdictV1(row.retirement,row.nowMs,row.hlc,row.head,row.sha256,row.base,row.baseHeld,(row as {guarded?:boolean}).guarded??false)).toEqual({admit:row.admit,reason:row.reason as never});
 });
 for(const row of fixture.breachAuthority)test(`breach authority vector: ${row.name}`,()=>{
  expect(breachAuthorityVerdictV1(row.retired,row.syncComplete)).toEqual({authority:row.authority,reason:row.reason as never});

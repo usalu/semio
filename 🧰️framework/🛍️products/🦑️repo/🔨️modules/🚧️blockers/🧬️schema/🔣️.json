@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://json.schemas.assets.semio-tech.com/repo/blockers.json",
+  "title": "🚧️ semio repo blockers",
+  "description": "Wire shapes of the fleet blocker reports: the closed vocabularies, the four event payloads (blocker.report, blocker.confirm, blocker.triage, blocker.resolve), the semio.event/1 record that carries them in `.🧬semio/🦑️repo/🚧️blockers/<origin>.jsonl`, and the projection row a query folds out of every origin stream. A worker without the repo binary appends a Record by hand.",
+  "$defs": {
+    "Category": {
+      "description": "🗂️ What kind of obstacle it was.",
+      "type": "string",
+      "enum": ["build", "test", "tooling", "dependency", "replica", "capacity", "network", "permission", "documentation", "instruction", "flaky", "performance", "design", "other"]
+    },
+    "Severity": {
+      "description": "🌡️ blocking: work stopped. degrading: a workaround cost time. friction: an annoyance.",
+      "type": "string",
+      "enum": ["blocking", "degrading", "friction"]
+    },
+    "SuggestionKind": {
+      "description": "💡️ The shape of the proposed remedy.",
+      "type": "string",
+      "enum": ["fix", "feature", "refactor", "configuration", "documentation", "process"]
+    },
+    "SuggestionScope": {
+      "description": "🔭️ local: this machine or task. fleet: every worker profits.",
+      "type": "string",
+      "enum": ["local", "fleet"]
+    },
+    "Decision": {
+      "description": "⚖️ The coordinator's verdict of a triage.",
+      "type": "string",
+      "enum": ["accepted", "rejected", "duplicate", "deferred"]
+    },
+    "Priority": {
+      "description": "🥇️ p0 is the most urgent.",
+      "type": "string",
+      "enum": ["p0", "p1", "p2", "p3"]
+    },
+    "Status": {
+      "description": "🚦️ open means untriaged; the others are a triage decision or the resolution.",
+      "type": "string",
+      "enum": ["open", "accepted", "deferred", "duplicate", "rejected", "resolved"]
+    },
+    "Suggestion": {
+      "description": "💡️ What the reporter proposes.",
+      "type": "object",
+      "properties": {
+        "summary": {"type": "string", "minLength": 1},
+        "kind": {"$ref": "#/$defs/SuggestionKind"},
+        "scope": {"$ref": "#/$defs/SuggestionScope"}
+      },
+      "required": ["summary", "kind", "scope"],
+      "additionalProperties": false
+    },
+    "Origin": {
+      "description": "🏷️ A machine identity of the fleet.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "BlockerId": {
+      "description": "🪪️ `<origin>-<sequence>`: the sequence the report event has in the origin's own log.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}-[1-9][0-9]*$"
+    },
+    "Fingerprint": {
+      "description": "🔑️ sha256 hex of `category \\n normalized(area) \\n normalized(summary)`.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Common": {
+      "description": "🧩️ Members every payload carries.",
+      "type": "object",
+      "properties": {
+        "at": {"description": "UTC milliseconds.", "type": "integer", "minimum": 0},
+        "origin": {"$ref": "#/$defs/Origin"},
+        "agent": {"type": "string", "minLength": 1},
+        "client": {"type": "string", "minLength": 1},
+        "llm": {"type": "string", "minLength": 1}
+      },
+      "required": ["at", "origin", "agent"]
+    },
+    "ReportPayload": {
+      "description": "📣️ blocker.report: a worker reports a new blocker.",
+      "allOf": [{"$ref": "#/$defs/Common"}],
+      "type": "object",
+      "properties": {
+        "at": true, "origin": true, "agent": true, "client": true, "llm": true,
+        "blocker": {"$ref": "#/$defs/BlockerId"},
+        "summary": {"type": "string", "minLength": 1},
+        "detail": {"type": "string"},
+        "category": {"$ref": "#/$defs/Category"},
+        "severity": {"$ref": "#/$defs/Severity"},
+        "area": {"type": "string"},
+        "suggestion": {"$ref": "#/$defs/Suggestion"},
+        "evidence": {"type": "array", "items": {"type": "string"}},
+        "ticket": {"type": "string"},
+        "goal": {"type": "string"},
+        "fingerprint": {"$ref": "#/$defs/Fingerprint"}
+      },
+      "required": ["at", "origin", "agent", "blocker", "summary", "category", "severity", "suggestion", "evidence", "fingerprint"],
+      "unevaluatedProperties": false
+    },
+    "ConfirmPayload": {
+      "description": "🔁️ blocker.confirm: another occurrence of a known blocker; it raises the weight.",
+      "allOf": [{"$ref": "#/$defs/Common"}],
+      "type": "object",
+      "properties": {
+        "at": true, "origin": true, "agent": true, "client": true, "llm": true,
+        "blocker": {"$ref": "#/$defs/BlockerId"},
+        "note": {"type": "string"},
+        "ticket": {"type": "string"}
+      },
+      "required": ["at", "origin", "agent", "blocker"],
+      "unevaluatedProperties": false
+    },
+    "TriagePayload": {
+      "description": "⚖️ blocker.triage: the coordinator decides. accepted needs a priority, duplicate needs duplicateOf, any other decision carries none. Beyond the schema, replay refuses a duplicateOf that names the blocker itself, an unknown blocker or one that closes a duplicate cycle.",
+      "allOf": [
+        {"$ref": "#/$defs/Common"},
+        {"if": {"properties": {"decision": {"const": "accepted"}}, "required": ["decision"]}, "then": {"required": ["priority"]}},
+        {"if": {"properties": {"decision": {"const": "duplicate"}}, "required": ["decision"]}, "then": {"required": ["duplicateOf"]}},
+        {"if": {"properties": {"decision": {"enum": ["accepted", "rejected", "deferred"]}}, "required": ["decision"]}, "then": {"not": {"required": ["duplicateOf"]}}}
+      ],
+      "type": "object",
+      "properties": {
+        "at": true, "origin": true, "agent": true, "client": true, "llm": true,
+        "blocker": {"$ref": "#/$defs/BlockerId"},
+        "decision": {"$ref": "#/$defs/Decision"},
+        "priority": {"$ref": "#/$defs/Priority"},
+        "duplicateOf": {"$ref": "#/$defs/BlockerId"},
+        "ticket": {"type": "string"},
+        "note": {"type": "string"}
+      },
+      "required": ["at", "origin", "agent", "blocker", "decision"],
+      "unevaluatedProperties": false
+    },
+    "ResolvePayload": {
+      "description": "✅️ blocker.resolve: the blocker is fixed.",
+      "allOf": [{"$ref": "#/$defs/Common"}],
+      "type": "object",
+      "properties": {
+        "at": true, "origin": true, "agent": true, "client": true, "llm": true,
+        "blocker": {"$ref": "#/$defs/BlockerId"},
+        "resolution": {"type": "string", "minLength": 1},
+        "ticket": {"type": "string"}
+      },
+      "required": ["at", "origin", "agent", "blocker", "resolution"],
+      "unevaluatedProperties": false
+    },
+    "Record": {
+      "description": "🧾️ One semio.event/1 line of an origin log. The checksum is the sha256 the events store computes; a hand-appended line is verified by the replay: its payload must match the payload definition of its kind, its origin must be the stream's origin and a report's blocker must be `<origin>-<sequence>`; a line that fails is not applied and surfaces as a Warning.",
+      "type": "object",
+      "properties": {
+        "schema": {"const": "semio.event/1"},
+        "sequence": {"type": "integer", "minimum": 1},
+        "id": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["blocker.report", "blocker.confirm", "blocker.triage", "blocker.resolve"]},
+        "data": true,
+        "checksum": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      },
+      "required": ["schema", "sequence", "id", "kind", "data", "checksum"],
+      "allOf": [
+        {"if": {"properties": {"kind": {"const": "blocker.report"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/ReportPayload"}}}},
+        {"if": {"properties": {"kind": {"const": "blocker.confirm"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/ConfirmPayload"}}}},
+        {"if": {"properties": {"kind": {"const": "blocker.triage"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/TriagePayload"}}}},
+        {"if": {"properties": {"kind": {"const": "blocker.resolve"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/ResolvePayload"}}}}
+      ],
+      "additionalProperties": false
+    },
+    "Blocker": {
+      "description": "📋️ The projection row a query folds out of every origin stream.",
+      "type": "object",
+      "properties": {
+        "id": {"$ref": "#/$defs/BlockerId"},
+        "status": {"$ref": "#/$defs/Status"},
+        "summary": {"type": "string", "minLength": 1},
+        "detail": {"type": "string"},
+        "category": {"$ref": "#/$defs/Category"},
+        "severity": {"$ref": "#/$defs/Severity"},
+        "area": {"type": "string"},
+        "suggestion": {"$ref": "#/$defs/Suggestion"},
+        "evidence": {"type": "array", "items": {"type": "string"}},
+        "ticket": {"type": "string"},
+        "goal": {"type": "string"},
+        "fingerprint": {"$ref": "#/$defs/Fingerprint"},
+        "reporters": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "origins": {"type": "array", "items": {"$ref": "#/$defs/Origin"}, "minItems": 1},
+        "confirmations": {"type": "integer", "minimum": 0},
+        "firstAt": {"type": "integer", "minimum": 0},
+        "lastAt": {"type": "integer", "minimum": 0},
+        "decision": {"$ref": "#/$defs/Decision"},
+        "priority": {"$ref": "#/$defs/Priority"},
+        "duplicateOf": {"$ref": "#/$defs/BlockerId"},
+        "triageTicket": {"type": "string"},
+        "resolution": {"type": "string"},
+        "score": {"description": "The raw ranking score, rounded to six decimals.", "type": "number", "minimum": 0}
+      },
+      "required": ["id", "status", "summary", "category", "severity", "suggestion", "evidence", "fingerprint", "reporters", "origins", "confirmations", "firstAt", "lastAt", "score"],
+      "additionalProperties": false
+    },
+    "BlockerList": {
+      "description": "📚️ The ranked rows of `list`.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/Blocker"}
+    },
+    "ReportOutcome": {
+      "description": "📣️ What a report did: the blocker it created or confirmed (the canonical blocker when the wording matched a duplicate) and the similar unresolved blockers.",
+      "type": "object",
+      "properties": {
+        "blocker": {"$ref": "#/$defs/Blocker"},
+        "confirmedExisting": {"type": "boolean"},
+        "similar": {"$ref": "#/$defs/BlockerList"}
+      },
+      "required": ["blocker", "confirmedExisting", "similar"],
+      "additionalProperties": false
+    },
+    "Warning": {
+      "description": "🚨️ A replayed line that was not applied: where it is, what kind it claims and why it was refused (`key` is the stable English identifier, `message` is English and German).",
+      "type": "object",
+      "properties": {
+        "origin": {"$ref": "#/$defs/Origin"},
+        "sequence": {"type": "integer", "minimum": 1},
+        "kind": {"type": "string"},
+        "key": {"type": "string", "minLength": 1},
+        "message": {"type": "string", "minLength": 1}
+      },
+      "required": ["origin", "sequence", "kind", "key", "message"],
+      "additionalProperties": false
+    },
+    "Listing": {
+      "description": "🧾️ The answer of `list`: the ranked rows and the warnings of the lines the replay did not apply.",
+      "type": "object",
+      "properties": {
+        "blockers": {"$ref": "#/$defs/BlockerList"},
+        "warnings": {"type": "array", "items": {"$ref": "#/$defs/Warning"}}
+      },
+      "required": ["blockers", "warnings"],
+      "additionalProperties": false
+    }
+  }
+}

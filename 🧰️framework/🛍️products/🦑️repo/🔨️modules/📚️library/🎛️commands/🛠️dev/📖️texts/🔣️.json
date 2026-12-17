@@ -6,6 +6,10 @@
     "de"
   ],
   "messages": {
+    "matrix.protocol-incomplete": {
+      "en": "The Process Matrix command protocol is incomplete",
+      "de": "Das Protokoll des Process-Matrix-Befehls ist unvollständig"
+    },
     "birth.original-authored-hub-build-mode-changed": {
       "en": "Original authored Hub build mode changed",
       "de": "Originaler verfasster Hub-Build-Modus geändert"

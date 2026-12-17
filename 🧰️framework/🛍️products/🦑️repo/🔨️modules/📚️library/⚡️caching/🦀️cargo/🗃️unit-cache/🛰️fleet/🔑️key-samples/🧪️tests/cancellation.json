@@ -1,0 +1,26 @@
+[
+  {
+    "stage": "before",
+    "head": 0,
+    "store": 0,
+    "reference": false
+  },
+  {
+    "stage": "head",
+    "head": 1,
+    "store": 0,
+    "reference": false
+  },
+  {
+    "stage": "store",
+    "head": 1,
+    "store": 1,
+    "reference": false
+  },
+  {
+    "stage": "none",
+    "head": 1,
+    "store": 1,
+    "reference": true
+  }
+]

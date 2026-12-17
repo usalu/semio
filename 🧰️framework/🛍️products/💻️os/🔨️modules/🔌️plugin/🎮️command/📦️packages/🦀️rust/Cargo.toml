@@ -22,6 +22,9 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-plugin-original-job-ownership = { path = "../../../📜️declaration/👷️job/🧱️ownership/📦️packages/🦀️rust" }
+semio-plugin-decl-original-read = { path = "../../../📜️declaration/👷️job/📖️original-read/📦️packages/🦀️rust" }
+semio-plugin-decl-tool-records = { path = "../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
 semio-plugin-scrub-host = { path = "../../../🛠️tool-machine/🫧️host/📦️packages/🦀️rust" }
 semio-os-store-operation-wire = { path="../../../../🏪️store/🧵️operation-wire/📦️packages/🦀️rust" }
 semio-plugin-actor-host = { path = "../../../🌐host/📦️packages/🦀️rust" }

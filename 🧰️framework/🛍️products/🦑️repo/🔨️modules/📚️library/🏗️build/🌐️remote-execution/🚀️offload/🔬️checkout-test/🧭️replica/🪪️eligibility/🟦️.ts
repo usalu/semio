@@ -40,7 +40,7 @@ export function peerPollsFromMachinesV1(machines:readonly Readonly<{origin:strin
 }
 
 /** 🔍️ What one worker that could not be used says about itself: its liveness (`null` without any readiness record), the stage it is in with its position, the first error line of its failed stage and the one of its previous failed attempt (kept while the next attempt runs). */
-export type PeerWhyRowV1=Readonly<{origin:string;liveness:string|null;stage:string|null;stageIndex:number;stageCount:number;fault:string|null;lastFault:string|null}>;
+export type PeerWhyRowV1=Readonly<{origin:string;liveness:string|null;stage:string|null;stageIndex:number;stageCount:number;fault:string|null;lastFault:string|null;withheld?:readonly string[]}>;
 
 const whyText=(language:"en"|"de",key:string,fields:Readonly<Record<string,string>>):string=>(policy.why[language] as Record<string,string>)[key]!.replace(/\{(\w+)\}/gu,(_,name:string)=>fields[name]??"?");
 
@@ -51,7 +51,7 @@ const whyText=(language:"en"|"de",key:string,fields:Readonly<Record<string,strin
 export function checkoutPeerWhyV1(rows:readonly PeerWhyRowV1[],language:"en"|"de"):string{
  if(rows.length===0)return "";
  const parts=rows.slice(0,policy.why.maximumRows).map(row=>{
-  const head=row.liveness===null?whyText(language,"no-record",{origin:row.origin}):whyText(language,row.stage!==null&&row.stageCount>0?"staged":"plain",{origin:row.origin,liveness:row.liveness,stage:row.stage??"-",index:String(row.stageIndex),count:String(row.stageCount)});
+  const head=row.liveness===null?whyText(language,"no-record",{origin:row.origin}):row.withheld!==undefined&&row.withheld.length>0?whyText(language,"withholds",{origin:row.origin,liveness:row.liveness,withheld:row.withheld.join(", ")}):whyText(language,row.stage!==null&&row.stageCount>0?"staged":"plain",{origin:row.origin,liveness:row.liveness,stage:row.stage??"-",index:String(row.stageIndex),count:String(row.stageCount)});
   const fault=row.fault!==null&&row.fault!==""?row.fault:row.lastFault,key=row.fault!==null&&row.fault!==""?"fault":"last-fault";
   return fault===null||fault===""?head:head+whyText(language,key,{fault:fault.slice(0,policy.why.maximumFaultCharacters)});
  }),rest=rows.length-policy.why.maximumRows;

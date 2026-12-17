@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/physical-admission-gate/v1",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "order": ["turnstile", "body"],
+        "reader": {"turnstile": "shared", "body": "shared", "retainTurnstile": false},
+        "writer": {"turnstile": "exclusive", "body": "exclusive", "retainTurnstile": true},
+        "fairness": "exclusion-after-turnstile"
+      }
+    }
+  }
+}

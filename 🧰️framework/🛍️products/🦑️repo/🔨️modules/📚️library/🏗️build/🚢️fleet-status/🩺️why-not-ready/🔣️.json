@@ -1,8 +1,33 @@
 {
  "$schema": "http://json-schema.org/draft-07/schema#",
  "title": "Why a worker is not ready / Warum ein Worker nicht bereit ist",
- "description": "EN: The first blocker of one worker, read from its records in the fleet store, in a fixed order: retired, probation, credential, no record, refusal, disk, memory, stage; `ready` when none. DE: Das erste Hindernis eines Workers, gelesen aus seinen Einträgen im Flottenspeicher, in fester Reihenfolge: ausgemustert, Bewährung, Zugangsdaten, kein Eintrag, Verweigerung, Datenträger, Speicher, Stufe; `ready`, wenn keines.",
+ "description": "EN: A worker's first setup blocker or current scheduler registration, with the timestamps of each observation. Setup readiness uses the sidecar's offline window. Scheduler registration describes the roster at the instant it was read. DE: Das erste Einrichtungshindernis oder die aktuelle Scheduler-Registrierung eines Workers mit den jeweiligen Beobachtungszeitpunkten. Für die Einrichtungsbereitschaft gilt die Offline-Frist des Sidecars. Die Scheduler-Registrierung beschreibt das Worker-Verzeichnis zum Lesezeitpunkt.",
  "definitions": {
+  "Timestamp": {
+   "type": ["integer", "null"],
+   "minimum": 1,
+   "maximum": 9007199254740991
+  },
+  "Observation": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["atMs", "recordUpdatedMs", "heartbeatUpdatedMs", "freshness"],
+   "properties": {
+    "atMs": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+    "recordUpdatedMs": {"$ref": "#/definitions/Timestamp"},
+    "heartbeatUpdatedMs": {"$ref": "#/definitions/Timestamp"},
+    "freshness": {"enum": ["absent", "unknown", "future", "stale", "fresh"]},
+    "scheduler": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": ["atMs", "state"],
+     "properties": {
+      "atMs": {"$ref": "#/definitions/Timestamp"},
+      "state": {"enum": ["registered", "missing", "ambiguous", "invalid", "invalid-platform", "unavailable"]}
+     }
+    }
+   }
+  },
   "Worker": {
    "type": "object",
    "additionalProperties": false,
@@ -10,7 +35,8 @@
     "origin",
     "kind",
     "en",
-    "de"
+    "de",
+    "observation"
    ],
    "properties": {
     "origin": {
@@ -23,10 +49,17 @@
       "probation",
       "credential",
       "no-record",
+      "unverified-record",
       "refusal",
       "disk",
       "memory",
       "stage",
+      "degraded",
+      "scheduler-missing",
+      "scheduler-ambiguous",
+      "scheduler-invalid",
+      "scheduler-invalid-platform",
+      "scheduler-unavailable",
       "ready"
      ]
     },
@@ -35,7 +68,8 @@
     },
     "de": {
      "type": "string"
-    }
+    },
+    "observation": {"$ref": "#/definitions/Observation"}
    }
   },
   "Report": {
@@ -60,7 +94,8 @@
       "no-store",
       "no-workers",
       "unknown-worker",
-    "store-unavailable"
+      "store-unavailable",
+      "observation-limit"
      ]
     }
    }
@@ -72,10 +107,17 @@
    "probation",
    "credential",
    "no-record",
+   "unverified-record",
    "refusal",
    "disk",
    "memory",
    "stage",
+   "degraded",
+   "scheduler-missing",
+   "scheduler-ambiguous",
+   "scheduler-invalid",
+   "scheduler-invalid-platform",
+   "scheduler-unavailable",
    "ready"
   ],
   "maximumDetailCharacters": 160,
@@ -89,34 +131,67 @@
    "critical"
   ]
  },
+ "errors": {
+  "no-store": {"en": "No fleet store is configured on this machine.", "de": "Auf dieser Maschine ist kein Flottenspeicher eingerichtet."},
+  "no-workers": {"en": "No worker is known to the fleet store.", "de": "Dem Flottenspeicher ist kein Worker bekannt."},
+  "unknown-worker": {"en": "No worker named {worker} is known to the fleet store.", "de": "Dem Flottenspeicher ist kein Worker namens {worker} bekannt."},
+  "store-unavailable": {"en": "The fleet store could not be read.", "de": "Der Flottenspeicher konnte nicht gelesen werden."},
+  "observation-limit": {"en": "The worker roster exceeds the observation limit. Select a worker by its exact origin.", "de": "Das Worker-Verzeichnis überschreitet die Beobachtungsgrenze. Wähle einen Worker über seinen vollständigen Origin."}
+ },
  "messages": {
   "en": {
    "retired": "{origin}: retired from the fleet; only the operator lifts that.",
    "probation": "{origin}: on probation for {minutes} more minutes after a retirement.",
    "credential": "{origin}: no usable fleet credential ({detail}).",
    "no-record": "{origin}: has published no readiness record yet.",
+   "unverified-record": "{origin}: current setup readiness is unverified ({detail}).",
+   "detail-record-unknown": "the readiness record has no valid timestamp",
+   "detail-record-future": "the readiness record timestamp is in the future",
+   "detail-record-stale": "the readiness record has expired",
+   "detail-record-invalid": "the readiness record does not confirm setup for this origin",
    "refusal": "{origin}: refused by the launcher check ({detail}).",
    "disk": "{origin}: not enough disk ({detail}).",
    "memory": "{origin}: held by the memory guard ({detail}).",
    "stage": "{origin}: working in stage {stage} {index}/{count}: {detail}",
    "stage-plain": "{origin}: working in stage {stage} {index}/{count}.",
-   "ready": "{origin}: ready.",
+   "degraded": "{origin}: ready but degraded: stage {stage} keeps failing ({detail}); withholds {withheld}, retrying in the background.",
+   "degraded-plain": "{origin}: ready but degraded: stage {stage} keeps failing; withholds {withheld}, retrying in the background.",
+   "ready": "{origin}: reports setup ready.",
+   "scheduler-registered": "{origin}: reports setup ready and is registered with the scheduler.",
+   "scheduler-missing": "{origin}: the scheduler has no registration for this worker.",
+   "scheduler-ambiguous": "{origin}: the scheduler has multiple registrations for this worker.",
+   "scheduler-invalid": "{origin}: the scheduler returned an invalid worker roster.",
+   "scheduler-invalid-platform": "{origin}: the scheduler registration has invalid platform properties.",
+   "scheduler-unavailable": "{origin}: scheduler registration could not be verified.",
    "detail-registration": "no fleet registration on this machine",
-   "detail-consent": "consent is blocked"
+   "detail-consent": "consent is blocked: give SemioFleetHost.app Full Disk Access once"
   },
   "de": {
    "retired": "{origin}: aus der Flotte ausgemustert; nur der Betreiber hebt das auf.",
    "probation": "{origin}: noch {minutes} Minuten auf Bewährung nach einer Ausmusterung.",
    "credential": "{origin}: keine nutzbaren Flotten-Zugangsdaten ({detail}).",
    "no-record": "{origin}: hat noch keinen Bereitschaftseintrag veröffentlicht.",
+   "unverified-record": "{origin}: die aktuelle Einrichtungsbereitschaft ist nicht bestätigt ({detail}).",
+   "detail-record-unknown": "der Bereitschaftseintrag hat keinen gültigen Zeitstempel",
+   "detail-record-future": "der Zeitstempel des Bereitschaftseintrags liegt in der Zukunft",
+   "detail-record-stale": "der Bereitschaftseintrag ist abgelaufen",
+   "detail-record-invalid": "der Bereitschaftseintrag bestätigt die Einrichtung für diesen Origin nicht",
    "refusal": "{origin}: vom Launcher-Check verweigert ({detail}).",
    "disk": "{origin}: zu wenig Datenträger ({detail}).",
    "memory": "{origin}: vom Speicherwächter angehalten ({detail}).",
    "stage": "{origin}: arbeitet in Stufe {stage} {index}/{count}: {detail}",
    "stage-plain": "{origin}: arbeitet in Stufe {stage} {index}/{count}.",
-   "ready": "{origin}: bereit.",
+   "degraded": "{origin}: bereit, aber eingeschränkt: Stufe {stage} scheitert immer wieder ({detail}); hält {withheld} zurück, Wiederholung im Hintergrund.",
+   "degraded-plain": "{origin}: bereit, aber eingeschränkt: Stufe {stage} scheitert immer wieder; hält {withheld} zurück, Wiederholung im Hintergrund.",
+   "ready": "{origin}: meldet Einrichtungsbereitschaft.",
+   "scheduler-registered": "{origin}: meldet Einrichtungsbereitschaft und ist beim Scheduler registriert.",
+   "scheduler-missing": "{origin}: der Scheduler hat keine Registrierung für diesen Worker.",
+   "scheduler-ambiguous": "{origin}: der Scheduler hat mehrere Registrierungen für diesen Worker.",
+   "scheduler-invalid": "{origin}: der Scheduler hat ein ungültiges Worker-Verzeichnis geliefert.",
+   "scheduler-invalid-platform": "{origin}: die Scheduler-Registrierung hat ungültige Plattformeigenschaften.",
+   "scheduler-unavailable": "{origin}: die Scheduler-Registrierung konnte nicht bestätigt werden.",
    "detail-registration": "keine Flottenregistrierung auf dieser Maschine",
-   "detail-consent": "Zustimmung blockiert"
+   "detail-consent": "Zustimmung blockiert: SemioFleetHost.app einmal Voller Festplattenzugriff geben"
   }
  }
 }

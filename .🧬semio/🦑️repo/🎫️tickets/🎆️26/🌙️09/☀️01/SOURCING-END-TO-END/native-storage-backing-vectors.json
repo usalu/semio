@@ -1,0 +1,44 @@
+[
+  {
+    "platform": "darwin",
+    "fixedDir": false,
+    "fixedDmg": true,
+    "explicit": null,
+    "expected": "mounted-image"
+  },
+  {
+    "platform": "darwin",
+    "fixedDir": false,
+    "fixedDmg": false,
+    "explicit": null,
+    "expected": "directory-partition"
+  },
+  {
+    "platform": "darwin",
+    "fixedDir": false,
+    "fixedDmg": true,
+    "explicit": "directory-partition",
+    "expected": null
+  },
+  {
+    "platform": "darwin",
+    "fixedDir": true,
+    "fixedDmg": true,
+    "explicit": null,
+    "expected": null
+  },
+  {
+    "platform": "linux",
+    "fixedDir": false,
+    "fixedDmg": true,
+    "explicit": null,
+    "expected": null
+  },
+  {
+    "platform": "win32",
+    "fixedDir": true,
+    "fixedDmg": false,
+    "explicit": null,
+    "expected": "directory-partition"
+  }
+]

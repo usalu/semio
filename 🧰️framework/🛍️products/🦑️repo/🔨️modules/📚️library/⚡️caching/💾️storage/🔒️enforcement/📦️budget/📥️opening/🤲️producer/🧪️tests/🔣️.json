@@ -1,1 +1,1 @@
-{"version":1,"expected":["producer-enter","retirement-busy","child-open","producer-close","retirement-run"]}
+{"forbiddenSpecifier":"@semio-tech/process/leases","directory":"/product","resource":"product-producer:/product"}

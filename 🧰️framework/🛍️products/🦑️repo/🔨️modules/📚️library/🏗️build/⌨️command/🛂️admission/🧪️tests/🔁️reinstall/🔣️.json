@@ -10,6 +10,13 @@
       "SEMIO_TASK_CONFIGURATION"
     ]
   },
+  "initialRecovery": [
+    { "name": "light diagnostics refuse without an active replacement", "light": true, "enabled": true, "moved": false, "decision": "refuse" },
+    { "name": "light diagnostics can follow an active replacement", "light": true, "enabled": true, "moved": true, "decision": "follow" },
+    { "name": "ordinary stale commands inspect install eligibility", "light": false, "enabled": true, "moved": false, "decision": "inspect" },
+    { "name": "ordinary stale commands follow prior installation", "light": false, "enabled": true, "moved": true, "decision": "follow" },
+    { "name": "explicit opt-out still refuses", "light": true, "enabled": false, "moved": true, "decision": "refuse" }
+  ],
   "transientCases": [
     { "name": "preempted install is repeated after the first pause", "code": 75, "cancelled": false, "repeated": 0, "pause": 30 },
     { "name": "the pause doubles", "code": 75, "cancelled": false, "repeated": 1, "pause": 60 },

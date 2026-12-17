@@ -255,3 +255,6 @@ fn effect_append_conserves_original_work_on_denial_and_broken_path() {
     let completed = crate::effect::with_effect(crate::effect::STOCK, quoted, &mut actual, |effect| list.push_reserved_effect(&mut donor, effect));
     assert_eq!(completed.work, u128::from(quoted)); assert_eq!(completed.result.unwrap().progress().copied_items, 1); assert!(donor.is_none()); assert_eq!(list.len(), count + 1); assert!(actual.is_none());
 }
+
+#[path="../📦span/🦀️.rs"]
+mod byte_span_tests;

@@ -2256,7 +2256,7 @@ diff --git a/dist/src/daemon/server/shutdown-utils.js b/dist/src/daemon/server/s
 +        } finally {
 +            try { await frozen.authorizers.completeNxDaemonShutdownV1(); }
 +            catch (error) { if (!primary) primary = error; else if (primary !== error) primary = new AggregateError([primary, error], 'Daemon shutdown and observation stop failed'); }
-+            if (primary) { console.error(primary); process.exit(1); }
++            if (primary) throw primary;
 +            process.exit(0);
          }
 -        if (outputWatcherInstance) {
@@ -2274,7 +2274,7 @@ diff --git a/dist/src/daemon/server/shutdown-utils.js b/dist/src/daemon/server/s
 -    finally {
 -        process.exit(0);
 -    }
-+    })();
++    })().catch(error => { const messages = [error, ...(error instanceof AggregateError ? error.errors.slice(0, 3) : [])].map(value => String(value?.message ?? value).replace(/\s+/g, ' ').slice(0, 512)); console.error('Daemon shutdown failed: ' + messages.join(' | ')); process.exit(1); });
  }
  let serverInactivityTimerId;
  function resetInactivityTimeout(cb) {

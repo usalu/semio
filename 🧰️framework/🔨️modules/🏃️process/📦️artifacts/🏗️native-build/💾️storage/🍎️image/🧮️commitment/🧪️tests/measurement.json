@@ -1,0 +1,44 @@
+[
+  {
+    "id": "both",
+    "anchor": "original",
+    "image": true,
+    "capacityGiB": 32,
+    "counted": true
+  },
+  {
+    "id": "directory",
+    "anchor": "original",
+    "image": false,
+    "capacityGiB": 96,
+    "counted": false
+  },
+  {
+    "id": "foreign",
+    "anchor": "foreign",
+    "image": false,
+    "capacityGiB": 32,
+    "counted": true
+  },
+  {
+    "id": "invalid",
+    "anchor": "invalid",
+    "image": false,
+    "capacityGiB": 32,
+    "counted": true
+  },
+  {
+    "id": "pending",
+    "anchor": "absent",
+    "image": false,
+    "capacityGiB": 32,
+    "counted": true
+  },
+  {
+    "id": "stale",
+    "anchor": "stale",
+    "image": false,
+    "capacityGiB": 32,
+    "counted": true
+  }
+]

@@ -24,7 +24,7 @@ test("the scheduler serializes writers and releases interrupted attempts on the 
       closeSync(openSync(path, "wx", 0o600));
       const before = lstatSync(path);
       holder.retain(path);
-      expect(holder.tryLock()).toBe(true);
+      expect(holder.tryLock("exclusive")).toBe(true);
       let bodyEntered = false;
       const store = createFileSchedulerStoreV1(root, SCHEDULER_POLICY_V1, {
         signal: signal.signal,

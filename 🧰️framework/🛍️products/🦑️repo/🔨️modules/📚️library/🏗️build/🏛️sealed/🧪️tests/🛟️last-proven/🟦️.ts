@@ -17,7 +17,7 @@ const rowsOf=(files:readonly{path:string;base64:string}[])=>{
 const build=(rows:Record<string,Row>)=>Object.entries(rows).map(([path,row])=>file(path,row));
 
 for(const vector of vectors.cases)test(vector.name,()=>{
- const result=lastProvenFallbackV1(build(vector.candidate as Record<string,Row>),build(vector.proven as Record<string,Row>),rowsOf);
+ const result=lastProvenFallbackV1(build(vector.candidate as Record<string,Row>),build(vector.proven as Record<string,Row>),rowsOf,{capturedHeld:vector.capturedHeld});
  if(vector.held===null){expect(result).toBeUndefined();return;}
  expect(result?.held).toEqual(vector.held);
  expect(Object.fromEntries(result!.files.map(row=>[row.path,Buffer.from(row.base64,"base64").toString("utf8")]))).toEqual(vector.files as Record<string,string>);
@@ -40,4 +40,28 @@ test("held-back validation details are bounded and retain exact locations",()=>{
  const expected=sql.all(JSON.stringify(diagnosticCases.rows),diagnosticCases.limit).map((row:any)=>row.line);expected.push('[implementation] '+(diagnosticCases.rows.length-diagnosticCases.limit)+' more file(s)');
  expect(expected).toEqual(diagnosticCases.lines);expect(heldBackDiagnosticLinesV1(diagnosticCases.rows,{...testPolicyV1,maximumBlockedRows:diagnosticCases.limit})).toEqual(diagnosticCases.lines);
  }finally{db.close();}
+});
+
+test("a syntax error is held back at its last proven bytes in the capture and located like a third-party parser locates it",async()=>{
+ const{mkdtempSync,mkdirSync,writeFileSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path"),ts=(await import("typescript")).default;
+ const{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBytesV1,nxAuthorizerCapturedHeldV1}=await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts");
+ const{syntaxRowsOfSnapshotV1}=await import("../../📤️promotion/🟦️.ts"),cases=(await import("./syntax-held.json",{with:{type:"json"}})).default.cases;
+ for(const row of cases){
+  const root=mkdtempSync(join(tmpdir(),"held-"));
+  try{
+   mkdirSync(join(root,"tool"));writeFileSync(join(root,"package.json"),'{"name":"workspace","workspaces":["tool"]}');writeFileSync(join(root,"📋️project.json"),"{}");
+   writeFileSync(join(root,"tool/entry.ts"),'import"./helper.ts";export const e=1;');
+   for(const[path,text]of Object.entries(row.live))writeFileSync(join(root,path),text);
+   for(const path of["tool/other.ts"])writeFileSync(join(root,path),"export const o=1;");
+   const proven=new Map(Object.entries(row.proven).map(([path,text])=>[path,Buffer.from(text)] as const));
+   const run=captureNxAuthorizerSourcesV1(root,"tool/entry.ts",new AbortController().signal,{installed:true,proven:path=>proven.get(path)});
+   if(row.held===null){await expect(run,row.name).rejects.toThrow(/Unexpected/u);continue;}
+   const captured=await run,held=nxAuthorizerCapturedHeldV1(captured),bytes=nxAuthorizerCapturedBytesV1(captured);
+   expect([...held.keys()].sort(),row.name).toEqual(row.held);
+   for(const[path,text]of Object.entries(row.captured))expect(Buffer.from(bytes.get(path)!).toString("utf8"),row.name).toBe(text);
+   const[path]=row.held,live=Buffer.from(held.get(path!)!),found=syntaxRowsOfSnapshotV1([{path:path!,base64:live.toString("base64")}]),parsed=ts.createSourceFile(path!,live.toString("utf8"),ts.ScriptTarget.Latest,true) as unknown as{parseDiagnostics:{start:number}[]},place=ts.getLineAndCharacterOfPosition(ts.createSourceFile(path!,live.toString("utf8"),ts.ScriptTarget.Latest,true),parsed.parseDiagnostics[0]!.start);
+   expect(found[0],row.name).toMatchObject({path,line:row.line,column:row.column});
+   expect(place.line+1,"third-party parser agrees on the line").toBe(row.line);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }
 });

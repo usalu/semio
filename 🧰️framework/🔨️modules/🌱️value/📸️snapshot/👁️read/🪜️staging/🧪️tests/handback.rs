@@ -17,7 +17,7 @@ fn published_source_hands_back_the_exact_snapshot_read_for_another_owner() {
     assert!(registry.publish_authority(generation,revision));
     let original=Arc::new(fixture["source"].as_str().unwrap().to_owned());
     let lease=registry.try_issue(original.clone()).unwrap();
-    let read=ErasedSnapshotRead::new(original.clone(),lease).try_into_typed::<String>().ok().unwrap();
+    let read=ErasedSnapshotRead::new_captured(original.clone(),lease,generation,revision).try_into_typed::<String>().ok().unwrap();
     let identity=read.lease_identity().unwrap();
     let mut stage=SnapshotReadSourceStaging::default();stage.begin(read).ok().unwrap();
     let mut source=None;

@@ -84,10 +84,10 @@ impl<I:Sync+'static,T:NativeReceive<I>,A:RetireOwned+Sync> NativeReceivingOrigin
    let d=self.demands(body,maximum_work_units)?;if !retained_clone_grant_admits(rem,d){return Ok(if self.action.demand.is_some(){RetainedWorkPoll::Pending{work:0}}else{done(Ok(RetainedCloneStep::Progress(Default::default())))})}
    if self.action.demand.is_none(){control.checkpoint()?;crate::owned::receiving_capacity(control,d.capacity_bytes)?}
    let input=self.original.as_ref().ok_or_else(invalid)?.try_borrow()?;let authority=self.authority.as_mut().ok_or_else(invalid)?;
-   if !self.receiver.reserved()||self.action.tag==3{self.action.tag=3;let units=self.action.work.unwrap_or_else(||self.receiver.reserve_work_demand());return Ok(self.action.poll(control,d,g,units,maximum_work_units,authority,|_,effect,authority,action|authority.drive(&mut NativeSlotOperation::Reserve(input,&mut self.receiver).with_witness(witness),effect,action)))}
-   if !self.receiver.initialized()||self.action.tag==4{self.action.tag=4;let units=self.action.work.unwrap_or_else(||self.receiver.seed_work_demand());return Ok(self.action.poll(control,d,g,units,maximum_work_units,authority,|_,effect,authority,action|authority.drive(&mut NativeSlotOperation::Seed(input,&mut self.receiver,false,original_seed::<I,T>,T::receiver_template(false)).with_witness(witness),effect,action)))}
+   if !self.receiver.reserved()||self.action.tag==3{self.action.tag=3;let units=self.action.work.unwrap_or_else(||self.receiver.reserve_work_demand());return Ok(self.action.poll_local(control,d,g,units,body,maximum_work_units,authority,|_,effect,authority,action|authority.drive(&mut NativeSlotOperation::Reserve(input,&mut self.receiver).with_witness(witness),effect,action)))}
+   if !self.receiver.initialized()||self.action.tag==4{self.action.tag=4;let units=self.action.work.unwrap_or_else(||self.receiver.seed_work_demand());return Ok(self.action.poll_local(control,d,g,units,body,maximum_work_units,authority,|_,effect,authority,action|authority.drive(&mut NativeSlotOperation::Seed(input,&mut self.receiver,false,original_seed::<I,T>,T::receiver_template(false)).with_witness(witness),effect,action)))}
    let receiver=self.receiver.get_mut().ok_or_else(||ValueError::invariant("get_mut target absent"))?;
-   if receiver.output_ready()||self.action.tag==5{self.action.tag=5;let units=match self.action.work{Some(work)=>work,None=>receiver.take_work_demand()?};return Ok(self.action.poll(control,d,g,units,maximum_work_units,authority,|_,effect,authority,action|authority.drive(&mut NativeSlotOperation::Publish(input,receiver,&mut self.output).with_witness(witness),effect,action)))}
+   if receiver.output_ready()||self.action.tag==5{self.action.tag=5;let units=match self.action.work{Some(work)=>work,None=>receiver.take_work_demand()?};return Ok(self.action.poll_local(control,d,g,units,body,maximum_work_units,authority,|_,effect,authority,action|authority.drive(&mut NativeSlotOperation::Publish(input,receiver,&mut self.output).with_witness(witness),effect,action)))}
    let selection=if self.action.tag==6{NativeAdvanceSelection::Local{work:self.action.work.ok_or_else(||ValueError::invariant("original local receiver action lost its work quote"))?}}else{receiver.select_advance(input,body,maximum_work_units)?};
    match selection{
     NativeAdvanceSelection::Nested=>{if self.nested.is_none()&&rem!=g&&rem.maximum_items<semio_framework_value_native_schema::NATIVE_SCHEMA_METADATA_ITEMS{return Ok(done(Ok(RetainedCloneStep::Progress(Default::default()))))}let child=self.nested.unwrap_or(RetainedCloneGrant{maximum_depth:rem.maximum_depth.saturating_sub(1),..rem});let poll=receiver.advance_nested(input,control,witness,body,maximum_work_units,child);self.nested=match poll{RetainedWorkPoll::Pending{work}if work>0=>Some(child),RetainedWorkPoll::Pending{..}=>self.nested,RetainedWorkPoll::Complete(_)=>None};Ok(poll.map(|step|RetainedCloneStep::Progress(step.progress())))},
@@ -97,7 +97,43 @@ impl<I:Sync+'static,T:NativeReceive<I>,A:RetireOwned+Sync> NativeReceivingOrigin
   match result{Ok(turn)=>turn,Err(error)=>done(Err(error))}
  }
  /// ⏳️ Reports an unsettled resident original action in the owner or its receiver; such an action must settle before close.
- pub fn advance_pending(&self)->bool{self.action.pending()||self.receiver.get().is_some_and(NativeReceiver::advance_pending)}
+ pub fn advance_pending(&self)->bool{self.action.pending()||self.nested.is_some()||self.receiver.get().is_some_and(NativeReceiver::advance_pending)}
+ /// 🧾️ The exact frozen request of this owner's own action, if one is pending.
+ pub fn pending_own_request(&self)->Option<(usize,u64,RetainedCloneGrant)>{let(body,maximum)=self.action.request?;Some((body,maximum,self.action.grant?))}
+ pub fn pending_own_action(&self)->bool{self.action.pending()}
+ /// ⏳️ Whether the receiver itself, rather than this owner, has a pending action.
+ pub fn pending_nested_action(&self)->bool{self.nested.is_some()||self.receiver.get().is_some_and(NativeReceiver::advance_pending)}
+ /// 🛟️ Settles only this owner's existing original action without starting another receiver step.
+ pub fn recover_pending_own(&mut self,control:&mut crate::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>{
+  use RetainedWorkPoll::Complete;
+  let result=(||->Result<RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>,ValueError>{
+   if !self.action.pending(){return Ok(Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}))}
+   let input=self.original.as_ref().ok_or_else(invalid)?.try_borrow()?;
+   let witness=control.source_witness()?;
+   let authority=self.authority.as_mut().ok_or_else(invalid)?;
+   let tag=self.action.tag;
+   Ok(match tag{
+    3=>self.action.recover_original(control,authority,|_,effect,authority,action|authority.drive(&mut NativeSlotOperation::Reserve(input,&mut self.receiver).with_witness(witness),effect,action)),
+    4=>self.action.recover_original(control,authority,|_,effect,authority,action|authority.drive(&mut NativeSlotOperation::Seed(input,&mut self.receiver,false,original_seed::<I,T>,None).with_witness(witness),effect,action)),
+    5=>{let receiver=self.receiver.get_mut().ok_or_else(invalid)?;self.action.recover_original(control,authority,|_,effect,authority,action|authority.drive(&mut NativeSlotOperation::Publish(input,receiver,&mut self.output).with_witness(witness),effect,action))},
+    6=>{let(body,_)=self.action.request.ok_or_else(invalid)?;let receiver=self.receiver.get_mut().ok_or_else(invalid)?;self.action.recover_original(control,authority,|_,effect,authority,action|authority.drive(&mut NativeSlotOperation::Advance(input,receiver,body).with_witness(witness),effect,action))},
+    _=>return Err(invalid()),
+   })
+  })();
+  result.unwrap_or_else(|error|Complete(RetainedWorkOutcome{result:Err(error.into()),work:0}))
+ }
+ /// 🛟️ Routes only an already-pending receiver action, then pays to release its saved grant header.
+ pub fn recover_pending_nested(&mut self,control:&mut crate::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>{
+  use RetainedWorkPoll::Complete;
+  let result=(||->Result<RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure>,ValueError>{
+   if self.action.pending(){return Err(invalid())}
+   if self.receiver.get().is_some_and(NativeReceiver::advance_pending){let input=self.original.as_ref().ok_or_else(invalid)?.try_borrow()?;let receiver=self.receiver.get_mut().ok_or_else(invalid)?;return Ok(receiver.recover_pending_advance(input,control))}
+   if self.nested.is_none(){return Ok(Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}))}
+   let d=RetirementDemand{copy_bytes:2*size_of::<Option<RetainedCloneGrant>>(),depth:1,..Default::default()};
+   let Some((turn,work))=control.with_original_effect_reported(d,1,|effect|{if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"nested recovery header exceeded its original Work"))}self.nested=None;Ok::<_,ValueError>(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))})? else{return Ok(RetainedWorkPoll::Pending{work:0})};
+   Ok(Complete(RetainedWorkOutcome{result:turn.map_err(Into::into),work}))
+  })();result.unwrap_or_else(|error|Complete(RetainedWorkOutcome{result:Err(error.into()),work:0}))
+ }
  pub fn output_ready(&self)->bool{!self.closing&&self.output.is_some()}
  semio_framework_value_native_receiver_protocol::native_owned_public_output!(T,invalid,output_ready);
  semio_framework_value_native_receiver_protocol::native_receiver_close_start!(pub closing);

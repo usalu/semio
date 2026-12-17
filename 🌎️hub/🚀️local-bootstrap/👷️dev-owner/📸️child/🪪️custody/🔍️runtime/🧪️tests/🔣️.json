@@ -1,0 +1,1 @@
+[{"fault":"none","accepted":true},{"fault":"source-bytes","accepted":false},{"fault":"overlay-bytes","accepted":false},{"fault":"extra-source","accepted":false},{"fault":"source-link","accepted":false},{"fault":"extra-link","accepted":false},{"fault":"binding","accepted":false},{"fault":"external-binding","accepted":false},{"fault":"missing-binding","accepted":false}]

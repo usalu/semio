@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::OnceLock;
 use std::time::Duration;
 use std::time::Instant;
-use crate::ui::{conversation_reply_handler, open_dialog_shell_command, read_ui_resource, register_ui_tools, ui_resource_templates, ui_resources};
+use crate::ui::{conversation_reply_handler, open_dialog_shell_command, read_ui_resource as read_owned_ui_resource, register_ui_tools as register_owned_ui_tools, ui_resource_templates, ui_resources, JobAccess};
 use semio_os_mcp_bridge::session::{AgentConversation, BridgeHandle};
 use semio_os_mcp_bridge::shell_command_dispatch::{BridgeSlot, dispatch_shell_command_with_timeout};
 use semio_os_mcp_bridge_codec::bridge::{AGENT_CONVERSATION_MAX_TEXT, GatewayToShell, SELF_PUBLISHING_CONVERSATION_TOOLS, ShellToGateway, truncate_conversation_text};
@@ -34,6 +34,14 @@ fn ui_focus_and_ui_reveal_refuse_a_principal_without_ui_control_before_any_argum
         assert!(answer.is_error);
         assert_eq!(answer.structured_content.as_ref().expect("typed error")["code"], "PERMISSION_DENIED", "{tool}: {:?}", answer.structured_content);
     }
+}
+
+fn register_ui_tools(registry: &mut InMemoryToolRegistry, bridge: Option<BridgeSlot>, workspace: Option<Arc<semio_os_mcp_workspace::headless_workspace_state::HeadlessWorkspace>>, principal: AgentPrincipal) {
+    register_owned_ui_tools(registry, bridge, workspace, principal, JobAccess::new(Arc::new(HandleTable::new()), semio_os_mcp_foundation::handles::SessionHandle::new("test-session")));
+}
+
+fn read_ui_resource(uri: &str, bridge: Option<&BridgeSlot>, workspace: Option<&Arc<semio_os_mcp_workspace::headless_workspace_state::HeadlessWorkspace>>) -> Option<Result<Vec<semio_os_mcp_wire::protocol::ResourceContent>, semio_os_mcp_foundation::errors::GatewayError>> {
+    read_owned_ui_resource(uri, bridge, workspace, None)
 }
 
 fn full_registry() -> InMemoryToolRegistry {
@@ -234,7 +242,7 @@ fn ui_resources_and_templates_never_depend_on_bridge_presence() {
     }
     let templates = ui_resource_templates();
     assert!(templates.iter().any(|template| template.uri_template == "semio://window/{windowId}"));
-    assert!(templates.iter().any(|template| template.uri_template == "semio://job/{jobId}"));
+    assert!(templates.iter().any(|template| template.uri_template == "semio://job/{jobHandle}"));
 }
 
 #[test]
@@ -258,6 +266,102 @@ fn read_ui_resource_for_active_context_and_selection_also_degrade_cleanly() {
 }
 
 #[test]
+fn window_resource_prefers_observed_windows_and_falls_back_to_extra_windows() {
+    let slot = filled_slot();
+    let bridge = slot.get().unwrap();
+    let (connection, _) = bridge.register();
+    for (state, expected) in [
+        (serde_json::json!({"activeWindowId": "main", "observedWindows": [{"windowId": "main", "kind": "world"}], "extraWindows": [{"windowId": "old", "kind": "plan"}]}), "main"),
+        (serde_json::json!({"extraWindows": [{"windowId": "extra", "kind": "plan"}]}), "extra"),
+    ] {
+        bridge.record(connection, ShellToGateway::ShellState { revision: 1, state: serde_json::to_vec(&state).unwrap() });
+        let contents = read_ui_resource("semio://window", Some(&slot), None).unwrap().unwrap();
+        let value: serde_json::Value = serde_json::from_str(contents[0].text.as_ref().unwrap()).unwrap();
+        assert_eq!(value["windows"].as_array().unwrap().len(), 1);
+        assert_eq!(value["windows"][0]["windowId"], expected);
+    }
+}
+
+#[test]
+fn selection_resource_reads_the_focused_instance_and_envelops_its_ids() {
+    use semio_os_mcp_bridge_codec::bridge::BridgeInstanceRef;
+    let slot = filled_slot();
+    let bridge = slot.get().unwrap().clone();
+    let (connection, mut outbox) = bridge.register();
+    bridge.record(connection, ShellToGateway::ShellState { revision: 1, state: serde_json::to_vec(&serde_json::json!({"revision": 1, "activeWindowId": "w2"})).unwrap() });
+    bridge.record(connection, ShellToGateway::Instances { entries: vec![BridgeInstanceRef { plugin_id: "p".into(), app_id: "a".into(), instance_id: "2".into(), artifact_ref: "artifact".into(), window_ids: vec!["w2".into()] }] });
+    let responder = bridge.clone();
+    let worker = std::thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(3);
+        loop {
+            if let Some(GatewayToShell::AppCommand { seq, instance_id, command }) = outbox.try_recv() {
+                assert_eq!(instance_id, "2");
+                assert_eq!(serde_json::from_slice::<serde_json::Value>(&command).unwrap()["kind"], "readLocalInteraction");
+                let frame = serde_json::json!({"version": 1, "kind": "localInteraction", "capture": {"identity": {"appInstanceId": 2}, "state": {"selection": {"nodes": {"ids": ["node-1"], "granularity": "object"}}}}});
+                responder.record(connection, ShellToGateway::AppFrames { in_reply_to: seq, instance_id, frames: vec![serde_json::to_vec(&frame).unwrap()] });
+                break;
+            }
+            assert!(Instant::now() < deadline);
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    });
+    let contents = read_ui_resource("semio://ui/selection", Some(&slot), None).unwrap().unwrap();
+    let value: serde_json::Value = serde_json::from_str(contents[0].text.as_ref().unwrap()).unwrap();
+    assert_eq!(value["untrusted"]["schema"], "semio.mcp.untrusted-content/v1");
+    assert_eq!(value["untrusted"]["content"]["capture"]["state"]["selection"]["nodes"]["ids"][0], "node-1");
+    assert!(value.get("selection").is_none());
+    worker.join().unwrap();
+}
+
+#[test]
+fn selection_resource_distinguishes_unavailable_from_no_focused_window() {
+    let slot = filled_slot();
+    let bridge = slot.get().unwrap();
+    let (connection, _) = bridge.register();
+    for (state, expected) in [(serde_json::json!({"activeWindowId": null}), "no-active-window"), (serde_json::json!({"activeWindowId": "missing"}), "unavailable")] {
+        bridge.record(connection, ShellToGateway::ShellState { revision: 1, state: serde_json::to_vec(&state).unwrap() });
+        let contents = read_ui_resource("semio://ui/selection", Some(&slot), None).unwrap().unwrap();
+        let value: serde_json::Value = serde_json::from_str(contents[0].text.as_ref().unwrap()).unwrap();
+        assert_eq!(value["selectionStatus"], expected);
+        assert!(value["untrusted"].is_null());
+    }
+}
+
+#[test]
+fn selection_template_reads_the_requested_window_without_changing_focus() {
+    use semio_os_mcp_bridge_codec::bridge::BridgeInstanceRef;
+    assert!(ui_resource_templates().iter().any(|entry| entry.uri_template == "semio://ui/selection/{windowId}"));
+    let slot = filled_slot();
+    let bridge = slot.get().unwrap().clone();
+    let (connection, mut outbox) = bridge.register();
+    bridge.record(connection, ShellToGateway::ShellState { revision: 1, state: serde_json::to_vec(&serde_json::json!({"activeWindowId": "w1"})).unwrap() });
+    let entry = |id: &str, window: &str| BridgeInstanceRef { plugin_id: "p".into(), app_id: "a".into(), instance_id: id.into(), artifact_ref: format!("artifact-{id}"), window_ids: vec![window.into()] };
+    bridge.record(connection, ShellToGateway::Instances { entries: vec![entry("1", "w1"), entry("2", "w2")] });
+    let responder = bridge.clone();
+    let worker = std::thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(3);
+        loop {
+            if let Some(GatewayToShell::AppCommand { seq, instance_id, .. }) = outbox.try_recv() {
+                assert_eq!(instance_id, "2");
+                let frame = serde_json::json!({"version": 1, "kind": "localInteraction", "capture": {"identity": {"appInstanceId": 2}, "state": {"selection": {}}}});
+                responder.record(connection, ShellToGateway::AppFrames { in_reply_to: seq, instance_id, frames: vec![serde_json::to_vec(&frame).unwrap()] });
+                break;
+            }
+            assert!(Instant::now() < deadline);
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    });
+    let contents = read_ui_resource("semio://ui/selection/w2", Some(&slot), None).unwrap().unwrap();
+    let value: serde_json::Value = serde_json::from_str(contents[0].text.as_ref().unwrap()).unwrap();
+    assert_eq!(contents[0].uri, "semio://ui/selection/w2");
+    assert_eq!(value["activeWindowId"], "w1");
+    assert_eq!(value["windowId"], "w2");
+    assert_eq!(value["untrusted"]["content"]["instanceId"], "2");
+    assert_eq!(value["untrusted"]["content"]["capture"]["state"]["selection"], serde_json::json!({}));
+    worker.join().unwrap();
+}
+
+#[test]
 fn dispatch_shell_command_times_out_when_the_shell_never_replies() {
     let bridge = BridgeHandle::new();
     let (_connection_id, _outbox) = bridge.register();
@@ -265,6 +369,33 @@ fn dispatch_shell_command_times_out_when_the_shell_never_replies() {
     let error = result.expect_err("no reply was ever recorded");
     assert_eq!(error.code, GatewayErrorCode::PluginUnavailable);
     assert!(error.retryable);
+}
+
+#[test]
+fn concurrent_shell_commands_receive_their_own_out_of_order_results() {
+    let bridge = Arc::new(BridgeHandle::new());
+    let (connection, mut outbox) = bridge.register();
+    let focus_bridge = bridge.clone();
+    let focus = std::thread::spawn(move || dispatch_shell_command_with_timeout(&focus_bridge, serde_json::json!({"type": "focusWindow", "windowId": "w"}), Duration::from_secs(2)));
+    let dialog_bridge = bridge.clone();
+    let dialog = std::thread::spawn(move || dispatch_shell_command_with_timeout(&dialog_bridge, serde_json::json!({"type": "openDialog", "dialogId": "d"}), Duration::from_secs(2)));
+    let deadline = Instant::now() + Duration::from_secs(2);
+    let mut commands = Vec::new();
+    while commands.len() < 2 {
+        if let Some(GatewayToShell::ShellCommand { seq, command }) = outbox.try_recv() {
+            commands.push((seq, serde_json::from_slice::<serde_json::Value>(&command).unwrap()));
+        } else {
+            assert!(Instant::now() < deadline, "both commands must be dispatched");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+    for (seq, command) in commands.into_iter().rev() {
+        let ok = command["type"] == "focusWindow";
+        bridge.record(connection, ShellToGateway::ShellCommandResult { in_reply_to: seq, ok, fault: (!ok).then(|| "denied".to_owned()) });
+    }
+    assert!(focus.join().unwrap().is_ok());
+    let error = dialog.join().unwrap().unwrap_err();
+    assert_eq!(error.code, GatewayErrorCode::SideEffectRejected);
 }
 
 /// 🔁️ Both reply paths in ONE test, driven by a stand-in shell that answers the `seq` the command
@@ -397,29 +528,80 @@ fn cancelling_an_unknown_or_already_terminal_job_is_a_typed_error_not_a_silent_n
 #[test]
 fn job_get_tool_reports_not_found_for_an_unknown_id() {
     let registry = full_registry();
-    let result = registry.call("job_get", serde_json::json!({ "jobId": "job_missing_entirely" })).expect("known tool name resolves");
+    let result = registry.call("job_get", serde_json::json!({ "jobHandle": "job_missing_entirely" })).expect("known tool name resolves");
     assert!(result.is_error);
     assert_eq!(result.structured_content.unwrap()["code"], "NOT_FOUND");
 }
 
 #[test]
-fn job_get_and_job_cancel_tools_round_trip_through_the_shared_registry() {
-    let registry = full_registry();
+fn job_get_and_job_cancel_tools_round_trip_through_the_owned_registry() {
+    use semio_os_mcp_foundation::handles::{Attachment, HandleKind, SessionHandle};
+    let handles = Arc::new(HandleTable::new());
+    let session = SessionHandle::new("owner");
+    let access = JobAccess::new(handles.clone(), session.clone());
+    let mut registry = InMemoryToolRegistry::new();
+    register_owned_ui_tools(&mut registry, None, None, ui_principal(&[]), access.clone());
     let job_id = job_registry().begin("ui.quick.test");
-    let got = registry.call("job_get", serde_json::json!({ "jobId": job_id })).expect("known tool name resolves");
+    let handle = handles.mint(HandleKind::Job, session, Attachment::Artifact { artifact_id: "a".into() }, serde_json::json!({"version":1,"kind":"artifact","jobId":job_id,"artifactId":"a"}), crate::ui::job_now_ms());
+    let called = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let hook = called.clone(); job_registry().bind_cancel(&job_id, move || hook.store(true, std::sync::atomic::Ordering::SeqCst));
+    let got = registry.call("job_get", serde_json::json!({ "jobHandle": handle })).unwrap();
     assert!(!got.is_error, "{got:?}");
     assert_eq!(got.structured_content.as_ref().unwrap()["status"], "PENDING");
-    let cancelled = registry.call("job_cancel", serde_json::json!({ "jobId": job_id })).expect("known tool name resolves");
+    let uri = format!("semio://job/{handle}");
+    let resource = read_owned_ui_resource(&uri, None, None, Some(&access)).unwrap().unwrap();
+    assert_eq!(resource[0].uri, uri);
+    let cancelled = registry.call("job_cancel", serde_json::json!({ "jobHandle": handle })).unwrap();
     assert!(!cancelled.is_error, "{cancelled:?}");
     assert_eq!(cancelled.structured_content.unwrap()["status"], "CANCELLED");
+    assert!(called.load(std::sync::atomic::Ordering::SeqCst));
+    assert!(registry.call("job_cancel", serde_json::json!({ "jobHandle": handle })).unwrap().is_error);
+    assert!(registry.call("job_get", serde_json::json!({ "jobHandle": job_id })).unwrap().is_error);
+    let foreign = JobAccess::new(handles, SessionHandle::new("foreign"));
+    assert_eq!(read_owned_ui_resource(&uri, None, None, Some(&foreign)).unwrap().unwrap_err().code, GatewayErrorCode::PermissionDenied);
 }
 
 #[test]
-fn read_ui_resource_for_a_known_job_id_reflects_the_shared_registry() {
-    let job_id = job_registry().begin("ui.quick.test.resource");
-    let outcome = read_ui_resource(&format!("semio://job/{job_id}"), None, None).expect("ours").expect("job exists");
-    assert_eq!(outcome[0].uri, format!("semio://job/{job_id}"));
-    assert!(outcome[0].text.as_ref().unwrap().contains("PENDING"));
+fn public_job_handles_enforce_owner_attachment_and_remote_route() {
+    use semio_os_mcp_foundation::handles::{Attachment, HandleKind, SessionHandle};
+    let rows: serde_json::Value = serde_json::from_str(include_str!("🧾️public-job-owner.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let table = Arc::new(HandleTable::new());
+        let owner = SessionHandle::new("owner");
+        let caller = if row["owner"] == true { owner.clone() } else { SessionHandle::new("foreign") };
+        let job = job_registry().begin("public.job.fixture");
+        let payload = if row["kind"] == "artifact" || row["kind"] == "wrong-kind" { serde_json::json!({"version":1,"kind":"artifact","jobId":job,"artifactId":"a"}) } else if row["kind"] == "conversation" { serde_json::json!({"version":1,"kind":"conversation","jobId":job}) } else { serde_json::json!({"site":row["kind"],"serviceId":"solve","artifactKind":"fixture","pluginId":"plugin","documentId":"a","jobId":job}) };
+        let attachment = if row["kind"] == "conversation" { Attachment::Other { label: "conversation".into() } } else { Attachment::Artifact { artifact_id: if row["attachment"] == true { "a" } else { "foreign" }.into() } };
+        let at = if row["expired"] == true { 0 } else { crate::ui::job_now_ms() };
+        let handle_kind = if row["kind"] == "wrong-kind" { HandleKind::Prepared } else { HandleKind::Job };
+        let handle = table.mint(handle_kind, owner, attachment, payload, at);
+        let requested = if row["raw"] == true { &job } else { &handle };
+        let access = JobAccess::new(table, caller);
+        let result = read_owned_ui_resource(&format!("semio://job/{requested}"), None, None, Some(&access)).unwrap();
+        if row["expected"] == "ok" { assert!(result.is_ok(), "{}", row["id"]); }
+        else { assert_eq!(result.unwrap_err().code.wire_name(), row["expected"].as_str().unwrap(), "{}", row["id"]); }
+    }
+}
+
+#[test]
+fn active_owned_job_cancel_fires_the_real_hook_and_waits_for_worker_settlement() {
+    use semio_os_mcp_foundation::handles::{Attachment, HandleKind, SessionHandle};
+    let table = Arc::new(HandleTable::new()); let owner = SessionHandle::new("owner");
+    let access = JobAccess::new(table.clone(), owner.clone());
+    let mut registry = InMemoryToolRegistry::new(); register_owned_ui_tools(&mut registry, None, None, ui_principal(&[]), access);
+    let job = job_registry().begin_worker_owned("fixture.active");
+    let called = Arc::new(std::sync::atomic::AtomicBool::new(false)); let hook = called.clone();
+    job_registry().bind_cancel(&job, move || hook.store(true, std::sync::atomic::Ordering::SeqCst));
+    job_registry().report_progress(&job, 0.4, None);
+    let handle = table.mint(HandleKind::Job, owner, Attachment::Artifact { artifact_id: "a".into() }, serde_json::json!({"version":1,"kind":"artifact","jobId":job,"artifactId":"a"}), crate::ui::job_now_ms());
+    let before = registry.call("job_get", serde_json::json!({"jobHandle":handle.clone()})).unwrap();
+    assert_eq!(before.structured_content.as_ref().unwrap()["progress"], 0.4);
+    let response = registry.call("job_cancel", serde_json::json!({"jobHandle":handle.clone()})).unwrap();
+    assert!(!response.is_error); assert!(called.load(std::sync::atomic::Ordering::SeqCst));
+    assert_eq!(job_registry().snapshot(&job).unwrap().status, JobStatus::Running);
+    job_registry().mark_cancelled(&job);
+    let after = registry.call("job_get", serde_json::json!({"jobHandle":handle})).unwrap();
+    assert_eq!(after.structured_content.unwrap()["status"], "CANCELLED");
 }
 
 //#region 💬️AgentConversation
@@ -473,7 +655,9 @@ async fn agent_conversation_publishes_the_real_tool_call_and_its_result() {
     let handle = Arc::new(BridgeHandle::new());
     assert!(slot.set(handle.clone()).is_ok());
     let (_connection, mut outbox) = handle.register();
-    let conversation = AgentConversation::new(slot, "claude-code");
+    let handles = Arc::new(semio_os_mcp_foundation::handles::HandleTable::new());
+    let session = semio_os_mcp_foundation::handles::SessionHandle::new("test-session");
+    let conversation = AgentConversation::new(slot, "claude-code", handles.clone(), session.clone());
 
     let invocation = conversation.begin_tool_call("action_invoke", &serde_json::json!({ "capabilityId": "cad.viewport.translateSelection" }));
     conversation.finish_tool_call(&invocation, "action_invoke", true, "moved 1 object");
@@ -505,19 +689,22 @@ fn an_agent_cancel_frame_flips_the_tool_calls_own_job_and_settles_it_cancelled()
     let handle = Arc::new(BridgeHandle::new());
     assert!(slot.set(handle.clone()).is_ok());
     let (connection, _outbox) = handle.register();
-    let conversation = AgentConversation::new(slot, "claude-code");
+    let handles = Arc::new(semio_os_mcp_foundation::handles::HandleTable::new());
+    let session = semio_os_mcp_foundation::handles::SessionHandle::new("test-session");
+    let conversation = AgentConversation::new(slot, "claude-code", handles.clone(), session.clone());
 
     let invocation = conversation.begin_tool_call("inference_run", &serde_json::json!({ "artifactId": "cad-1" }));
-    let opened = job_registry().snapshot(&invocation).expect("a tool call is a real job keyed by its invocation id");
+    let job_id = handles.resolve_job(&invocation, &session, 1).unwrap().payload["jobId"].as_str().unwrap().to_string();
+    let opened = job_registry().snapshot(&job_id).expect("a tool call is a real job keyed by its invocation id");
     assert_eq!(opened.kind, "toolCall");
     assert!(!opened.cancel_requested, "nothing has asked it to stop yet");
-    assert!(!job_registry().is_cancel_requested(&invocation));
+    assert!(!job_registry().is_cancel_requested(&job_id));
 
     handle.record(connection, ShellToGateway::AgentCancel { invocation_id: invocation.clone() });
-    assert!(job_registry().is_cancel_requested(&invocation), "the frame must reach the same flag `job_cancel` flips");
+    assert!(job_registry().is_cancel_requested(&job_id), "the frame must reach the same flag `job_cancel` flips");
 
     conversation.finish_tool_call(&invocation, "inference_run", true, "done");
-    let settled = job_registry().snapshot(&invocation).expect("the job outlives the call");
+    let settled = job_registry().snapshot(&job_id).expect("the job outlives the call");
     assert_eq!(settled.status, JobStatus::Cancelled, "a cancelled call settles cancelled, not succeeded");
 }
 
@@ -529,14 +716,17 @@ fn a_late_agent_cancel_frame_is_absorbed_without_disturbing_the_settled_job() {
     let handle = Arc::new(BridgeHandle::new());
     assert!(slot.set(handle.clone()).is_ok());
     let (connection, _outbox) = handle.register();
-    let conversation = AgentConversation::new(slot, "claude-code");
+    let handles = Arc::new(semio_os_mcp_foundation::handles::HandleTable::new());
+    let session = semio_os_mcp_foundation::handles::SessionHandle::new("test-session");
+    let conversation = AgentConversation::new(slot, "claude-code", handles.clone(), session.clone());
 
     let invocation = conversation.begin_tool_call("action_invoke", &serde_json::Value::Null);
+    let job_id = handles.resolve_job(&invocation, &session, 1).unwrap().payload["jobId"].as_str().unwrap().to_string();
     conversation.finish_tool_call(&invocation, "action_invoke", true, "moved 1 object");
-    assert_eq!(job_registry().snapshot(&invocation).expect("job").status, JobStatus::Succeeded);
+    assert_eq!(job_registry().snapshot(&job_id).expect("job").status, JobStatus::Succeeded);
 
     handle.record(connection, ShellToGateway::AgentCancel { invocation_id: invocation.clone() });
-    let after = job_registry().snapshot(&invocation).expect("job");
+    let after = job_registry().snapshot(&job_id).expect("job");
     assert_eq!(after.status, JobStatus::Succeeded, "a late cancel must not rewrite a settled outcome");
     assert!(!after.cancel_requested);
 
@@ -704,3 +894,56 @@ fn a_typed_human_turn_pushes_a_resource_update_for_the_agent_inbox() {
 }
 
 //#endregion 💬️AgentMessagePush
+
+
+#[test]
+fn conversation_cancel_requires_issued_handle_and_original_bridge_recipient() {
+    use semio_os_mcp_foundation::handles::{HandleTable, SessionHandle};
+    use semio_os_mcp_bridge::session::ShellConnectionId;
+    let rows: serde_json::Value = serde_json::from_str(include_str!("🧾️conversation-owner.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let slot: BridgeSlot = Arc::new(OnceLock::new());
+        let bridge = Arc::new(BridgeHandle::new());
+        assert!(slot.set(bridge.clone()).is_ok());
+        let (recipient, _outbox) = bridge.register();
+        let handles = Arc::new(HandleTable::new());
+        let session = SessionHandle::new("owner");
+        let conversation = AgentConversation::new(slot, "client", handles.clone(), session.clone());
+        let id = conversation.begin_tool_call("fixture", &serde_json::Value::Null);
+        let job = handles.resolve_job(&id, &session, 1).unwrap().payload["jobId"].as_str().unwrap().to_string();
+        let foreign = Arc::new(BridgeHandle::new());
+        let (foreign_connection, _foreign_outbox) = foreign.register();
+        let connection = match row["connection"].as_str().unwrap() { "recipient" => recipient, "late" => bridge.register().0, "foreign-bridge" => foreign_connection, _ => ShellConnectionId(u64::MAX) };
+        let reference = if row["reference"] == "raw" { job.clone() } else { id.clone() };
+        let selected = if row["connection"] == "foreign-bridge" { &foreign } else { &bridge };
+        selected.record(connection, ShellToGateway::AgentCancel { invocation_id: reference });
+        assert_eq!(job_registry().is_cancel_requested(&job), row["cancelled"] == true, "{}", row["id"]);
+        conversation.finish_tool_call(&id, "fixture", true, "done");
+    }
+}
+
+
+#[test]
+fn separate_conversations_never_overwrite_or_cancel_each_other() {
+    use semio_os_mcp_foundation::handles::{HandleTable, SessionHandle};
+    let slot: BridgeSlot = Arc::new(OnceLock::new());
+    let bridge = Arc::new(BridgeHandle::new());
+    assert!(slot.set(bridge.clone()).is_ok());
+    let (connection, _outbox) = bridge.register();
+    let left_table = Arc::new(HandleTable::new());
+    let right_table = Arc::new(HandleTable::new());
+    let session = SessionHandle::new("session");
+    let left = AgentConversation::new(slot.clone(), "left", left_table.clone(), session.clone());
+    let right = AgentConversation::new(slot, "right", right_table.clone(), session.clone());
+    let left_handle = left.begin_tool_call("left", &serde_json::Value::Null);
+    let right_handle = right.begin_tool_call("right", &serde_json::Value::Null);
+    let left_job = left_table.resolve_job(&left_handle, &session, 1).unwrap().payload["jobId"].as_str().unwrap().to_string();
+    let right_job = right_table.resolve_job(&right_handle, &session, 1).unwrap().payload["jobId"].as_str().unwrap().to_string();
+    assert_ne!(left_handle, right_handle);
+    assert_ne!(left_job, right_job);
+    bridge.record(connection, ShellToGateway::AgentCancel { invocation_id: left_handle.clone() });
+    assert!(job_registry().is_cancel_requested(&left_job));
+    assert!(!job_registry().is_cancel_requested(&right_job));
+    left.finish_tool_call(&left_handle, "left", true, "done");
+    right.finish_tool_call(&right_handle, "right", true, "done");
+}

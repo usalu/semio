@@ -1,0 +1,54 @@
+[
+  {
+    "id": "one-match",
+    "request": 7,
+    "responses": [
+      {
+        "request": 7,
+        "kind": "ok"
+      }
+    ],
+    "expected": "ok"
+  },
+  {
+    "id": "foreign-only",
+    "request": 7,
+    "responses": [
+      {
+        "request": 8,
+        "kind": "ok"
+      }
+    ],
+    "expected": "unanswered"
+  },
+  {
+    "id": "foreign-plus-match",
+    "request": 7,
+    "responses": [
+      {
+        "request": 8,
+        "kind": "ok"
+      },
+      {
+        "request": 7,
+        "kind": "fault"
+      }
+    ],
+    "expected": "fault"
+  },
+  {
+    "id": "duplicate-match",
+    "request": 7,
+    "responses": [
+      {
+        "request": 7,
+        "kind": "ok"
+      },
+      {
+        "request": 7,
+        "kind": "fault"
+      }
+    ],
+    "expected": "failed"
+  }
+]

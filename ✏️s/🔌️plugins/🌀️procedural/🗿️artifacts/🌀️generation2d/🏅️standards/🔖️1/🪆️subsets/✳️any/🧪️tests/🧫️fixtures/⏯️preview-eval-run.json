@@ -1124,5 +1124,12 @@
         "generation": 2
       }
     }
-  ]
+  ],
+  "cancellationGate": {
+    "targets": [
+      "document",
+      "generation"
+    ],
+    "whileDraining": "wait"
+  }
 }

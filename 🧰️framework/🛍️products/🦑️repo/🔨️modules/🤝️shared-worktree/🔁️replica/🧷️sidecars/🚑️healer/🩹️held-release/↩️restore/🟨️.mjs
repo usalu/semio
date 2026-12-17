@@ -1,0 +1,154 @@
+/** ↩️ The coordinator side restore of re-asserted regressions: a stale worker (old binary) re-publishes older disk content over a newer head that another origin landed, the journal marks the event `reassert`, and the coordinator's file ends up on the older content. Every round reads the new journal events through a cursor per origin, proves from the whole journal of the path that the event is the newest put, that its content was put before the newer content, and that the newer content was put by another origin, and, only while the coordinator's file still holds exactly the re-asserted content, writes the newer content back from its store blob (atomic, so its daemon publishes it as an ordinary put). Same safety as the held release: no lock file, closed prefix or ignored path, bounded, cancellable, audited as `restore-reasserted`. Oracle: `../🧪️tests/🐍️oracle/🐍️.py`.
+ * @see ../🧬️schema/🔣️.json
+ * @see ../🟨️.mjs
+ */
+import {randomBytes} from "node:crypto";
+import {chmodSync,closeSync,existsSync,fstatSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {dirname,join} from "node:path";
+import {heldReleaseBlobFileV1,heldReleaseCurrentV1,heldReleaseExcludedV1,heldReleaseHashV1,heldReleaseHlcCompareV1,heldReleaseIgnoredV1,heldReleaseNoticeV1,heldReleasePolicyV1} from "../🟨️.mjs";
+
+const isSha=value=>typeof value==="string"&&/^[0-9a-f]{64}$/u.test(value);
+const readJson=file=>{try{return JSON.parse(readFileSync(file,"utf8"));}catch{return undefined;}};
+
+/** ⚖️ The verdict on one re-asserted event, a pure function shared with the Python oracle through the fixture: `restore` or the first reason that forbids it. */
+export function heldRestoreVerdictV1(input,policy=heldReleasePolicyV1){
+ if(heldReleaseExcludedV1(input.path,policy))return "excluded";
+ if(input.ignored)return "ignored";
+ if(input.newer===null)return "no-newer";
+ if(input.current===input.newer)return "restored";
+ if(input.current!==input.sha256)return "moved";
+ if(!input.latest)return "superseded";
+ if(input.newerPut==="coordinator")return "intended";
+ if(input.newerPut!=="ok")return "no-newer";
+ if(input.older!=="ok")return "not-older";
+ return input.blob==="ok"?"restore":"no-blob";
+}
+
+/** 📖️ The new `reassert` put events of every origin of the store behind the cursors (`{origin:{segment,offset}}`): whole lines only, at most `maximumJournalBytes` in all, a first run starts at the segment before the newest of each origin; events older than `maximumAgeMilliseconds` are dropped. */
+export function heldRestoreJournalV1(storeRoot,cursors,nowMs,policy=heldReleasePolicyV1){
+ const root=join(storeRoot,"v1","origins"),next={},events=[];
+ let budget=policy.maximumJournalBytes,pending=0,origins=[];
+ try{origins=readdirSync(root).sort();}catch{return {events,cursors:next,pending};}
+ for(const origin of origins){
+  let names;try{names=readdirSync(join(root,origin,"segments")).filter(name=>name.endsWith(".jsonl")).sort();}catch{continue;}
+  if(names.length===0)continue;
+  const known=cursors?.[origin],start=known===undefined?Math.max(0,names.length-2):Math.max(0,names.findIndex(name=>name>=known.segment));
+  let position=known===undefined||known.segment!==names[start]?{segment:names[start],offset:0}:known;
+  for(let at=start;at<names.length;at++){
+   const name=names[at],file=join(root,origin,"segments",name);
+   let handle;try{handle=openSync(file,"r");}catch{continue;}
+   try{
+    const size=fstatSync(handle).size,offset=at===start?position.offset>size?0:position.offset:0,length=Math.min(size-offset,budget);
+    if(length<=0){position={segment:name,offset:Math.min(offset,size)};pending+=size-offset;if(budget<=0)break;continue;}
+    const buffer=Buffer.alloc(length),read=readSync(handle,buffer,0,length,offset),last=buffer.subarray(0,read).lastIndexOf(10);
+    if(last<0){pending+=size-offset;position={segment:name,offset};break;}
+    budget-=last+1;
+    for(const line of buffer.subarray(0,last).toString("utf8").split("\n")){
+     if(!line.includes('"reassert":true'))continue;
+     let row;try{row=JSON.parse(line);}catch{continue;}
+     const ms=Number(String(row?.hlc).split("-")[0]);
+     if(row?.operation!=="put"||row.reassert!==true||row.kind!=="file"||!isSha(row.sha256)||typeof row.path!=="string"||!Number.isFinite(ms)||nowMs-ms>policy.maximumAgeMilliseconds)continue;
+     events.push({origin,path:row.path,hlc:row.hlc,sha256:row.sha256,newer:isSha(row.base)?row.base:null});
+    }
+    position={segment:name,offset:offset+last+1};pending+=size-position.offset;
+    if(position.offset<size)break;
+   }finally{closeSync(handle);}
+  }
+  next[origin]=position;
+ }
+ return {events,cursors:next,pending};
+}
+
+/** 📚️ The history of the given paths in the journals of every origin: `Map<path, {hlc,origin,sha256,operation}[]>` of every event that names one of them. */
+export function heldRestoreHistoryV1(storeRoot,paths){
+ const want=new Set(paths),history=new Map(),pattern=/"path":"((?:[^"\\]|\\.)*)"/u,root=join(storeRoot,"v1","origins");
+ if(want.size===0)return history;
+ let origins=[];try{origins=readdirSync(root);}catch{return history;}
+ for(const origin of origins){
+  let names;try{names=readdirSync(join(root,origin,"segments")).filter(name=>name.endsWith(".jsonl"));}catch{continue;}
+  for(const name of names){
+   let text;try{text=readFileSync(join(root,origin,"segments",name),"utf8");}catch{continue;}
+   for(const line of text.split("\n")){
+    const match=pattern.exec(line);
+    if(match===null)continue;
+    let path;try{path=JSON.parse(`"${match[1]}"`);}catch{continue;}
+    if(!want.has(path))continue;
+    let row;try{row=JSON.parse(line);}catch{continue;}
+    if(typeof row?.hlc!=="string")continue;
+    history.set(path,[...history.get(path)??[],{hlc:row.hlc,origin,sha256:row.sha256,operation:row.operation}]);
+   }
+  }
+ }
+ return history;
+}
+
+/** 🔎️ What the history of a path says about an event: whether it is the newest event of the path, whether its newer content was put by another origin before it, and whether its own content was put before that. */
+export function heldRestoreProofV1(event,entries,self=undefined){
+ const all=entries??[],latest=!all.some(row=>row.hlc!==event.hlc&&heldReleaseHlcCompareV1(row.hlc,event.hlc)>0);
+ const newerPuts=all.filter(row=>row.operation==="put"&&row.sha256===event.newer&&row.origin!==event.origin&&heldReleaseHlcCompareV1(row.hlc,event.hlc)<0).sort((left,right)=>heldReleaseHlcCompareV1(right.hlc,left.hlc)),newer=newerPuts[0];
+ const older=newer!==undefined&&all.some(row=>row.operation==="put"&&row.sha256===event.sha256&&heldReleaseHlcCompareV1(row.hlc,newer.hlc)<0);
+ return {latest,newerPut:newer===undefined?"missing":newer.origin===self?"coordinator":"ok",older:older?"ok":"missing"};
+}
+
+/** ↩️ One round: reads the new re-assert events, proves them against the journal and restores the newer content. `input`: `worktree`, `storeRoot`, `self`, `audit(row)`, `nowMs`, `dryRun`, `signal`, `ignored(paths)`, `journal(storeRoot,cursors,nowMs,policy)`, `history(storeRoot,paths)`, `log`, `policy`. Resolves to `{idle:true}` on a machine that is no coordinator, else `{idle:false,read,released,deferred,skipped,pending,perOrigin,reasons,offenders,planned,rows}` (`offenders`: origins with at least `rebaselineAfterRegressions` re-assert regressions, restored now or earlier, whose event lies inside `rebaselineWindowMilliseconds`) (`released` counts the restored files). A dry run changes nothing. */
+export async function heldRestoreRoundV1(input){
+ const policy=input.policy??heldReleasePolicyV1,nowMs=input.nowMs??Date.now(),started=Date.now();
+ if(!policy.origins.includes(input.self))return {idle:true};
+ const stateFile=join(input.worktree,policy.restoreStateFile),state=readJson(stateFile),cursors=state?.version===1&&typeof state.cursors==="object"?state.cursors:undefined;
+ const fresh=(input.journal??heldRestoreJournalV1)(input.storeRoot,cursors,nowMs,policy);
+ const carried=(state?.version===1&&Array.isArray(state.pending)?state.pending:[]).filter(row=>nowMs-row.firstMs<=policy.deferMilliseconds&&isSha(row.sha256)&&typeof row.path==="string");
+ const firstOf=new Map(carried.map(row=>[row.hlc,row.firstMs])),latest=new Map();
+ for(const row of [...carried,...fresh.events]){const found=latest.get(row.path);if(found===undefined||heldReleaseHlcCompareV1(found.hlc,row.hlc)<0)latest.set(row.path,row);}
+ const candidates=[...latest.values()].sort((left,right)=>heldReleaseHlcCompareV1(left.hlc,right.hlc));
+ const stats={offenders:[],read:fresh.events.length,released:0,deferred:0,skipped:0,pending:fresh.pending,perOrigin:{},reasons:{}},planned=[],rows=[],keep=[];
+ const count=(origin,field)=>{(stats.perOrigin[origin]??={released:0,deferred:0,skipped:0})[field]++;};
+ const seen=[],skip=(row,reason)=>{if(reason==="restored")seen.push(row);stats.skipped++;stats.reasons[reason]=(stats.reasons[reason]??0)+1;count(row.origin,"skipped");};
+ const audit=(row,outcome,notice,detail)=>{const entry={version:1,atMs:Date.now(),healer:input.self,peer:row.origin,action:policy.restoreAction,outcome,notice,detail};if(input.dryRun!==true)input.audit?.(entry);rows.push(entry);input.log?.(entry);};
+ let ignoredSet;
+ try{ignoredSet=(input.ignored??(paths=>heldReleaseIgnoredV1(input.worktree,paths,policy)))(candidates.map(row=>row.path));}catch(error){input.log?.({error:String(error.message??error)});ignoredSet=new Set(candidates.map(row=>row.path));}
+ const first=[];
+ for(const row of candidates){
+  const current=heldReleaseExcludedV1(row.path,policy)?"other":heldReleaseCurrentV1(join(input.worktree,row.path),policy),blob=row.newer!==null&&existsSync(heldReleaseBlobFileV1(input.storeRoot,row.newer))&&statSync(heldReleaseBlobFileV1(input.storeRoot,row.newer)).size<=policy.maximumFileBytes?"ok":"missing";
+  const base={path:row.path,sha256:row.sha256,newer:row.newer,current,blob,ignored:ignoredSet.has(row.path)},verdict=heldRestoreVerdictV1({...base,latest:true,newerPut:"ok",older:"ok"},policy);
+  if(verdict==="restore")first.push({row,base});else skip(row,verdict);
+ }
+ const history=first.length===0?new Map():(input.history??heldRestoreHistoryV1)(input.storeRoot,first.map(item=>item.base.path));
+ let restored=0;
+ for(const item of first){
+  const {row}=item,proof=heldRestoreProofV1(row,history.get(row.path),input.self),verdict=heldRestoreVerdictV1({...item.base,...proof},policy);
+  if(verdict!=="restore"){skip(row,verdict);continue;}
+  seen.push(row);
+  if(restored>=policy.maximumRestores||input.signal?.aborted||Date.now()-started>policy.deadlineMilliseconds){keep.push({...row,firstMs:firstOf.get(row.hlc)??nowMs});stats.deferred++;count(row.origin,"deferred");continue;}
+  const file=join(input.worktree,row.path),name=row.path.slice(row.path.lastIndexOf("/")+1),blob=heldReleaseBlobFileV1(input.storeRoot,row.newer);
+  if(input.dryRun===true){planned.push({origin:row.origin,path:row.path,sha256:row.newer,from:row.sha256,hlc:row.hlc});restored++;count(row.origin,"released");audit(row,"planned",heldReleaseNoticeV1("heal.restore-reasserted",{peer:row.origin,name,bytes:statSync(blob).size}),{path:row.path,sha256:row.newer,from:row.sha256,hlc:row.hlc,dry:true});continue;}
+  const stage=join(input.worktree,policy.stageDirectory,`${process.pid}.${randomBytes(6).toString("hex")}.tmp`);
+  try{
+   const content=readFileSync(blob);
+   if(heldReleaseHashV1(content)!==row.newer)throw Error("the blob does not match its hash");
+   if(heldReleaseCurrentV1(file,policy)!==row.sha256)throw Error("the file changed since it was judged");
+   mkdirSync(dirname(stage),{recursive:true});
+   writeFileSync(stage,content);
+   chmodSync(stage,statSync(file).mode&0o777);
+   if(heldReleaseCurrentV1(file,policy)!==row.sha256)throw Error("the file changed since it was judged");
+   renameSync(stage,file);
+   restored++;stats.released++;count(row.origin,"released");planned.push({origin:row.origin,path:row.path,sha256:row.newer,from:row.sha256,hlc:row.hlc});
+   audit(row,"done",heldReleaseNoticeV1("heal.restore-reasserted",{peer:row.origin,name,bytes:content.length}),{path:row.path,sha256:row.newer,from:row.sha256,hlc:row.hlc});
+  }catch(error){
+   rmSync(stage,{force:true});
+   const text=String(error.message??error).slice(0,200);
+   audit(row,"failed",heldReleaseNoticeV1("heal.restore-reasserted-failed",{peer:row.origin,name,error:text}),{path:row.path,sha256:row.newer,from:row.sha256,hlc:row.hlc,reason:{en:text,de:text}});
+  }
+ }
+ if(input.dryRun===true)stats.released=planned.length;
+ const known=new Set(),log=[...(state?.version===1&&Array.isArray(state.log)?state.log:[]),...seen.map(row=>[row.origin,Number(row.hlc.split("-")[0]),row.hlc])].filter(row=>Array.isArray(row)&&nowMs-row[1]<=policy.rebaselineWindowMilliseconds&&!known.has(row[2])&&known.add(row[2])).slice(-policy.maximumRestoreLog),tally={};
+ for(const [origin] of log)tally[origin]=(tally[origin]??0)+1;
+ stats.offenders=Object.entries(tally).filter(([,count])=>count>=policy.rebaselineAfterRegressions).map(([origin,count])=>({origin,count})).sort((left,right)=>right.count-left.count||(left.origin<right.origin?-1:1));
+ if(input.dryRun!==true){
+  const totals={...state?.version===1&&state.restored!==undefined?state.restored:{}};
+  for(const [origin,row] of Object.entries(stats.perOrigin))if(row.released>0)totals[origin]=(totals[origin]??0)+row.released;
+  const temporary=`${stateFile}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+  mkdirSync(dirname(stateFile),{recursive:true});
+  try{writeFileSync(temporary,`${JSON.stringify({version:1,cursors:fresh.cursors,pending:keep.slice(-policy.maximumRestorePending),restored:totals,log,atMs:nowMs})}\n`);renameSync(temporary,stateFile);}catch(error){rmSync(temporary,{force:true});throw error;}
+ }
+ return {idle:false,...stats,planned,rows};
+}

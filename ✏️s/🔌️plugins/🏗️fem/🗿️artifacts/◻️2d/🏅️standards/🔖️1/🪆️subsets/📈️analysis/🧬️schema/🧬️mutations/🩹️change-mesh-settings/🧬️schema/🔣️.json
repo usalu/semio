@@ -1,0 +1,165 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/fem/2d/1/analysis/mutation/change-mesh-settings/schema.json",
+  "title": "ChangeMeshSettings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "patch"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeMeshSettings"
+    },
+    "patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "type": "string",
+          "enum": [
+            "linear",
+            "quadratic"
+          ]
+        },
+        "size": {
+          "type": "number",
+          "format": "double",
+          "exclusiveMinimum": 0
+        },
+        "minSize": {
+          "type": "number",
+          "format": "double",
+          "exclusiveMinimum": 0
+        },
+        "maxSize": {
+          "type": "number",
+          "format": "double",
+          "exclusiveMinimum": 0
+        },
+        "growthRate": {
+          "type": "number",
+          "format": "double",
+          "minimum": 1
+        },
+        "minAngle": {
+          "type": "number",
+          "format": "double",
+          "minimum": 0,
+          "maximum": 33
+        },
+        "maxElements": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "smoothingIterations": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "clearSize": {
+          "type": "boolean"
+        },
+        "singularities": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "off",
+                "detect",
+                "refine"
+              ]
+            },
+            "cornerAngle": {
+              "type": "number",
+              "format": "double",
+              "exclusiveMinimum": 180,
+              "exclusiveMaximum": 360
+            },
+            "sizeRatio": {
+              "type": "number",
+              "format": "double",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "radius": {
+              "type": "number",
+              "format": "double",
+              "exclusiveMinimum": 0
+            },
+            "pointLoads": {
+              "type": "boolean"
+            },
+            "pointSupports": {
+              "type": "boolean"
+            },
+            "clearRadius": {
+              "type": "boolean"
+            }
+          },
+          "not": {
+            "required": [
+              "radius",
+              "clearRadius"
+            ],
+            "properties": {
+              "clearRadius": {
+                "const": true
+              }
+            }
+          }
+        },
+        "adaptive": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "targetError": {
+              "type": "number",
+              "format": "double",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 100
+            },
+            "maxIterations": {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "singularReach": {
+              "type": "number",
+              "format": "double",
+              "minimum": 0.5,
+              "maximum": 10
+            },
+            "passGrowth": {
+              "type": "number",
+              "format": "double",
+              "minimum": 1,
+              "maximum": 64
+            }
+          }
+        }
+      },
+      "not": {
+        "required": [
+          "size",
+          "clearSize"
+        ],
+        "properties": {
+          "clearSize": {
+            "const": true
+          }
+        }
+      }
+    }
+  }
+}

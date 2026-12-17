@@ -1,0 +1,41 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "claimed",
+      "normal",
+      "sealed",
+      "bytes",
+      "maximum",
+      "accepted"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "claimed": {
+        "type": "boolean"
+      },
+      "normal": {
+        "type": "boolean"
+      },
+      "sealed": {
+        "type": "boolean"
+      },
+      "bytes": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "maximum": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

@@ -57,8 +57,7 @@ fn format_artboard_dimension(value: f64) -> String {
 }
 
 /// 🖼️ Artboard paper + `W × H` dimension label — drawn under document content.
-fn artboard_scene_records(document: &DrawingSnapshot) -> Vec<DslValue> {
-    let artboard = resolve_drawing_artboard(document).unwrap_or(DrawingArtboard { width: 1024.0, height: 1024.0 });
+fn artboard_scene_records(artboard: &DrawingArtboard) -> Vec<DslValue> {
     let width = artboard.width.max(1.0);
     let height = artboard.height.max(1.0);
     let segments = vec![PathSegment::Move { to: [0.0, 0.0] }, PathSegment::Line { to: [width, 0.0] }, PathSegment::Line { to: [width, height] }, PathSegment::Line { to: [0.0, height] }, PathSegment::Close];
@@ -82,7 +81,7 @@ fn artboard_scene_records(document: &DrawingSnapshot) -> Vec<DslValue> {
 }
 
 /// 🎯️ Projects the request-owned selection and the retained gesture preview into shared canvas paths.
-pub fn render(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::PreparedScene>, revision: u32, document: &DrawingSnapshot, config: &config::DrawingCanvasWindowConfig, preview: &DrawingGesturePreview, active_utility: &str, selection: &[String], point_selection: &[String], locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+pub fn project_scene(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::PreparedScene>, revision: u32, document: &DrawingSnapshot, config: &config::DrawingCanvasWindowConfig, preview: &DrawingGesturePreview, active_utility: &str, selection: &[String], point_selection: &[String], frame: Option<semio_s_artifact_draw_drawing_scene_mounted::MountedFrame>) -> UiAssemblyResult<Canvas2dScene> {
     let plan=prepared.map(|scene|&scene.plan);
     let mut scene_nodes=match plan{Some(plan)=>semio_s_artifact_draw_drawing_scene::view::nodes(plan,preview.transformation.as_ref()).map_err(|error|semio_plugin::PluginAssemblyError::new("drawing.geometry.canvas",error.to_string()))?,None=>Vec::new()};
     let selected_bounds=if let Some(scene)=prepared{semio_s_artifact_draw_drawing_scene_paint::scene::query::prepared_selection_bounds(scene,selection).map_err(|error|semio_plugin::PluginAssemblyError::new("drawing.geometry.selection",error.to_string()))?.map(|[x,y,r,b]|[x,y,r-x,b-y])}else{None};
@@ -93,12 +92,13 @@ pub fn render(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene
             if let Ok(segments)=semio_s_artifact_draw_drawing_geometry::editing::translate_world_path_points(node.segments.iter(),&points,node.transform,movement.delta) {node.segments=std::borrow::Cow::Owned(segments);}
         }
     }
-    let artboard_records = artboard_scene_records(document);
+    let artboard = frame.map(|frame|DrawingArtboard{width:frame.dimensions[0],height:frame.dimensions[1]}).unwrap_or_else(||resolve_drawing_artboard(document).unwrap_or(DrawingArtboard { width: 1024.0, height: 1024.0 }));
+    let artboard_records = artboard_scene_records(&artboard);
     let mut records: Vec<DslValue> = Vec::with_capacity(scene_nodes.len() + artboard_records.len() + 4);
     records.push(DslValue::object([("id".to_string(), DslValue::String("meta:utility".to_string())), ("role".to_string(), DslValue::String("meta".to_string())), ("utility".to_string(), DslValue::String(active_utility.to_string()))]));
     records.extend(artboard_records);
     for node in &scene_nodes {
-        records.push(semio_s_artifact_draw_drawing_io::image::prepared_scene_node_value(node,document).map_err(|error|semio_plugin::PluginAssemblyError::new("drawing.geometry.image-output",error))?);
+        records.push(semio_framework_value::ToValue::to_value(node));
     }
     if active_utility=="editNodes" {
         let zoom=config.viewport.zoom.max(1e-6);
@@ -180,11 +180,29 @@ pub fn render(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene
         let segments = draft_preview_segments(&ctx.utility, &ctx.points, ctx.cursor).iter().cloned().collect::<Vec<_>>();
         records.push(overlay_record("overlay:preview", [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], &segments, Some(DRAWING_OVERLAY_SELECTION_FILL), DRAWING_OVERLAY_SELECTION_STROKE, 1.5));
     }
-    scene_surface(
-        DRAWING_PLAY_SURFACE_ID,
-        semio_ui_contract::SurfaceKind::Canvas2d,
-        &{let mut scene=Canvas2dScene::base(config.viewport.x,config.viewport.y,config.viewport.zoom,semio_framework_pack_json::to_json_string(&records));if !config.framed{scene.framing=Some(semio_plugin::Canvas2dFraming{revision,bounds:semio_s_artifact_draw_drawing_scene::view::bounds(document.artboard.as_ref(),&scene_nodes),padding:48.0});}scene},
-        semio_plugin::surface_name(locale, "Drawing canvas", "Zeichenfläche"),
-        None,
-    )
+    let mut scene=Canvas2dScene::base(config.viewport.x,config.viewport.y,config.viewport.zoom,semio_framework_pack_json::to_json_string(&records));
+    if !config.framed{scene.framing=Some(semio_plugin::Canvas2dFraming{revision,bounds:frame.map_or_else(||semio_s_artifact_draw_drawing_scene::view::bounds(document.artboard.as_ref(),&scene_nodes),|frame|frame.bounds),padding:48.0});}
+    Ok(scene)
+}
+
+/// 🖼️ Publishes the exact mounted raster lane with the editor's interactive scene.
+pub fn render(prepared:Option<&semio_s_artifact_draw_drawing_scene_paint::scene::PreparedScene>,revision:u32,document:&DrawingSnapshot,config:&config::DrawingCanvasWindowConfig,preview:&DrawingGesturePreview,active_utility:&str,selection:&[String],point_selection:&[String],raster:Option<semio_s_artifact_draw_drawing_scene_mounted::LaneView<'_>>,frame:Option<semio_s_artifact_draw_drawing_scene_mounted::MountedFrame>,view:&semio_plugin::ViewModel)->UiAssemblyResult<BuiltNode>{
+    if raster.is_some()!=frame.is_some()||raster.is_some()&&prepared.is_none()||raster.is_none()&&prepared.is_some_and(|scene|scene.plan.nodes.iter().any(|node|matches!(&node.content,semio_s_artifact_draw_drawing_scene::preparation::DocumentSceneContent::Image{..}))){return Err(semio_plugin::PluginAssemblyError::new("drawing.geometry.canvas","Raster scene publication required"))}
+    let scene=project_scene(prepared,revision,document,config,preview,active_utility,selection,point_selection,frame)?;
+    let name=semio_plugin::surface_name(view.locale,"Drawing canvas","Zeichenfläche");
+    if let Some(raster)=raster{
+        let requests=semio_plugin::WindowResourceRequests::scene(view,DRAWING_PLAY_BODY_COMPOSITE).ok_or_else(||semio_plugin::PluginAssemblyError::new("drawing.geometry.canvas","Raster scene page receiver required"))?;
+        return semio_plugin::canvas2d_surface_from_borrowed_pages(DRAWING_PLAY_SURFACE_ID,scene,semio_plugin::Canvas2dSceneLane::RasterSources,raster.lane,raster.digest,raster.segments,name,None,&requests)
+    }
+    scene_surface(DRAWING_PLAY_SURFACE_ID,semio_ui_contract::SurfaceKind::Canvas2d,&scene,name,None)
+}
+
+#[cfg(test)]
+mod tests{
+ use super::*;
+ use semio_s_artifact_draw_drawing_scene_mounted::{LaneView,MountedFrame};
+ #[test]
+ fn editor_projects_the_captured_frame_for_a_newer_snapshot(){let document=DrawingSnapshot{artboard:Some(DrawingArtboard{width:800.0,height:900.0}),..Default::default()};let frame=MountedFrame{dimensions:[100.0,120.0],bounds:[-2.0,-3.0,110.0,130.0]};let scene=project_scene(None,7,&document,&config::DrawingCanvasWindowConfig::default(),&DrawingGesturePreview::default(),"selectDirect",&[],&[],Some(frame)).unwrap();let records:Vec<serde_json::Value>=serde_json::from_str(&scene.layers_json).unwrap();assert_eq!(records.iter().find(|row|row["id"]=="artboard:dimensions").unwrap()["text"]["content"],"100 × 120");assert_eq!(scene.framing.unwrap().bounds,frame.bounds);}
+ #[test]
+ fn editor_rejects_unpaired_raster_publication(){let document=DrawingSnapshot::default();let config=config::DrawingCanvasWindowConfig::default();let preview=DrawingGesturePreview::default();let view=semio_plugin::ViewModel::new(semio_plugin::Locale::En,semio_plugin::Terminology::Native);let empty=semio_framework_value::paged::PagedBytes::<{usize::MAX}>::default();let frame=MountedFrame{dimensions:[1.0,1.0],bounds:[0.0,0.0,1.0,1.0]};let lane=||LaneView{lane:&empty,digest:0,segments:&[]};let node=render(None,0,&document,&config,&preview,"selectDirect",&[],&[],None,None,&view).unwrap();semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();assert!(render(None,0,&document,&config,&preview,"selectDirect",&[],&[],Some(lane()),Some(frame),&view).is_err());assert!(render(None,0,&document,&config,&preview,"selectDirect",&[],&[],None,Some(frame),&view).is_err());}
 }

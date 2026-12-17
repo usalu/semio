@@ -1,25 +1,12 @@
 import{afterAll,expect,test}from"bun:test";
 import{mkdirSync,rmSync}from"node:fs";
-import{claimBackgroundPromotionV1,nameBackgroundPromotionV1,promotionLeaderLivesV1,resolveSealedImplementationV1,withPromotionLockV1}from"../../📤️promotion/🟦️.ts";
-import{sealedEntryOfV1,sealedPolicyV1}from"../../🟦️.ts";
-import policy from"../../🔣️.json"with{type:"json"};
+import{resolveSealedImplementationV1,withPromotionLockV1}from"../../📤️promotion/🟦️.ts";
+import{sealedEntryOfV1}from"../../🟦️.ts";
 import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
 
 const roots:string[]=[];
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const fresh=()=>{const root=makeFixtureWorkspaceV1("A");roots.push(root);return root;};
-
-test("the first claim starts the background promotion, every later one joins the live claimant until it ends or ages out",()=>{
- const root=fresh(),entry=sealedEntryOfV1(root,fixtureEntryV1);
- expect(claimBackgroundPromotionV1(entry,1000,sealedPolicyV1)).toBeUndefined();
- expect(claimBackgroundPromotionV1(entry,1001,sealedPolicyV1)).toBe(process.pid);
- nameBackgroundPromotionV1(entry,process.pid,1002);
- expect(claimBackgroundPromotionV1(entry,1003,sealedPolicyV1)).toBe(process.pid);
- expect(claimBackgroundPromotionV1(entry,1003+policy.lock.leaderMaximumMilliseconds,sealedPolicyV1)).toBeUndefined();
- nameBackgroundPromotionV1(entry,2147483646,5);
- expect(claimBackgroundPromotionV1(entry,6,sealedPolicyV1)).toBeUndefined();
- expect(promotionLeaderLivesV1(entry,6,sealedPolicyV1)).toBe(false);
-});
 
 const holdLock=(lock:string,milliseconds:number)=>Bun.spawn([process.execPath,"-e",`const {Database}=require("bun:sqlite");const d=new Database(${JSON.stringify(lock)});d.exec("BEGIN EXCLUSIVE");console.log("held");setTimeout(()=>{},${milliseconds});`],{stdout:"pipe"});
 

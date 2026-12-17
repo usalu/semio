@@ -1,0 +1,219 @@
+[
+  {
+    "id": "private",
+    "input": {
+      "image": "/ticket/i/fixed.dmg",
+      "device": "/dev/disk22",
+      "name": "semio-asif-0123456789abcdef01234567",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/i/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk22",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk22s2",
+              "mount": "/Volumes/semio-asif-0123456789abcdef01234567"
+            }
+          ]
+        }
+      ]
+    },
+    "eligible": true
+  },
+  {
+    "id": "different-name",
+    "input": {
+      "image": "/ticket/i/fixed.dmg",
+      "device": "/dev/disk22",
+      "name": "semio-asif-0123456789abcdef01234567",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/i/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk22",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk22s2",
+              "mount": "/Volumes/other"
+            }
+          ]
+        }
+      ]
+    },
+    "eligible": false
+  },
+  {
+    "id": "two-mounts",
+    "input": {
+      "image": "/ticket/i/fixed.dmg",
+      "device": "/dev/disk22",
+      "name": "semio-asif-0123456789abcdef01234567",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/i/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk22",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk22s2",
+              "mount": "/Volumes/semio-asif-0123456789abcdef01234567"
+            },
+            {
+              "device": "/dev/disk22s3",
+              "mount": "/Volumes/foreign"
+            }
+          ]
+        }
+      ]
+    },
+    "eligible": false
+  },
+  {
+    "id": "foreign-image",
+    "input": {
+      "image": "/ticket/i/fixed.dmg",
+      "device": "/dev/disk22",
+      "name": "semio-asif-0123456789abcdef01234567",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/i/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk22",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk22s2",
+              "mount": "/Volumes/semio-asif-0123456789abcdef01234567"
+            }
+          ]
+        },
+        {
+          "image": "/foreign",
+          "entities": [
+            {
+              "device": "/dev/disk22s1",
+              "mount": null
+            }
+          ]
+        }
+      ]
+    },
+    "eligible": false
+  },
+  {
+    "id": "changed-inode",
+    "input": {
+      "image": "/ticket/i/fixed.dmg",
+      "device": "/dev/disk22",
+      "name": "semio-asif-0123456789abcdef01234567",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "8",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/i/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk22",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk22s2",
+              "mount": "/Volumes/semio-asif-0123456789abcdef01234567"
+            }
+          ]
+        }
+      ]
+    },
+    "eligible": false
+  },
+  {
+    "id": "synthetic-disk",
+    "input": {
+      "image": "/ticket/i/fixed.dmg",
+      "device": "/dev/disk22",
+      "name": "semio-asif-0123456789abcdef01234567",
+      "before": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "after": {
+        "dev": "1",
+        "ino": "7",
+        "format": "asif"
+      },
+      "rows": [
+        {
+          "image": "/ticket/i/fixed.dmg",
+          "entities": [
+            {
+              "device": "/dev/disk22",
+              "mount": null
+            },
+            {
+              "device": "/dev/disk23s1",
+              "mount": "/Volumes/semio-asif-0123456789abcdef01234567"
+            }
+          ]
+        }
+      ]
+    },
+    "eligible": false
+  }
+]

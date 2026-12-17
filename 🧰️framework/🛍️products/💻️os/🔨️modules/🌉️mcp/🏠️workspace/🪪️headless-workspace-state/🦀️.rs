@@ -12,7 +12,7 @@ use semio_os_mcp_hub_remote::remote::HubRemoteBinding;
 pub use semio_os_mcp_plugin_runtime::plugin_binding_and_activation::WorkspaceOrigin;
 use semio_os_mcp_probe_document::probe_document::{PROBE_SCHEMA, ProbeStore, close_probe_store_to_terminal};
 use semio_os_mcp_routing::routing_and_shell_routed::{PluginArtifactBinding, WorkspaceCatalog};
-use semio_os_mcp_schema::schema::{UntrustedAuthors, UntrustedProvenance, UntrustedRevision, UntrustedSource, untrusted_content, untrusted_content_sha256};
+use semio_os_mcp_schema::schema::{UntrustedAuthors, UntrustedProvenance, UntrustedRevision, UntrustedSource, untrusted_content, untrusted_content_sha256_cancellable};
 use semio_os_mcp_shell_channel::shell_channel::SessionChannelBinding;
 use semio_os_mcp_wire::protocol::ResourceContent;
 #[cfg(not(target_arch = "wasm32"))]
@@ -60,6 +60,7 @@ pub struct HeadlessWorkspace {
     /// (`📓️lb1-live-bridge-action-routing.md` §7.3). Unset is the ordinary headless tier.
     pub(crate) shell_route: OnceLock<(Arc<SessionChannelBinding>, Arc<Catalog>)>,
     pub hub_binding: Option<Arc<HubRemoteBinding>>,
+    pub retained_guest_inferences: crate::inference_facade::RetainedGuestInferences,
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) hub_driver: Option<Arc<NativeHubBindingDriver>>,
     /// 🧩️ Where this workspace's plugin components come from — see [`PluginComponentSource`].
@@ -102,7 +103,7 @@ impl HeadlessWorkspace {
     /// head it was read at, and who may have written it — the folder's one local principal, or the
     /// writers of the hub space the document lives in. `parts` are the exact bytes enveloped.
     pub fn untrusted_artifact_provenance(&self, artifact_id: &str, source: UntrustedSource, parts: &[&[u8]]) -> Result<UntrustedProvenance, GatewayError> {
-        let content_sha256 = untrusted_content_sha256(parts);
+        let content_sha256 = untrusted_content_sha256_cancellable(parts, semio_os_mcp_wire::notify::active_request_cancel_requested).ok_or_else(|| GatewayError::new(GatewayErrorCode::Cancelled, "artifact provenance hashing was cancelled"))?;
         if matches!(self.origin, WorkspaceOrigin::Hub { .. }) {
             let snapshot = self.hub_snapshot()?;
             let document = snapshot.documents.values().find(|document| document.scope.document_id == artifact_id).ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, format!("no such artifact: {artifact_id}")))?;
@@ -137,13 +138,39 @@ impl HeadlessWorkspace {
     /// 🧊️ `semio://artifact/{id}`'s body: the gateway's own sizes beside the document's pack and spr,
     /// which travel only inside the untrusted envelope.
     fn artifact_body(&self, artifact_id: &str, pack: &[u8], spr: &[u8]) -> Result<serde_json::Value, GatewayError> {
+        let content_stamp = semio_os_mcp_schema::schema::snapshot_content_stamp(artifact_id, pack, spr, semio_os_mcp_wire::notify::active_request_cancel_requested)
+            .ok_or_else(|| GatewayError::new(GatewayErrorCode::Cancelled, "snapshot content hashing was cancelled"))?;
         let provenance = self.untrusted_artifact_provenance(artifact_id, UntrustedSource::ArtifactBody, &[pack, spr])?;
         Ok(serde_json::json!({
             "artifactId": artifact_id,
+            "contentStamp": content_stamp,
             "packBytes": pack.len(),
             "sprBytes": spr.len(),
             "untrusted": untrusted_content(&provenance, serde_json::json!({ "packBase64": base64_encode(pack), "sprBase64": base64_encode(spr) })),
         }))
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn read_folder_applied_history(&self, artifact_id: &str) -> Result<Vec<String>, GatewayError> {
+        let binding = self.plugin_artifact_binding(artifact_id).ok_or_else(|| {
+            GatewayError::new(GatewayErrorCode::NotFound, format!("`{artifact_id}` has no open history in this workspace"))
+        })?;
+        let WorkspaceOrigin::Folder { path } = &self.origin else {
+            return Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "this workspace has no local folder history owner"));
+        };
+        let folder = store::sync::FolderEventLogStorage::new(path.clone());
+        semio_os_mcp_plugin_runtime::plugin_artifact_channel::folder_pair::history::read_applied(
+            &folder, artifact_id, &binding.schema, self.host_driver_policy, self.operation_policy,
+            semio_os_mcp_wire::notify::active_request_cancel_requested,
+            semio_os_mcp_wire::notify::publish_call_progress,
+        )?.ok_or_else(|| {
+            GatewayError::new(GatewayErrorCode::NotFound, "artifact has no persisted local history pair")
+        })
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn read_folder_applied_history(&self, _: &str) -> Result<Vec<String>, GatewayError> {
+        Err(GatewayError::new(GatewayErrorCode::PluginUnavailable, "this runtime has no local folder history owner"))
     }
 
     /// 🗿️ The body and the schema are both answerable for a hub document: the body from the [Design notes](README.md#source-notes-159).
@@ -214,11 +241,7 @@ impl HeadlessWorkspace {
                 let probe_edit_ids: Option<Vec<String>> = self.open_probes.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(artifact_id).map(|probe_store| probe_store.applied_edit_ids().iter().map(|id| id.to_string()).collect());
                 let applied_edit_ids = match probe_edit_ids {
                     Some(ids) => ids,
-                    None if self.plugin_artifact_binding(artifact_id).is_some() => match self.read_open_artifact_bytes(artifact_id)? {
-                        Some((_, spr)) => semio_framework_async::block_on(store::os_store::codec_registry::lane_edit_ids_from_spr(&spr)).ok_or_else(|| GatewayError::new(GatewayErrorCode::Internal, format!("`{artifact_id}` stores a history log this workspace cannot decode")))?,
-                        None => Vec::new(),
-                    },
-                    None => return Err(GatewayError::new(GatewayErrorCode::NotFound, format!("`{artifact_id}` has no open history in this workspace"))),
+                    None => self.read_folder_applied_history(artifact_id)?,
                 };
                 Ok(vec![ResourceContent { uri: uri.to_string(), mime_type: Some("application/json".to_string()), text: Some(serde_json::json!({ "appliedEditIds": applied_edit_ids }).to_string()), blob: None }])
             },

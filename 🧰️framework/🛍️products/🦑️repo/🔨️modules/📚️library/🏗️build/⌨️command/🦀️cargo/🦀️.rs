@@ -53,11 +53,11 @@ pub(super) fn try_run(args: &[String]) -> Option<i32> {
         if std::env::var_os(semio_framework_repo_cargo_receipts::request_variable()).is_some() { eprintln!("{}", message("receiptNeedsCompile", &[])); return Some(2); }
         if let Some(setting) = offload { std::env::set_var(offload_variable(), setting); }
         semio_framework_repo_profile::mark("cargo.ingress.checked", Some("test-policy"));
-        return Some(test_verb::run(&root, &kept));
+        return Some(session::with_compiler_custody(&root, |custody|test_verb::run(&root, &kept, custody)));
     }
     let mode = std::env::var("SEMIO_BUILD_MODE").ok();
     match read_request(&tail, mode.as_deref()) {
-        Ok(request) => { semio_framework_repo_profile::mark("cargo.ingress.checked", None); Some(run(&root, &request)) }
+        Ok(request) => { semio_framework_repo_profile::mark("cargo.ingress.checked", None); Some(session::with_compiler_custody(&root, |custody|run(&root, &request, custody))) }
         Err(refusal) => build_request::refuse(&root, args, |language| diagnostic(&refusal, language)).or(Some(2)),
     }
 }
@@ -86,11 +86,11 @@ fn sweep_isolated(base: &Path, alive: &dyn Fn(u32) -> bool) -> usize {
 struct Scratch(PathBuf);
 
 impl Scratch {
-    fn born(root: &Path, request: &Request<'_>) -> std::io::Result<Option<Self>> {
+    fn born(store: &Path, request: &Request<'_>) -> std::io::Result<Option<Self>> {
         if request.kind != "compile" || request.store != "isolated" { return Ok(None); }
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos());
         let nonce = format!("{:012x}", (nanos ^ (u128::from(std::process::id()) << 24)) & 0xffff_ffff_ffff);
-        let base = session::store_of(root).join("u");
+        let base = store.join("u");
         let directory = base.join("isolated").join(nonce);
         sweep_isolated(&base.join("isolated"), &semio_framework_repo_cargo_base::process_alive);
         for part in ["t", "b", "tmp"] { std::fs::create_dir_all(directory.join(part))?; }
@@ -133,7 +133,7 @@ fn manifest_only(words: &[String]) -> bool {
     no_deps && format && (frozen || locked && offline)
 }
 
-fn run(root: &Path, request: &Request<'_>) -> i32 {
+fn run(root: &Path, request: &Request<'_>, custody:session::CompilerCustody<'_>) -> i32 {
     let cwd = match std::env::current_dir() {
         Ok(cwd) => cwd,
         Err(error) => { eprintln!("{error}"); return 2; }
@@ -145,19 +145,20 @@ fn run(root: &Path, request: &Request<'_>) -> i32 {
     }
     if let Some(setting) = request.offload { std::env::set_var(offload_variable(), setting); }
     sdk_environment::release();
-    let mut launch = match session::Launch::begin(root, &words, compile) { Ok(launch) => launch, Err(refusal) => { eprintln!("{refusal}"); return 2; } };
+    let mut launch = match session::Launch::begin(root, &words, compile, custody) { Ok(launch) => launch, Err(refusal) => { eprintln!("{refusal}"); return 2; } };
     if let Err(reason) = launch.arguments(&mut words, &session::Options { capture: request.capture, hold: request.hold }) { eprintln!("{reason}"); launch.finish_with(2); return 2; }
-    let scratch = match Scratch::born(root, request) {
+    let store = launch.store().to_path_buf();
+    let scratch = match Scratch::born(&store, request) {
         Ok(scratch) => scratch,
-        Err(error) => { eprintln!("Cannot prepare the Cargo store / Cargo-Speicher nicht vorbereitbar: {error}"); return 2; }
+        Err(error) => { eprintln!("Cannot prepare the Cargo store / Cargo-Speicher nicht vorbereitbar: {error}"); launch.finish_with(2); return 2; }
     };
     if let Some(scratch) = &scratch { scratch.bind(); }
     std::env::set_var("SEMIO_BUILD_MODE", request.configuration);
-    session::bind_cargo_home(root);
+    session::bind_cargo_home(&store);
     std::env::set_var("RUSTC", "rustc");
     std::env::set_var("RUSTC_WRAPPER", "");
     let cancelled = crate::repo_cli::script_runtime::observe_cancellation();
-    let interrupt = || cancelled.as_ref().is_some_and(|check| check());
+    let interrupt = || custody.cancelled() || cancelled.as_ref().is_some_and(|check| check());
     let hooked = words.clone();
     if let (Some(cores), true) = (request.parallelism, compile) {
         words.splice(1..1, ["-j".to_owned(), cores.to_string()]);
@@ -170,8 +171,8 @@ fn run(root: &Path, request: &Request<'_>) -> i32 {
     invocation.extend(["--cwd".to_owned(), cwd.to_string_lossy().into_owned(), "cargo".to_owned(), "--".to_owned()]);
     invocation.extend(words);
     launch.install();
-    let context = session::hooks::Context { root, cwd: &cwd, words: &hooked, fresh: request.fresh_lane, configuration: request.configuration, shared: compile && request.store == "shared", compile, hold: request.hold, stop: &interrupt };
-    let code = session::hooks::drive(&context, &|| crate::repo_cli::tools::try_light_exec(&invocation).or_else(|| { eprintln!("{}", unadmitted("cargo.try_light_exec")); None }));
+    let context = session::hooks::Context { root, source: &session::hooks::source_of(root, &cwd, &hooked), cwd: &cwd, words: &hooked, fresh: request.fresh_lane, configuration: request.configuration, shared: compile && request.store == "shared", compile, hold: request.hold, stop: &interrupt };
+    let code = session::hooks::drive(&context, &store, &|| crate::repo_cli::tools::try_light_exec(&invocation).or_else(|| { eprintln!("{}", unadmitted("cargo.try_light_exec")); None }));
     session::finish_with(code);
     semio_framework_repo_profile::mark("cargo.native.finished", Some(request.kind));
     code

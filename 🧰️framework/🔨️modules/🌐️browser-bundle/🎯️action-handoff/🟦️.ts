@@ -31,7 +31,11 @@ export type BrowserActorActionPayloadV1 =
 export type BrowserActorActionRequestV1 = BrowserActorActionOwnerV1 & {
   readonly kind: "browser-actor-action";
   readonly payload: BrowserActorActionPayloadV1;
+  readonly commitWitness?: Readonly<{version:1}>;
 };
+
+/** 🪪️ The original guest operation admitted for one authenticated action. */
+export type BrowserActorOperationStartV1 = Readonly<{ operationId: string; generation: string }>;
 
 /** 🧾️ Exact native operation terminal captured inside the actor-owned action turn. */
 export type BrowserActorActionCommitReceiptV1 = Readonly<{ operation: string; revision: string }>;
@@ -41,6 +45,7 @@ export type BrowserActorActionResultV1 = BrowserActorActionOwnerV1 & {
   readonly outcome: "guest-applied" | "rejected";
   readonly mutationCount: number;
   readonly commit: BrowserActorActionCommitReceiptV1 | null;
+  readonly started?: BrowserActorOperationStartV1;
   readonly hostEffects: readonly (readonly number[])[];
   readonly historyPatches: readonly (readonly number[])[];
   readonly downloadChunk?: { readonly operationId: string; readonly bytes: readonly number[] | null };
@@ -98,6 +103,12 @@ function generation(value: unknown): string {
 function decimalU64(value: unknown, path: string): string {
   if (typeof value !== "string" || !/^(0|[1-9][0-9]{0,19})$/u.test(value) || BigInt(value) > 0xffffffffffffffffn) throw new Error(`${path}: invalid decimal u64`);
   return value;
+}
+
+/** 🧾️ Admits the bounded exact operation identity from a guest receipt. */
+export function parseBrowserActorOperationStartV1(value: unknown): BrowserActorOperationStartV1 {
+  const row = object(value, "browserActorOperationStart", ["operationId", "generation"]);
+  return { operationId: decimalU64(row.operationId, "browserActorOperationStart.operationId"), generation: decimalU64(row.generation, "browserActorOperationStart.generation") };
 }
 
 function commitReceipt(value: unknown): BrowserActorActionCommitReceiptV1 | null {
@@ -183,17 +194,22 @@ function owner(record: Readonly<Record<string, unknown>>): BrowserActorActionOwn
 
 /** 📥️ Decodes one exact, bounded action request without accepting actor or document authority bytes. */
 export function parseBrowserActorActionRequestV1(value: unknown): BrowserActorActionRequestV1 {
-  const record = object(value, "browserActorAction", ["actionSequence", "activationGeneration", "appChannelVersion", "instanceId", "kind", "payload", "scope", "surfaceRevision", "verifiedSurfaceId"]);
+  const record = object(value, "browserActorAction", ["actionSequence", "activationGeneration", "appChannelVersion", "instanceId", "kind", "payload", "scope", "surfaceRevision", "verifiedSurfaceId"], ["commitWitness"]);
   if (record.kind !== "browser-actor-action") throw new Error("browserActorAction.kind: invalid");
-  return { kind: "browser-actor-action", ...owner(record), payload: payload(record.payload) };
+  const body=payload(record.payload);
+  if(record.commitWitness!==undefined){const witness=object(record.commitWitness,"browserActorAction.commitWitness",["version"]);if(witness.version!==1||body.kind!=="app-command")throw new Error("browserActorAction.commitWitness: invalid");}
+  return { kind: "browser-actor-action", ...owner(record), payload: body, ...record.commitWitness===undefined?{}:{commitWitness:{version:1}} };
+
 }
 
 /** 📤️ Decodes the worker's exact action disposition; mutation bodies remain on the ordinary Commands lane. */
 export function parseBrowserActorActionResultV1(value: unknown): BrowserActorActionResultV1 {
-  const source = object(value, "browserActorActionResult", ["actionSequence", "activationGeneration", "appChannelVersion", "commit", "historyPatches", "hostEffects", "instanceId", "kind", "mutationCount", "outcome", "scope", "surfaceRevision", "verifiedSurfaceId"], ["reason", "downloadChunk"]);
+  const source = object(value, "browserActorActionResult", ["actionSequence", "activationGeneration", "appChannelVersion", "commit", "historyPatches", "hostEffects", "instanceId", "kind", "mutationCount", "outcome", "scope", "surfaceRevision", "verifiedSurfaceId"], ["reason", "downloadChunk", "started"]);
   if (source.kind !== "browser-actor-action-result" || (source.outcome !== "guest-applied" && source.outcome !== "rejected")) throw new Error("browserActorActionResult.outcome: invalid");
   if ((source.outcome === "rejected") !== (source.reason !== undefined)) throw new Error("browserActorActionResult.reason: invalid pairing");
   const commit = commitReceipt(source.commit);
+  const started = source.started === undefined ? undefined : parseBrowserActorOperationStartV1(source.started);
+  if (source.outcome === "rejected" && started !== undefined) throw new Error("browserActorActionResult.started: rejected publication");
   if (source.outcome === "rejected" && commit !== null) throw new Error("browserActorActionResult.commit: rejected publication");
   const hostEffects = parseBrowserActorHostEffectBytesV1(source.hostEffects);
   if (source.outcome === "rejected" && hostEffects.length !== 0) throw new Error("browserActorActionResult.hostEffects: rejected publication");
@@ -202,7 +218,7 @@ export function parseBrowserActorActionResultV1(value: unknown): BrowserActorAct
   const mutationCount = natural(source.mutationCount, "browserActorActionResult.mutationCount", 0, BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM);
   let downloadChunk: BrowserActorActionResultV1["downloadChunk"];
   if (Object.hasOwn(source, "downloadChunk")) {
-    if (source.outcome !== "guest-applied" || mutationCount !== 0 || commit !== null || hostEffects.length !== 0 || historyPatches.length !== 0) throw new Error("browserActorActionResult.downloadChunk: invalid publication");
+    if (source.outcome !== "guest-applied" || mutationCount !== 0 || commit !== null || started !== undefined || hostEffects.length !== 0 || historyPatches.length !== 0) throw new Error("browserActorActionResult.downloadChunk: invalid publication");
     const chunk = object(source.downloadChunk, "browserActorActionResult.downloadChunk", ["operationId", "bytes"]);
     downloadChunk = {
       operationId: downloadOperationId(chunk.operationId, "browserActorActionResult.downloadChunk.operationId"),
@@ -215,6 +231,7 @@ export function parseBrowserActorActionResultV1(value: unknown): BrowserActorAct
     outcome: source.outcome,
     mutationCount,
     commit,
+    ...(started === undefined ? {} : { started }),
     hostEffects,
     historyPatches,
     ...(downloadChunk === undefined ? {} : { downloadChunk }),
@@ -235,3 +252,6 @@ export function browserActorActionOwnerMatchesV1(left: BrowserActorActionOwnerV1
     left.actionSequence === right.actionSequence
   );
 }
+
+export {parseWitnessExchangeV1,acceptWitnessOfferV1} from "./🧾️commit-witness/🔀️exchange/🟦️.ts";
+export type {WitnessOfferV1,WitnessAnswerV1,WitnessCancelV1} from "./🧾️commit-witness/🔀️exchange/🟦️.ts";

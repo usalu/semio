@@ -133,7 +133,8 @@ impl WorldResourceTextCursor {
     pub fn page(&self) -> WindowResourcePage { self.page }
     pub fn marker(&self) -> UiNodeId { self.marker }
 
-    fn bound(&self, document: &UiDocumentTree) -> bool {
+    /// 🛡️ Checks whether a later turn still borrows the exact originating document.
+    pub fn matches_document(&self, document: &UiDocumentTree) -> bool {
         self.source == document as *const UiDocumentTree as usize && self.generation == document.generation() && self.revision == document.revision()
     }
     /// 📏️ One cursor transition's fixed metadata copy allowance.
@@ -144,7 +145,7 @@ impl WorldResourceTextCursor {
 
     /// 📜️ Advances at most one node, link, or field; a yielded fragment stays current until committed.
     pub fn step<'a>(&mut self, document: &'a UiDocumentTree, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<WorldResourceText<'a>, WorldResourceScanFault> {
-        if !self.bound(document) { return Err(WorldResourceScanFault::Identity); }
+        if !self.matches_document(document) { return Err(WorldResourceScanFault::Identity); }
         let Some(progress) = Self::credit(grant) else { return Ok(WorldResourceText::Pending) };
         if self.depth == 0 { return Ok(WorldResourceText::End); }
         let frame = &mut self.stack[self.depth - 1];
@@ -187,7 +188,7 @@ impl WorldResourceTextCursor {
 
     /// ✅️ Advances the current text field only after its borrowed bytes were accepted by the reader.
     pub fn commit_chunk(&mut self, document: &UiDocumentTree, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<Option<semio_framework_value::retained_clone::RetainedCloneProgress>, WorldResourceScanFault> {
-        if !self.bound(document) { return Err(WorldResourceScanFault::Identity); }
+        if !self.matches_document(document) { return Err(WorldResourceScanFault::Identity); }
         let Some(progress) = Self::credit(grant) else { return Ok(None) };
         if !self.awaiting || self.depth == 0 { return Err(WorldResourceScanFault::Tree); }
         self.stack[self.depth - 1].piece += 1;

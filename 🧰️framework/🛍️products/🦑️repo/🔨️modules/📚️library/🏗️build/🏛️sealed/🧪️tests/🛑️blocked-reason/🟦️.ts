@@ -2,13 +2,20 @@
  * @see ../../📤️promotion/🟦️.ts `compactBlockedRowV1` */
 import{afterAll,expect,test}from"bun:test";
 import{rmSync}from"node:fs";
-import{compactBlockedRowV1,resolveSealedImplementationV1}from"../../📤️promotion/🟦️.ts";
+import{compactBlockedRowV1,resolveSealedImplementationV1,rowOfLoadFailureV1}from"../../📤️promotion/🟦️.ts";
 import{readSealedBlockedV1,sealedEntryOfV1,sealedPolicyV1}from"../../🟦️.ts";
 import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
 
 const roots:string[]=[];
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const english="the relative import ../"+"🪞️vendor/".repeat(30)+"clocks.js names a file that neither the snapshot nor the tree holds (a module is half written)",german="der relative Import ../"+"🪞️vendor/".repeat(30)+"clocks.js nennt eine Datei, die weder der Schnappschuss noch der Baum enthält (ein Modul ist halb geschrieben)";
+
+test("a captured loader refusal retains its complete target in the bounded detail",()=>{
+ const message="error: Closed-captured-resolution-target-required "+english+" target:exact.ts";
+ const row=rowOfLoadFailureV1(process.cwd(),message+"\n at /tmp/loader.js:1:2");
+ expect(row.message.length).toBeLessThanOrEqual(300);
+ expect(row.detail).toContain("target:exact.ts");
+});
 
 test("a long bilingual reason is compacted into a storable summary and a whole detail",()=>{
  const row=compactBlockedRowV1({path:"a/b.ts",line:5,column:33,message:english+"\n"+german},testPolicyV1);

@@ -36,9 +36,9 @@ fn fixture() -> SemioDrawingSnapshot {
             root: DrawNode::Group {
                 transform: SemioTransform::identity(),
                 children: vec![
-                    DrawNode::Text { value: "hi".into(), at: SemioPoint2 { x: 0.0, y: 0.0 }, style: None },
+                    DrawNode::Text { metadata: None, value: "hi".into(), at: SemioPoint2 { x: 0.0, y: 0.0 }, style: None },
                     DrawNode::Path { segments: vec![PathSegment::MoveTo { to: SemioPoint2 { x: 0.0, y: 0.0 } }, PathSegment::LineTo { to: SemioPoint2 { x: 1.0, y: 1.0 } }], style: Some("s1".into()) },
-                    DrawNode::Group { transform: SemioTransform::identity(), children: vec![DrawNode::Text { value: "nested".into(), at: SemioPoint2 { x: 2.0, y: 2.0 }, style: None }] },
+                    DrawNode::Group { transform: SemioTransform::identity(), children: vec![DrawNode::Text { metadata: None, value: "nested".into(), at: SemioPoint2 { x: 2.0, y: 2.0 }, style: None }] },
                 ],
             },
         }],
@@ -94,7 +94,7 @@ async fn delete_layer_of_an_absent_id_has_an_empty_inverse() {
 async fn create_delete_node_round_trip() {
     let base = fixture();
     let root_path = NodePath { layer: 0, path: vec![] };
-    let new_node = DrawNode::Text { value: "created".into(), at: SemioPoint2 { x: 9.0, y: 9.0 }, style: None };
+    let new_node = DrawNode::Text { metadata: None, value: "created".into(), at: SemioPoint2 { x: 9.0, y: 9.0 }, style: None };
     let create = SemioDrawingMutation::CreateNode(create_node::CreateNode { parent: root_path.clone(), index: 0, node: new_node.clone() });
     let after_create = round_trip(&base, &create);
     let DrawNode::Group { children, .. } = &after_create.layers[0].root else { panic!("expected group root") };

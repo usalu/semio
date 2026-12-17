@@ -7,10 +7,12 @@
         "purpose": "darwin-rust-compiler-substrate",
         "platform": "darwin",
         "partition": "rust",
-        "backend": "directory-partition",
+        "directoryBackend": "directory-partition",
+        "mountedBackend": "mounted-image",
         "caseMode": "sensitive",
         "resourcePrefix": "native-fixed-image:",
-        "allocationUnitBytes": 1048576
+        "allocationUnitBytes": 1048576,
+        "parentOverheadUnits": 2
       }
     },
     "Binding": {
@@ -20,6 +22,7 @@
         "version",
         "purpose",
         "partition",
+        "backend",
         "caseMode",
         "workspace",
         "directory",
@@ -39,6 +42,9 @@
         },
         "partition": {
           "const": "rust"
+        },
+        "backend": {
+          "enum": ["directory-partition", "mounted-image"]
         },
         "caseMode": {
           "const": "sensitive"

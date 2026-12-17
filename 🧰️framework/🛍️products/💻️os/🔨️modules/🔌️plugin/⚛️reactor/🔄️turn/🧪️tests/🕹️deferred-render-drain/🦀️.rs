@@ -66,3 +66,14 @@ fn a_drain_over_an_empty_deferred_ring_dirties_nothing() {
  })();
  let fuel=original_context.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original deferred-render fixture source close");result
 }
+
+/// 🪟️ A hidden surface loses its retry without cancelling another mounted surface.
+#[test]
+fn hidden_surface_does_not_return_from_the_deferred_queue() {
+    let patches = patches::PatchTracker::new();
+    patches.defer(surface_id("7:left")).unwrap();
+    patches.defer(surface_id("7:right")).unwrap();
+    patches.forget_deferred_surface("7:left");
+    assert_eq!(patches.take_deferred_ready().unwrap().as_ref(), "7:right");
+    assert!(patches.take_deferred_ready().is_none());
+}

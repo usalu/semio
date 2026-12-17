@@ -21,7 +21,7 @@
   "keepPrevious": 2,
   "quietMilliseconds": 600000,
   "stageLeaseMilliseconds": 7200000,
-  "maximumBytes": 536870912,
+  "maximumBytes": 2147483648,
   "maximumTextCharacters": 256,
   "maximumPathCharacters": 256,
   "maximumCommandLineCharacters": 32767,
@@ -59,6 +59,8 @@
       "restageAttempts": 2,
       "stageParallel": 4,
       "stageMegabytes": 2048,
+      "checkMegabytes": 256,
+      "publicationMegabytes": 5120,
       "stageCoreShare": 4
     }
   },

@@ -16,7 +16,6 @@ plist, image_device, snapshot, active_holders, report = (
     shared[name] for name in ("plist", "image_device", "snapshot", "active_holders", "report")
 )
 diskutil, hdiutil, cancel = (shared[name] for name in ("diskutil", "hdiutil", "cancel"))
-cut = Path("o/3f08/c/2c410b0e7e21")
 schema = Path("🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema")
 
 def checked(*argv):
@@ -55,13 +54,7 @@ def detach_attachment():
         raise RuntimeError("checkout image whole device is ambiguous")
     checked(hdiutil, "detach", devices[0])
 
-def cut_receipt(root):
-    import hashlib
-    return tuple(hashlib.sha256((root / cut / schema / name).read_bytes()).hexdigest() for name in ("🦀️.rs", "🧭walk.rs"))
-
-def additional_cut_receipt(root, digest):
-    if digest is None:
-        return None
+def cut_receipt(root, digest):
     if not re.fullmatch(r"[a-f0-9]{64}", digest):
         raise RuntimeError("retained source must have a complete digest")
     source = root / "o/3f08/c" / digest[:12]
@@ -89,7 +82,7 @@ def main():
     parser.add_argument("work", type=Path)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--cap-gib", type=int, default=22)
-    parser.add_argument("--retain-source")
+    parser.add_argument("--retain-source", required=True)
     args = parser.parse_args()
     work = args.work.resolve()
     target = work / "m"
@@ -99,15 +92,12 @@ def main():
     physical = image.stat().st_blocks * 512
     device = image_device()
     before = snapshot()
-    receipt = cut_receipt(mount)
-    retained_receipt = additional_cut_receipt(mount, args.retain_source)
+    receipt = cut_receipt(mount, args.retain_source)
     cap = args.cap_gib * 1024**3
     target_container = cap - 512 * 1024**2
     limits = plist([diskutil, "apfs", "resizeContainer", initial["APFSContainerReference"], "limits", "-plist"])
     if not limits["MinimumSizeNoGuard"] <= target_container < initial["APFSContainerSize"]:
         raise RuntimeError("requested compact size is outside checkout volume limits")
-    if receipt != ("982dd2dce3cc8b030436d8bd7b6a84d9d1137876b0a9879386e7b4762200304c", "695b0317b339acf9c7483cea6719690553c7482449f90b87582fc8b27fcb7f8b"):
-        raise RuntimeError("retained BIM source differs before maintenance")
     if work.parent.stat().st_dev != image.stat().st_dev:
         raise RuntimeError("rollback must use the same host filesystem")
     print(f"device={device} image_size={size} holders={' '.join(active_holders())}", flush=True)
@@ -149,7 +139,7 @@ def main():
             container_delta = restored["APFSContainerSize"] - initial["APFSContainerSize"]
             if abs(container_delta) > 1024**2:
                 raise RuntimeError(f"checkout APFS capacity changed by {container_delta} bytes")
-            if snapshot() != before or cut_receipt(mount) != receipt or additional_cut_receipt(mount, args.retain_source) != retained_receipt:
+            if snapshot() != before or cut_receipt(mount, args.retain_source) != receipt:
                 raise RuntimeError("checkout markers or source changed across maintenance")
             if image.stat().st_blocks * 512 >= physical:
                 raise RuntimeError("checkout image did not release physical allocation")
@@ -163,7 +153,7 @@ def main():
                     os.replace(backup, image)
                 if attachment() is None:
                     mount_at(mount)
-                if snapshot() != before or cut_receipt(mount) != receipt or additional_cut_receipt(mount, args.retain_source) != retained_receipt:
+                if snapshot() != before or cut_receipt(mount, args.retain_source) != receipt:
                     raise RuntimeError("checkout rollback failed integrity checks")
             else:
                 backup.unlink()

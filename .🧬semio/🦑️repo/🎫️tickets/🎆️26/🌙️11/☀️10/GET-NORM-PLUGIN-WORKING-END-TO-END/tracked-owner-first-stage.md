@@ -1,0 +1,9 @@
+# Offline tracked owner first stage
+
+`tracked-owner-first-stage.patch` adds a new actor in the existing native receiver protocol package. Its child is private. The paid arm validates the actual decoder ledger, retirement recipient, live Work binding and construction issuer under the proof-aware native callback; the private child request is separately funded through its actual `arm_fresh_request`; the first reservation records the accepted child-arm Post, ordinal zero, exact demand/grant/work/body/ceiling/tag and its own Post. Existing untracked child paths are untouched. The patch also drafts a Bank/OriginalEffectAuthority arm helper using the real proof-aware native driver.
+
+The managed `git apply --check` run 20261217T120225255Z-46796-5cguiu exited 0. No Rust build or issuer test was run. The fixture is setup, not an executing regression, and its lifetime/type correctness remains unverified.
+
+This first stage is deliberately unusable as a product: it provides no observed child poll, no reservation consumption, no second ordinal, no Source receipt chain, no cancellation, no failed-Post payout, and no controlled close. Its Drop assertion retains custody if armed. The actor must stay offline and unmounted until those operations and real issuer laws exist; it does not prove complete multi-turn funding.
+
+The next poll cannot safely be added by simply checking that reservation Post: repeated calls could reuse the same proof, and marking it consumed without a paid retained transition would be uncharged. A persistent one-use entry owner must be tied to the exact Source invocation and observed result, with reply recovery and accepted successor Post. The existing child poll returns a typed observation by value, so its result also needs admitted persistent custody before any later receipt can fail. The draft intentionally does not expose a poll until those owners exist.

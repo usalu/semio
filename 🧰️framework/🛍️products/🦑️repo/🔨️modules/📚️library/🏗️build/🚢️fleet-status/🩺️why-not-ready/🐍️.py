@@ -1,6 +1,9 @@
 import json,re,sys
+from pathlib import Path
 schema=json.load(open(sys.argv[1],encoding="utf8"));cases=json.load(open(sys.argv[2],encoding="utf8"))["cases"]
 P=schema["policy"];M=schema["messages"]
+ready_schema=Path(__file__).parent.parent.parent/"🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json"
+offline=json.loads(ready_schema.read_text(encoding="utf8"))["definitions"]["Policy"]["const"]["offlineMilliseconds"]
 def cut(text):
     return text if len(text)<=P["maximumDetailCharacters"] else text[:P["maximumDetailCharacters"]]
 def kind_of(e):
@@ -9,9 +12,16 @@ def kind_of(e):
     if r and r["probationUntilMs"] and r["probationUntilMs"]>e["nowMs"]:return "probation",""
     if not e["credential"]:return "credential","@detail-registration"
     if ready is None:return "no-record",""
+    updated=ready.get("updatedMs")
+    if type(updated) not in (int,float) or not 1<=updated<=9007199254740991 or updated%1:
+        return "unverified-record","@detail-record-unknown"
+    if updated>e["nowMs"]:return "unverified-record","@detail-record-future"
+    if e["nowMs"]-updated>=offline:return "unverified-record","@detail-record-stale"
     if ready["consentBlocked"]:return "credential","@detail-consent"
-    if ready["refusal"]:return "refusal",ready["refusal"]
-    if ready["ready"]:return "ready",""
+    if ready["refusal"]:return "refusal",cut(ready["refusal"])
+    if ready["ready"]:
+        d=ready.get("degraded")
+        return ("degraded",cut(d.get("fault") or "")) if d else ("ready","")
     text=ready["fault"] or ready["lastFault"] or ""
     if re.search(P["diskPattern"],text,re.I):return "disk",cut(text)
     mem=e["memory"]
@@ -21,10 +31,10 @@ def kind_of(e):
 def render(e,lang):
     k,detail=kind_of(e);ready=e["ready"]
     key=k
-    if k=="stage" and not detail:key="stage-plain"
+    if k in("stage","degraded") and not detail:key=k+"-plain"
     minutes=0
     if k=="probation":minutes=-(-(e["retired"]["probationUntilMs"]-e["nowMs"])//60000)
-    f={"origin":e["origin"],"detail":detail,"minutes":str(minutes),"stage":(ready or {}).get("stage") or "","index":str((ready or {}).get("stageIndex") or 0) if k in("stage",) else "","count":str((ready or {}).get("stageCount") or "")}
+    f={"origin":e["origin"],"detail":detail,"minutes":str(minutes),"stage":((ready or {}).get("degraded") or {}).get("stage","") if k=="degraded" else (ready or {}).get("stage") or "","withheld":", ".join(((ready or {}).get("degraded") or {}).get("withheld",[])) if k=="degraded" else "","index":str((ready or {}).get("stageIndex") or 0) if k in("stage",) else "","count":str((ready or {}).get("stageCount") or "")}
     if detail.startswith("@"):f["detail"]=M[lang][detail[1:]]
     return k,re.sub(r"\{(\w+)\}",lambda m:f.get(m.group(1),""),M[lang][key])
 out=[]

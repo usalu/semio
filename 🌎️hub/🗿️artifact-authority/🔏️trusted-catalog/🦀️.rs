@@ -26,6 +26,20 @@ use semio_framework_artifact_reference::most_general_dialect;
 use semio_hub_trusted_catalog_descriptor::{CodecKey, NativeCodecProviderPackageV1, NativeCodecProviderRequirementV1, NativeCodecProviderSourceV1, SelectedTrustedBundleV1, TrustedCatalogAsset, TrustedRetainedFile, VerifiedDocumentOpenSelectionV1, VerifiedExecutionTargetAssets, VerifiedPluginModule, VerifiedTrustedPackage, declared_kind, decode_package_descriptor, document_open_target_sort_key, hosted_codec_targets, open_target_codec_package, owner_preferred_creation, package_actor_renderer, report_package_progress, sort_open_targets, trusted_profile_generation, validate_bundle, validate_descriptor, validate_descriptor_open_target, validate_native_bindings, verify_plugin_module};
 use semio_hub_trusted_catalog_contract::{TRUSTED_BUNDLE_MAX_BYTES, TRUSTED_CATALOG_MAX_OPEN_TARGETS, TRUSTED_COMPONENT_MAX_BYTES, TRUSTED_DESCRIPTOR_MAX_BYTES, TRUSTED_IDENTITY_MAX_BYTES, catalog, catalog_error, decode_digest, dual_hash, sha256, verify_digest, verify_length};
 
+async fn await_guest_bound<F: std::future::Future>(context: &OperationContext<'_>, future: F) -> Result<F::Output, AuthorityError> {
+    context.check_wait()?;
+    let mut future = std::pin::pin!(future);
+    loop {
+        match tokio::time::timeout(GUEST_CALL_CANCELLATION_POLL, future.as_mut()).await {
+            Ok(output) => {
+                context.check_wait()?;
+                return Ok(output);
+            }
+            Err(_) => context.check_wait()?,
+        }
+    }
+}
+
 #[path = "📮️publisher/🦀️.rs"]
 mod publisher;
 pub use publisher::*;

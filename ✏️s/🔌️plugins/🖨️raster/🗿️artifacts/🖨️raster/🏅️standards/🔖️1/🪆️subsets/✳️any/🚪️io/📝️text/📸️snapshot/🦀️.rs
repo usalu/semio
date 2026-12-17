@@ -76,24 +76,57 @@ use super::*;
 use crate::snapshot::RasterSnapshot;
 
 
+struct RetainedSnapshot(Option<RasterSnapshot>);
+
+impl Drop for RetainedSnapshot {
+    fn drop(&mut self) {
+        if let Some(snapshot) = self.0.take() {
+            if let Err(error) = crate::retire_raster_value_cold(snapshot) {
+                if !std::thread::panicking() { panic!("raster DSL snapshot retirement failed: {error:?}"); }
+            }
+        }
+    }
+}
+
 /// 🔁️ Parses the committed `.dsl.semio` example, prints it back and parses that, answering
 /// `{"printed": …, "snapshot": …, "reparsed": …}` so a caller can weigh the identity law's two
 /// halves — the bytes against the committed artifact, and the projection against itself.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn round_trip_raster_dsl(text: &str) -> Result<String, String> {
+    round_trip_with(text, <RasterSnapshot as pack::snapshot::ArtifactDsl>::print_dsl)
+}
+
+pub(super) fn round_trip_with(text: &str, print: impl FnOnce(&RasterSnapshot) -> String) -> Result<String, String> {
     use pack::snapshot::ArtifactDsl;
-    let parsed = <RasterSnapshot as ArtifactDsl>::parse_dsl(text).map_err(|error| format!("the committed raster example does not parse: {error:?}"))?;
-    let printed = <RasterSnapshot as ArtifactDsl>::print_dsl(&parsed);
-    let reparsed = <RasterSnapshot as ArtifactDsl>::parse_dsl(&printed).map_err(|error| format!("the reprinted raster document does not parse: {error:?}"))?;
+    let parsed = RetainedSnapshot(Some(<RasterSnapshot as ArtifactDsl>::parse_dsl(text).map_err(|error| format!("the committed raster example does not parse: {error:?}"))?));
+    let printed = print(parsed.0.as_ref().expect("parsed raster remains owned"));
+    let reparsed = RetainedSnapshot(Some(<RasterSnapshot as ArtifactDsl>::parse_dsl(&printed).map_err(|error| format!("the reprinted raster document does not parse: {error:?}"))?));
     let value = semio_framework_pack_json::object([
         ("printed".to_string(), semio_framework_pack_json::Value::from(printed)),
-        ("snapshot".to_string(), semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&parsed))),
-        ("reparsed".to_string(), semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&reparsed))),
+        ("snapshot".to_string(), semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(parsed.0.as_ref().expect("parsed raster remains owned")))),
+        ("reparsed".to_string(), semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(reparsed.0.as_ref().expect("reparsed raster remains owned")))),
     ]);
     Ok(semio_framework_pack_json::to_string(&value))
 }
 }
 pub use mutations_codec::*;
+
+#[cfg(test)]
+mod round_trip_tests {
+    use super::*;
+
+    #[test]
+    fn populated_document_round_trip_and_reparse_refusal_retire_snapshots() {
+        let output = round_trip_raster_dsl(SEMIO_RASTER_EXAMPLE_TEXT).unwrap();
+        let value: serde_json::Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(value["snapshot"], value["reparsed"]);
+        assert_eq!(value["printed"].as_str(), Some(SEMIO_RASTER_EXAMPLE_TEXT));
+        assert!(mutations_codec::round_trip_with(SEMIO_RASTER_EXAMPLE_TEXT, |_| "invalid".to_owned()).is_err());
+        assert!(round_trip_raster_dsl("invalid").is_err());
+        assert!(std::panic::catch_unwind(|| mutations_codec::round_trip_with(SEMIO_RASTER_EXAMPLE_TEXT, |_| panic!("printer failed"))).is_err());
+    }
+}
+
 
 #[allow(unused_imports)]
 pub mod snapshot_wire_codec {

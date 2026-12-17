@@ -1,6 +1,7 @@
 import {Database} from "bun:sqlite";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
+import {validateJsonSchemaSubset} from "../../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {requireRepositoryProductsChargeV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./charge.json" with {type:"json"};
@@ -17,4 +18,13 @@ test("a Products receipt must agree with the committed allocation and the reques
    if(row.accepted)expect(check(),row.name).toEqual(row.receipt);else expect(check,row.name).toThrow();
   }
  }finally{db.close();}
+});
+
+test("the mounted compiler admits only its exact receipt owner",()=>{
+ const oracle=new Ajv({strict:false}).compile(schema);
+ for(const row of fixture.storeOwnerCases){
+  const receipt={version:1,allocation:"a".repeat(32),owner:row.owner,bytes:33554432};
+  expect(oracle(receipt),row.owner).toBe(row.accepted);
+  expect(validateJsonSchemaSubset(schema,receipt).length===0,row.owner).toBe(row.accepted);
+ }
 });

@@ -1,0 +1,5 @@
+# Note and BIM component loss
+
+The retained actor headers bind Note component SHA-256 `363df90f6b14871849b695a10edf25fa850fe9d73b3016791e197908bf9c59c5` and BIM `1b773c6846294611cfdaadfdc4ab10b176fa84ba6e85c89df18fa99cffedbccf`. Their model directories contain actor and descriptor but no component Wasm; both directory mtimes are 16:06. The bounded ignored-file inventory of ticket `🗑️generated` and `.cache/b/p/m` found no `.wasm`. Previously documented ticket `coverage-wasm-target` and `wasm-target` sources are absent. This does not exclude other machines or unsearched stores, and no cleanup owner or ledger entry was established.
+
+`component-roster.py` checks the component Wasm header and full hash against actor header, then actor digest and size; an actor alone cannot prove this binding. An authenticated retained exact digest copy, or an admitted component rebuild/restage with a matching actor and model receipt, is required. The five successful grid commands remain observed results, but the missing after-check prevents a complete retained source chain. No files were recreated or state mutated.

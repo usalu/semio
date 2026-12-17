@@ -1,0 +1,32 @@
+[
+  {
+    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/📦️packages/🟦️typescript/dist",
+    "target": "/repo/.cache/b/p/m/a/ts/e6e47bd925ccef535dc6774fe84e3921/prototype/out",
+    "accepted": true
+  },
+  {
+    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/📦️packages/🟦️typescript/📤️dist/prototype",
+    "target": "/repo/.cache/b/p/m/a/ts/e6e47bd925ccef535dc6774fe84e3921/prototype/out",
+    "accepted": true
+  },
+  {
+    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/📦️packages/🟦️typescript/📤️dist/release",
+    "target": "/repo/.cache/b/p/m/a/ts/e6e47bd925ccef535dc6774fe84e3921/prototype/out",
+    "accepted": false
+  },
+  {
+    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/📦️packages/🟦️typescript/dist",
+    "target": "/foreign/a/ts/e6e47bd925ccef535dc6774fe84e3921/prototype/out",
+    "accepted": false
+  },
+  {
+    "path": "other/dist",
+    "target": "/repo/.cache/b/p/m/a/ts/e6e47bd925ccef535dc6774fe84e3921/prototype/out",
+    "accepted": false
+  },
+  {
+    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/📦️packages/🟦️typescript/source",
+    "target": "/repo/.cache/b/p/m/a/ts/e6e47bd925ccef535dc6774fe84e3921/prototype/out",
+    "accepted": false
+  }
+]

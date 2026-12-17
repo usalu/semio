@@ -144,6 +144,11 @@ impl CommandScope<'_> {
         self.checked().map(|reservation| reservation.memory)
     }
 
+    /// 🧮️ Reads the live CPU limit from the same authorized booking.
+    pub fn reserved_cpu(&self) -> Result<u64, ScopeError> {
+        self.checked().map(|reservation| reservation.cpu)
+    }
+
     fn checked(&self)->Result<Reservation,ScopeError>{
         if let Some(reason)=self.stop(){return Err(ScopeError::Stopped(reason));}
         let inherited=self.held.inheritance();

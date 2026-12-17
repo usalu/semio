@@ -35,7 +35,9 @@
           "norm": ["norm", "norm-energy", "norm-eurocode"]
         },
         "freshLaneFlag": "--fresh-lane",
-        "serveExistingFlag": "--serve-existing"
+        "serveExistingFlag": "--serve-existing",
+        "drawAuthoredRasterFlag": "--draw-authored-raster",
+        "nativeAppFlag": "--app"
       }
     },
     "SignedLayoutFixtureProtocol": {
@@ -129,9 +131,23 @@
         },
         "serveExisting": {
           "const": true
+        },
+        "drawAuthoredRaster": {
+          "const": true
+        },
+        "nativeApp": {
+          "enum": ["s.draw.drawing@1/*#editor", "s.draw.drawing@1/*#viewer"]
         }
       },
       "allOf": [
+        {
+          "if": {"required": ["drawAuthoredRaster"]},
+          "then": {"properties": {"variant": {"const": "draw"}, "renderer": {"const": "native"}}}
+        },
+        {
+          "if": {"required": ["nativeApp"]},
+          "then": {"required": ["drawAuthoredRaster"]}
+        },
         {
           "if": {"required": ["serveExisting"], "properties": {"serveExisting": true}},
           "then": {

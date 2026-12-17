@@ -5,6 +5,7 @@
 //! **OPC diff**: the shared [`OpcDiff`] of `zip::opc::diff` (content-type entries, parts and relationship owners as positional list deltas); the XML parts are a
 //! positional list delta of the kernel (`protocol::list_delta`) whose patch carries the part's content type and its document diff.
 
+use semio_framework_value_native_decoding::NativeDecodeWithRetirement;
 use crate::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxXmlPart};
 use crate::standards::v_ecma_376::subsets::base::schema::vocabulary::{element_matches, expanded_element_name, namespace_scope, SML_NS, SML_NS_STRICT};
 use crate::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
@@ -652,7 +653,7 @@ impl XlsxRootPreflight{
         self.capture_rejection.advance(&mut self.capture_metadata,receiver,destination,receiving,maximum,effect)
     }
 
-    fn recover_capture_rejection(&mut self,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<RetainedCloneProgress,ValueError>{
+    fn recover_capture_rejection(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<RetainedCloneProgress,ValueError>{
         let(demand,work)=self.capture_rejection_frontier()?;
         if self.capture_rejection.control_selected(&self.capture_metadata)?{
             return Ok(self.capture_rejection.advance_control_retirement(&mut self.capture_metadata,self.candidate.capture_receiver_mut(),control)?.progress);
@@ -1111,7 +1112,7 @@ impl protocol::RetainedDiffApply<XlsxSnapshot,XlsxDiff> for XlsxRootPreflight{
         selected.map(|demand|RetirementDemand{depth:demand.depth.max(1),..demand})
     }
 
-    fn recover_preflight_close(&mut self,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<RetainedCloneProgress,ValueError>{
+    fn recover_preflight_close(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<RetainedCloneProgress,ValueError>{
         if self.workbook_selected(){
             let issuer=self.root.as_ref().ok_or_else(close_changed)?.issuer;
             if control.original_work_source_turn()?.map(|turn|turn.issuer())!=Some(issuer){return Err(close_changed());}

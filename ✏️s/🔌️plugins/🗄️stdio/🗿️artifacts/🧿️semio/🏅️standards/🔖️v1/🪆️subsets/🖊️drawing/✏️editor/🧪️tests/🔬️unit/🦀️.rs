@@ -35,7 +35,7 @@ async fn scene_graph_gestures_resolve_to_node_mutations() {
     use semio_framework_value::ToValue;
     use semio_s_artifact_stdio_contract::editing::SnapshotEditEvent;
     use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
-    let text = || DrawNode::Text { value: "t".into(), at: SemioPoint2 { x: 1.0, y: 2.0 }, style: None };
+    let text = || DrawNode::Text { metadata: None, value: "t".into(), at: SemioPoint2 { x: 1.0, y: 2.0 }, style: None };
     let root = DrawNode::Group { transform: SemioTransform::identity(), children: vec![text(), DrawNode::Path { segments: vec![PathSegment::Close], style: None }, DrawNode::Group { transform: SemioTransform::identity(), children: vec![text()] }] };
     let snapshot = SemioDrawingSnapshot { layers: vec![DrawLayer { id: "l".into(), name: "L".into(), visible: true, root }], ..Default::default() };
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🌳️node-edits/🔣️.json")).expect("neutral node-edit fixture");

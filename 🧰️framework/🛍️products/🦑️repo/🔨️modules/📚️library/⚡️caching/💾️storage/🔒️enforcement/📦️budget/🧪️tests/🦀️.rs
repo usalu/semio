@@ -2,9 +2,25 @@ use super::*;
 use serde_json::{json, Value};
 
 #[test]
+fn platform_projection_keeps_darwin_parent_off_other_hosts() {
+    let rows: Value = serde_json::from_str(include_str!("🧫️fixtures/platform-projection.json")).unwrap();
+    let policy = document(include_str!("../🔣️policy.json"));
+    let baseline = RepositoryBudget::project_for_platform(&policy, "linux", &|| false).unwrap();
+    for row in rows.as_array().unwrap() {
+        let platform = row["platform"].as_str().unwrap();
+        let ledger = RepositoryBudget::project_for_platform(&policy, platform, &|| false).unwrap();
+        assert_eq!(ledger.partitions.contains_key("darwinCompilerParent"), row["includesParent"].as_bool().unwrap(), "{row}");
+        assert_eq!(ledger.partitions.len(), row["partitionCount"].as_u64().unwrap() as usize, "{row}");
+        assert_eq!(ledger.partition_bytes - baseline.partition_bytes, row["extraBytes"].as_u64().unwrap(), "{row}");
+        let roster: Vec<_> = RepositoryBudget::partition_directories_for_platform(platform).collect();
+        assert_eq!(roster.iter().any(|(id, _)| *id == "darwinCompilerParent"), row["includesParent"].as_bool().unwrap(), "{row}");
+    }
+}
+
+#[test]
 fn published_policy_funds_all_partitions() {
     let ledger = RepositoryBudget::read(include_str!("../🔣️policy.json"), &|| false).unwrap();
-    assert_eq!(ledger.partitions.len(), 9);
+    assert_eq!(ledger.partitions.len(), if std::env::consts::OS == "macos" { 10 } else { 9 });
     assert_eq!(ledger.partitions["leases"].filesystem_bytes, 66_060_288);
     assert_eq!(ledger.partition_bytes + ledger.maximum_control_bytes + ledger.headroom_bytes, ledger.maximum_bytes);
 }
@@ -19,7 +35,7 @@ fn directory_ledger_matches_portable_vectors() {
             for part in pair[0].as_str().unwrap().split('.') { slot = &mut slot[part]; }
             *slot = pair[1].clone();
         }
-        let result = RepositoryBudget::read(&policy.to_string(), &|| false);
+        let result = RepositoryBudget::project_for_platform(&document(&policy.to_string()), "linux", &|| false);
         assert_eq!(result.is_ok(), row["accepted"].as_bool().unwrap(), "{row}");
         let Ok(ledger) = result else { continue; };
         let mut actual = json!({"maximumBytes": ledger.maximum_bytes, "maximumControlBytes": ledger.maximum_control_bytes,

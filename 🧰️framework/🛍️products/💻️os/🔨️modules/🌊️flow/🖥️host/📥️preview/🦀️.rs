@@ -28,6 +28,12 @@ pub struct FlowPreviewCompletedReceiver{origin:(u64,u64),binding:Option<[u64;8]>
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct FlowPreviewCompletedDiagnostic{pub scan:usize,pub slots:[usize;11],pub field:Option<usize>,pub offset:usize,pub phase:u8,pub received:bool,pub committed:bool,pub incoming_positions:Option<usize>,pub displaced:Option<(usize,usize)>}
 impl FlowPreviewCompletedReceiver{
+ /// 📥️ Advances the genuine original completed receiver into the session-owned canonical cache.
+ pub fn next_session_demands(&self,session:&FlowEvalSession,copy:usize)->Result<RetirementDemand,ValueError>{self.next_demands(&session.preview_mesh_by_handle,copy)}
+ pub fn resolve(&mut self,session:&mut FlowEvalSession,address:&FlowPreviewCompletedAddress<'_>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  if session.is_closing(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"original preview session is closing").into())}
+  self.step(address,&mut session.state.preview_mesh_by_handle,cx)
+ }
  #[cfg(any(test,feature="testkit"))]
  pub fn test_diagnostic(&self)->FlowPreviewCompletedDiagnostic{let fields=self.fields.as_ref();FlowPreviewCompletedDiagnostic{scan:self.scan,slots:self.slots,field:self.field,offset:self.offset,phase:self.phase,received:self.received,committed:self.committed,incoming_positions:fields.and_then(|fields|fields.mesh.as_ref()).map(|mesh|mesh.positions.as_ptr()as usize),displaced:fields.and_then(|fields|fields.displaced.as_ref()).and_then(ControlledRetirement::original).map(|(handle,entry)|(handle.as_ptr()as usize,entry.mesh.positions.as_ptr()as usize))}}
  pub fn new(source:DslValue,cx:&mut StepContext<'_>)->Result<Self,(OriginalTurnFailure,FlowPreviewCompletedIntakeSource)>{

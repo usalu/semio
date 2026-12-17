@@ -117,3 +117,64 @@ fn resource_probe_requires_matching_surface_family_and_scene() {
         assert_eq!(resource_scene_matches(contract,declaration,fields[2]=="1",fields[3]=="1"),fields[4]=="1","{row}");
     }
 }
+
+#[test]
+fn resource_hold_cannot_release_an_unfinished_candidate() {
+    let mut ui = Ui::new(semio_ui_locale::Locale::En);
+    let surface = ui.try_admit_surface("lane-window").unwrap();
+    let header = ui_contract::UiDocumentLeaseHeader { generation: 7, surface: ui_contract::SurfaceId::try_from("lane-window").unwrap(), revision: ui_contract::UiRevision(11), root: ui_contract::UiNodeId(1), layout_epoch: 1, node_count: 0 };
+    let document = semio_ui_retained_tree::tree::UiDocumentTree::new(header).unwrap();
+    { let window = ui.windows.get_token_mut(surface).unwrap(); assert!(window.tree.publish_document(document).is_none()); window.presented_ready = true; window.candidate_ready = true; }
+    ui.set_candidate_resource_hold("lane-window", true);
+    ui.set_candidate_resource_hold("lane-window", false);
+    assert!(!ui.windows.get_token(surface).unwrap().scene_resource_visibility_hold);
+    ui.windows.get_token_mut(surface).unwrap().candidate_scene_resource_lane = true;
+    assert!(ui.candidate_needs_scene_resource_probe("lane-window"));
+    ui.set_candidate_resource_hold("lane-window", false);
+    assert!(ui.windows.get_token(surface).unwrap().scene_resource_visibility_hold);
+    assert!(ui.select_candidate_resource_surface("lane-window", ui_contract::UiNodeId(1)));
+    ui.set_candidate_resource_hold("lane-window", false);
+    assert!(ui.windows.get_token(surface).unwrap().scene_resource_visibility_hold);
+    ui.windows.get_token_mut(surface).unwrap().scene_resource_visibility_hold = false;
+    assert!(ui.seal_presented_input_candidate(42, &["lane-window".into()]));
+    assert!(!ui.candidate_is_sealed_for("lane-window", 42));
+    ui.windows.get_token_mut(surface).unwrap().tree.take_document();
+}
+
+#[test]
+fn undiscovered_scene_cannot_seal_without_a_marker() {
+    let mut ui = Ui::new(semio_ui_locale::Locale::En);
+    let surface = ui.try_admit_surface("pending-window").unwrap();
+    let header = ui_contract::UiDocumentLeaseHeader { generation: 1, surface: ui_contract::SurfaceId::try_from("pending-window").unwrap(), revision: ui_contract::UiRevision(1), root: ui_contract::UiNodeId(1), layout_epoch: 1, node_count: 0 };
+    let document = semio_ui_retained_tree::tree::UiDocumentTree::new(header).unwrap();
+    { let window = ui.windows.get_token_mut(surface).unwrap(); assert!(window.tree.publish_document(document).is_none()); window.candidate_ready = true; window.candidate_scene_resource_lane = true; }
+    assert!(ui.seal_presented_input_candidate(42, &["pending-window".into()]));
+    assert!(!ui.candidate_is_sealed_for("pending-window", 42));
+    ui.windows.get_token_mut(surface).unwrap().tree.take_document();
+}
+
+#[test]
+fn inline_candidate_clears_an_obsolete_resource_selection() {
+    let mut ui = Ui::new(semio_ui_locale::Locale::En);
+    let surface = ui.try_admit_surface("inline-window").unwrap();
+    let header = ui_contract::UiDocumentLeaseHeader { generation: 8, surface: ui_contract::SurfaceId::try_from("inline-window").unwrap(), revision: ui_contract::UiRevision(12), root: ui_contract::UiNodeId(1), layout_epoch: 1, node_count: 0 };
+    let document = semio_ui_retained_tree::tree::UiDocumentTree::new(header).unwrap();
+    { let window = ui.windows.get_token_mut(surface).unwrap(); assert!(window.tree.publish_document(document).is_none()); window.candidate_resource_marker = true; window.candidate_scene_resource_lane = true; }
+    assert!(ui.select_candidate_resource_surface("inline-window", ui_contract::UiNodeId(1)));
+    ui.set_candidate_resource_hold("inline-window", false);
+    assert!(ui.windows.get_token(surface).unwrap().scene_resource_visibility_hold);
+    assert!(!ui.discard_candidate_scene_resources_if_present("inline-window"));
+    ui.set_candidate_resource_hold("inline-window", false);
+    assert!(!ui.windows.get_token(surface).unwrap().scene_resource_visibility_hold);
+    ui.windows.get_token_mut(surface).unwrap().tree.take_document();
+}
+
+#[test]
+fn carrier_visibility_matches_neutral_law() {
+    let law: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("🔣️carrier-visibility.json")).unwrap();
+    for row in law["cases"].as_array().unwrap() {
+        let shape = match row["child"].as_str() { None => None, Some("text") => Some((false, false)), Some("container") | Some("inline") => Some((true, false)), Some("marker") => Some((true, true)), _ => panic!("unknown shape") };
+        let actual = match classify_scene_carrier(row["count"].as_u64().unwrap() as usize, shape) { CarrierState::Unresolved => "unresolved", CarrierState::Inline => "inline", CarrierState::Resource => "resource" };
+        assert_eq!(actual, row["expected"].as_str().unwrap(), "{}", row["id"]);
+    }
+}

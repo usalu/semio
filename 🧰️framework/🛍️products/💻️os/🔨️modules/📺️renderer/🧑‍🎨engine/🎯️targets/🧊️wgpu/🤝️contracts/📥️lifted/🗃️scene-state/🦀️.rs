@@ -1,5 +1,9 @@
 //! 🗃️ Admitted surface map: the bounded, epoch-checked slot table every per-surface registry of the renderer keeps (token, fault, rejection, close owner and the map itself), lifted out of the scene state for the `contracts` crate of the renderer partition (plan section 5.2).
 
+#[path = "🪣️birth.rs"]
+mod birth;
+pub use birth::AdmittedSurfaceMapBirth;
+
 //#region 🗃️AdmittedSurfaceMap
 pub const SCENE_SURFACE_CAPACITY: usize = 256;
 
@@ -57,6 +61,33 @@ impl<T> Default for AdmittedSurfaceMap<T> {
 }
 
 impl<T> AdmittedSurfaceMap<T> {
+    /// 📏️ Quotes exact absent-entry transfer and bounded identity/slot searches.
+    pub fn insert_absent_demand(id: &str) -> (semio_framework_value::RetirementDemand, u64) {
+        use std::mem::size_of;
+        let bytes = size_of::<Option<String>>() + size_of::<Option<T>>() + size_of::<Option<AdmittedSurfaceEntry<T>>>() + size_of::<Option<u16>>() + 2 * size_of::<u64>() + size_of::<usize>();
+        (semio_framework_value::RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, (SCENE_SURFACE_CAPACITY as u64).saturating_mul(id.len().saturating_add(2) as u64).saturating_add(1))
+    }
+
+    /// 📥️ Moves one original identifier and value only into a verified empty slot.
+    pub fn insert_absent_funded(&mut self, id: &mut Option<String>, value: &mut Option<T>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<(AdmittedSurfaceToken, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
+        use semio_framework_value::{RetainedCloneProgress, ValueError, ValueRefusalKind};
+        let original = id.as_ref().ok_or_else(|| ValueError::invariant("surface insertion lost its identifier"))?;
+        if value.is_none() { return Err(ValueError::invariant("surface insertion lost its value")); }
+        let (demand, work) = Self::insert_absent_demand(original);
+        if !effect.funds(demand, work)? { return Ok(None); }
+        if !effect.performed(work)? { return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "surface insertion exceeded original work")); }
+        if self.closing || self.admission_blocked() { return Ok(None); }
+        if original.len() > SCENE_SURFACE_ID_BYTE_CAPACITY { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "surface identifier exceeds its fixed capacity")); }
+        if self.existing_slot(original).is_some() { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "surface identifier is already admitted")); }
+        if self.order_len.checked_add(self.external_reservations).is_none_or(|owners| owners >= SCENE_SURFACE_CAPACITY) { return Ok(None); }
+        let Some(slot) = self.slots.iter().position(Option::is_none) else { return Err(ValueError::invariant("surface credit has no empty slot")); };
+        self.epochs[slot] = self.epochs[slot].wrapping_add(1).max(1);
+        self.order[self.order_len] = Some(slot as u16);
+        self.order_len += 1;
+        self.slots[slot] = Some(AdmittedSurfaceEntry { id: id.take().unwrap(), epoch: self.epochs[slot], value: value.take().unwrap() });
+        Ok(Some((AdmittedSurfaceToken { slot: slot as u16, epoch: self.epochs[slot] }, RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })))
+    }
+
     fn existing_slot(&self, id: &str) -> Option<usize> {
         self.slots.iter().position(|entry| entry.as_ref().is_some_and(|entry| entry.id == id))
     }
@@ -237,6 +268,25 @@ impl<T> AdmittedSurfaceMap<T> {
         Some(AdmittedSurfaceCloseOwner { id: entry.id, value: entry.value })
     }
 
+    /// 📏️ Quotes exact token removal, order compaction and retained owner transfer.
+    pub fn take_exact_demand() -> (semio_framework_value::RetirementDemand, u64) {
+        use std::mem::size_of;
+        let bytes = size_of::<Option<AdmittedSurfaceEntry<T>>>() + size_of::<Option<AdmittedSurfaceCloseOwner<T>>>() + size_of::<[Option<u16>; SCENE_SURFACE_CAPACITY]>() + 2 * size_of::<usize>();
+        (semio_framework_value::RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() }, 2 * SCENE_SURFACE_CAPACITY as u64 + 1)
+    }
+
+    /// 🪪️ Moves only the exact live token under the caller's original effect.
+    pub fn take_exact_funded(&mut self, token: AdmittedSurfaceToken, output: &mut Option<AdmittedSurfaceCloseOwner<T>>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<semio_framework_value::RetainedCloneProgress>, semio_framework_value::ValueError> {
+        use semio_framework_value::{RetainedCloneProgress, ValueError, ValueRefusalKind};
+        if output.is_some() { return Err(ValueError::invariant("surface retirement output is occupied")); }
+        let (demand, work) = Self::take_exact_demand();
+        if !effect.funds(demand, work)? { return Ok(None); }
+        if !effect.performed(work)? { return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "surface exact retirement refused")); }
+        let Some(owner) = self.take_exact_to_retirement(token) else { return Ok(None) };
+        *output = Some(owner);
+        Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+    }
+
     pub fn acknowledge_retired_owner(&mut self) {
         self.external_reservations = self.external_reservations.checked_sub(1).expect("one admitted owner is awaiting retirement");
     }
@@ -258,6 +308,31 @@ impl<T> AdmittedSurfaceMap<T> {
 
     pub fn begin_close(&mut self) {
         self.closing = true;
+    }
+
+    /// 📏️ Quotes the next allocation-free original surface handoff.
+    pub fn close_transfer_demand() -> semio_framework_value::RetirementDemand {
+        use std::mem::size_of;
+        semio_framework_value::RetirementDemand { copy_bytes: size_of::<Option<AdmittedSurfaceEntry<T>>>() + size_of::<Option<AdmittedSurfaceCloseOwner<T>>>() + size_of::<Option<u16>>() + size_of::<usize>(), depth: 1, ..Default::default() }
+    }
+    pub fn close_transfer_pending(&self) -> bool { self.order_len != 0 || self.rejected.is_some() || self.retired.is_some() }
+
+    /// ♻️ Moves one closing map entry into the caller's empty retained slot.
+    pub fn close_transfer_funded(&mut self, output: &mut Option<AdmittedSurfaceCloseOwner<T>>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<semio_framework_value::RetainedCloneProgress>, semio_framework_value::ValueError> {
+        use semio_framework_value::{RetainedCloneProgress, ValueError, ValueRefusalKind};
+        if !self.closing || output.is_some() { return Err(ValueError::invariant("surface close transfer lacks its original authority")); }
+        if self.rejected.is_some() || self.retired.is_some() { return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "surface map has a separate retained rejection")); }
+        if self.order_len == 0 { return Ok(None); }
+        let slot = usize::from(self.order[self.order_len - 1].ok_or_else(|| ValueError::invariant("surface close order is absent"))?);
+        if self.slots.get(slot).is_none_or(Option::is_none) { return Err(ValueError::invariant("surface close entry is absent")); }
+        let demand = Self::close_transfer_demand();
+        if !effect.funds(demand, 1)? { return Ok(None); }
+        if !effect.performed(1)? { return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "surface close transfer refused")); }
+        self.order_len -= 1;
+        self.order[self.order_len] = None;
+        let entry = self.slots[slot].take().unwrap();
+        *output = Some(AdmittedSurfaceCloseOwner { id: entry.id, value: entry.value });
+        Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
     }
 
     pub fn close_step(&mut self) -> Option<AdmittedSurfaceCloseOwner<T>> {

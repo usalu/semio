@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"id":"fresh","root":"/workspace","workspace":"/workspace","admitted":false,"imports":0,"provision":true},{"id":"received-held","root":"/overlay","workspace":"/workspace","admitted":true,"imports":1,"provision":false},{"id":"received-unheld","root":"/overlay","workspace":"/workspace","admitted":false,"imports":1,"provision":true}]}

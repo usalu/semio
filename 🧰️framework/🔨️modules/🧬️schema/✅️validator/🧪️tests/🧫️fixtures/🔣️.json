@@ -1,6 +1,53 @@
 {
   "cases": [
     {
+      "id": "closed-object-refuses-undeclared-constructor",
+      "value": {
+        "constructor": "value"
+      },
+      "valid": false,
+      "input": {
+        "schema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "closed-object-refuses-undeclared-tostring",
+      "value": {
+        "toString": "value"
+      },
+      "valid": false,
+      "input": {
+        "schema": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "id": "closed-object-accepts-declared-constructor",
+      "value": {
+        "constructor": "value"
+      },
+      "valid": true,
+      "input": {
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "constructor"
+          ],
+          "properties": {
+            "constructor": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "id": "closed-object-valid-0",
       "value": {
         "id": "future"

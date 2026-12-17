@@ -12,7 +12,7 @@ export type OffloadMappingV1=Readonly<{real:string;virtual:string}>;
 /** 🚫️ A unit that stays here, and the detail that says why. */
 export type OffloadDeclineV1=Readonly<{declined:OffloadReasonV1;detail:string}>;
 /** 📦️ Everything an offloaded compilation needs, path-independent: the compiler arguments and environment with every requester path replaced by a virtual one, the input files by virtual path, and the mappings that translate the other machine's answer back. */
-export type OffloadPlanV1=Readonly<{arguments:readonly string[];environment:Readonly<Record<string,string>>;files:ReadonlyMap<string,string>;mappings:readonly OffloadMappingV1[];outDir:string;crateName:string;target:string|undefined;extraFilename:string}>;
+export type OffloadPlanV1=Readonly<{arguments:readonly string[];environment:Readonly<Record<string,string>>;files:ReadonlyMap<string,string>;mappings:readonly OffloadMappingV1[];mapped?:readonly string[];outDir:string;crateName:string;target:string|undefined;extraFilename:string}>;
 
 const MINIMUM_SHIPPED_DEPTH=3,REACHED_FILES=policy.limits.maximumInputFiles;
 const depthOf=(path:string):number=>path.split(/[\\/]/u).filter(part=>part!=="").length;
@@ -312,9 +312,9 @@ export function planOffloadV1(input:Readonly<{args:readonly string[];environment
  for(const [path,real] of walked)place(shippedVirtual===""?path:shippedVirtual+"/"+path,real);
  for(const [index,file] of deriving.entries())for(const marker of deriveMarkersV1(file,roots[index]!))place(shippedVirtual===""?relative(shipped,marker).split(sep).join("/"):shippedVirtual+"/"+relative(shipped,marker).split(sep).join("/"),marker);
  if(!anchored)mappings.push({real:shipped,virtual:root});
- const cwdName=nameOf(cwd);
- if(!anchored&&shipped!==manifest&&nameOf(shipped)===shipped)return decline("unmapped-path","no --remap-path-prefix covers the module directory "+shipped+": the compiler would record this machine's paths");
- if(cwdName===cwd)return decline("unmapped-path","no --remap-path-prefix covers the working directory: the compiler would record this machine's paths");
+ let cwdName=nameOf(cwd),moduleName:string|undefined;const mapped:string[]=[];
+ if(!anchored&&shipped!==manifest&&nameOf(shipped)===shipped){moduleName=virtual.stableModule;mapped.push("module-dir");}
+ if(cwdName===cwd){cwdName=virtual.stableWorking;mapped.push("working-dir");}
  const outDirReal=resolve(cwd,pass.outDir),dependencies=[...new Set(pass.depsDirs.map(directory=>resolve(cwd,directory)))],directoryNames=new Map<string,string>();
  dependencies.forEach((directory,index)=>{directoryNames.set(directory,index===0?virtual.deps:virtual.deps+index);});
  const nativeNames=new Map<string,string|null>(),nativeInputs:[string,string][]=[];
@@ -362,7 +362,7 @@ export function planOffloadV1(input:Readonly<{args:readonly string[];environment
   rewritten.push(argument);
  }
  const names:string[]=[];
- if(!anchored)names.push(`${root}=${nameOf(shipped)}`,...inside);
+ if(!anchored)names.push(`${root}=${moduleName??nameOf(shipped)}`,...inside);
  const crateTypes=offloadCrateTypesOfV1(args),dependencyInputs=dependencyClosureV1([...directoryNames.keys()],[...direct.values()].flat(),undefined,(crateTypes.length>0?crateTypes:["bin"]).some(type=>type!=="lib"&&type!=="rlib"));
  if(dependencyInputs===undefined)return decline("inputs-too-large","dependency closure: more than "+policy.limits.maximumClosureFiles+" artifacts");
  for(const [directory,name] of directoryNames){
@@ -378,7 +378,12 @@ export function planOffloadV1(input:Readonly<{args:readonly string[];environment
   if(value===undefined||deniedName(name))continue;
   if(!environmentReadable(name,scanned)&&!(environment.OUT_DIR!==undefined&&value.includes(environment.OUT_DIR)))continue;
   if(!carriable(name,value))continue;
-  if(value.includes(cwd))return decline("unmapped-path","environment "+name);
+  if(value.includes(cwd)){
+   const rest=isAbsolute(value)&&within(shipped,value)&&[...files.values()].some(real=>within(value,real))?relative(shipped,value).split(sep).join("/"):undefined;
+   if(rest===undefined)return decline("unmapped-path","environment "+name);
+   const placed=rest===""?shippedVirtual:shippedVirtual===""?rest:shippedVirtual+"/"+rest;
+   absolute.push(name);environmentOut["SEMIO_REL_"+name]=placed===""?".":placed;mapped.push("environment");continue;
+  }
   environmentOut[name]=value;
  }
  const generated=environment.OUT_DIR;
@@ -425,5 +430,5 @@ export function planOffloadV1(input:Readonly<{args:readonly string[];environment
   if(isAbsolute(value)&&!SYSTEM.some(prefix=>value.startsWith(prefix)))return decline("unmapped-path",argument.slice(0,80));
  }
  const finalArguments=[...rewritten,...installNameArgumentsV1(args)];
- return Object.freeze({arguments:Object.freeze(finalArguments),environment:Object.freeze(environmentOut),files,mappings:Object.freeze(mappings),outDir:pass.outDir,crateName:pass.crate,target:pass.target,extraFilename:pass.extra});
+ return Object.freeze({arguments:Object.freeze(finalArguments),environment:Object.freeze(environmentOut),files,mappings:Object.freeze(mappings),mapped:Object.freeze([...new Set(mapped)]),outDir:pass.outDir,crateName:pass.crate,target:pass.target,extraFilename:pass.extra});
 }

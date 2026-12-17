@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "directory": [
+    ".cache",
+    "b",
+    "c"
+  ],
+  "resource": "root-dependency-provision",
+  "timeoutMilliseconds": 1200000
+}

@@ -39,10 +39,16 @@ pub(crate) use budgets_and_limits::*;
 
 #[path = "📂️documents-and-backbone/🦀️.rs"]
 mod documents_and_backbone;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use documents_and_backbone::checked_archive_carrier;
 
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "🧫️initial-document/🦀️.rs"]
 mod initial_document;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📖️folder-pair/🦀️.rs"]
+pub mod folder_pair;
 
 #[path = "💡️inference-route-and-actions/🦀️.rs"]
 mod inference_route_and_actions;

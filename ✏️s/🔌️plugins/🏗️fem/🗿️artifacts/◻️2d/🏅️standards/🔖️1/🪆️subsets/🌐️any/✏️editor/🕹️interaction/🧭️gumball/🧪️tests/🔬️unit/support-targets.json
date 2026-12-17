@@ -1,0 +1,12 @@
+[
+  {
+    "support": {"id":"transform-segment","nodeId":"n1","fixed":["Tx"],"edge":{"endNodeId":"p8"}},
+    "nodes":["n1","p8"],
+    "regions":[]
+  },
+  {
+    "support": {"id":"transform-edge","nodeId":"","fixed":["Ty"],"edge":{"regionId":"transform-region","index":1}},
+    "nodes":[],
+    "regions":["transform-region"]
+  }
+]

@@ -57,7 +57,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
   if (undeclared !== null) {
     const notice = settledFaultNoticeV1(undeclared, targetSession.app, uiTerminologyRef.current);
     core.showTransientNotice(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
-    return refuse("dispatch-failed", faultRefusalDetailV1(notice.code, undeclared.message), true);
+    return refuse("dispatch-failed", faultRefusalDetailV1(notice.code, notice.text), true);
   }
   if (directBrowserActor !== null) {
     for (let attempt = 0; ; attempt += 1) try {

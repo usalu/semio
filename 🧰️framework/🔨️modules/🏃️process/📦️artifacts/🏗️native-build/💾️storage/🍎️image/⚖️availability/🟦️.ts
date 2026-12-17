@@ -49,6 +49,6 @@ export function nativeImageContainerFreeBytesSyncV1(mountPoint:string,platform:s
  if(platform!=="darwin")return undefined;
  const text=run(diskInfo.infoProgram,[...diskInfo.infoArguments,mountPoint]);return text===undefined?undefined:nativeImageContainerFreeBytesV1(text);
 }
-export {nativeImageVolumeUsedBytesSyncV1,nativeImageVolumeUsedBytesV1} from "./📏️usage/🟦️.ts";
+export {nativeImageMountedCaseSensitiveV1,nativeImageVolumeUsedBytesSyncV1,nativeImageVolumeUsedBytesV1} from "./📏️usage/🟦️.ts";
 /** ⏳️ Names how long a stale-figure correction stays valid before the container is asked again. */
 export const nativeImageAvailabilityCorrectionMillisecondsV1:number=policy.correctionMilliseconds;

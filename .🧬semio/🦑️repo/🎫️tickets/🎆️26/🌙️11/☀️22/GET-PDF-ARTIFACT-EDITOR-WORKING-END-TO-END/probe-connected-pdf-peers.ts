@@ -4,7 +4,9 @@ import { isDeepStrictEqual } from "node:util";
 import { join } from "node:path";
 import type { Locator } from "playwright";
 import type { AppDefinition } from "@semio-tech/framework";
-import { chromium, out, pdfPaneControls, root } from "./journey-kit.ts";
+import { chromium, out, pdfPaneControls, root, selectConnectedOutputV1 } from "./journey-kit.ts";
+import { receiveScriptProcessInvocation } from "@semio-tech/process/routing";
+import { pdfTicketOutputV1, connectedEvidencePathV1 } from "./connected-output.ts";
 import { insertThroughLiveMcp, saveThroughChrome } from "./probe-pdf-live-export.ts";
 import { productFingerprint } from "./browser-fingerprint.ts";
 import { observeEditorCores, type EditorCoreDelivery } from "./editor-core-observer.ts";
@@ -12,6 +14,8 @@ import { CONNECTED_AGENT_TEXT, CONNECTED_TEXT } from "./connected-pdf-evidence.m
 import { hubProbeCreationCatalog, hubProbeSignIn } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧪️testkit/📡️client-probe/🟦️.ts";
 import { declaredNaturalMediaFileExportV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/📤️file/🟦️.ts";
 
+await receiveScriptProcessInvocation(process.env, async invocation => {
+await selectConnectedOutputV1(await connectedEvidencePathV1(await pdfTicketOutputV1(invocation, import.meta.dir), process.env.PDF_JOURNEY_OUT));
 const hub = process.env.PDF_CONNECTED_HUB_URL;
 const serve = process.env.PDF_PANE_URL;
 const assets = process.env.PDF_CONNECTED_ASSETS_ROOT;
@@ -188,3 +192,4 @@ async function observeMarker(locator: Locator) {
     return actor && right > 0 && bottom > 0 && x < innerWidth && y < innerHeight ? { x, y, width, height, actor } : null;
   });
 }
+});

@@ -22,6 +22,7 @@
         ],
         "maximumDiagnosticPaths": 16,
         "temporaryDirectory": "z",
+        "temporaryAttemptCharacters": 7,
         "temporaryFileCharacters": 143,
         "wholeCodegenHashCharacters": 16,
         "wholeCodegenIndexCharacters": 3,

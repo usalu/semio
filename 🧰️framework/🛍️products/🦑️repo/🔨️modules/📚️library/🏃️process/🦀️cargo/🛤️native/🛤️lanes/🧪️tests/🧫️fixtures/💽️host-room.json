@@ -8,7 +8,90 @@
  },
  "room": [
   {
-   "name": "the 21:47 incident: sixteen running lanes owe their whole estimate, the image has 44.8 GiB free and the disk 124 GiB: the room is the disk above the floor, the lane is placed",
+   "name": "roomy host cannot admit one byte beyond the backing volume",
+   "lanes": [],
+   "need": {
+    "capacityBytes": 85899345920,
+    "requested": [],
+    "flavour": "f",
+    "wantedBytes": 3221225472,
+    "placing": true,
+    "floorBytes": 16106127360,
+    "hostFreeBytes": 133143986176,
+    "volume": [
+     77309411328,
+     3221225471
+    ]
+   },
+   "expect": {
+    "victims": [],
+    "shortage": {
+     "wantedBytes": 3221225472,
+     "keptBytes": 0,
+     "capacityBytes": 85899345920,
+     "freeBytes": 3221225471,
+     "reclaimableBytes": 0,
+     "growthBytes": 0
+    },
+    "waiting": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "separate backing volume can exactly fit the new lane without reserving the host floor twice",
+   "lanes": [],
+   "need": {
+    "capacityBytes": 85899345920,
+    "requested": [],
+    "flavour": "f",
+    "wantedBytes": 3221225472,
+    "placing": true,
+    "floorBytes": 16106127360,
+    "hostFreeBytes": 133143986176,
+    "volume": [
+     77309411328,
+     3221225472
+    ]
+   },
+   "expect": {
+    "victims": [],
+    "shortage": null,
+    "waiting": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "roomy backing volume cannot release the independent host recovery floor",
+   "lanes": [],
+   "need": {
+    "capacityBytes": 85899345920,
+    "requested": [],
+    "flavour": "f",
+    "wantedBytes": 3221225472,
+    "placing": true,
+    "floorBytes": 16106127360,
+    "hostFreeBytes": 19327352831,
+    "volume": [
+     77309411328,
+     42949672960
+    ]
+   },
+   "expect": {
+    "victims": [],
+    "shortage": {
+     "wantedBytes": 3221225472,
+     "keptBytes": 0,
+     "capacityBytes": 85899345920,
+     "freeBytes": 19327352831,
+     "reclaimableBytes": 0,
+     "growthBytes": 0
+    },
+    "waiting": null,
+    "cannotHold": null
+   }
+  },
+  {
+   "name": "the 21:47 incident: sixteen running lanes owe their whole estimate, the image has 44.8 GiB free and the disk 124 GiB: the backing volume still limits admission",
    "lanes": [
     {
      "id": "r00",
@@ -138,13 +221,20 @@
    },
    "expect": {
     "victims": [],
-    "shortage": null,
+    "shortage": {
+     "wantedBytes": 3221225472,
+     "keptBytes": 0,
+     "capacityBytes": 85899345920,
+     "freeBytes": 48103633715,
+     "reclaimableBytes": 0,
+     "growthBytes": 51539607552
+    },
     "waiting": null,
     "cannotHold": null
    }
   },
   {
-   "name": "the same lanes judged by the free bytes of the image alone are not placed (the former rule)",
+   "name": "the same lanes with only the backing volume observation are not placed",
    "lanes": [
     {
      "id": "r00",
@@ -286,7 +376,7 @@
    }
   },
   {
-   "name": "replay of g1-server 21:47 with the measured numbers: 17 running lanes, 2.8 GB wanted, 44.8 GB free in the image, 114.8 GB free on the disk above its 16.1 GB floor: the waiting build is placed",
+   "name": "replay of g1-server 21:47 with the measured numbers: 17 running lanes, 2.8 GB wanted, 44.8 GB free in the image, 114.8 GB free on the disk above its 16.1 GB floor: the backing volume cannot cover all outstanding growth",
    "lanes": [
     {
      "id": "r00",
@@ -423,13 +513,20 @@
    },
    "expect": {
     "victims": [],
-    "shortage": null,
+    "shortage": {
+     "wantedBytes": 2800000000,
+     "keptBytes": 0,
+     "capacityBytes": 85899345920,
+     "freeBytes": 44768464896,
+     "reclaimableBytes": 0,
+     "growthBytes": 47600000000
+    },
     "waiting": null,
     "cannotHold": null
    }
   },
   {
-   "name": "the same 17 lanes by the free bytes of the image alone are not placed (the 30 minute wait)",
+   "name": "the same 17 lanes with no host observation keep the local fallback floor",
    "lanes": [
     {
      "id": "r00",

@@ -16,6 +16,9 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-artifact-procedural-retained-source = { workspace = true }
+semio-s-artifact-procedural-3d-response-wire = { path = "../../📨️response-wire/📦️packages/🦀️rust" }
+semio-s-artifact-procedural-3d-preview-geometry = { path = "../../🧊️preview-geometry/📦️packages/🦀️rust" }
 semio-framework-dsl-record = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-job-publication = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/📬️outcome/📤️publication/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }

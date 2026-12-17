@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/fem/solid-footprint-draft/mutation/set-footprint-draft/schema.json",
+  "title": "SetFootprintDraft",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "window"
+  ],
+  "properties": {
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "axis",
+        "coordinate",
+        "draft"
+      ],
+      "properties": {
+        "axis": {
+          "enum": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        "coordinate": {
+          "type": "number"
+        },
+        "draft": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "closed",
+            "open"
+          ],
+          "properties": {
+            "closed": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ring"
+              }
+            },
+            "open": {
+              "$ref": "#/$defs/ring"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ring": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

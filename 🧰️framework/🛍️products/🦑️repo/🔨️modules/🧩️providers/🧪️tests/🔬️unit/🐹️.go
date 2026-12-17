@@ -85,6 +85,7 @@ func TestVSCodeEventFromHookEvent(t *testing.T) {
 		{"agent.tool.code.edit.ended", model.HookAgentToolCodeEditEnded, "", "PostToolUse"},
 		{"agent.tool.terminal.starting", model.HookAgentToolTerminalStarting, "", "PreToolUse"},
 		{"agent.tool.terminal.ended", model.HookAgentToolTerminalEnded, "", "PostToolUse"},
+		{"agent.tool.failed", model.HookAgentToolFailed, "", "PostToolUse"},
 		{"agent.tool.test.starting", model.HookAgentToolTestStarting, "", "PreToolUse"},
 		{"agent.tool.test.ended", model.HookAgentToolTestEnded, "", "PostToolUse"},
 		{"agent.tool.build.starting", model.HookAgentToolBuildStarting, "", "PreToolUse"},

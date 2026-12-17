@@ -1013,7 +1013,7 @@ fn during_the_probation_a_fast_forward_is_admitted_and_a_stale_base_or_regressiv
 }
 
 #[test]
-fn a_put_a_retired_origin_published_on_the_head_is_held_and_the_holder_publishes_the_head_over_it_so_the_journals_agree() {
+fn a_put_a_retired_origin_published_on_the_head_is_held_and_never_becomes_the_head_so_the_journals_agree() {
     use semio_framework_replica_journal::event::Operation;
     use serde_json::json;
     let (store, time) = faulty_world();
@@ -1039,14 +1039,14 @@ fn a_put_a_retired_origin_published_on_the_head_is_held_and_the_holder_publishes
     let held_hlc = format!("{held_at:013}-000000-m05");
     for replica in [&a, &b] {
         let head = replica.manifest.get("v.txt").unwrap();
-        assert!(head.hlc > held_hlc, "the journal head is newer than the held put");
+        assert!(head.hlc < held_hlc, "the held put never becomes the journal head");
         assert!(matches!(&head.operation, Operation::Put { sha256, .. } if *sha256 == sha_of("one")), "every machine holds the same head");
     }
     assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "one");
 }
 
 #[test]
-fn the_rows_of_the_ledger_that_exist_already_resolve_with_the_rule_once_and_only_where_the_held_put_is_newer_than_the_head() {
+fn the_rows_of_the_ledger_that_exist_already_are_no_work_and_the_heads_stay() {
     use semio_framework_replica_journal::event::Operation;
     let (store, time) = faulty_world();
     let sa = timed("a", &store, &time);
@@ -1062,18 +1062,17 @@ fn the_rows_of_the_ledger_that_exist_already_resolve_with_the_rule_once_and_only
     let ledger = sa.worktree.join(".cache").join("f").join("held-stale.jsonl");
     fs::create_dir_all(ledger.parent().unwrap()).unwrap();
     fs::write(&ledger, [row(&new, "v.txt", &sha_of("held")), row(&old, "w.txt", &sha_of("older")), row(&new, "v.txt", &sha_of("one"))].join("\n") + "\n").unwrap();
-    let before = head_of(&a, "v.txt");
-    assert_eq!(a.publish_paths(&[]).unwrap().published, 1, "only the path whose held put is newer than its head is reasserted");
-    assert!(head_of(&a, "v.txt") > before && head_of(&a, "w.txt") > old);
+    let (before, before_other) = (head_of(&a, "v.txt"), head_of(&a, "w.txt"));
+    assert_eq!(a.publish_paths(&[]).unwrap().published, 0, "a ledger row of a held put is no work: no holder answers it");
+    assert!(head_of(&a, "v.txt") == before && head_of(&a, "w.txt") == before_other);
     assert!(matches!(&a.manifest.get("v.txt").unwrap().operation, Operation::Put { sha256, .. } if *sha256 == sha_of("one")));
     time.set(time.get() + 1_000);
-    assert_eq!(a.publish_paths(&[]).unwrap().published, 0, "a row is judged once");
-    let marker = fs::read_to_string(sa.worktree.join(".cache").join("f").join("held-swept.json")).unwrap();
-    assert!(marker.contains("\"offset\""));
+    assert_eq!(a.publish_paths(&[]).unwrap().published, 0);
+    assert!(!sa.worktree.join(".cache").join("f").join("held-swept.json").exists());
 }
 
 #[test]
-fn a_delete_held_during_the_probation_is_never_the_head_the_holder_publishes_the_head_over_it() {
+fn a_delete_held_during_the_probation_is_never_the_head_and_the_holder_publishes_nothing_over_it() {
     use semio_framework_replica_journal::event::Operation;
     use serde_json::json;
     let (store, time) = faulty_world();
@@ -1099,7 +1098,7 @@ fn a_delete_held_during_the_probation_is_never_the_head_the_holder_publishes_the
     let held_hlc = format!("{held_at:013}-000000-m05");
     for replica in [&a, &b] {
         let head = replica.manifest.get("v.txt").unwrap();
-        assert!(head.hlc > held_hlc, "the journal head is newer than the held delete");
+        assert!(head.hlc < held_hlc, "the held delete never becomes the journal head");
         assert!(matches!(&head.operation, Operation::Put { sha256, .. } if *sha256 == sha_of("one")), "every machine holds the same head");
     }
     assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "one");
@@ -3025,7 +3024,7 @@ fn a_stale_copy_of_a_content_the_head_replaced_between_two_looks_is_held_althoug
 }
 
 #[test]
-fn a_held_stale_put_makes_the_holder_republish_the_head_on_top_of_it_once() {
+fn a_held_stale_put_stays_held_and_the_holder_republishes_nothing_on_top_of_it() {
     use semio_framework_replica_journal::event::{Event, Kind, Operation};
     let (store, time) = faulty_world();
     let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
@@ -3048,12 +3047,11 @@ fn a_held_stale_put_makes_the_holder_republish_the_head_on_top_of_it_once() {
     let stale = Event { hlc: format!("{}-000000-g1-m14", time.get() + 500), path: "rr/c.txt".to_owned(), operation: Operation::Put { sha256: old.clone(), bytes: 4, executable: false }, base: None, kind: Some(Kind::File { executable: None }) };
     b.fold_testkit("g1-m14", vec![stale]).unwrap();
     assert_eq!(sha_of(&b), head);
-    tick();
-    assert_eq!(b.publish_paths(&[]).unwrap().published, 1);
-    assert_eq!(sha_of(&b), head);
-    assert!(b.manifest.get("rr/c.txt").unwrap().hlc > format!("{}-000000-g1-m14", time.get() - 500));
+    let kept = b.manifest.get("rr/c.txt").unwrap().hlc.clone();
     tick();
     assert_eq!(b.publish_paths(&[]).unwrap().published, 0);
+    assert_eq!(sha_of(&b), head);
+    assert_eq!(b.manifest.get("rr/c.txt").unwrap().hlc, kept, "the head moves only by a put written on it");
     settle(&mut [&mut a, &mut b], 3);
     assert_eq!(sha_of(&a), head);
 }
@@ -4424,25 +4422,30 @@ fn a_verified_row_publishes_its_base_and_an_unverified_row_publishes_none() {
 }
 
 #[test]
-fn adopt_worktree_verifies_the_row_whose_bytes_match_and_leaves_an_own_absent_row_unverified_until_the_scan_matched_it() {
+fn adopt_worktree_stamps_matching_heads_and_preserves_owned_unverified_heads() {
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("adoption.json")).unwrap();
     let (store, time) = faulty_world();
     let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
     let seconds = time.get() / 1_000;
-    put(&sa.worktree, "same.txt", "same", seconds);
-    put(&sb.worktree, "mine.txt", "mine", seconds);
-    let mut a = Replica::open(sa.clone()).unwrap();
-    a.publish_all().unwrap();
-    let mut first = Replica::open(sb.clone()).unwrap();
-    first.publish_all().unwrap();
-    drop(first);
-    put(&sb.worktree, "same.txt", "same", seconds);
-    fs::remove_file(sb.worktree.join("mine.txt")).unwrap();
+    for case in &cases {
+        let worktree = if case["origin"] == "a" { &sa.worktree } else { &sb.worktree };
+        put(worktree, case["path"].as_str().unwrap(), case["head"].as_str().unwrap(), seconds);
+    }
+    Replica::open(sa.clone()).unwrap().publish_all().unwrap();
+    Replica::open(sb.clone()).unwrap().publish_all().unwrap();
+    for case in &cases {
+        let path = case["path"].as_str().unwrap();
+        if let Some(local) = case["local"].as_str() { put(&sb.worktree, path, local, seconds); }
+        else if case["origin"] == "b" { fs::remove_file(sb.worktree.join(path)).unwrap(); }
+    }
     let mut b = Replica::open(sb.clone()).unwrap();
-    assert_eq!(flag_of(&b, "same.txt"), Some(false), "adopt_worktree: the bytes are the head's, the row carries the stamp of the match");
-    assert_eq!(flag_of(&b, "mine.txt"), Some(true), "adopt_worktree: an own head whose file is gone is adopted without a stamp");
+    for case in &cases {
+        let path = case["path"].as_str().unwrap();
+        assert_eq!(flag_of(&b, path), case["unverified"].as_bool(), "{path}");
+    }
     put(&sb.worktree, "mine.txt", "mine", seconds);
     scan_until_done(&mut b);
-    assert_eq!((flag_of(&b, "same.txt"), flag_of(&b, "mine.txt")), (Some(false), Some(false)), "the scan matched the file of the unverified row against the head");
+    assert_eq!((flag_of(&b, "same.txt"), flag_of(&b, "mine.txt")), (Some(false), Some(false)));
 }
 
 #[test]

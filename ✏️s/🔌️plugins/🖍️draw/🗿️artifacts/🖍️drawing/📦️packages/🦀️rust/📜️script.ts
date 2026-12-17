@@ -6,11 +6,11 @@ import { GenerateScript as GraphGenerateScript, PreviewGeneratedScript as GraphP
 /** 📦️ draw drawing Rust artifact package router. */
 import { runArtifactRustPackageMain } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { BundleScript, ScriptRouter, scriptInvocationEnvironment } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { runOwnedVerifyScript, runInspectorSelectionActionsScript } from "../../🧪️tests/🔬️rust-package-commands/🟦️.ts";
 
 /** 🧪️ Executes the contracts owned by this component. */
 class OwnedVerifyScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
+    const { runOwnedVerifyScript } = await import("../../🧪️tests/🔬️rust-package-commands/🟦️.ts");
     await runOwnedVerifyScript({ root: this.root, repoRoot: this.repoRoot, invocation: this.invocation }, segments);
   }
 }
@@ -18,6 +18,7 @@ class OwnedVerifyScript extends BundleScript {
 /** 🎛️ Executes actual bilingual selection projection and original command eligibility regressions. */
 class InspectorSelectionActionsScript extends BundleScript {
   async run(segments:string[]): Promise<void> {
+    const { runInspectorSelectionActionsScript } = await import("../../🧪️tests/🔬️rust-package-commands/🟦️.ts");
     await runInspectorSelectionActionsScript({ root: this.root, repoRoot: this.repoRoot, invocation: this.invocation }, segments);
   }
 }

@@ -11,6 +11,7 @@ package client
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -339,5 +340,65 @@ func TestExtractTestSegmentFromCommand(t *testing.T) {
 				t.Errorf("extractTestSegmentFromCommand(%q) cwd = %q, want %q", tc.command, cwd, tc.expectCwd)
 			}
 		})
+	}
+}
+
+func TestResolveHookEventFailureReclassification(t *testing.T) {
+	cases := []struct {
+		name   string
+		native string
+		client string
+		tool   string
+		input  string
+		want   HookEvent
+	}{
+		{"failure event", "PostToolUseFailure", "claude-code", "Bash", `{"error":"Exit code 1"}`, HookAgentToolFailed},
+		{"non-zero exit code", "PostToolUse", "claude-code", "Bash", `{"tool_response":{"exit_code":1}}`, HookAgentToolFailed},
+		{"string exit code", "PostToolUse", "codex", "Bash", `{"tool_response":{"exitCode":"127"}}`, HookAgentToolFailed},
+		{"is_error", "PostToolUse", "claude-code", "mcp__repo__tree", `{"tool_response":{"is_error":true}}`, HookAgentToolFailed},
+		{"interrupted", "PostToolUse", "claude-code", "Bash", `{"tool_response":{"interrupted":true}}`, HookAgentToolFailed},
+		{"zero exit code", "PostToolUse", "claude-code", "Bash", `{"tool_response":{"exit_code":0,"interrupted":false}}`, HookAgentToolTerminalEnded},
+		{"no response", "PostToolUse", "claude-code", "Bash", `{"tool_name":"Bash"}`, HookAgentToolTerminalEnded},
+		{"pre tool use is never a failure", "PreToolUse", "claude-code", "Bash", `{"tool_response":{"exit_code":1}}`, HookAgentToolTerminalStarting},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, _, err := ResolveHookEvent(tc.native, tc.client, tc.tool, json.RawMessage(tc.input))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tc.want {
+				t.Fatalf("got %s, want %s", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestToolFailureNudgeIsBilingualAndSkipsTrivialFailures(t *testing.T) {
+	both := toolFailureNudge("Bash", "")
+	for _, needle := range []string{"Tool call failed: Bash", "Werkzeugaufruf fehlgeschlagen: Bash", "blocker_report", "blocker_confirm"} {
+		if !strings.Contains(both, needle) {
+			t.Fatalf("nudge misses %q: %s", needle, both)
+		}
+	}
+	if strings.Contains(toolFailureNudge("Bash", "en"), "Werkzeugaufruf") || strings.Contains(toolFailureNudge("Bash", "de"), "Tool call failed") {
+		t.Fatal("a resolved language writes only itself")
+	}
+	trivial := []struct {
+		tool    string
+		failure toolFailure
+	}{
+		{"Read", toolFailure{Error: "File does not exist."}},
+		{"Bash", toolFailure{Error: "The user doesn't want to proceed with this tool use."}},
+		{"Bash", toolFailure{Interrupted: true}},
+		{"mcp__repo__blocker_report", toolFailure{Error: "log unavailable"}},
+	}
+	for _, tc := range trivial {
+		if !isTrivialToolFailure(tc.tool, "", tc.failure) {
+			t.Fatalf("%s %+v must be trivial", tc.tool, tc.failure)
+		}
+	}
+	if isTrivialToolFailure("Bash", "repo test x", toolFailure{Error: "Exit code 1"}) {
+		t.Fatal("a failing shell command is not trivial")
 	}
 }

@@ -1,6 +1,7 @@
 //! 🖼️ Scene nodes and image upload: the paint order, the scene node render and path fills, the canvas constants, the raster ledger reservation, the image upload and the admission refusal. See [`super`].
 
 use super::*;
+use std::borrow::Cow;
 
 //#region Canvas2d
 /// 🧅️ Keeps the Canvas2d paint in record order across the draw list's buckets: one draw layer paints its quads (solid
@@ -54,7 +55,7 @@ pub fn screen_points(points: &[[f64; 2]]) -> Vec<[f32; 2]> {
 /// fill (`evenodd` unless `nonzero`) and stroke (width, caps, joins, dash in layer units) from `canvas2d_paint`, then the
 /// text lines (`◻️2d` line law, sized with the map) and the `image.src` raster at the node origin. Approximations of this
 /// renderer: group opacity is applied per piece and a stroke is at least one pixel wide.
-pub(super) fn render_canvas_scene_node(scene: &UiComponentSceneNode, layer: &CanvasLayer, image_source: Option<&str>, viewport: &Viewport, inner: Rect, order: &mut CanvasPaintOrder, ctx: &mut FrameworkWidgetContext<'_>) {
+pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, image_key: impl FnOnce() -> Option<Cow<'image, str>>, viewport: &Viewport, inner: Rect, order: &mut CanvasPaintOrder, ctx: &mut FrameworkWidgetContext<'_>) {
     use crate::canvas2d_paint::{affine_stroke_polygons, flatten, Affine, FillRule, LineCap, LineJoin, StrokeGeometry};
     let backdrop = ctx.theme.canvas_clear;
     let opacity = layer.opacity.unwrap_or(1.0).clamp(0.0, 1.0);
@@ -153,14 +154,12 @@ pub(super) fn render_canvas_scene_node(scene: &UiComponentSceneNode, layer: &Can
             }
         }
     }
-    if let Some(src) = image_source.filter(|src| src.starts_with("data:")) {
-        if let Some(key) = queue_canvas_image_upload(&scene.host_id, &layer.id, src) {
-            let image = layer.image.as_ref();
-            let width = image.and_then(|image| image.width).or((layer.width != 0.0).then_some(layer.width)).unwrap_or(CANVAS_SCENE_IMAGE_EXTENT);
-            let height = image.and_then(|image| image.height).or((layer.height != 0.0).then_some(layer.height)).unwrap_or(CANVAS_SCENE_IMAGE_EXTENT);
-            layer_order.quad(ctx.draw);
-            ctx.draw.push_raster_quad_affine(&key,[0.0,0.0,width as f32,height as f32],[0.0,0.0,1.0,1.0],opacity,map.0.map(|value|value as f32));
-        }
+    if let Some(key) = image_key() {
+        let image = layer.image.as_ref();
+        let width = image.and_then(|image| image.width).or((layer.width != 0.0).then_some(layer.width)).unwrap_or(CANVAS_SCENE_IMAGE_EXTENT);
+        let height = image.and_then(|image| image.height).or((layer.height != 0.0).then_some(layer.height)).unwrap_or(CANVAS_SCENE_IMAGE_EXTENT);
+        layer_order.quad(ctx.draw);
+        ctx.draw.push_raster_quad_affine(key.as_ref(),[0.0,0.0,width as f32,height as f32],[0.0,0.0,1.0,1.0],opacity,map.0.map(|value|value as f32));
     }
     if clip_bands.is_some() {
         ctx.draw.end_clip();
@@ -247,15 +246,15 @@ pub fn queue_decoded_raster_upload_retaining_source(surface_id: &str, key: Strin
     }
     pixels.shrink_to_fit();
     let ready = PENDING_RASTER_STATE.with(|cell| {
-        let mut surfaces = cell.borrow_mut();
-        surfaces.get_or_insert_with(surface_id.to_string(), PendingRasterSurface::default).is_some_and(|surface| surface.admits_upload())
+        let surfaces = cell.borrow();
+        surfaces.as_ref().and_then(|surfaces| surfaces.get(surface_id)).is_some_and(|surface| surface.admits_upload())
     });
     if !ready {
         return Err(RasterUploadRefusal::Busy);
     }
     let reserved = PENDING_RASTER_STATE.with(|cell| {
         let mut surfaces = cell.borrow_mut();
-        let surface = surfaces.get_mut(surface_id).ok_or(RasterUploadRefusal::Busy)?;
+        let surface = surfaces.as_mut().and_then(|surfaces| surfaces.get_mut(surface_id)).ok_or(RasterUploadRefusal::Busy)?;
         match PreparedRasterReservation::try_reserve(key) {
             Ok(reservation) => {
                 surface.admission = Some(reservation);
@@ -269,7 +268,7 @@ pub fn queue_decoded_raster_upload_retaining_source(surface_id: &str, key: Strin
     reserved?;
     let claimed = PENDING_RASTER_STATE.with(|cell| {
         let mut surfaces = cell.borrow_mut();
-        let surface = surfaces.get_mut(surface_id).ok_or(RasterUploadRefusal::Busy)?;
+        let surface = surfaces.as_mut().and_then(|surfaces| surfaces.get_mut(surface_id)).ok_or(RasterUploadRefusal::Busy)?;
         let reservation = surface.admission.take().ok_or(RasterUploadRefusal::Busy)?;
         match reservation.claim(width, height) {
             Ok(reservation) => {
@@ -282,12 +281,12 @@ pub fn queue_decoded_raster_upload_retaining_source(surface_id: &str, key: Strin
         }
     });
     claimed?;
-    let admitted = PENDING_RASTER_STATE.with(|cell| cell.borrow_mut().get_mut(surface_id).and_then(|surface| surface.admission.take()).map(|reservation| reservation.finalize(std::mem::take(pixels), Vec::new(), width, height)));
+    let admitted = PENDING_RASTER_STATE.with(|cell| cell.borrow_mut().as_mut().and_then(|surfaces| surfaces.get_mut(surface_id)).and_then(|surface| surface.admission.take()).map(|reservation| reservation.finalize(std::mem::take(pixels), Vec::new(), width, height)));
     let (producer, published_key) = match admitted {
         Some(Ok(admitted)) => admitted,
         Some(Err(rejected)) => {
             PENDING_RASTER_STATE.with(|cell| {
-                if let Some(surface) = cell.borrow_mut().get_mut(surface_id) {
+                if let Some(surface) = cell.borrow_mut().as_mut().and_then(|surfaces| surfaces.get_mut(surface_id)) {
                     surface.park_refusal(rejected);
                 }
             });
@@ -297,7 +296,7 @@ pub fn queue_decoded_raster_upload_retaining_source(surface_id: &str, key: Strin
     };
     let accepted = PENDING_RASTER_STATE.with(|cell| {
         let mut surfaces = cell.borrow_mut();
-        let Some(surface) = surfaces.get_mut(surface_id) else { return false };
+        let Some(surface) = surfaces.as_mut().and_then(|surfaces| surfaces.get_mut(surface_id)) else { return false };
         match surface.queue.push_back(producer) {
             Ok(()) => true,
             Err(mut producer) => {
@@ -332,13 +331,13 @@ pub fn queue_canvas_image_upload_with(
         return Err(RasterUploadRefusal::Invalid("raster source exceeded Canvas upload credits"));
     }
     let key = format!("canvas-image:{surface_id}:{layer_id}");
-    let ready = PENDING_RASTER_STATE.with(|cell| cell.borrow_mut().get_or_insert_with(surface_id.to_string(), PendingRasterSurface::default).is_some_and(|surface| surface.admits_upload()));
+    let ready = PENDING_RASTER_STATE.with(|cell| cell.borrow().as_ref().and_then(|surfaces| surfaces.get(surface_id)).is_some_and(|surface| surface.admits_upload()));
     if !ready {
         return Err(RasterUploadRefusal::Busy);
     }
     PENDING_RASTER_STATE.with(|cell| {
         let mut surfaces = cell.borrow_mut();
-        let surface = surfaces.get_mut(surface_id).ok_or(RasterUploadRefusal::Busy)?;
+        let surface = surfaces.as_mut().and_then(|surfaces| surfaces.get_mut(surface_id)).ok_or(RasterUploadRefusal::Busy)?;
         match PreparedRasterReservation::try_reserve_source(key, source_identity.len()) {
             Ok(reservation) => {
                 surface.admission = Some(reservation);
@@ -353,7 +352,7 @@ pub fn queue_canvas_image_upload_with(
     };
     let retained_source = PENDING_RASTER_STATE.with(|cell| {
         let mut surfaces = cell.borrow_mut();
-        let surface = surfaces.get_mut(surface_id).ok_or(RasterUploadRefusal::Busy)?;
+        let surface = surfaces.as_mut().and_then(|surfaces| surfaces.get_mut(surface_id)).ok_or(RasterUploadRefusal::Busy)?;
         let reservation = surface.admission.take().ok_or(RasterUploadRefusal::Busy)?;
         match reservation.claim_with_retained(width, height, retained_source) {
             Ok((reservation, retained_source)) => {
@@ -370,12 +369,12 @@ pub fn queue_canvas_image_upload_with(
     if expected > RASTER_UPLOAD_BYTE_CAPACITY || pixels.len() != expected {
         return Err(refuse_raster_admission(surface_id, |reservation| reservation.reject_with_retained("decoded raster exceeded Canvas upload credits", pixels, retained_source).into_content_refusal()));
     }
-    let admitted = PENDING_RASTER_STATE.with(|cell| cell.borrow_mut().get_mut(surface_id).and_then(|surface| surface.admission.take()).map(|reservation| reservation.finalize(pixels, retained_source, width, height)));
+    let admitted = PENDING_RASTER_STATE.with(|cell| cell.borrow_mut().as_mut().and_then(|surfaces| surfaces.get_mut(surface_id)).and_then(|surface| surface.admission.take()).map(|reservation| reservation.finalize(pixels, retained_source, width, height)));
     let (producer, published_key) = match admitted {
         Some(Ok(admitted)) => admitted,
         Some(Err(rejected)) => {
             PENDING_RASTER_STATE.with(|cell| {
-                if let Some(surface) = cell.borrow_mut().get_mut(surface_id) {
+                if let Some(surface) = cell.borrow_mut().as_mut().and_then(|surfaces| surfaces.get_mut(surface_id)) {
                     surface.rejected = Some(rejected);
                 }
             });
@@ -385,7 +384,7 @@ pub fn queue_canvas_image_upload_with(
     };
     let accepted = PENDING_RASTER_STATE.with(|cell| {
         let mut surfaces = cell.borrow_mut();
-        let Some(surface) = surfaces.get_mut(surface_id) else { return false };
+        let Some(surface) = surfaces.as_mut().and_then(|surfaces| surfaces.get_mut(surface_id)) else { return false };
         match surface.queue.push_back(producer) {
             Ok(()) => true,
             Err(mut producer) => {
@@ -405,7 +404,7 @@ pub fn queue_canvas_image_upload_with(
 fn refuse_raster_admission(surface_id: &str, reject: impl FnOnce(PreparedRasterReservation) -> PreparedRasterRejected) -> RasterUploadRefusal {
     PENDING_RASTER_STATE.with(|cell| {
         let mut surfaces = cell.borrow_mut();
-        let Some(surface) = surfaces.get_mut(surface_id) else { return RasterUploadRefusal::Busy };
+        let Some(surface) = surfaces.as_mut().and_then(|surfaces| surfaces.get_mut(surface_id)) else { return RasterUploadRefusal::Busy };
         let Some(reservation) = surface.admission.take() else { return RasterUploadRefusal::Busy };
         surface.park_refusal(reject(reservation))
     })

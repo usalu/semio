@@ -13,35 +13,12 @@ pub fn now() -> u64 { crate::repo_cli::session_store::now() }
 
 /// ▶️ Runs a program to completion and answers its standard output; the run ends at the timeout or when the cancellation answers true.
 pub fn run(program: &str, args: &[&str], timeout: Duration, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<String, String> {
-    match observe_command(program, args, timeout, cancelled) {
-        CommandObservation::Answered(stdout) => Ok(stdout),
-        CommandObservation::TimedOut => Err(format!("{program} did not finish")),
-        CommandObservation::Interrupted(reason) | CommandObservation::Failed(reason) => Err(reason),
-    }
-}
-
-/// 🧾️ Describes the outcome of an owned probe command without treating cancellation as a timeout.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum CommandObservation {
-    Answered(String),
-    TimedOut,
-    Interrupted(String),
-    Failed(String),
-}
-
-/// 🔍️ Captures a bounded probe command's stdout and distinguishes expiry, interruption and failure.
-pub fn observe_command(program: &str, args: &[&str], timeout: Duration, cancelled: &(dyn Fn() -> bool + Sync)) -> CommandObservation {
     let mut command = Command::new(program);
     command.args(args).env("LC_ALL", if cfg!(target_os = "macos") { "en_US.UTF-8" } else { "C.UTF-8" });
-    let result = match owned_child::capture_output_scoped(command, timeout, 64 << 20, Some(cancelled), || {}) {
-        Ok(result) => result,
-        Err(error) if error.kind() == std::io::ErrorKind::Interrupted => return CommandObservation::Interrupted(error.to_string()),
-        Err(error) => return CommandObservation::Failed(error.to_string()),
-    };
-    if result.interruption.is_some() { return CommandObservation::Interrupted(format!("{program} did not finish")); }
-    if result.timed_out { return CommandObservation::TimedOut; }
-    if result.exit != Some(0) { return CommandObservation::Failed(format!("{program} exited with {}", result.exit.map_or_else(|| "a signal".to_owned(), |code| code.to_string()))); }
-    CommandObservation::Answered(String::from_utf8_lossy(&result.stdout).into_owned())
+    let result = owned_child::capture_output_scoped(command, timeout, 64 << 20, Some(cancelled), || {}).map_err(|error| error.to_string())?;
+    if result.interruption.is_some() || result.timed_out { return Err(format!("{program} did not finish")); }
+    if result.exit != Some(0) { return Err(format!("{program} exited with {}", result.exit.map_or_else(|| "a signal".to_owned(), |code| code.to_string()))); }
+    Ok(String::from_utf8_lossy(&result.stdout).into_owned())
 }
 
 /// 📏️ The total and available bytes of the volume that holds a path; `None` when the platform cannot say.

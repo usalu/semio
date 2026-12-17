@@ -35,7 +35,8 @@ def census(names):
 def allocation(row):
     if row["sensitive"]:
         return "sensitive"
-    return "refused"
+    refusal = "caseInsensitive" if row["kind"] == "exchange" else "caseUnverified"
+    return "fold-safe" if refusal in protocol["foldSafeRefusals"] else "refused"
 
 
 def tree(entries):

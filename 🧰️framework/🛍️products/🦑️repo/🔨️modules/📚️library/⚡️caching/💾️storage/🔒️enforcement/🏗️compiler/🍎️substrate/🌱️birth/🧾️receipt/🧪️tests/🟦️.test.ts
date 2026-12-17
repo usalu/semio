@@ -1,6 +1,6 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import {mkdir,mkdtemp,open,realpath,rm,stat,writeFile} from "node:fs/promises";
+import {appendFile,mkdir,mkdtemp,open,realpath,rm,stat,writeFile} from "node:fs/promises";
 import {join} from "node:path";
 import {testScratchRootV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
 import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts";
@@ -15,6 +15,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../../../../../../🔨
 import birth from "../../🧬️schema/🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import rows from "./🔣️.json" with {type:"json"};
+import attachedCases from "./mounted-blocks.json" with {type:"json"};
 
 test("issued sibling charge and exact native writer retain only the original detached receipt",async()=>{
  const scratch=process.env.SEMIO_DARWIN_RECEIPT_FIXTURE_DIR??testScratchRootV1("darwin-substrate-receipt");
@@ -69,6 +70,17 @@ test("issued sibling charge and exact native writer retain only the original det
       if(row.accepted)expect(recovered).not.toBe(reservation);
       observed=await captureFundedDarwinSubstrateReceiptV1(recovered,control,control,writer,{...request,intent});
       expect(observed.allocation).toBe(id);expect(observed.backingIdentity).toBe(identity);expect(observed.receiptSha256).toBe(new Bun.CryptoHasher("sha256").update(recorded).digest("hex"));
+       if(row.accepted){
+        await appendFile(image,Buffer.alloc(512*1024,23));
+        const live=await stat(image,{bigint:true});
+        expect(live.blocks).toBeGreaterThan(backing.blocks);
+        const blockOracle=db.query("select ?1<=?3 and ?2<=?3 and (?4='mounted' or ?1=?2) accepted");
+        for(const sample of attachedCases){
+         const accepted=Boolean((blockOracle.get(Number(backing.blocks*512n),Number(live.blocks*512n),maximumPhysicalBytes,sample.attachment) as {accepted:number}).accepted);
+         expect(accepted,sample.attachment).toBe(sample.accepted);
+         if(accepted)expect(await captureFundedDarwinSubstrateReceiptV1(recovered,control,control,writer,{...request,intent},"mounted")).toEqual(observed);
+        }
+       }
      }finally{lease.release();}
     });
    }catch(error){failed=true;failure=error;}finally{await rm(fixture,{recursive:true,force:true});}

@@ -10,7 +10,7 @@ import{requireTestToolV1}from"../../../../../../../../../../../🔨️modules/�
 import{UNIT_CACHE_POLICY_V1}from"../../../../🔏️key/🟦️.ts";
 import{enterLaneV1,lanePathsV1,readLaneV1,type LaneOwnerV1}from"../../../🟦️.ts";
 import{collectIdleLanesV1}from"../../../../🧹️gc/🧵️lanes/🟦️.ts";
-import{evictIdleLanesForSpaceV1,planOrphanLanesV1,planSpaceEvictionV1,planWorkspaceCapV1,poolBoundsV1,reapOrphanLanesV1,trimPoolV1,type PoolLaneV1}from"../../🟦️.ts";
+import{evictIdleLanesForSpaceV1,samePoolFilesystemV1,poolWritableBytesV1,planOrphanLanesV1,planSpaceEvictionV1,planWorkspaceCapV1,poolBoundsV1,reapOrphanLanesV1,trimPoolV1,type PoolLaneV1}from"../../🟦️.ts";
 import corpus from"./🔣️.json";
 
 const base=resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir());mkdirSync(base,{recursive:true});
@@ -34,6 +34,8 @@ test("the production rules and the Python oracle reach the verdict of every corp
  const verdicts=JSON.parse(run.stdout);
  for(const[index,row]of corpus.orphans.entries()){expect(planOrphanLanesV1(row.lanes,row.nowMs,corpus.graceMilliseconds),row.id+" production").toEqual(row.expect);expect(verdicts.orphans[index],row.id+" oracle").toEqual(row.expect);}
  for(const[index,row]of corpus.cap.entries()){expect(planWorkspaceCapV1(lanes(row.lanes),row.maximum,row.requested),row.id+" production").toEqual(row.expect);expect(verdicts.cap[index],row.id+" oracle").toEqual(row.expect);}
+ for(const[index,row]of corpus.spaceSamples.entries()){expect(poolWritableBytesV1(row.logical,row.physical)).toBe(row.expected);expect(verdicts.spaceSamples[index]).toBe(row.expected);}
+ for(const[index,row]of corpus.filesystems.entries()){expect(samePoolFilesystemV1(row.target,row.lane)).toBe(row.expected);expect(verdicts.filesystems[index]).toBe(row.expected);}
  for(const[index,row]of corpus.space.entries()){expect(planSpaceEvictionV1(lanes(row.lanes),row.requested),row.id+" production").toEqual(row.expect);expect(verdicts.space[index],row.id+" oracle").toEqual(row.expect);}
 });
 
@@ -82,7 +84,7 @@ test("a short host evicts idle lanes oldest first until the gate holds, never th
  const root=area(),now=Date.now(),free={bytes:1*GIB},said:string[]=[];
  idle(root,"pc000001",now-4000);idle(root,"pc000002",now-3000);idle(root,"pc000003",now-2000);
  const held=enterLaneV1(root,"pc000000",owner,["pc000000"]);
- const gate={gateBytes:8*GIB,hostFreeBytes:()=>free.bytes,retire:async()=>{free.bytes+=4*GIB;}};
+ const gate={gateBytes:8*GIB,hostFreeBytes:()=>free.bytes,eligible:()=>true,retire:async()=>{free.bytes+=4*GIB;}};
  const removed=await evictIdleLanesForSpaceV1(root,gate,now,(kind)=>{said.push(kind);});
  expect(removed).toEqual(["pc000001","pc000002"]);expect(said).toContain("lanesEvictedForSpace");
  for(const id of["pc000003","pc000000"])expect(existsSync(lanePathsV1(root,id).base),id).toBe(true);
@@ -94,7 +96,14 @@ test("a gate that no eviction can meet removes every idle lane and no held lane,
  const root=area(),now=Date.now();
  idle(root,"pd000001",now-2000);idle(root,"pd000002",now-1000);
  const held=enterLaneV1(root,"pd000000",owner,["pd000000"]);
- const removed=await evictIdleLanesForSpaceV1(root,{gateBytes:8*GIB,hostFreeBytes:()=>1*GIB},now);
+ const removed=await evictIdleLanesForSpaceV1(root,{gateBytes:8*GIB,hostFreeBytes:()=>1*GIB,eligible:()=>true},now);
  expect(removed).toEqual(["pd000001","pd000002"]);expect(existsSync(lanePathsV1(root,"pd000000").base)).toBe(true);
  held.release();
+});
+
+test("space recovery skips a lane whose filesystem is unproven",async()=>{
+ const root=area(),now=Date.now();
+ idle(root,"pe000001",now-2000);idle(root,"pe000002",now-1000);
+ const removed=await evictIdleLanesForSpaceV1(root,{gateBytes:8*GIB,hostFreeBytes:()=>1*GIB,eligible:id=>id==="pe000002"},now);
+ expect(removed).toEqual(["pe000002"]);expect(existsSync(lanePathsV1(root,"pe000001").base)).toBe(true);
 });

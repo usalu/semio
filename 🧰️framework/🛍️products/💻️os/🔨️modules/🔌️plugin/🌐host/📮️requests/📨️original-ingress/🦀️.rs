@@ -9,6 +9,7 @@ use std::mem::size_of;
 use std::sync::{Arc, Weak, atomic::{AtomicU64, Ordering}};
 
 const ORIGINAL_REQUESTS: usize = 64;
+const ORIGINAL_RECEIPT_BYTES: usize = semio_framework::kernel::document_original::DOCUMENT_ORIGINAL_PAGE_BYTES + 19;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum OriginalEpochState { Open, Closing }
@@ -25,6 +26,8 @@ struct OriginalSlot {
     epoch: u64,
     abandon: bool,
     sender: Option<retained::SharedRequestSender>,
+    partial: Vec<u8>,
+    overflowed: bool,
 }
 
 struct OriginalInbox {
@@ -87,13 +90,40 @@ impl OriginalRegistry {
         output.extend(self.inbox.lock().slots.iter().filter(|slot| slot.sender.is_some()).map(|slot| slot.request));
     }
 
+    pub(super) fn append_chunk(&self, req: RequestId, bytes: &[u8], cap: usize) -> bool {
+        let mut inbox = self.inbox.lock();
+        let Some(slot) = inbox.slots.iter_mut().find(|slot| slot.request == req) else { return false; };
+        if slot.sender.is_some() && !slot.overflowed {
+            let cap = cap.min(ORIGINAL_RECEIPT_BYTES);
+            if bytes.len() > cap.saturating_sub(slot.partial.len()) || slot.partial.try_reserve_exact(bytes.len()).is_err() {
+                slot.overflowed = true;
+            } else {
+                slot.partial.extend_from_slice(bytes);
+            }
+        }
+        true
+    }
+
+    pub(super) fn take_partial(&self, req: RequestId) -> Option<Vec<u8>> {
+        let mut inbox = self.inbox.lock();
+        let slot = inbox.slots.iter_mut().find(|slot| slot.request == req && slot.sender.is_some())?;
+        Some(std::mem::take(&mut slot.partial))
+    }
+
     pub(super) fn accept(&self, req: RequestId, donor: &mut Option<Result<Vec<u8>, Fault>>) -> Option<Option<Waker>> {
         let sender;
         let wake;
         {
             let mut inbox = self.inbox.lock();
             let slot = inbox.slots.iter_mut().find(|slot| slot.request == req)?;
-            wake = slot.sender.as_ref()?.receive_deferred(donor)?;
+            let receiver = slot.sender.as_ref()?;
+            wake = if slot.overflowed {
+                let mut fault = Some(Err(Fault::new(FaultOrigin::Plugin, FaultCode::new("plugin.document-original.receipt-capacity"), "document original receipt exceeds its bounded frame")));
+                receiver.receive_deferred(&mut fault)?
+            } else {
+                if !slot.partial.is_empty() { return None; }
+                receiver.receive_deferred(donor)?
+            };
             sender = slot.sender.take();
         }
         drop(sender);
@@ -191,13 +221,16 @@ impl RetainedRegistryScope {
             OriginalRequest::Abandon(_) => return Err(request_refused()),
         };
         let (sender, receiver) = retained::pair(wake, open, Some(identity));
-        inbox.slots.push(OriginalSlot { request: req, instance: self.instance, epoch: self.epoch, abandon, sender: Some(sender) });
+        inbox.slots.push(OriginalSlot {
+            request: req, instance: self.instance, epoch: self.epoch, abandon, sender: Some(sender),
+            partial: Vec::new(), overflowed: false,
+        });
         inbox.outgoing.push_back((self.instance, effect));
         Ok(receiver)
     }
 
     pub(crate) fn cancel_receiver_demand() -> RetirementDemand {
-        RetirementDemand { copy_bytes: size_of::<OriginalSlot>(), depth: 1, ..Default::default() }
+        RetirementDemand { copy_bytes: size_of::<OriginalSlot>(), release_bytes: ORIGINAL_RECEIPT_BYTES, depth: 1, ..Default::default() }
     }
 
     pub(crate) fn cancel_receiver(&self, receiver: &SharedRequestReceiver, wake: &Waker, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, ValueError> {
@@ -221,7 +254,8 @@ impl RetainedRegistryScope {
             }
             slot = inbox.slots.swap_remove(index);
         }
+        let released_bytes = slot.partial.capacity();
         drop(slot);
-        Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+        Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, released_bytes, ..Default::default() }))
     }
 }

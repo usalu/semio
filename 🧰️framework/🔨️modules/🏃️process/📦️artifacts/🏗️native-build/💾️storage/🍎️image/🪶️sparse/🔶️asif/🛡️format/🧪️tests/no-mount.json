@@ -1,0 +1,201 @@
+[
+  {
+    "id": "exact",
+    "input": {
+      "entries": [
+        {
+          "device": "disk22",
+          "content": "",
+          "size": 512000000
+        }
+      ],
+      "expectedBytes": 512000000,
+      "info": {
+        "device": "disk22",
+        "parent": "disk22",
+        "bus": "Disk Image",
+        "kind": "Virtual",
+        "whole": true,
+        "internal": false,
+        "mount": "",
+        "content": "",
+        "size": 512000000
+      }
+    },
+    "expected": "/dev/disk22"
+  },
+  {
+    "id": "missing",
+    "input": {
+      "entries": [],
+      "expectedBytes": 512000000,
+      "info": {
+        "device": "disk22",
+        "parent": "disk22",
+        "bus": "Disk Image",
+        "kind": "Virtual",
+        "whole": true,
+        "internal": false,
+        "mount": "",
+        "content": "",
+        "size": 512000000
+      }
+    },
+    "expected": null
+  },
+  {
+    "id": "duplicate",
+    "input": {
+      "entries": [
+        {
+          "device": "disk22",
+          "content": "",
+          "size": 512000000
+        },
+        {
+          "device": "disk22",
+          "content": "",
+          "size": 512000000
+        }
+      ],
+      "expectedBytes": 512000000,
+      "info": {
+        "device": "disk22",
+        "parent": "disk22",
+        "bus": "Disk Image",
+        "kind": "Virtual",
+        "whole": true,
+        "internal": false,
+        "mount": "",
+        "content": "",
+        "size": 512000000
+      }
+    },
+    "expected": null
+  },
+  {
+    "id": "foreign-parent",
+    "input": {
+      "entries": [
+        {
+          "device": "disk22",
+          "content": "",
+          "size": 512000000
+        }
+      ],
+      "expectedBytes": 512000000,
+      "info": {
+        "device": "disk22",
+        "parent": "disk23",
+        "bus": "Disk Image",
+        "kind": "Virtual",
+        "whole": true,
+        "internal": false,
+        "mount": "",
+        "content": "",
+        "size": 512000000
+      }
+    },
+    "expected": null
+  },
+  {
+    "id": "mounted",
+    "input": {
+      "entries": [
+        {
+          "device": "disk22",
+          "content": "",
+          "size": 512000000
+        }
+      ],
+      "expectedBytes": 512000000,
+      "info": {
+        "device": "disk22",
+        "parent": "disk22",
+        "bus": "Disk Image",
+        "kind": "Virtual",
+        "whole": true,
+        "internal": false,
+        "mount": "/tmp/foo",
+        "content": "",
+        "size": 512000000
+      }
+    },
+    "expected": null
+  },
+  {
+    "id": "physical",
+    "input": {
+      "entries": [
+        {
+          "device": "disk22",
+          "content": "",
+          "size": 512000000
+        }
+      ],
+      "expectedBytes": 512000000,
+      "info": {
+        "device": "disk22",
+        "parent": "disk22",
+        "bus": "Disk Image",
+        "kind": "Physical",
+        "whole": true,
+        "internal": false,
+        "mount": "",
+        "content": "",
+        "size": 512000000
+      }
+    },
+    "expected": null
+  },
+  {
+    "id": "size-changed",
+    "input": {
+      "entries": [
+        {
+          "device": "disk22",
+          "content": "",
+          "size": 512000000
+        }
+      ],
+      "expectedBytes": 536870912,
+      "info": {
+        "device": "disk22",
+        "parent": "disk22",
+        "bus": "Disk Image",
+        "kind": "Virtual",
+        "whole": true,
+        "internal": false,
+        "mount": "",
+        "content": "",
+        "size": 512000000
+      }
+    },
+    "expected": null
+  },
+  {
+    "id": "slice",
+    "input": {
+      "entries": [
+        {
+          "device": "disk22s1",
+          "content": "",
+          "size": 512000000
+        }
+      ],
+      "expectedBytes": 512000000,
+      "info": {
+        "device": "disk22",
+        "parent": "disk22",
+        "bus": "Disk Image",
+        "kind": "Virtual",
+        "whole": true,
+        "internal": false,
+        "mount": "",
+        "content": "",
+        "size": 512000000
+      }
+    },
+    "expected": null
+  }
+]

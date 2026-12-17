@@ -172,7 +172,7 @@ func TestWorkspaceDetached(t *testing.T) {
 			prefix := strings.Repeat("a", contract.prefixUnits)
 			store, name := contract.generationRoot, contract.rootEndpoint
 			switch row.Mutation {
-			case "foreign-store":
+			case "foreign-store", "foreign-attached":
 				store = filepath.Join(root, "foreign")
 			case "wrong-name":
 				name = "elsewhere"
@@ -189,7 +189,7 @@ func TestWorkspaceDetached(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if row.Mutation == "unready-image" {
+			if row.Mutation == "unready-image" || row.Mutation == "foreign-attached" {
 				if err := os.MkdirAll(target, 0o755); err != nil {
 					t.Fatal(err)
 				}
@@ -197,7 +197,7 @@ func TestWorkspaceDetached(t *testing.T) {
 			if err := createWorkspaceDirectoryLink(link, endpoint); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := os.Stat(endpoint); row.Mutation != "unready-image" && !os.IsNotExist(err) {
+			if _, err := os.Stat(endpoint); row.Mutation != "unready-image" && row.Mutation != "foreign-attached" && !os.IsNotExist(err) {
 				t.Fatalf("store is attached: %v", err)
 			}
 			classification, err := ClassifyWorkspaceNamespace(root, policy)

@@ -1,0 +1,9 @@
+[
+  {"fault":"absent","accepted":true,"reads":0},
+  {"fault":"none","accepted":true,"reads":1},
+  {"fault":"canonical","accepted":false,"reads":0},
+  {"fault":"old-record","accepted":false,"reads":0},
+  {"fault":"parked","accepted":false,"reads":0},
+  {"fault":"backing","accepted":false,"reads":1},
+  {"fault":"terminal-race","accepted":false,"reads":1}
+]

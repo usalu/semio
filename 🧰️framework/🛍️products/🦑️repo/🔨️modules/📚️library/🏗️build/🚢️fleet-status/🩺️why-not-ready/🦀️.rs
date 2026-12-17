@@ -8,14 +8,26 @@ use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::Path;
 use std::sync::LazyLock;
+use std::time::{Duration, UNIX_EPOCH};
 
 static SCHEMA: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("🔣️.json")).expect("fleet blocker policy"));
+static READINESS_SCHEMA: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json"))
+        .expect("fleet readiness policy")
+});
 static DISK_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(text(&SCHEMA["policy"]["diskPattern"]), "iu").expect("fleet blocker disk pattern")
 });
 pub(super) const LANGUAGES: [&str; 2] = ["en", "de"];
 const MAXIMUM_RECORD_BYTES: u64 = 1024 * 1024;
+static OFFLOAD_SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(
+    include_str!("../../🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json")
+).expect("fleet offload policy"));
+
+pub(super) fn scheduler_timeout() -> Duration {
+    Duration::from_millis(OFFLOAD_SCHEMA["policy"]["limits"]["fleetStatusMilliseconds"].as_u64().expect("bounded scheduler observation"))
+}
 
 #[derive(Serialize)]
 pub(super) struct Blocker {
@@ -23,7 +35,23 @@ pub(super) struct Blocker {
     pub(super) kind: &'static str,
     en: String,
     de: String,
+    observation: Observation,
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Observation {
+    at_ms: u64,
+    record_updated_ms: Option<u64>,
+    heartbeat_updated_ms: Option<u64>,
+    freshness: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    scheduler: Option<SchedulerObservation>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SchedulerObservation { at_ms: u64, state: &'static str }
 
 fn text(value: &Value) -> &str {
     value.as_str().unwrap_or("")
@@ -45,25 +73,51 @@ fn has_choice(key: &str, value: &Value) -> bool {
     SCHEMA["policy"][key].as_array().is_some_and(|choices| choices.contains(value))
 }
 
-fn decide(evidence: &Value, now: u64) -> (&'static str, String) {
+fn timestamp(value: &Value) -> Option<u64> {
+    value.as_f64()
+        .filter(|value| value.fract() == 0.0 && (1.0..=9_007_199_254_740_991.0).contains(value))
+        .map(|value| value as u64)
+}
+
+fn observation(evidence: &Value, now: u64) -> Observation {
+    let ready = &evidence["ready"];
+    let record_updated_ms = timestamp(&ready["updatedMs"]);
+    let heartbeat_updated_ms = timestamp(&evidence["heartbeatUpdatedMs"]);
+    let maximum_age = READINESS_SCHEMA["definitions"]["Policy"]["const"]["offlineMilliseconds"]
+        .as_u64().expect("readiness offline window");
+    let freshness = match record_updated_ms {
+        _ if ready.is_null() => "absent",
+        None => "unknown",
+        Some(updated) if updated > now => "future",
+        Some(updated) if now - updated >= maximum_age => "stale",
+        Some(_) => "fresh",
+    };
+    Observation { at_ms: now, record_updated_ms, heartbeat_updated_ms, freshness, scheduler: None }
+}
+
+fn decide(evidence: &Value, observation: &Observation) -> (&'static str, String) {
     let retired = &evidence["retired"];
     let ready = &evidence["ready"];
     let memory = &evidence["memory"];
     let fault = ready["fault"].as_str().or_else(|| ready["lastFault"].as_str()).unwrap_or_default();
     if retired["retired"] == true {
         ("retired", String::new())
-    } else if retired["probationUntilMs"].as_u64().is_some_and(|until| until > now) {
+    } else if retired["probationUntilMs"].as_u64().is_some_and(|until| until > observation.at_ms) {
         ("probation", String::new())
     } else if evidence["credential"] != true {
         ("credential", "@detail-registration".into())
     } else if ready.is_null() {
         ("no-record", String::new())
+    } else if observation.freshness != "fresh" {
+        ("unverified-record", format!("@detail-record-{}", observation.freshness))
     } else if ready["consentBlocked"] == true {
         ("credential", "@detail-consent".into())
     } else if !text(&ready["refusal"]).is_empty() {
-        ("refusal", text(&ready["refusal"]).into())
+        ("refusal", clipped(text(&ready["refusal"])).into())
     } else if ready["ready"] == true {
-        ("ready", String::new())
+        if !ready["degraded"].is_null() { ("degraded", clipped(text(&ready["degraded"]["fault"])).into()) }
+        else if ready["validatedSetup"] == false { ("unverified-record", "@detail-record-invalid".into()) }
+        else { ("ready", String::new()) }
     } else if DISK_PATTERN.is_match(fault) {
         ("disk", clipped(fault).into())
     } else if (memory["hold"] == true && has_choice("memoryLevels", &memory["level"]))
@@ -90,9 +144,14 @@ fn display_number(value: &Value) -> String {
 }
 
 fn blocker(origin: &str, now: u64, evidence: &Value) -> Blocker {
-    let (kind, detail) = decide(evidence, now);
+    let observation = observation(evidence, now);
+    let (kind, detail) = decide(evidence, &observation);
     let ready = &evidence["ready"];
-    let key = if kind == "stage" && detail.is_empty() { "stage-plain" } else { kind };
+    let degraded = &ready["degraded"];
+    let plain = format!("{kind}-plain");
+    let key = if (kind == "stage" || kind == "degraded") && detail.is_empty() { plain.as_str() } else { kind };
+    let withheld = degraded["withheld"].as_array().map(|list| list.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ")).unwrap_or_default();
+    let stage = clipped(if kind == "degraded" { text(&degraded["stage"]) } else { text(&ready["stage"]) });
     let minutes = evidence["retired"]["probationUntilMs"].as_u64().unwrap_or(0).saturating_sub(now).div_ceil(60_000).to_string();
     let index = ready["stageIndex"].as_i64().unwrap_or(0).to_string();
     let count = if ready["stageCount"].is_null() { String::new() } else { display_number(&ready["stageCount"]) };
@@ -103,18 +162,55 @@ fn blocker(origin: &str, now: u64, evidence: &Value) -> Blocker {
             ("origin", origin),
             ("detail", detail),
             ("minutes", &minutes),
-            ("stage", text(&ready["stage"])),
+            ("stage", stage),
+            ("withheld", clipped(&withheld)),
             ("index", &index),
             ("count", &count),
         ])
     });
-    Blocker { origin: origin.into(), kind, en, de }
+    Blocker { origin: origin.into(), kind, en, de, observation }
+}
+
+pub(super) fn observe_scheduler(workers: &mut [Blocker], read: impl FnOnce() -> Result<Value, &'static str>, now: impl FnOnce() -> u64) {
+    if !workers.iter().any(|worker| worker.kind == "ready") { return; }
+    let roster = read();
+    let at_ms = now();
+    for worker in workers.iter_mut().filter(|worker| worker.kind == "ready") {
+        let state = roster.as_ref().map_err(|error| *error)
+            .and_then(|rows| semio_framework_repo_dashboard_fleet::remote_placement::scheduler_registration(&worker.origin, rows))
+            .err().unwrap_or("registered");
+        worker.kind = match state {
+            "registered" => "ready",
+            "missing" => "scheduler-missing",
+            "ambiguous" => "scheduler-ambiguous",
+            "invalid" => "scheduler-invalid",
+            "invalid-platform" => "scheduler-invalid-platform",
+            _ => "scheduler-unavailable",
+        };
+        let key = format!("scheduler-{state}");
+        let [en, de] = LANGUAGES.map(|language| format_template(text(&SCHEMA["messages"][language][key.as_str()]), &[("origin", &worker.origin)]));
+        worker.en = en;
+        worker.de = de;
+        worker.observation.scheduler = Some(SchedulerObservation { at_ms, state });
+    }
+}
+
+fn exit_code(workers: &[Blocker]) -> i32 {
+    if workers.iter().any(|worker| matches!(worker.kind, "scheduler-invalid" | "scheduler-unavailable")) { 2 }
+    else { i32::from(workers.iter().any(|worker| worker.kind != "ready")) }
 }
 
 pub(super) fn record(path: &Path) -> Value {
+    bounded_record(path, MAXIMUM_RECORD_BYTES)
+}
+
+fn bounded_record(path: &Path, maximum: u64) -> Value {
+    if !fs::metadata(path).is_ok_and(|metadata| metadata.is_file() && metadata.len() <= maximum) {
+        return Value::Null;
+    }
     let Ok(file) = File::open(path) else { return Value::Null };
     let mut bytes = Vec::new();
-    if file.take(MAXIMUM_RECORD_BYTES + 1).read_to_end(&mut bytes).is_err() || bytes.len() as u64 > MAXIMUM_RECORD_BYTES {
+    if file.take(maximum + 1).read_to_end(&mut bytes).is_err() || bytes.len() as u64 > maximum {
         return Value::Null;
     }
     serde_json::from_slice(&bytes).unwrap_or(Value::Null)
@@ -122,24 +218,37 @@ pub(super) fn record(path: &Path) -> Value {
 
 fn evidence(directory: &Path) -> Value {
     let retired = record(&directory.join("retired.json"));
-    let ready = record(&directory.join("ready.json"));
+    let definitions = &READINESS_SCHEMA["definitions"];
+    let policy = &definitions["Policy"]["const"];
+    let status_name = policy["statusName"].as_str().expect("readiness record name");
+    let maximum_status = definitions["WorkerReadPolicy"]["const"]["maximumStatusBytes"].as_u64().expect("readiness record budget");
+    let ready = bounded_record(&directory.join(status_name), maximum_status);
     let memory = record(&directory.join("memory.json"));
+    let heartbeat: Option<u64> = policy["heartbeatNames"].as_array().expect("replica heartbeat names")
+        .iter().filter_map(Value::as_str)
+        .filter_map(|file| {
+            let modified = fs::metadata(directory.join(file)).ok()?.modified().ok()?;
+            modified.duration_since(UNIX_EPOCH).ok()?.as_millis().try_into().ok()
+        }).max();
     let retirement = (!retired.is_null()).then(|| json!({
         "retired": retired["retired"], "probationUntilMs": retired["probation"]["untilMs"],
     }));
-    let readiness = (!ready.is_null()).then(|| json!({
-        "ready": ready["ready"], "stage": ready["stage"], "stageIndex": ready["stageIndex"].as_i64().unwrap_or(0),
-        "stageCount": ready["stageCount"].as_i64().unwrap_or(0), "refusal": ready["refusal"],
+    let readiness = ready.is_object().then(|| json!({
+        "updatedMs": ready["updatedMs"], "ready": ready["ready"], "stage": ready["stage"], "stageIndex": ready["stageIndex"].as_i64().unwrap_or(0),
+        "stageCount": ready["stageCount"].as_i64().unwrap_or(0), "refusal": ready["refusal"]["code"],
         "reasonCode": ready["reason"]["code"], "fault": ready["fault"],
         "lastFault": ready["lastFailure"]["fault"], "lastCode": ready["lastFailure"]["code"],
         "consentBlocked": !ready["consentBlocked"].is_null() && ready["consentBlocked"] != false,
+        "degraded": ready["degraded"]["stage"].as_str().map(|stage| json!({
+            "stage": stage, "withheld": ready["degraded"]["capabilitiesWithheld"], "fault": ready["degraded"]["fault"],
+        })),
     }));
     let memory = (!memory.is_null()).then(|| json!({
         "hold": memory["hold"], "level": memory["level"], "availableMegabytes": memory["host"]["availableMegabytes"],
     }));
     json!({
-        "retired": retirement, "ready": readiness, "memory": memory,
-        "credential": !record(&directory.join("fleet-auth.json")).is_null(),
+        "retired": retirement, "ready": readiness, "memory": memory, "heartbeatUpdatedMs": heartbeat,
+        "credential": record(&directory.join("fleet-auth.json")).is_object(),
     })
 }
 
@@ -153,16 +262,52 @@ fn select_origin<'a>(name: &str, known: &'a [String]) -> Option<&'a str> {
     matches.next().is_none().then_some(found.as_str())
 }
 
-pub(super) fn read(store: &Path, requested: Option<&str>, now: u64) -> Vec<Blocker> {
+fn valid_worker(name: &str) -> bool {
+    let suffix = READINESS_SCHEMA["definitions"]["Policy"]["const"]["serverSuffix"].as_str().expect("server suffix");
+    name.len() <= 64 && name.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
+        && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
+        && !name.ends_with(suffix)
+}
+
+pub(super) fn read(store: &Path, requested: Option<&str>, now: impl Fn() -> u64) -> Result<Vec<Blocker>, &'static str> {
     let directory = store.join("v1").join("origins");
-    let Ok(entries) = fs::read_dir(&directory) else { return Vec::new() };
-    let mut names: Vec<_> = entries.flatten().filter_map(|entry| entry.file_name().into_string().ok()).collect();
-    names.sort_unstable_by(|left, right| left.encode_utf16().cmp(right.encode_utf16()));
-    let row = |origin: &str| blocker(origin, now, &evidence(&directory.join(origin)));
-    match requested {
+    let row = |origin: &str| {
+        let mut evidence = evidence(&directory.join(origin));
+        let now = now();
+        let current = blocker(origin, now, &evidence);
+        if current.kind != "ready" || semio_framework_repo_dashboard_fleet::workers::confirms_named_setup(
+            &directory, origin, now, current.observation.record_updated_ms
+        ) { return current; }
+        evidence["ready"]["validatedSetup"] = json!(false);
+        blocker(origin, now, &evidence)
+    };
+    if let Some(name) = requested.filter(|name| valid_worker(name)) {
+        if fs::symlink_metadata(directory.join(name)).is_ok_and(|entry| entry.is_dir()) {
+            return Ok(vec![row(name)]);
+        }
+    }
+    let entries = match fs::read_dir(&directory) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(_) => return Err("store-unavailable"),
+    };
+    let limits = &READINESS_SCHEMA["definitions"]["WorkerReadPolicy"]["const"];
+    let maximum_entries = limits["maximumEntries"].as_u64().expect("directory entry budget");
+    let maximum_origins = limits["maximumOrigins"].as_u64().expect("worker origin budget");
+    let mut names = Vec::new();
+    for (index, entry) in entries.enumerate() {
+        if index as u64 >= maximum_entries { return Err("observation-limit"); }
+        let entry = entry.map_err(|_| "store-unavailable")?;
+        if !entry.file_type().map_err(|_| "store-unavailable")?.is_dir() { continue; }
+        let Some(name) = entry.file_name().into_string().ok().filter(|name| valid_worker(name)) else { continue };
+        if names.len() as u64 >= maximum_origins { return Err("observation-limit"); }
+        names.push(name);
+    }
+    names.sort_unstable();
+    Ok(match requested {
         Some(name) => select_origin(name, &names).map(row).into_iter().collect(),
         None => names.iter().map(|name| row(name)).collect(),
-    }
+    })
 }
 
 fn report(workers: &[Blocker], error: Option<&'static str>) -> Value {
@@ -180,16 +325,7 @@ pub(super) fn emit(workers: &[Blocker], failure: Option<&'static str>, requested
         let _ = writeln!(output, "{}", report(workers, error));
     } else if let Some(error) = error {
         for selected in LANGUAGES.into_iter().filter(|known| language.is_none_or(|value| value == *known)) {
-            let line = match (error, selected, requested) {
-                ("no-store", "en", _) => "No fleet store is configured on this machine.".into(),
-                ("no-store", _, _) => "Auf dieser Maschine ist kein Flottenspeicher eingerichtet.".into(),
-                ("store-unavailable", "en", _) => "The fleet store did not answer in time.".into(),
-                ("store-unavailable", _, _) => "Der Flottenspeicher antwortete nicht rechtzeitig.".into(),
-                (_, "en", Some(name)) => format!("No worker named {name} is known to the fleet store."),
-                (_, "en", None) => "No worker is known to the fleet store.".into(),
-                (_, _, Some(name)) => format!("Dem Flottenspeicher ist kein Worker namens {name} bekannt."),
-                (_, _, None) => "Dem Flottenspeicher ist kein Worker bekannt.".into(),
-            };
+            let line = format_template(text(&SCHEMA["errors"][error][selected]), &[("worker", requested.unwrap_or_default())]);
             let _ = writeln!(output, "{line}");
         }
     } else {
@@ -205,7 +341,7 @@ pub(super) fn emit(workers: &[Blocker], failure: Option<&'static str>, requested
     if error.is_some() {
         2
     } else {
-        i32::from(workers.iter().any(|worker| worker.kind != "ready"))
+        exit_code(workers)
     }
 }
 

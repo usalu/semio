@@ -11,6 +11,7 @@ import {withNxCollectionAdmissionStoreV1,NX_COLLECTION_ADMISSION_MAXIMUM_BYTES_V
 import {repositoryCacheBudgetV1} from "../💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
 import {withRepositoryToolingStoreV1,type RepositoryToolingStoreV1} from "../💾️storage/🔒️enforcement/🛠️tools/🟦️.ts";
 import {readNativeCallerAuthorityV1} from "../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {nxSourceLaunchV1} from "./🌱️sources/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {nativeNxChildEnvironmentV1,issueSelectedNxCallerEnvelopeV1} from "../📦️artifacts/📋️native-orchestration/📥️caller/🟦️.ts";
 import {resolveBuildSelectionV1} from "../../🏗️build/🧭️invocation/🟦️.ts";
@@ -409,8 +410,8 @@ export class NxScript extends Script {
     const {prepareNxGraphCacheStorageV1}=await import("../💾️storage/🔒️enforcement/🔌️nx/📦️graph/🟦️.ts");await prepareNxGraphCacheStorageV1(this.root,this.invocation,phaseControl,0,process.env.SEMIO_BUILD_GRAPH_PATH?"inherited":"queued");
     return withRepositoryNxStorageV1(this.root,this.invocation,phaseControl,(bind,actualPhase)=>this.runInStorage(segments,actualPhase,bind));
   }
-  private async runInStorage(segments:string[],phaseControl:ResourceLeaseControl,bind?:(toolingIdentity:string,graphIdentity:string|null,implementationIdentity:string)=>Promise<BoundNxNamespaceV1>):Promise<void>{return nxBootstrapServices().withNxToolingHeadroomRecoveryV1(this.root,this.invocation,phaseControl,actualPhase=>withRepositoryToolingStoreV1(this.root,this.invocation,actualPhase,(store,storePhase)=>this.runWithToolingStore(segments,store,storePhase,bind)));}
-  private async runWithToolingStore(segments:string[],store:RepositoryToolingStoreV1,phaseControl:ResourceLeaseControl,bind?:(toolingIdentity:string,graphIdentity:string|null,implementationIdentity:string)=>Promise<BoundNxNamespaceV1>):Promise<void|ToolingHeadroomRefusalV1>{
+  private async runInStorage(segments:string[],phaseControl:ResourceLeaseControl,bind?:(toolingIdentity:string,graphIdentity:string|null,implementationIdentity:string,watchedRoot?:string)=>Promise<BoundNxNamespaceV1>):Promise<void>{return nxBootstrapServices().withNxToolingHeadroomRecoveryV1(this.root,this.invocation,phaseControl,actualPhase=>withRepositoryToolingStoreV1(this.root,this.invocation,actualPhase,(store,storePhase)=>this.runWithToolingStore(segments,store,storePhase,bind)));}
+  private async runWithToolingStore(segments:string[],store:RepositoryToolingStoreV1,phaseControl:ResourceLeaseControl,bind?:(toolingIdentity:string,graphIdentity:string|null,implementationIdentity:string,watchedRoot?:string)=>Promise<BoundNxNamespaceV1>):Promise<void|ToolingHeadroomRefusalV1>{
     const graphConsumer=!segments.some(argument=>["--version","-v","--help","-h"].includes(argument))&&!["reset","daemon"].includes(segments[0]??"");
     if (graphConsumer&&!process.env.SEMIO_BUILD_GRAPH_PATH) {
       const {loadBuildGraphV1}=await import("../../🏗️build/🕸️graph/🟦️.ts"),{withRepositoryBuildGraphArtifactV1}=await import("../💾️storage/🔒️enforcement/📦️budget/🕸️graph/🟦️.ts");
@@ -422,8 +423,10 @@ export class NxScript extends Script {
     }
     const {withSelectedRustNativeSnapshotV1}=await import("../../🏗️build/📥️inputs/🎯️selected/🦀️rust/🟦️.ts");return withSelectedRustNativeSnapshotV1(this.root,segments,this.invocation,phaseControl,async(environment,actualPhase)=>{const previous=Object.fromEntries(Object.keys(environment??{}).map(key=>[key,process.env[key]]));Object.assign(process.env,environment);try{return await this.runWithPreparedToolingStore(segments,store,actualPhase,bind,graphConsumer);}finally{for(const[key,value]of Object.entries(previous))if(value===undefined)delete process.env[key];else process.env[key]=value;}});
   }
-  private async runWithPreparedToolingStore(segments:string[],store:RepositoryToolingStoreV1,phaseControl:ResourceLeaseControl,bind:((toolingIdentity:string,graphIdentity:string|null,implementationIdentity:string)=>Promise<BoundNxNamespaceV1>)|undefined,graphConsumer:boolean):Promise<void|ToolingHeadroomRefusalV1>{
+  private async runWithPreparedToolingStore(segments:string[],store:RepositoryToolingStoreV1,phaseControl:ResourceLeaseControl,bind:((toolingIdentity:string,graphIdentity:string|null,implementationIdentity:string,watchedRoot?:string)=>Promise<BoundNxNamespaceV1>)|undefined,graphConsumer:boolean):Promise<void|ToolingHeadroomRefusalV1>{
     const check=()=>checkResourceLeaseControl(phaseControl);check();
+    const sourceRoot=readNativeCallerAuthorityV1(this.invocation.capabilities).repositoryRoot,sourceWatch=resolveNxInvocation(segments,{...process.env,SEMIO_BUILD_MODE:readNativeCallerAuthorityV1(this.invocation.capabilities).original.buildMode},this.root).watch||segments[0]==="watch";
+    const sourceLaunch=nxSourceLaunchV1(this.root,sourceRoot,Boolean(process.env.SEMIO_BUILD_GRAPH_PATH),Boolean(sourceWatch),{});
     const outputLog = process.env[NX_OUTPUT_LOG_ENV];
     delete process.env[NX_OUTPUT_LOG_ENV];
     const bootstrapStart=performance.now(),profileBootstrap=process.env.SEMIO_BUILD_PROFILE_INPUTS==="1";
@@ -437,7 +440,7 @@ export class NxScript extends Script {
       originalSignal.throwIfAborted();
       process.once("SIGINT", interrupt); process.once("SIGTERM", terminate);
       try {
-        if(graphConsumer)await publishNxCollectionBoundary(this.root, this.invocation, phaseControl, directories => {check();if (directories === 1 || directories % 1024 === 0) sayBootstrapV1("nx.admitting-current-real-project-owners",{directories:String(directories)}); });check();
+        if(graphConsumer&&sourceRoot===this.root)await publishNxCollectionBoundary(this.root, this.invocation, phaseControl, directories => {check();if (directories === 1 || directories % 1024 === 0) sayBootstrapV1("nx.admitting-current-real-project-owners",{directories:String(directories)}); });check();
         admissionFinished=performance.now();
         const api = nxBootstrapServices();
         const provisioned=await api.provisionNxTools(this.root,store,phaseControl);check();if(isToolingHeadroomRefusalV1(provisioned))return provisioned;tooling=provisioned;
@@ -466,7 +469,8 @@ export class NxScript extends Script {
         hold.settleSlots=async()=>(await import("../../🏗️build/🌐️remote-cache/🧶️nx/🪢️slot-settle/🟦️.ts")).settleNxSlotsV1({root:this.root,environment:env,flight,sinceMs});
       }
     }
-    if(bind){const namespace=await bind(toolingIdentity,env.SEMIO_BUILD_GRAPH_DIGEST??null,implementationIdentity);hold.release=namespace.release;Object.assign(env,namespace.environment);}
+    if(bind){const namespace=await bind(toolingIdentity,env.SEMIO_BUILD_GRAPH_DIGEST??null,implementationIdentity,sourceLaunch.watchedRoot);hold.release=namespace.release;Object.assign(env,namespace.environment);}
+    Object.assign(env,sourceLaunch.environment);
     if(env.NX_DAEMON===undefined&&!invocation.watch&&invocation.args[0]!=="watch"){const admission=await import("../🕸️graph/🏁️startup/🚏️admission/🟦️.ts").then(owner=>owner.nxDaemonAdmissionV1(this.root,env,actualPhase.signal)).catch(()=>({enabled:false,reason:"refused"}));env.NX_DAEMON=admission.enabled?"true":"false";if(profileBootstrap)console.log(`[nx] Daemon ${admission.enabled?"enabled":"off"} (${admission.reason})`);}
     const{projectOwnedNxProcessEnvelopeV1}=await import("../../🏗️build/🔧️tools/🧶️nx/📨️envelope/🟦️.ts"),carried=projectOwnedNxProcessEnvelopeV1(this.root,this.invocation,invocation.args);env[SCRIPT_PROCESS_INVOCATION_ENV]=scriptProcessEnvironment(carried,env)[SCRIPT_PROCESS_INVOCATION_ENV];
     let cancelled: NodeJS.Signals | undefined, cancellationDeadline = 0, watchFailure = 0, finishing = false, cancelledAtMs: number | undefined;
@@ -511,7 +515,7 @@ export class NxScript extends Script {
       const original=readScriptProcessEnvelope(JSON.parse(environment[SCRIPT_PROCESS_INVOCATION_ENV]!),Date.now()),ownedEnvironment=nativeNxChildEnvironmentV1(this.root,issueSelectedNxCallerEnvelopeV1(this.root,original,args),args,environment);
       const spooled = Boolean(outputLog) && !capture && !invocation.watch;
       const monitored = !invocation.watch;
-      const child = spawnNxProcess(tooling.bun, [nxCli, ...args], {windowsHide:true, cwd: this.root, env: {...nxChildEnvironment(ownedEnvironment, args, Boolean(invocation.watch)),SEMIO_BUILD_INVOCATION_PIDS:leaseInvocationChainV1(ownedEnvironment)}, stdio: spooled || monitored ? ["inherit", "pipe", "pipe"] : capture ? ["inherit", "pipe", "inherit"] : "inherit", detached: process.platform !== "win32" });
+      const child = spawnNxProcess(tooling.bun, [nxCli, ...args], {windowsHide:true, cwd: sourceLaunch.cwd, env: {...nxSourceLaunchV1(this.root,sourceRoot,Boolean(process.env.SEMIO_BUILD_GRAPH_PATH),Boolean(sourceWatch),nxChildEnvironment(ownedEnvironment,args,Boolean(invocation.watch))).environment,SEMIO_BUILD_INVOCATION_PIDS:leaseInvocationChainV1(ownedEnvironment)}, stdio: spooled || monitored ? ["inherit", "pipe", "pipe"] : capture ? ["inherit", "pipe", "inherit"] : "inherit", detached: process.platform !== "win32" });
       closeLingeringNxPipesV1(child);
       if (monitored) {
         const state = { changed: false, slotsTaken: false, executing: false, tail: "", output: createNxFailureTailV1() }; graphChanges.set(child, state);
@@ -587,7 +591,7 @@ export class NxScript extends Script {
         for (let attempt = 1; code !== 0 && !cancelled && !invocation.watch && graphChanges.get(completed)?.changed && !graphChanges.get(completed)?.executing && attempt <= 3; attempt++) {
           check();
           sayBootstrapV1("nx.source-authority-changed-admitting-the",{attempt:String(attempt)});
-          await publishNxCollectionBoundary(this.root,this.invocation,phaseControl,()=>check());check();
+          if(sourceRoot===this.root)await publishNxCollectionBoundary(this.root,this.invocation,phaseControl,()=>check());check();
           env.NX_FORCE_REUSE_CACHED_GRAPH = "false";
           env.SEMIO_NX_GRAPH_SEAL_REUSE = "false";
           attemptStart = Date.now(); completed = launch(invocation.args);
